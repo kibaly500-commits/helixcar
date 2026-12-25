@@ -28,9 +28,9 @@ let passed=0;function ok(name){passed++;console.log('PASS '+name);}
  assert.equal(JSON.stringify(visible.map(o=>o.id)),JSON.stringify(['future','ongoing']));ok('offres : obsolètes, attribuées et closes retirées ; période en cours conservée');
  const edlSource=fs.readFileSync('edl.html','utf8');
  const validator=edlSource.slice(edlSource.indexOf('async function validateMissionCode()'),edlSource.indexOf('// Si l’URL')>0?edlSource.indexOf('// Si l’URL'):edlSource.indexOf('// Si l\'URL'));
- async function checkEdl(phase,status,assigned=true){
+ async function checkEdl(phase,status,assigned=true,date='2020-01-01T10:00:00'){
   const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{value:'HC-2026-0019/'+docs.suffixes[phase],style:{},textContent:'',insertAdjacentHTML(){}});return nodes.get(id);};
-  const context={HCDocumentsMission:docs,URLSearchParams,console,encodeURIComponent,PHASE:phase,IS_RESTIT:phase.startsWith('restitution'),convoyeurSessionReady:Promise.resolve(),window:{_currentConvoyeur:{id:'own'}},location:{search:'?phase='+phase},document:{getElementById:node,querySelector:node},sbFetch:async()=>[{id:'m1',reference:'M-old',reference_courte:'HC-2026-0019',convoyeur_id:assigned?'own':'other',statut:status}],edlHtml:String,chargerPhotosPrecedentesPourComparaison(){},restaurerBrouillonEdl:async()=>{},updProg(){}};
+  const context={HCDocumentsMission:docs,URLSearchParams,console,encodeURIComponent,PHASE:phase,IS_RESTIT:phase.startsWith('restitution'),convoyeurSessionReady:Promise.resolve(),window:{_currentConvoyeur:{id:'own'}},location:{search:'?phase='+phase},document:{getElementById:node,querySelector:node},sbFetch:async()=>[{id:'m1',reference:'M-old',reference_courte:'HC-2026-0019',convoyeur_id:assigned?'own':'other',statut:status,date_prise_en_charge:date}],edlHtml:String,chargerPhotosPrecedentesPourComparaison(){},restaurerBrouillonEdl:async()=>{},updProg(){}};
   await vm.runInNewContext('let currentMission=null,missionCode="";'+validator+';validateMissionCode()',context);return node;
  }
  for(const [phase,status] of Object.entries({depart:'acceptee',arrivee:'en_cours',restitution_depart:'restitution_requise',restitution_arrivee:'restitution_en_cours'})){
@@ -39,6 +39,11 @@ let passed=0;function ok(name){passed++;console.log('PASS '+name);}
   node=await checkEdl(phase,status,false);assert.notEqual(node('step-1').style.display,'block');
   ok('EDL '+phase+' : ouverture, ordre et affectation');
  }
+ for(const date of ['2099-01-01T10:00:00',null]){
+  const node=await checkEdl('depart','acceptee',true,date);
+  assert.notEqual(node('step-1').style.display,'block');assert.equal(node('code-error').style.display,'block');
+ }
+ ok('EDL départ : URL directe bloquée avant le créneau ou sans date');
  const source=fs.readFileSync('lettre-voiture.html','utf8');
  const loader=[...source.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
  async function letter({session=true,assigned=true,found=true,restitution=false,fail=false}={}){

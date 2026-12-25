@@ -27,6 +27,20 @@
     }
     return null;
   }
-  root.HCDocumentsMission={code,lireCode,chercher,suffixes};
+  // Les dates de prise en charge sont des timestamps civils français,
+  // sans fuseau dans la base. Comparer à l’heure de Paris, pas à celle du téléphone.
+  function verrouDepart(date, maintenant=new Date()){
+    const m=String(date||'').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/);
+    if(!m)return {autorise:false,message:'Date de prise en charge à préciser par HelixCar.'};
+    const [,an,mois,jour,heure,minute,seconde='00']=m;
+    const parties=Object.fromEntries(new Intl.DateTimeFormat('fr-FR',{
+      timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',
+      hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
+    }).formatToParts(maintenant).map(p=>[p.type,p.value]));
+    const cible=an+mois+jour+heure+minute+seconde;
+    const paris=parties.year+parties.month+parties.day+parties.hour+parties.minute+parties.second;
+    return {autorise:paris>=cible,message:'État des lieux disponible le '+jour+'/'+mois+'/'+an+' à '+heure+':'+minute+' (heure de Paris).'};
+  }
+  root.HCDocumentsMission={code,lireCode,chercher,suffixes,verrouDepart};
   if(typeof module==='object')module.exports=root.HCDocumentsMission;
 })(typeof window==='object'?window:globalThis);

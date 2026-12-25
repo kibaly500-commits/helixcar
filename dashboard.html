@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>HelixCar</title>
+<script src="assets/documents-mission.js"></script>
 <style id="hc-chargement-initial">
 /* Disponible avant les ressources externes et le premier affichage. */
 html, body { background:#f8f9fa; }
@@ -9127,7 +9128,10 @@ function _lienLettreSignee(m) {
 }
 
 const CONV_MISSION_ACTIONS = {
-  acceptee: function(id, reference) {
+  acceptee: function(id, reference, m) {
+    const depart=HCDocumentsMission.verrouDepart(m?.date_prise_en_charge);
+    if(!depart.autorise)return '<button class="btn btn-sm btn-outline" disabled aria-disabled="true">État des lieux départ verrouillé</button>'
+      + '<small style="display:block;margin:6px 0">'+escapeHtml(depart.message)+'</small>' + _lienLettreVoiture(reference);
     return _boutonEdl(reference, 'depart', '📋 État des lieux départ') + _lienLettreVoiture(reference);
   },
   en_cours: function(id, reference) {

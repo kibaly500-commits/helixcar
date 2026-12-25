@@ -659,6 +659,14 @@ async function validateMissionCode() {
       errorEl.style.display = 'block';
       return;
     }
+    if (PHASE === 'depart') {
+      const depart=HCDocumentsMission.verrouDepart(mission.date_prise_en_charge);
+      if(!depart.autorise){
+        errorEl.textContent=depart.message;
+        errorEl.style.display='block';
+        return;
+      }
+    }
     if (PHASE === 'arrivee' && mission.statut !== 'en_cours') {
       errorEl.textContent = "Il faut d'abord faire l'état des lieux de départ pour cette mission.";
       errorEl.style.display = 'block';
@@ -911,6 +919,11 @@ async function submit(){
     const pd=Object.keys(dmgTypes).flatMap(s => (dmgTypes[s]||[]).map((t,i) => s+' #'+(i+1)+': '+t));
     const dommagesTxt = [...pd].filter(Boolean).join(' · ') || null;
 
+    if(PHASE==='depart'){
+      const depart=HCDocumentsMission.verrouDepart(currentMission.date_prise_en_charge);
+      if(!depart.autorise)throw new Error(depart.message);
+    }
+
     // Upload des photos (véhicule + dégâts éventuels) vers Supabase Storage
     const folder = currentMission.id+'/'+PHASE+'/'+edlSubmissionId;
     const photoUrls = {};
@@ -932,7 +945,7 @@ async function submit(){
         observations:document.getElementById('v-obs').value||null,dommages:dommagesTxt,signature_url:signatureUrl,photos:Object.assign({},photoUrls,dmgPhotoUrls)};
       const {data,error}=await sbAuth.rpc('enregistrer_edl_test',{p_mission_id:currentMission.id,p_phase:PHASE,p_submission_id:edlSubmissionId,p_payload:payload});
       if(error||!data?.ok){
-        const labels={KILOMETRAGE_INCOHERENT:'Le kilométrage est inférieur à celui du départ.',PHOTOS_MANQUANTES:'Des photos obligatoires sont manquantes.',FICHIER_NON_ENREGISTRE:'Une photo ou la signature doit être envoyée à nouveau.',PHASE_DEJA_VALIDEE:'Cette phase a déjà été validée.',ORDRE_INVALIDE:'La mission a changé de phase. Rechargez votre espace.'};
+        const labels={DEPART_TROP_TOT:'Le départ n’est pas encore autorisé. '+HCDocumentsMission.verrouDepart(data?.date_prise_en_charge||currentMission.date_prise_en_charge).message,DATE_DEPART_MANQUANTE:'Date de prise en charge à préciser par HelixCar.',KILOMETRAGE_INCOHERENT:'Le kilométrage est inférieur à celui du départ.',PHOTOS_MANQUANTES:'Des photos obligatoires sont manquantes.',FICHIER_NON_ENREGISTRE:'Une photo ou la signature doit être envoyée à nouveau.',PHASE_DEJA_VALIDEE:'Cette phase a déjà été validée.',ORDRE_INVALIDE:'La mission a changé de phase. Rechargez votre espace.'};
         throw new Error(labels[data?.code]||'État des lieux non enregistré. Vos saisies sont conservées.');
       }
       await supprimerBrouillonEdl();
