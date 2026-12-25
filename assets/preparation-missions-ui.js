@@ -115,7 +115,7 @@
   window.ouvrirPreparationDemande=async function(clientId){
     if(busy)return;
     pricingDrafts.clear();autoDrafts.clear();const ticket=++generation;busy=true;state=null;totalDevis=null;el('hc-prep-ref').textContent='';openModal('preparation-missions');el('hc-prep-body').textContent='Chargement des informations de la demande…';note('');
-    try{const source=await rpc('source_preparation_missions',{p_client_id:clientId});if(ticket!==generation)return;
+    try{const validation=await rpc('etat_validation_dossier_admin',{p_client_id:clientId});if(validation?.code!=='VALIDE')throw Error('Validation administrateur requise dans Demandes de devis → Payés à vérifier.');const source=await rpc('source_preparation_missions',{p_client_id:clientId});if(ticket!==generation)return;
       // Lecture admin du devis exact ; le total reste hors des plans et annonces.
       let montant=null;
       try{const r=await sbAuth.from('devis').select('prix').eq('id',source.devis_id).eq('client_id',clientId).eq('statut','accepte').eq('paiement_statut','paye').maybeSingle();

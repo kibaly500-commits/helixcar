@@ -2851,7 +2851,11 @@ async function deciderInformation(demandeId, cle, decision, motifFourni) {
     // corriger. On n'écrit rien tant qu'il n'est pas saisi.
     const motif = (typeof motifFourni === 'string' ? motifFourni : (prompt('Motif de la correction (obligatoire, visible par le client) :') || '')).trim();
     if (!motif) { alert('Aucun motif saisi : rien n\'a été enregistré.'); return false; }
-    valeurs.commentaire = motif;
+    const r=await sbAuth.rpc('demander_correction_dossier_admin',{p_client_id:demandeId,p_cle:cle,p_motif:motif});
+    if(r.error||r.data?.code!=='CORRECTION_DEMANDEE')throw new Error(r.error?.message||'Correction non enregistrée.');
+    _chargerEtatsInformationsDemandes();
+    if(window.chargerMissionsUnifiees)await chargerMissionsUnifiees();
+    return true;
   } else {
     valeurs.commentaire = null;
   }
@@ -2949,6 +2953,7 @@ async function rendreInfosDemandeAdmin(c) {
         + '>Demander une correction</button>'
         + '</div>';
     }
+    if(l.statut==='fournie')actions='<div style="margin-top:10px"><button class="btn btn-sm btn-secondary" '+actionHtml('changerDecisionInformation',[c.id,l.cle,'a_corriger'])+'>Demander une correction</button></div>';
     return '<div class="detail-row" style="align-items:flex-start">'
       + '<span class="detail-label">' + escapeHtml(l.libelle) + '</span>'
       + '<span class="detail-val" style="text-align:left;max-width:65%;overflow-wrap:anywhere">'
@@ -2974,8 +2979,10 @@ async function rendreInfosDemandeAdmin(c) {
     + (restantes.some(l=>l.statut==='transmise') ? '<button class="btn btn-primary" '+actionHtml('validerToutesReponses',[c.id])+'>Valider toutes les réponses</button>' : '')
     + '<div style="font-weight:700;font-size:.75rem;margin:12px 0 4px;color:#444">Encore manquantes ou à traiter</div>'
     + (restantes.length ? restantes.map(ligneHtml).join('')
-        : '<div style="font-size:.85rem;color:#666">Aucune : tout a été reçu et traité.</div>')
+        : '<div style="font-size:.85rem;color:#666">Aucun champ manquant ou réponse en attente. La validation globale reste distincte.</div>')
+    + (lignes.some(l=>['fournie','validee'].includes(l.statut))?'<details style="margin-top:12px"><summary>Informations déjà renseignées · demander une correction</summary>'+lignes.filter(l=>['fournie','validee'].includes(l.statut)).map(ligneHtml).join('')+'</details>':'')
     + '</div>';
+  window.HCDossiersPayes?.renderValidation(demande,devis,zone);
 }
 
 // ============================================================
@@ -10926,13 +10933,15 @@ function _cleStatutDevis(d) {
 }
 function _rendreTableDemandesDevis(liste) {
   const suivi=document.getElementById('hm-devis-suivi')?.value||'';
-  if(window.HCMissions&&suivi)liste=(liste||[]).filter(c=>suivi==='transmis'?HCMissions.link(c.id):!HCMissions.link(c.id));
+  if(window.HCMissions&&suivi)liste=(liste||[]).filter(c=>suivi==='payes_a_verifier'?HCDossiersPayes.aTraiter(_devisParClient[String(c.id)],HCMissions.link(c.id)):suivi==='transmis'?HCMissions.link(c.id):!HCMissions.link(c.id));
   var choixInfos=(document.getElementById('filtre-informations-devis')||{}).value||'';
   liste=(liste||[]).filter(function(c){return _filtreInfosDemande(c,choixInfos);});
   var choixStatut=(document.getElementById('filtre-statut-devis')||{}).value||'';
   if(choixStatut)liste=(liste||[]).filter(function(c){return _cleStatutDevis(_devisParClient[String(c.id)])===choixStatut;});
   var tbody = document.getElementById('tbody-demandes-devis');
   if (!tbody) return;
+  liste=liste.slice().sort((a,b)=>new Date(b.activite_demande_le||b.created_at||0)-new Date(a.activite_demande_le||a.created_at||0));
+  if(window.HCDossiersPayes?.renderCards(liste,suivi==='payes_a_verifier'))return;
   if (!liste || liste.length === 0) {
     tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#999;padding:20px">Aucune demande correspondant aux filtres.</td></tr>';
     return;
@@ -11055,37 +11064,7 @@ function _blocMissionNettoyageHtml(c) {
     html += '<button class="btn btn-sm btn-secondary" onclick="showPage(\'admin-missions\')">'
       + 'Voir dans les missions →</button>';
   } else {
-    var nd = _nettDetails(c) || {};
-    var dvNett = _devisParClient[String(c.id)];
-    var devisAccepte = !!(dvNett && dvNett.statut === 'accepte');
-    // LOT Q02 / décision C02 — « accepté » ne suffit pas : le paiement
-    // doit être confirmé par le serveur (traiter_paiement_confirme,
-    // migration 110). Le serveur reste seul juge de ce qui manque : ces
-    // tests ne sont que des repères d'affichage, jamais une autorisation.
-    var devisPaye = !!(devisAccepte && dvNett.paiement_statut === 'paye');
-    var prete = !!(nd.date_souhaitee && nd.date_fin
-                   && (nd.adresse_rue || nd.lieu === 'helixcar')
-                   && _contactSurPlaceTexte(nd.contact_sur_place));
-    if (!devisAccepte) {
-      html += '<div style="font-size:.82rem;color:#555">Aucune mission tant que le devis '
-        + 'n\'est pas accepté puis <b>payé</b>. Un devis refusé ne crée aucune mission.</div>';
-    } else if (!devisPaye) {
-      html += '<div style="font-size:.82rem;color:#8a6d3b"><b>Accepté — paiement en attente.</b> '
-        + 'La mission ne peut être créée qu\'après confirmation du paiement par le serveur '
-        + '(règle C02) : aucune action possible ici.</div>';
-    } else if (!prete) {
-      html += '<div style="font-size:.82rem;color:#8a6d3b"><b>Payé — informations à compléter.</b> '
-        + 'Il manque des informations d\'intervention (période, adresse ou contact sur '
-        + 'place), listées ci-dessus dans « Informations nécessaires à la mission ». La '
-        + 'mission se créera <b>toute seule</b> à la dernière information transmise.</div>';
-    } else {
-      html += '<div style="font-size:.82rem;color:#555;margin-bottom:10px">'
-        + '<b>Payé, dossier complet.</b> La mission reprendra l\'adresse, le contact, la date, '
-        + 'l\'horaire, la prestation et les consignes de cette demande. Elle sera visible par '
-        + 'les partenaires nettoyage.</div>';
-      html += '<button class="btn btn-primary" ' + actionHtml('creerMissionNettoyage', [c.id]) + '>'
-        + 'Créer la mission de nettoyage</button>';
-    }
+    html += '<p style="font-size:.82rem">La préparation et l’attribution passent par le dossier payé et validé dans Missions. Aucune création automatique.</p>';
   }
   html += '</div>';
   return html;
@@ -11161,19 +11140,7 @@ function _tenterMissionNettoyage(clientId, bruyante) {
 // chaque information fournie par le client — l'idempotence du serveur
 // fait qu'aucun doublon n'est possible.
 function _tenterMissionsNettoyageAuto() {
-  var aTenter = (_demandesDevisListe || []).filter(function (c) {
-    if (!c || c.type_service !== 'nettoyage') return false;
-    if (_missionNettoyageDe(c)) return false;              // deja creee
-    var dv = _devisParClient[String(c.id)];
-    return !!(dv && dv.statut === 'accepte');              // devis accepte seulement
-  });
-  if (!aTenter.length) return Promise.resolve(0);
-  return Promise.all(aTenter.map(function (c) {
-    return _tenterMissionNettoyage(c.id, false);
-  })).then(function (rs) {
-    var creees = rs.filter(function (r) { return r && r.ok && r.code === 'CREEE'; }).length;
-    return creees ? chargerMissionsParDemande().then(function () { return creees; }) : creees;
-  });
+  return Promise.resolve(0);
 }
 
 // ── BLOC DEVIS — UN SEUL POUR LES QUATRE SERVICES ───────────
@@ -11234,7 +11201,6 @@ function _blocDevisHtml(c) {
       '</div>' +
       '<div style="font-size:.76rem;color:#888;margin-top:8px">Vérifiez le contenu du devis avant de saisir le montant.</div>';
   }
-  if (d && d.statut === 'accepte' && d.paiement_statut === 'paye' && !preparationDemandeComplete(c)) html += '<div style="margin-top:14px"><button class="btn btn-primary" '+actionHtml('ouvrirPreparationDemande',[c.id])+'>Préparer les missions</button></div>';
   html += '</div>';
   return html;
 }
@@ -15575,6 +15541,8 @@ function declencherChampFichier(id) {
 <script src="assets/parcours-comptes.js"></script>
 <link rel="stylesheet" href="assets/missions-admin.css">
 <script src="assets/alertes-kilometriques.js"></script>
+<link rel="stylesheet" href="assets/dossiers-payes.css">
+<script src="assets/dossiers-payes.js"></script>
 <script src="assets/missions-admin.js"></script>
 <script src="assets/suivi-final.js"></script>
 <link rel="stylesheet" href="assets/parcours-comptes.css">

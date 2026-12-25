@@ -41,7 +41,7 @@
  const esc=v=>escapeHtml(String(v??'')),el=id=>document.getElementById(id);
  const needsReview=m=>!!m.convoyeur_id&&!m.validee_paiement&&['edl_termine','fini','terminee'].includes(m.statut);
  const steps=[['preparer','À préparer'],['attribuer','À attribuer'],['avenir','À venir'],['encours','En cours'],['valider','À valider'],['historique','Historique']];
- let items=[],sources=new Map(),generation=0,step='preparer',client=null,reading=null,readingPage=null;
+ let items=[],sources=new Map(),validations=new Map(),generation=0,step='preparer',client=null,reading=null,readingPage=null;
  const page=document.createElement('div');page.id='page-admin-operations';page.className='page';
  page.innerHTML='<div class="hm-intro"><div><h2>Vos missions, étape par étape</h2><p>Préparez, publiez et suivez chaque prestation au même endroit.</p></div><button class="btn btn-outline" data-hm-create>Nouvelle demande</button></div><div class="hm-tabs" role="tablist" aria-label="Étapes des missions"></div><div class="hm-filters"><label>Prestation<select id="hm-type"><option value="">Toutes les prestations</option><option value="convoyage">Convoyage</option><option value="nettoyage">Nettoyage</option><option value="professionnel">Renfort professionnel</option><option value="stockage">Stockage</option></select></label><label>Rechercher<input type="search" id="hm-search" placeholder="Référence, client, partenaire…"></label><label id="hm-diffusion-label" hidden>Diffusion<select id="hm-diffusion"><option value="">Toutes</option><option value="publiee">Publiées</option><option value="directe">Propositions existantes</option></select></label><button class="btn btn-outline" id="hm-clear" hidden>Tout afficher</button></div><p id="hm-status" role="status"></p><div id="hm-list"></div>';
  el('page-admin-missions').before(page);
@@ -83,10 +83,13 @@
     return {key:m.id,m,opp:o,step:etape(m,o,debutDepasse(m)||missionArchivee(datesCiviles(m))),type,clientId:m.client_id,ref:referenceMission(m),vehicle:[m.marque_modele,m.immatriculation].filter(Boolean).join(' · '),label:libelleType(type),title:missionSurPlace(m)?m.prestation||m.ville_intervention||'Intervention':[m.ville_depart,m.ville_arrivee].filter(Boolean).join(' → '),when:date(m),end:m.date_fin_intervention||m.date_livraison,customer:name(c)+(c?.type_service?' · Demande : '+libelleType(c.type_service):''),partner:p?name(p):'',amount:m.remuneration_prevue,search:[referenceMission(m),c?.numero_client,name(c),name(p),m.marque_modele,m.immatriculation,m.ville_depart,m.ville_arrivee].join(' ').toLocaleLowerCase('fr')};
    });
    const latest=new Map();for(const d of quotes)if(!latest.has(d.client_id)||String(d.date_generation)>String(latest.get(d.client_id).date_generation))latest.set(d.client_id,d);
-   const paid=customers.filter(c=>latest.get(c.id)?.statut==='accepte'&&latest.get(c.id)?.paiement_statut==='paye');
-   const nextSources=new Map();let unavailable=0;
+   const paid=customers.filter(c=>HCDossiersPayes.estPaye(latest.get(c.id)));
+   const nextSources=new Map(),nextValidation=new Map();let unavailable=0;
    for(let i=0;i<paid.length;i+=4){
     await Promise.all(paid.slice(i,i+4).map(async c=>{
+     const v=await sbAuth.rpc('etat_validation_dossier_admin',{p_client_id:c.id});
+     if(v.error||!v.data?.code){nextValidation.set(c.id,'INDISPONIBLE');unavailable++;return;}
+     nextValidation.set(c.id,v.data.code);if(v.data.code!=='VALIDE')return;
      const r=await sbAuth.rpc('source_preparation_missions',{p_client_id:c.id});
      if(r.error){if(!/Dossier incomplet|informations|date.*dépass|paiement confirmé/i.test(r.error.message||''))unavailable++;return;}
      if(!r.data?.client)return;
@@ -109,7 +112,8 @@
     }));
     if(!valid())return;
    }
-   items=result.sort((a,b)=>String(a.when||'9999').localeCompare(String(b.when||'9999')));sources=nextSources;
+   items=result.filter(x=>x.step!=='preparer'||nextSources.has(x.clientId)||x.opp?.publiee_le||x.m.convoyeur_id).sort((a,b)=>String(a.when||'9999').localeCompare(String(b.when||'9999')));sources=nextSources;validations=nextValidation;
+   HCDossiersPayes.renderPriority(paid.filter(c=>!window.HCMissions.link(c.id)));
    el('hm-status').textContent=unavailable?unavailable+' dossier(s) n’ont pas pu être vérifiés. Actualisez pour réessayer.':'';
    if(client&&!items.some(x=>x.clientId===client&&x.step===step))step=items.find(x=>x.clientId===client)?.step||'preparer';
    render();afficherCompteurMenu('admin-operations',items.filter(x=>x.step!=='historique').length,'missions à suivre');
@@ -153,10 +157,10 @@
  });
  ['hm-type','hm-diffusion'].forEach(id=>el(id).addEventListener('change',render));el('hm-search').addEventListener('input',render);
  document.addEventListener('click',e=>{const b=e.target.closest('[data-hm-priority]');if(b){step=b.dataset.hmPriority;client=null;showPage('admin-operations');}});
- window.HCMissions={...api,async openMission(id){await chargerMissionsUnifiees();if(currentRole!=='admin')return;const x=items.find(x=>x.m.id===id);if(x)await manage(x);},link(id){return sources.has(String(id))||items.some(x=>x.clientId===String(id));},open(id){client=id||null;step='preparer';el('hm-search').value='';el('hm-type').value='';el('hm-diffusion').value='';showPage('admin-operations');},badge(id){return this.link(id)?'<span class="hm-transfer">Transmis aux missions</span><button class="btn btn-sm btn-outline" '+actionHtml('voirMissionsDemande',[id])+'>Voir les missions</button>':'';}};
+ window.HCMissions={...api,async openMission(id){await chargerMissionsUnifiees();if(currentRole!=='admin')return;const x=items.find(x=>x.m.id===id);if(x)await manage(x);},validationStatus(id){return validations.get(String(id))||'CHARGEMENT';},link(id){return sources.has(String(id))||items.some(x=>x.clientId===String(id)&&(x.virtual||x.opp?.publiee_le||x.m.convoyeur_id||!['brouillon','en_attente'].includes(x.m.statut)));},open(id){client=id||null;step='preparer';el('hm-search').value='';el('hm-type').value='';el('hm-diffusion').value='';showPage('admin-operations');},badge(id){return this.link(id)?'<span class="hm-transfer">Transmis aux missions</span><button class="btn btn-sm btn-outline" '+actionHtml('voirMissionsDemande',[id])+'>Voir les missions</button>':'';}};
  HC_ACTIONS.voirMissionsDemande=id=>window.HCMissions.open(id);
- window.addEventListener('hc-session-fermee',()=>{generation++;items=[];sources.clear();client=null;step='preparer';el('hm-list').replaceChildren();el('hm-detail').replaceChildren();el('hm-priorites')?.remove();});
- const suivi=document.createElement('select');suivi.id='hm-devis-suivi';suivi.setAttribute('aria-label','Suivi des dossiers');suivi.innerHTML='<option value="a_traiter">À traiter</option><option value="transmis">Transmis aux missions</option><option value="">Tous les dossiers</option>';el('recherche-devis').after(suivi);suivi.addEventListener('change',()=>filtrerDemandesDevis(el('recherche-devis').value));
+ window.addEventListener('hc-session-fermee',()=>{generation++;items=[];sources.clear();validations.clear();client=null;step='preparer';el('hm-list').replaceChildren();el('hm-detail').replaceChildren();el('hm-priorites')?.remove();});
+ const suivi=document.createElement('select');suivi.id='hm-devis-suivi';suivi.setAttribute('aria-label','Suivi des dossiers');suivi.innerHTML='<option value="a_traiter">À traiter</option><option value="payes_a_verifier">Payés à vérifier</option><option value="transmis">Transmis aux missions</option><option value="">Tous les dossiers</option>';el('recherche-devis').after(suivi);suivi.addEventListener('change',()=>filtrerDemandesDevis(el('recherche-devis').value));
  for(const id of ['admin-missions','admin-autres-missions','admin-opportunites']){const back=document.createElement('button');back.className='btn btn-outline hm-return';back.textContent='← Missions';back.onclick=()=>showPage('admin-operations');el('page-'+id).prepend(back);}
  render();
 })(typeof window!=='undefined'?window:globalThis);

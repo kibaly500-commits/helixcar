@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict'), L=require('./lib'), {urlFichier}=require('./env');
+(async()=>{const browser=await L.launch();try{
+ const ctx=await browser.newContext({viewport:{width:1280,height:900}});
+ await ctx.route('**/*',r=>/^(file:|about:|data:)/.test(r.request().url())?r.continue():r.abort());
+ const page=await ctx.newPage();page.on('pageerror',e=>console.log('pageerror',e.message));
+ await page.addInitScript(()=>{window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:async()=>({data:null})})};});
+ await page.goto(urlFichier('dashboard.html'));
+ await page.evaluate(async()=>{
+  const refresh=window.chargerMissionsUnifiees;
+  for(const m of showPage.toString().matchAll(/\b((?:load|charger|verifierAcces)\w+)\(/g))window[m[1]]=()=>{};
+  document.getElementById('login-screen').style.display='none';document.getElementById('app').style.display='flex';document.getElementById('app').classList.add('visible');
+  currentRole='admin';buildNav('admin');showPage('admin-devis');
+  _demandesDevisListe=[{id:'demo-a',numero_client:'HC-DEMO-001',prenom:'Camille',nom:'Martin',type_service:'convoyage',ville_depart:'Paris',ville_arrivee:'Lyon',date_prise_en_charge:'2027-01-05'},{id:'demo-b',numero_client:'HC-DEMO-002',prenom:'Alex',nom:'Bernard',type_service:'nettoyage',date_souhaitee:'2027-01-06'},{id:'demo-c',numero_client:'HC-DEMO-003',prenom:'Morgan',nom:'Petit',type_service:'stockage',stockage_date_debut:'2027-01-08',stockage_date_fin:'2027-01-10',stockage_acheminement:'client',stockage_sortie:'client'}];
+  _devisParClient={'demo-a':{statut:'accepte',paiement_statut:'paye',prix:249},'demo-b':{statut:'accepte',paiement_statut:'paye',prix:89},'demo-c':{statut:'accepte',paiement_statut:'paye',prix:150}};
+  window.HCSync=null;window.HCKm=null;window.HCSuivi=null;
+  sbFetchToutePage=async query=>query.startsWith('clients?')?_demandesDevisListe:[];
+  sbAuthListeDevisTriee=async()=>Object.entries(_devisParClient).map(([client_id,d])=>({...d,client_id,date_generation:'2026-12-25'}));
+  sbAuth.rpc=async(name,args)=>{const c=_demandesDevisListe.find(c=>c.id===args.p_client_id);if(name==='etat_validation_dossier_admin')return {data:{code:c.id==='demo-a'?'INFORMATIONS_A_TRAITER':c.id==='demo-b'?'A_VALIDER':'VALIDE'}};if(name==='source_preparation_missions'&&c.id==='demo-c')return {data:{client:c,vehicules:[],brouillons:[],reference:'DEV-DEMO-003',empreinte:'demo'}};throw Error('RPC inattendue '+name);};
+  window.chargerMissionsUnifiees=refresh;await refresh();HCDossiersPayes.ouvrirFile();
+ });
+ await page.waitForTimeout(300);
+ assert.equal(await page.locator('.hc-paid-card').count(),2);assert.equal(await page.locator('#hc-payes-banner [data-hc-paid-count]').innerText(),'2');
+ assert.equal(await page.locator('#hc-demandes-table-wrap').isVisible(),false);
+ await page.screenshot({path:'/tmp/helixcar-dossiers-payes.png'});
+ await page.setViewportSize({width:390,height:844});await page.waitForTimeout(200);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);
+ await page.screenshot({path:'/tmp/helixcar-dossiers-payes-mobile.png'});
+ await page.setViewportSize({width:1280,height:900});await page.evaluate(async()=>{HCMissions.open('demo-c');await chargerMissionsUnifiees();});
+ assert.equal(await page.locator('#hm-list .hm-card').count(),1);assert.match(await page.locator('#hm-list').innerText(),/Morgan Petit/);
+ await page.screenshot({path:'/tmp/helixcar-missions-a-preparer.png'});
+ console.log('OK: deux dossiers payés, dossier transmis exclu, affichage desktop/mobile');
+ }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
