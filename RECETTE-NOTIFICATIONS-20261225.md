@@ -16,7 +16,7 @@ Les événements sont enregistrés en SQL dans la transaction métier. Une attri
 
 La migration `20261225201000_notifications_privees.sql` crée une table indépendante, protégée par les politiques RLS et le droit de mise à jour limité à la colonne de lecture. Les identifiants sont obtenus depuis les comptes du serveur ; aucun nom, adresse, contact, immatriculation ou photo n'est enregistré dans les événements. Un partenaire bloqué ou dont l'attribution a été retirée perd l'accès. Les liens ouvrent les dossiers par les chemins sécurisés déjà présents.
 
-`private.hc_notifications_configuration.recette_seule` est à vrai par défaut afin de ne générer que les événements des recettes identifiées ; les autres partenaires et clients sont exclus, y compris si une candidature erronée venait à être inscrite. L'activation générale n'a pas été effectuée. Cette migration est à appliquer d'abord dans une base de préproduction isolée, ou dans la base partagée seulement après autorisation précise du mode recette. Aucun événement antérieur n'est recréé.
+`private.hc_notifications_configuration.recette_seule` est à vrai par défaut afin de ne générer que les événements des recettes identifiées ; les autres partenaires et clients sont exclus, y compris si une candidature erronée venait à être inscrite. L'activation générale n'a pas été effectuée. Le 25 décembre à la demande de Darim, la migration a été appliquée dans la base partagée en **mode recette uniquement**. Vérifications : mode `recette_seule = true`, RLS activée, insertion et modification du contenu interdites aux comptes, marquage seul autorisé. Un seul événement d'attribution ciblé a été enregistré pour la mission QA HC-2026-0035 et le compte Aya ; l'horaire de départ (22h21) et la mission restent inchangés. Aucun événement historique n'a été rejoué en masse, aucun envoi réel.
 
 ## Vérification
 
@@ -24,7 +24,7 @@ La migration `20261225201000_notifications_privees.sql` crée une table indépen
 - `tests/t_notifications_espaces_ui.cjs` : navigateur Chromium local, Dashboard réel avec backend simulé et réseau externe coupé, 390 et 1280 px ; compteur, liste, marquage, liens, isolation après changement de rôle/compte, état vide et raccourci, accueil unique, état indisponible et déconnexion vérifiés.
 - `tests/t_synchronisation_espaces.js` : suite de synchronisation existante réussie.
 
-La recette connectée à Supabase hébergé et les notifications natives iOS/Android ne sont pas validées par ces tests locaux.
+La disponibilité et l'unique notification non lue d'Aya ont été vérifiées dans la base hébergée ; la lecture côté iPhone reste à constater avec l'utilisateur. Les notifications natives iOS/Android ne sont pas validées par ces tests.
 
 ## Étape suivante
 

@@ -93,7 +93,13 @@
     }
   }
   function showPanel(){panel.hidden=false;bell.setAttribute('aria-expanded','true');positionPanel();}
-  function closePanel(){panel.hidden=true;bell.setAttribute('aria-expanded','false');panel.classList.remove('hc-notifs-inline');if(panel.parentElement!==root)root.appendChild(panel);}
+  function closePanel(){
+    panel.hidden=true;bell.setAttribute('aria-expanded','false');panel.classList.remove('hc-notifs-inline');
+    // Le bandeau fermé ne contient que les commandes réellement visibles.
+    // Le panneau est rangé à côté du bandeau, et replacé à l'ouverture.
+    const bar=root.closest('.topbar');
+    if(bar&&panel.previousElementSibling!==bar)bar.insertAdjacentElement('afterend',panel);
+  }
   function reset(){
     generation++;refreshToken++;context=null;rows=[];limit=PAGE;busy=false;count=null;countKnown=false;listeChargee=false;error=false;
     clearTimeout(timer);timer=null;closePanel();statusText('');updateCount();render();
@@ -189,5 +195,6 @@
   window.addEventListener('online',()=>{if(valid(context))load();else if(visible())connect();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=null;}else if(valid(context)){load();plan();}else if(visible())connect();});
   window.HCNotifications={refresh:()=>load(),reset,connect};
+  closePanel();
   if(visible())connect();
 })();

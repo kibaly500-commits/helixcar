@@ -79,6 +79,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   await p.locator('#hc-notifs-clear').click();await p.waitForFunction(()=>document.getElementById('hc-notifs-badge').hidden);
   assert.equal(await p.evaluate(()=>qaWrites),2);
   await p.keyboard.press('Escape');assert.equal(await panel.isVisible(),false);
+  assert(await p.locator('.topbar button').evaluateAll(bs=>bs.every(b=>b.getBoundingClientRect().width>0&&b.getBoundingClientRect().height>0)),'le bandeau fermé ne contient pas de boutons cachés');
   // Même compte, autre espace : boîte indépendante et accès client.
   await p.evaluate(()=>qaRole('client','A'));await p.waitForFunction(()=>!document.getElementById('hc-notifs-badge').hidden);
   await bell.click();await p.waitForSelector('[data-notification-id="n3"]');assert.equal(await list.locator('.hc-notifs-item').count(),1);
