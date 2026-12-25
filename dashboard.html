@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>HelixCar</title>
 <script src="assets/documents-mission.js"></script>
+<script src="assets/missions-partenaire.js"></script>
 <style id="hc-chargement-initial">
 /* Disponible avant les ressources externes et le premier affichage. */
 html, body { background:#f8f9fa; }
@@ -1148,6 +1149,7 @@ body.scroll-verrouille { overflow: hidden; }
 .hc-info-vehicle{margin-top:12px;border-top:1px solid var(--gray-light);padding:12px 0}.hc-info-vehicle>summary{cursor:pointer;min-height:44px;overflow-wrap:anywhere}
 </style>
 <link rel="stylesheet" href="assets/preparation-missions.css">
+<link rel="stylesheet" href="assets/missions-partenaire.css">
 <link rel="stylesheet" href="assets/planning-helixcar.css">
 <link rel="stylesheet" href="assets/admin-demandes.css">
 </head>
@@ -1735,41 +1737,38 @@ body.scroll-verrouille { overflow: hidden; }
           <span><strong>Finalisez vos informations de paiement</strong><br>Pour recevoir vos paiements HelixCar, ajoutez votre RIB depuis votre espace sécurisé.</span>
           <button type="button" class="btn btn-dark btn-sm" onclick="showPage('convoyeur-profil');setTimeout(function(){var e=document.getElementById('conv-rib-carte');if(e)e.scrollIntoView({behavior:'smooth',block:'center'});},0)">Ajouter mon RIB</button>
         </div>
-        <div class="stats-row">
-          <div class="stat-card yellow"><div class="stat-label">Missions en cours</div><div class="stat-value" id="conv-stat-dispo">—</div><div class="stat-sub" id="conv-stat-dispo-sub"></div></div>
-          <div class="stat-card green"><div class="stat-label">Missions ce mois</div><div class="stat-value" id="conv-stat-mois">—</div></div>
-          <div class="stat-card blue"><div class="stat-label">Km parcourus</div><div class="stat-value" id="conv-stat-km">—</div></div>
-          <div class="stat-card orange"><div class="stat-label">Gains ce mois (€)</div><div class="stat-value" id="conv-stat-gains">—</div></div>
+        <div class="hc-pm-reperes" aria-label="Vos missions aujourd’hui">
+          <button type="button" class="hc-pm-repere" data-hc-action="ouvrirRubriqueMissionsPartenaire" data-hc-a0="a_venir"><small>À venir</small><strong id="conv-stat-avenir">—</strong><small>Voir les rendez-vous</small></button>
+          <button type="button" class="hc-pm-repere" data-hc-action="ouvrirRubriqueMissionsPartenaire" data-hc-a0="en_cours"><small>En cours</small><strong id="conv-stat-encours">—</strong><small>Voir les actions</small></button>
+          <button type="button" class="hc-pm-repere" data-hc-action="ouvrirRubriqueMissionsPartenaire" data-hc-a0="historique"><small>À régulariser</small><strong id="conv-stat-regul">—</strong><small>Voir l’historique</small></button>
         </div>
 
-
         <div class="card">
-          <div class="card-header">
-            <div><div class="card-title">Missions en cours</div><div class="card-sub">Vos missions attribuées, à réaliser ou déjà commencées</div></div>
-            <button class="btn btn-sm btn-dark" onclick="showPage('convoyeur-missions')">Voir tout</button>
+          <div class="hc-pm-intro">
+            <div><h2>À suivre</h2><p>Vos prochaines actions, dans l’ordre des rendez-vous.</p></div>
           </div>
-          <div class="mission-grid" id="conv-dashboard-missions-preview">
-            <div style="grid-column:1/-1;text-align:center;color:#888;padding:20px">Chargement…</div>
+          <div id="conv-dashboard-missions-preview"><div class="hc-pm-vide">Chargement…</div></div>
+        </div>
+        <div class="card">
+          <div class="hc-pm-intro"><div><h2>Mon activité</h2><p>Les montants validés ne représentent pas nécessairement les paiements déjà reçus.</p></div></div>
+          <div class="hc-pm-activite">
+            <div><small>Missions prévues ce mois</small><strong id="conv-stat-mois">—</strong></div>
+            <div><small>Km enregistrés</small><strong id="conv-stat-km">—</strong></div>
+            <div><small>Rémunération validée ce mois</small><strong id="conv-stat-gains">—</strong></div>
           </div>
         </div>
       </div>
 
       <!-- CONVOYEUR: Missions -->
       <div class="page" id="page-convoyeur-missions">
-        <div class="hc-prep-toolbar" aria-label="Période des missions">
-          <button type="button" id="conv-missions-actuelles" class="btn btn-primary" onclick="choisirPeriodeMissionsPartenaire('actuelles')" aria-pressed="true">Actuelles</button>
-          <button type="button" id="conv-missions-passees" class="btn btn-outline" onclick="choisirPeriodeMissionsPartenaire('passees')" aria-pressed="false">Passées</button>
+        <div class="hc-pm-onglets" aria-label="État des missions">
+          <button type="button" id="conv-missions-a_venir" class="hc-pm-onglet" data-hc-action="choisirPeriodeMissionsPartenaire" data-hc-a0="a_venir" aria-pressed="true">À venir <span class="hc-pm-nombre" id="conv-count-a_venir">—</span></button>
+          <button type="button" id="conv-missions-en_cours" class="hc-pm-onglet" data-hc-action="choisirPeriodeMissionsPartenaire" data-hc-a0="en_cours" aria-pressed="false">En cours <span class="hc-pm-nombre" id="conv-count-en_cours">—</span></button>
+          <button type="button" id="conv-missions-historique" class="hc-pm-onglet" data-hc-action="choisirPeriodeMissionsPartenaire" data-hc-a0="historique" aria-pressed="false">Historique <span class="hc-pm-nombre" id="conv-count-historique">—</span></button>
         </div>
         <div class="card">
-          <div class="card-header"><div class="card-title">Missions de convoyage</div><div class="card-sub" id="conv-missions-sub"></div></div>
-          <div class="table-wrap"><table>
-            <thead><tr><th>Mission</th><th>Véhicule</th><th>Prise en charge</th><th>Livraison</th><th>Rémunération</th><th>Statut</th><th>Actions</th></tr></thead>
-            <tbody id="conv-missions-table"></tbody>
-          </table></div>
-        </div>
-        <div class="card" id="conv-interventions-table-carte" style="display:none">
-          <div class="card-header"><div class="card-title">Autres missions</div></div>
-          <div class="table-wrap"><table><thead><tr><th>Prestation / Lieu</th><th>Période</th><th>Horaires</th><th>Rémunération</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="conv-interventions-table"></tbody></table></div>
+          <div class="hc-pm-intro"><div><h2 id="conv-rubrique-titre">À venir</h2><p id="conv-missions-sub">Vos missions planifiées ou à démarrer.</p></div></div>
+          <div class="hc-pm-liste" id="conv-missions-table"><div class="hc-pm-vide">Chargement…</div></div>
         </div>
       </div>
 
@@ -2546,25 +2545,9 @@ async function envoyerRibPartenaire(input) {
 }
 
 async function remplirStatsAccueilConvoyeur(conv) {
-  const setStat = function(id, val) { const el = document.getElementById(id); if (el) el.textContent = val; };
-  try {
-    const disponibles = await chargerMissionsEnCours();
-    setStat('conv-stat-dispo', String((disponibles || []).length));
-    const debutAujourdhui = new Date(); debutAujourdhui.setHours(0, 0, 0, 0);
-    const nouvellesAujourdhui = (disponibles || []).filter(function(m) { return m.created_at && new Date(m.created_at) >= debutAujourdhui; }).length;
-    const subEl = document.getElementById('conv-stat-dispo-sub');
-    if (subEl) subEl.textContent = nouvellesAujourdhui > 0 ? nouvellesAujourdhui + ' nouvelle(s) aujourd\'hui' : '';
-
-    const debutMois = new Date(); debutMois.setDate(1); debutMois.setHours(0, 0, 0, 0);
-    const missionsConvoyeur = await sbFetchToutePage('missions?convoyeur_id=eq.' + conv.id + '&select=id,prix_ttc,date_prise_en_charge');
-    const missionsCeMois = (missionsConvoyeur || []).filter(function(m) { return m.date_prise_en_charge && new Date(m.date_prise_en_charge) >= debutMois; });
-    setStat('conv-stat-mois', String(missionsCeMois.length));
-    const gainsCeMois = missionsCeMois.reduce(function(s, m) { return s + (m.prix_ttc || 0); }, 0);
-    setStat('conv-stat-gains', gainsCeMois.toLocaleString('fr-FR'));
-    setStat('conv-stat-km', (conv.km_total || 0).toLocaleString('fr-FR'));
-  } catch (e) {
-    console.error('Erreur stats accueil convoyeur:', e);
-  }
+  const km=document.getElementById('conv-stat-km');
+  if(km)km.textContent=(conv.km_total||0).toLocaleString('fr-FR');
+  // Les autres chiffres sont renseignés par le même chargement que les cartes.
 }
 
 // Lot A01 — doLoginConvoyeur / doLoginAdmin / doLoginClient ont été
@@ -5145,7 +5128,7 @@ const PAGE_TITLES = {
   'convoyeur-facturation': ['Mes factures', 'Générez vos factures et suivez vos paiements'],
   'convoyeur-opportunites': ['Offres de mission', 'Les besoins publiés par HelixCar pour lesquels vous pouvez postuler'],
   'convoyeur-dashboard':  ['Tableau de bord', 'Bienvenue'],
-  'convoyeur-missions':   ['Mes missions', 'Retrouvez vos missions à réaliser, en cours et passées'],
+  'convoyeur-missions':   ['Mes missions', 'Vos prochaines actions et l’historique des prestations'],
   'convoyeur-historique': ['Historique', 'Vos missions passées'],
   'convoyeur-profil':     ['Mon profil', 'Vos informations'],
   'client-dashboard':    ['Tableau de bord', 'Bienvenue'],
@@ -5220,7 +5203,7 @@ window.addEventListener('beforeunload', function (event) {
 });
 
 function showPage(id, options) {
-  if (id === 'convoyeur-historique') id = 'convoyeur-missions';
+  if (id === 'convoyeur-historique') { selectionMissionsPartenaire('historique');id = 'convoyeur-missions'; }
   options = options || {};
   // Une ouverture normale depuis le menu ou l'alerte affiche la liste
   // complète. Seul le bouton « Voir ses demandes » conserve le compte
@@ -9010,30 +8993,58 @@ function annulerMission(id) {
 
 // ── MISSIONS CÔTÉ CONVOYEUR (Supabase) ───────────────────────
 const STATUTS_MISSIONS_EN_COURS = ['acceptee','en_cours','restitution_requise','restitution_en_cours','edl_termine'];
+// Une seule source de données autorisée déjà utilisée par « Mes missions ».
+let missionsPartenaireLecture=null;
+async function lireMissionsPartenaire(conv) {
+  if(!conv)return [];
+  if(missionsPartenaireLecture?.conv===conv)return missionsPartenaireLecture.promesse;
+  const lecture={conv,promesse:sbAuth.rpc('missions_du_partenaire').then(r=>{if(r.error)throw Error(r.error.message);return r.data||[];})};
+  missionsPartenaireLecture=lecture;
+  try{return await lecture.promesse;}finally{if(missionsPartenaireLecture===lecture)missionsPartenaireLecture=null;}
+}
 async function chargerMissionsEnCours() {
-  const conv = window._currentConvoyeur;
-  if (!conv) return [];
-  const rows = await sbFetchToutePage('missions?convoyeur_id=eq.' + conv.id + '&statut=in.(' + STATUTS_MISSIONS_EN_COURS.join(',') + ')&order=created_at.desc');
-  return (rows || []).filter(m => m.convoyeur_id === conv.id && STATUTS_MISSIONS_EN_COURS.includes(m.statut));
+  const conv=window._currentConvoyeur;
+  if(!conv)return [];
+  const groupes=HCPartenaireMissions.partition(await lireMissionsPartenaire(conv),conv.id);
+  return [...groupes.en_cours,...groupes.a_venir].map(x=>x.m);
+}
+function compteursMissionsPartenaire(groupes) {
+  const valeurs={
+    'conv-stat-avenir':groupes.a_venir.length,'conv-stat-encours':groupes.en_cours.length,'conv-stat-regul':groupes.regul,
+    'conv-count-a_venir':groupes.a_venir.length,'conv-count-en_cours':groupes.en_cours.length,'conv-count-historique':groupes.historique.length
+  };
+  Object.entries(valeurs).forEach(([id,n])=>{const el=document.getElementById(id);if(el)el.textContent=String(n);});
+  afficherCompteurMenu('convoyeur-missions',groupes.actives,'missions à venir ou en cours');
+}
+function activiteMissionsPartenaire(groupes,conv) {
+  const mois=HCPartenaireMissions.paris().slice(0,7);
+  const items=[...groupes.en_cours,...groupes.a_venir,...groupes.historique];
+  const nb=items.filter(x=>x.etat.debut.startsWith(mois)&&!['annulee','annule'].includes(x.m.statut)).length;
+  const gains=items.filter(({m})=>m.convoyeur_id===conv.id&&m.statut==='terminee'&&m.validee_paiement
+    &&HCPartenaireMissions.heureCivil(m.prestation_validee_le).startsWith(mois)).reduce((total,{m})=>total+(remunerationFacturable(m)||0),0);
+  const moisEl=document.getElementById('conv-stat-mois'),gainEl=document.getElementById('conv-stat-gains');
+  if(moisEl)moisEl.textContent=String(nb);
+  if(gainEl)gainEl.textContent=gains.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+}
+function peindreMissionsPartenaire(zone,html) {
+  if(zone.dataset.contenu===html)return false;
+  zone.innerHTML=html;zone.dataset.contenu=html;return true;
 }
 async function loadDashboardMissionsPreview() {
-  const el = document.getElementById('conv-dashboard-missions-preview');
-  const cycle = window.HCSync && window.HCSync.capture();
-  if (!el || !window._currentConvoyeur) return;
+  const el=document.getElementById('conv-dashboard-missions-preview');
+  const cycle=window.HCSync&&window.HCSync.capture();
+  const conv=window._currentConvoyeur;
+  if(!el||!conv)return;
   try {
-    const rows = await chargerMissionsEnCours();
-    if (cycle && !window.HCSync.safe(cycle)) return;
-    el.innerHTML = rows.length ? rows.slice(0, 3).map(m =>
-      '<div class="mission-card"><div class="mission-route">' + escapeHtml(referenceMission(m) || 'Mission attribuée') + '</div>'
-      + '<div class="mission-details" style="overflow-wrap:anywhere">' + (m.type_mission === 'convoyage' || !m.type_mission
-        ? 'Véhicule : ' + escapeHtml(m.marque_modele || 'À préciser') + '<br>' + escapeHtml(m.ville_depart || 'Départ à préciser') + ' → ' + escapeHtml(m.ville_arrivee || 'Arrivée à préciser')
-        : 'Prestation : ' + escapeHtml(m.prestation || m.marque_modele || 'À préciser') + (m.ville_intervention ? '<br>' + escapeHtml(m.ville_intervention) : '')) + '</div>'
-      + (MISSION_STATUT_BADGE[m.statut] || '')
-      + '<button class="btn btn-sm btn-primary" ' + actionHtml('showPage', ['convoyeur-missions']) + '>Suivre la mission</button></div>'
-    ).join('') : '<p>Aucune mission en cours. Retrouvez les annonces dans Offres de mission.</p>';
-  } catch (e) { if (!cycle) el.textContent = 'Impossible de charger les missions.'; }
+    const rows=await lireMissionsPartenaire(conv);
+    if(window._currentConvoyeur?.id!==conv.id||currentRole!=='convoyeur'||(cycle&&!window.HCSync.safe(cycle)))return;
+    const groupes=HCPartenaireMissions.partition(rows,conv.id);
+    compteursMissionsPartenaire(groupes);activiteMissionsPartenaire(groupes,conv);
+    const bloc=(rubrique,titre)=>groupes[rubrique].length?'<section class="hc-pm-section"><div class="hc-pm-intro"><h3>'+titre+'</h3><button class="btn btn-sm btn-outline"'+actionHtml('ouvrirRubriqueMissionsPartenaire',[rubrique])+'>Voir '+(groupes[rubrique].length===1?'la mission':'les '+groupes[rubrique].length)+'</button></div><div class="hc-pm-liste">'+groupes[rubrique].slice(0,2).map(x=>carteMissionPartenaire(x,conv,'accueil')).join('')+'</div></section>':'';
+    const html=bloc('en_cours','En cours')+bloc('a_venir','À venir')||'<div class="hc-pm-vide">Aucune mission actuelle. Les nouvelles annonces sont dans Offres de mission.</div>';
+    peindreMissionsPartenaire(el,html);if(window.HCRetards)await window.HCRetards.mount(el);
+  }catch(e){if(!cycle&&window._currentConvoyeur?.id===conv.id)peindreMissionsPartenaire(el,'<div class="hc-pm-vide" role="status">Impossible de charger les missions. Utilisez Actualiser pour reprendre.</div>');}
 }
-
 function loadMissionsConvoyeur() { return chargerMissionsAttribuees(true); }
 
 // Compatibilité avec une ancienne page : jamais d’attribution depuis le navigateur.
@@ -9117,7 +9128,7 @@ function _boutonEdl(reference, etape, libelle) {
   return '<button class="btn btn-sm btn-primary"'
     + actionHtml('allerVersEdl', [reference, etape])
     + ' style="margin-right:4px">' + libelle + '</button>'
-    + '<small style="display:block;margin:6px 0;overflow-wrap:anywhere">Code : ' + escapeHtml(reference + '/' + ({depart:'DEP',arrivee:'ARR',restitution_depart:'RDEP',restitution_arrivee:'RARR'}[etape] || '')) + '</small>';
+    + '<small>Code : ' + escapeHtml(reference + '/' + ({depart:'DEP',arrivee:'ARR',restitution_depart:'RDEP',restitution_arrivee:'RARR'}[etape] || '')) + '</small>';
 }
 function _lienLettreSignee(m) {
   if(m?.lettre_voiture_signee_url?.startsWith('pieces-missions/'))return '<button class="btn btn-outline" data-private-letter="'+escapeHtml(m.lettre_voiture_signee_url.slice(16))+'">Lettre signée reçue</button>';
@@ -9131,31 +9142,68 @@ const CONV_MISSION_ACTIONS = {
   acceptee: function(id, reference, m) {
     const depart=HCDocumentsMission.verrouDepart(m?.date_prise_en_charge);
     if(!depart.autorise)return '<button class="btn btn-sm btn-outline" disabled aria-disabled="true">État des lieux départ verrouillé</button>'
-      + '<small style="display:block;margin:6px 0">'+escapeHtml(depart.message)+'</small>' + _lienLettreVoiture(reference);
-    return _boutonEdl(reference, 'depart', '📋 État des lieux départ') + _lienLettreVoiture(reference);
+      + '<small>'+escapeHtml(depart.message)+'</small>';
+    return _boutonEdl(reference, 'depart', 'État des lieux départ');
   },
-  en_cours: function(id, reference) {
-    return _boutonEdl(reference, 'arrivee', '📋 État des lieux arrivée') + _lienLettreVoiture(reference);
-  },
-  restitution_requise: function(id, reference) {
-    return _boutonEdl(reference, 'restitution_depart', '🔄 État des lieux restitution — départ')
-      + _lienLettreVoiture(reference);
-  },
-  restitution_en_cours: function(id, reference) {
-    return _boutonEdl(reference, 'restitution_arrivee', '🔄 État des lieux restitution — arrivée')
-      + _lienLettreVoiture(reference);
-  },
-  edl_termine: function(id, reference, m) {
-    return _lienLettreVoiture(reference)+'<button class="btn btn-primary" data-suivi-docs="'+escapeHtml(id)+'">Envoyer la lettre signée</button>';
-  },
-  fini: function(id, reference, m) {
-    return _lienLettreVoiture(reference) + _lienLettreSignee(m)
-      + '<span class="badge badge-progress" style="font-size:.72rem">🔵 En attente de confirmation HelixCar</span>';
-  },
-  terminee: function(id, reference, m) {
-    return _lienLettreVoiture(reference) + _lienLettreSignee(m);
-  }
+  en_cours: function(id, reference) { return _boutonEdl(reference,'arrivee','État des lieux arrivée'); },
+  restitution_requise: function(id, reference) { return _boutonEdl(reference,'restitution_depart','État des lieux restitution — départ'); },
+  restitution_en_cours: function(id, reference) { return _boutonEdl(reference,'restitution_arrivee','État des lieux restitution — arrivée'); },
+  edl_termine: function(id) { return '<button class="btn btn-primary" data-suivi-docs="'+escapeHtml(id)+'">Envoyer la lettre signée</button>'; }
 };
+
+function carteMissionPartenaire({m,etat},conv,prefixe) {
+  const surPlace=missionSurPlace(m),propre=m.convoyeur_id===conv.id,reference=referenceMission(m)||'Mission attribuée';
+  const intitule=surPlace?(m.prestation||(m.type_mission==='nettoyage'?'Nettoyage automobile':'Intervention professionnelle')):
+    (m.ville_depart||'Départ à préciser')+' → '+(m.ville_arrivee||'Arrivée à préciser');
+  const type=surPlace?(m.type_mission==='nettoyage'?'Nettoyage':'Renfort professionnel'):'Convoyage';
+  const vehicule=surPlace?(m.ville_intervention||'Lieu à préciser'):[m.marque_modele,m.immatriculation].filter(Boolean).join(' · ')||'Véhicule à préciser';
+  const montant=remunerationFacturable(m),fmt=HCPartenaireMissions.format;
+  const documents='<button class="btn btn-sm btn-outline" data-suivi-docs="'+escapeHtml(m.id)+'">Documents</button>';
+  const docPrincipale='<button class="btn btn-outline" data-suivi-docs="'+escapeHtml(m.id)+'">Consulter les documents</button>';
+  const consultation='<button class="btn btn-outline"'+actionHtml('ouvrirDetailsPreparation',[m.id])+'>Consulter la mission</button>';
+  let prochaine='',details='',actions='';
+  if(!propre)prochaine=consultation;
+  else if(surPlace){
+    // L'intervention sur place ne requiert ni EDL ni déclaration factice.
+    prochaine='';
+    details='<p><strong>Adresse :</strong> '+escapeHtml(lieuIntervention(m))+'</p>'
+      +(m.contact_nom||m.contact_tel?'<p><strong>Contact :</strong> '+escapeHtml([m.contact_nom,m.contact_tel].filter(Boolean).join(' · '))+'</p>':'')
+      +(m.nb_vehicules?'<p>'+escapeHtml(m.nb_vehicules)+' véhicule(s)</p>':'')
+      +(m.consignes?'<p style="white-space:pre-wrap"><strong>Consignes :</strong> '+escapeHtml(m.consignes)+'</p>':'');
+    actions=documents;
+  } else {
+    // Une échéance manquée ne transforme pas la mission en mission terminée.
+    // Les arrivées et les documents restent possibles; pas de nouveau départ
+    // rétroactif depuis une carte expirée à peine planifiée.
+    if(etat.expire&&m.statut==='acceptee')prochaine='<button class="btn btn-outline" disabled aria-disabled="true">Départ à replanifier</button><small>Contactez HelixCar pour régulariser cette mission.</small>';
+    else prochaine=(CONV_MISSION_ACTIONS[m.statut]||(()=>docPrincipale))(m.id,m.reference_courte||m.reference,m);
+    details='<p><strong>Adresse de prise en charge :</strong> '+escapeHtml(m.adresse_depart||m.ville_depart||'À préciser')+'</p>'
+      +'<p><strong>Adresse de livraison :</strong> '+escapeHtml(m.adresse_arrivee||m.ville_arrivee||'À préciser')+'</p>'
+      +(m.contact_depart_nom||m.contact_depart_tel?'<p><strong>Contact départ :</strong> '+escapeHtml([m.contact_depart_nom,m.contact_depart_tel].filter(Boolean).join(' · '))+'</p>':'')
+      +(m.contact_arrivee_nom||m.contact_arrivee_tel?'<p><strong>Contact arrivée :</strong> '+escapeHtml([m.contact_arrivee_nom,m.contact_arrivee_tel].filter(Boolean).join(' · '))+'</p>':'')
+      +(m.vin?'<p><strong>VIN :</strong> '+escapeHtml(m.vin)+'</p>':'')
+      +(m.restitution?'<p><strong>Restitution :</strong> '+escapeHtml([m.adresse_restitution,fmt(m.date_restitution_depart),m.restit_marque_modele,m.restit_immatriculation].filter(Boolean).join(' · '))+'</p>':'')
+      +(m.notes||m.consignes?'<p style="white-space:pre-wrap"><strong>Consignes :</strong> '+escapeHtml([m.notes,m.consignes].filter(Boolean).join(' · '))+'</p>':'');
+    actions=_lienLettreVoiture(m.reference_courte||m.reference)+_lienLettreSignee(m)
+      +(prochaine.includes('data-suivi-docs')?'':documents)
+      +(STATUTS_MISSIONS_EN_COURS.includes(m.statut)?'<span data-retard-mission="'+escapeHtml(m.id)+'"></span>':'');
+  }
+  const meta=(label,value,extra='')=>'<div class="'+extra+'"><dt>'+label+'</dt><dd>'+escapeHtml(value)+'</dd></div>';
+  const dateMetas=surPlace?
+    meta('Période',periodeIntervention(m))+meta('Horaires',horairesIntervention(m)):
+    meta('Prise en charge',fmt(m.date_prise_en_charge))+meta('Livraison',fmt(m.date_livraison))+
+      (m.restitution?meta('Restitution',fmt(m.date_restitution_arrivee||m.date_restitution_depart)):'');
+  const statut=etat.regul?'À régulariser':etat.texte;
+  const commentaire=etat.regul?'<p class="hc-pm-precisions">'+escapeHtml('Échéance passée · '+(m.statut==='acceptee'&&!surPlace?'Non commencée':etat.texte))+'</p>':'';
+  return '<article class="hc-pm-card" data-mission-partenaire="'+escapeHtml(m.id)+'" data-retard="'+etat.regul+'">'
+    +'<div class="hc-pm-top"><span class="hc-pm-ref">'+escapeHtml(reference)+' · '+escapeHtml(type)+'</span>'
+    +'<span class="hc-pm-badge" data-state="'+etat.rubrique+'" data-regul="'+etat.regul+'">'+escapeHtml(statut)+'</span></div>'
+    +'<h3>'+escapeHtml(intitule)+'</h3><p class="hc-pm-vehicule">'+escapeHtml(vehicule)+'</p>'+commentaire
+    +'<dl class="hc-pm-metas">'+dateMetas+meta('Rémunération',montant!=null?montant.toLocaleString('fr-FR')+' €':'À vérifier','hc-pm-remun')+'</dl>'
+    +(prochaine?'<div class="hc-pm-next">'+prochaine+'</div>':'')
+    +(propre?'<details id="hc-pm-'+escapeHtml(prefixe+'-'+m.id)+'"><summary>'+(surPlace?'Voir les détails':'Détails et autres documents')+'</summary><div class="hc-pm-body">'+details+'<div class="hc-pm-documents">'+actions+'</div></div></details>':'')
+    +'</article>';
+}
 
 function allerVersEdl(reference, phase) {
   window._hcSortieConfirmee = true;
@@ -9188,7 +9236,7 @@ function envoyerLettreVoitureSignee(input, missionId, reference) {
       body: JSON.stringify({ lettre_voiture_signee_url: url, lettre_voiture_signee_date: new Date().toISOString(), statut: 'fini' })
     });
   }).then(function() {
-    loadHistoriqueConvoyeur();
+    loadMissionsConvoyeur();
   }).catch(function(e) {
     alert('❌ Erreur lors de l\'envoi de la lettre de voiture (voir la console).');
     console.error('Erreur envoyerLettreVoitureSignee:', e);
@@ -9386,7 +9434,7 @@ async function envoyerPhotoMission(input) {
 
     if (!_photosParMission[String(missionId)]) _photosParMission[String(missionId)] = { avant: 0, apres: 0 };
     _photosParMission[String(missionId)][etape] += 1;
-    loadHistoriqueConvoyeur();
+    loadMissionsConvoyeur();
   } catch (e) {
     console.error('envoyerPhotoMission:', e);
     if (deposeFaite) {
@@ -9428,135 +9476,54 @@ function validerPrestationNettoyage(missionId) {
   });
 }
 
-var periodeMissionsPartenaire='actuelles';
-window.addEventListener('hc-session-fermee',()=>{periodeMissionsPartenaire='actuelles';});
-function choisirPeriodeMissionsPartenaire(periode){
- periodeMissionsPartenaire=periode==='passees'?'passees':'actuelles';
- ['actuelles','passees'].forEach(p=>{const b=document.getElementById('conv-missions-'+p);b.className='btn '+(p===periodeMissionsPartenaire?'btn-primary':'btn-outline');b.setAttribute('aria-pressed',String(p===periodeMissionsPartenaire));});
- return loadMissionsConvoyeur();
-}
-function loadHistoriqueConvoyeur() { return choisirPeriodeMissionsPartenaire('passees'); }
-function dateTriMissionPartenaire(m,passees){
- return passees?(m.date_fin_intervention||m.date_restitution_arrivee||m.date_restitution_depart||m.date_livraison||m.date_intervention||m.created_at||''):
- (['restitution_requise','restitution_en_cours'].includes(m.statut)?m.date_restitution_depart:m.date_prise_en_charge)||m.date_intervention||m.created_at||'';
-}
-function chargerMissionsAttribuees(enCours) {
-  const periode=periodeMissionsPartenaire,passees=periode==='passees';
-  var _hcSyncTasks = [];
-
-  var _hcSyncCycle = window.HCSync && window.HCSync.capture();
-
-  const tbody = document.getElementById(enCours ? 'conv-missions-table' : 'conv-historique-table');
-  if (!tbody) return;
-  const conv = window._currentConvoyeur;
-  if (!conv) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--red);padding:20px">Session professionnel introuvable — reconnecte-toi.</td></tr>';
-    return;
+var periodeMissionsPartenaire='a_venir';
+const RUBRIQUES_MISSIONS_PARTENAIRE={
+  a_venir:{titre:'À venir',aide:'Vos missions planifiées ou à démarrer.',vide:'Aucune mission à venir.'},
+  en_cours:{titre:'En cours',aide:'Vos missions commencées et les prochaines actions à accomplir.',vide:'Aucune mission en cours.'},
+  historique:{titre:'Historique',aide:'Missions closes ou dont l’échéance est passée. Une mention « À régulariser » indique un suivi non terminé.',vide:'Aucune mission dans l’historique.'}
+};
+window.addEventListener('hc-session-fermee',()=>{
+  periodeMissionsPartenaire='a_venir';missionsPartenaireLecture=null;
+  for(const id of ['conv-missions-table','conv-dashboard-missions-preview']){
+    const el=document.getElementById(id);if(el){delete el.dataset.contenu;el.innerHTML='<div class="hc-pm-vide">Chargement…</div>';}
   }
-  if (!_hcSyncCycle) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#888;padding:20px">Chargement…</td></tr>'; }
-
-  _hcSyncTasks.push(sbAuth.rpc('missions_du_partenaire').then(r=>{if(r.error)throw Error(r.error.message);return r.data||[];})
-    .then(function(rows) {
-  if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
-
-      if(periode!==periodeMissionsPartenaire)return;
-      rows = (rows || []).filter(m => (m.convoyeur_id===conv.id||m.partenaire_retenu) && (passees?['fini','terminee','annulee'].includes(m.statut):[...STATUTS_MISSIONS_EN_COURS,'en_attente','proposee'].includes(m.statut)));
-      rows.sort((a,b)=>(passees?-1:1)*String(dateTriMissionPartenaire(a,passees)).localeCompare(String(dateTriMissionPartenaire(b,passees))));
-      const sub = document.getElementById(enCours ? 'conv-missions-sub' : 'conv-historique-sub');
-      if (sub) sub.textContent = (rows || []).length + ' mission(s)';
-
-      if (!enCours) {
-      const nb = (rows || []).length;
-      const caTotal = (rows || []).reduce(function(s, m) { return s + (m.prix_ttc || 0); }, 0);
-      const kmTotal = (rows || []).reduce(function(s, m) { return s + (m.distance_km || 0); }, 0);
-      const setStat = function(id, val) { const el = document.getElementById(id); if (el) el.textContent = val; };
-      setStat('hist-stat-ca', caTotal.toLocaleString('fr-FR') + ' €');
-      setStat('hist-stat-km', kmTotal.toLocaleString('fr-FR') + ' km');
-      setStat('hist-stat-kmmoy', (nb > 0 ? Math.round(kmTotal / nb) : 0).toLocaleString('fr-FR') + ' km');
-      setStat('hist-stat-moycourse', (nb > 0 ? Math.round(caTotal / nb) : 0).toLocaleString('fr-FR') + ' €');
-      setStat('hist-stat-vh', String(nb));
-      }
-
-      if (!rows || rows.length === 0) {
-        document.getElementById('conv-interventions-table').innerHTML = '';
-        document.getElementById('conv-interventions-table-carte').style.display = 'none';
-        tbody.closest('.card').style.display = '';
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#888;padding:20px">' + (passees?'Aucune mission passée.':'Aucune mission actuelle.') + '</td></tr>';
-        return;
-      }
-      return Promise.resolve().then(function () {
-  if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
- return rendreHistorique(rows); });
-    })
-    .then(function () {
-  if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
-})
-    .catch(function(e) {
- if (_hcSyncCycle) return;
-
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--red);padding:20px">Erreur de chargement Supabase — vérifiez la console</td></tr>';
-    }));
-
-  function rendreHistorique(rows) {
-      const groupe = m => passees?2:0;
-      const titres = ['À réaliser et en cours', 'Réalisées — en attente de confirmation', 'Missions passées'];
-      const groupeSurPlace = m => passees ? 2 : statutIntervention(m).cle==='a_confirmer' ? 1 : 0;
-      const surPlace = rows.filter(missionSurPlace).sort((a,b)=>groupeSurPlace(a)-groupeSurPlace(b));
-      const zone = document.getElementById('conv-interventions-table');
-      document.getElementById('conv-interventions-table-carte').style.display = surPlace.length ? '' : 'none';
-      let groupeIntervention = -1;
-      zone.innerHTML = surPlace.map(m=>{
-        const g = groupeSurPlace(m), entete = g !== groupeIntervention ? '<tr class="mes-missions-section"><th colspan="6" style="padding:20px 12px 10px;text-align:left">' + ['À venir et en cours','À confirmer',titres[2]][g] + '</th></tr>' : '';
-        groupeIntervention = g;
-        return entete + ligneIntervention(m,false,m.convoyeur_id===conv.id?actionsIntervention(m):'<button class="btn btn-outline" '+actionHtml('ouvrirDetailsPreparation',[m.id])+'>Consulter la mission</button>');
-      }).join('');
-      rows = rows.filter(m=>!missionSurPlace(m));
-      tbody.closest('.card').style.display = rows.length || !surPlace.length ? '' : 'none';
-      let precedent = -1;
-      tbody.innerHTML = rows.slice().sort((a,b) => groupe(a)-groupe(b)).map(function(m) {
-        const g = groupe(m);
-        const section = g !== precedent ? '<tr class="mes-missions-section"><th colspan="7" style="padding:20px 12px 10px;text-align:left">' + titres[g] + '</th></tr>' : '';
-        precedent = g;
-        const estNettoyage = m.type_mission === 'nettoyage';
-        const vehicule = estNettoyage
-          ? (m.nb_vehicules ? m.nb_vehicules + ' véhicule(s)' : '—')
-          : ([m.marque_modele, m.immatriculation].filter(Boolean).join(' · ') || '—');
-        const datePec = m.date_prise_en_charge ? new Date(m.date_prise_en_charge).toLocaleString('fr-FR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
-        const dateLivr = m.date_livraison ? new Date(m.date_livraison).toLocaleString('fr-FR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
-        const badge = MISSION_STATUT_BADGE[m.statut] || '<span class="badge">' + escapeHtml(m.statut) + '</span>';
-        // Une mission de nettoyage a ses propres actions : les photos
-        // avant et après, puis la fin d'intervention.
-        const action = m.convoyeur_id!==conv.id ? '<button class="btn btn-outline" '+actionHtml('ouvrirDetailsPreparation',[m.id])+'>Consulter la mission</button>' : estNettoyage
-          ? _actionsMissionNettoyage(m)
-          : (CONV_MISSION_ACTIONS[m.statut] || function() { return '—'; })(m.id, m.reference_courte || m.reference, m);
-        const intitule = estNettoyage
-          ? ('🧼 ' + escapeHtml([m.adresse_intervention,
-               [m.code_postal_intervention, m.ville_intervention].filter(Boolean).join(' ')]
-               .filter(Boolean).join(', ') || 'Lieu à préciser'))
-          : (escapeHtml(m.ville_depart || '—') + ' → ' + escapeHtml(m.ville_arrivee || '—'));
-        const quand = estNettoyage
-          ? ((m.date_intervention ? _dvDate(m.date_intervention) : '—')
-             + (m.heure_intervention ? ' · ' + escapeHtml(m.heure_intervention) : ''))
-          : datePec;
-        return section + '<tr><td><strong>' + intitule + '</strong>'
-          + (estNettoyage && m.prestation ? '<br><span style="font-size:.72rem;color:#888">'
-              + escapeHtml(m.prestation) + '</span>' : '')
-          + (estNettoyage && m.contact_nom ? '<br><span style="font-size:.72rem;color:#888">Contact : '
-              + escapeHtml([m.contact_nom, m.contact_tel].filter(Boolean).join(' — ')) + '</span>' : '')
-          + (estNettoyage && m.consignes ? '<br><span style="font-size:.72rem;color:#888">Consignes : '
-              + escapeHtml(m.consignes) + '</span>' : '') + '</td>'
-          + '<td>' + vehicule + '</td>'
-          + '<td>' + quand + '</td>'
-          + '<td>' + (estNettoyage ? '—' : dateLivr) + '</td>'
-          + '<td><strong style="color:var(--green)">'
-          + (remunerationFacturable(m) != null ? escapeHtml(String(remunerationFacturable(m))) + ' €' : 'À vérifier') + '</strong></td>'
-          + '<td>' + badge + '</td>'
-          + '<td style="display:flex;gap:4px;flex-wrap:wrap">' + action + '<button class="btn btn-outline" data-suivi-docs="'+escapeHtml(m.id)+'">Documents</button>' + (m.type_mission==='convoyage' && STATUTS_MISSIONS_EN_COURS.includes(m.statut) ? '<span data-retard-mission="'+escapeHtml(m.id)+'"></span>' : '') + '</td></tr>';
-      }).join('');
-      if(window.HCRetards)return window.HCRetards.mount(tbody);
+  for(const id of ['conv-stat-avenir','conv-stat-encours','conv-stat-regul','conv-stat-mois','conv-stat-km','conv-stat-gains','conv-count-a_venir','conv-count-en_cours','conv-count-historique']){
+    const el=document.getElementById(id);if(el)el.textContent='—';
   }
-
-  return Promise.allSettled(_hcSyncTasks);
+});
+function selectionMissionsPartenaire(periode) {
+  if(periode==='passees')periode='historique';
+  if(periode==='actuelles')periode='a_venir';
+  periodeMissionsPartenaire=Object.hasOwn(RUBRIQUES_MISSIONS_PARTENAIRE,periode)?periode:'a_venir';
+  Object.keys(RUBRIQUES_MISSIONS_PARTENAIRE).forEach(p=>{
+    const b=document.getElementById('conv-missions-'+p);if(b)b.setAttribute('aria-pressed',String(p===periodeMissionsPartenaire));
+  });
+  const choix=RUBRIQUES_MISSIONS_PARTENAIRE[periodeMissionsPartenaire];
+  document.getElementById('conv-rubrique-titre').textContent=choix.titre;
+  document.getElementById('conv-missions-sub').textContent=choix.aide;
+}
+function choisirPeriodeMissionsPartenaire(periode) { selectionMissionsPartenaire(periode);return chargerMissionsAttribuees(); }
+function ouvrirRubriqueMissionsPartenaire(periode) { selectionMissionsPartenaire(periode);showPage('convoyeur-missions'); }
+function loadHistoriqueConvoyeur() { return choisirPeriodeMissionsPartenaire('historique'); }
+async function chargerMissionsAttribuees() {
+  const periode=periodeMissionsPartenaire,zone=document.getElementById('conv-missions-table'),conv=window._currentConvoyeur;
+  const cycle=window.HCSync&&window.HCSync.capture();
+  selectionMissionsPartenaire(periode);
+  if(!zone)return;
+  if(!conv){peindreMissionsPartenaire(zone,'<div class="hc-pm-vide" role="status">Session professionnel introuvable — reconnectez-vous.</div>');return;}
+  if(!cycle&&zone.dataset.rubrique!==periode)peindreMissionsPartenaire(zone,'<div class="hc-pm-vide">Chargement…</div>');
+  zone.dataset.rubrique=periode;
+  try {
+    const rows=await lireMissionsPartenaire(conv);
+    if(periode!==periodeMissionsPartenaire||window._currentConvoyeur?.id!==conv.id||currentRole!=='convoyeur'||(cycle&&!window.HCSync.safe(cycle)))return;
+    const groupes=HCPartenaireMissions.partition(rows,conv.id);
+    compteursMissionsPartenaire(groupes);
+    const liste=groupes[periode];
+    const html=liste.length?liste.map(x=>carteMissionPartenaire(x,conv,'liste')).join(''):'<div class="hc-pm-vide">'+RUBRIQUES_MISSIONS_PARTENAIRE[periode].vide+'</div>';
+    peindreMissionsPartenaire(zone,html);if(window.HCRetards)await window.HCRetards.mount(zone);
+  } catch(e) {
+    if(!cycle&&periode===periodeMissionsPartenaire&&window._currentConvoyeur?.id===conv.id)peindreMissionsPartenaire(zone,'<div class="hc-pm-vide" role="status">Impossible de charger les missions. Utilisez Actualiser pour reprendre.</div>');
+  }
 }
 
 // ── FACTURATION ──────────────────────────────────────────────
@@ -15338,7 +15305,7 @@ function declencherChampFichier(id) {
   'changerListeFidelite', 'voirEtatsDesLieuxTest', 'notifierMissionTest', 'ouvrirDocumentPaiementTest', 'reglerTarifBrouillon', 'accepterFactureConvoyeur', 'accepterMission', 'allerVersEdl', 'annulerMission',
   'ouvrirRecapMissionClient', 'avancerRecompense', 'avancerIntervention', 'choisirNoteEvaluation', 'evaluerMissionClient',
   'ouvrirOpportuniteMission', 'ouvrirOpportuniteAdmin', 'enregistrerOpportunite', 'publierOpportunite',
-  'deciderCandidature', 'postulerOpportunite', 'choisirPeriodeMissionsPartenaire',
+  'deciderCandidature', 'postulerOpportunite', 'choisirPeriodeMissionsPartenaire', 'ouvrirRubriqueMissionsPartenaire',
   'apercuDevis', 'bloquerConvoyeur', 'changerDecisionActivite', 'deciderMetierProfessionnel',
   'choisirArchivesMissions', 'rechercherReferenceMission', 'changerDecisionInformation', 'confirmerMissionTerminee', 'creerMissionNettoyage',
   'debloquerConvoyeur', 'declencherChampFichier', 'envoyerDevis',

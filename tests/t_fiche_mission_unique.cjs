@@ -4,6 +4,7 @@ assert.deepEqual(hm.avisPartenaire([{convoyeur_id:'p',note_totale:0},{convoyeur_
 assert.equal(hm.libelleAvis({nombre:0,note:null}),'Aucun avis reçu');assert.match(hm.libelleAvis({nombre:1,note:0}),/^0 \/ 20/);
 assert.equal(hm.devisLie({preparation_id:'prep'},{devis_id:'old'},[{id:'old',prix:350},{id:'new',prix:500}],{id:'new',prix:500}).devis.prix,350);
 assert.equal(hm.devisLie({preparation_id:'prep'},null,[{id:'new',prix:500}],{prix:500}).devis,null);
+assert.deepEqual(hm.devisLie({statut:'acceptee'},null,[{id:'autre-devis',prix:500,paiement_statut:'paye'}],{id:'autre-devis',prix:500,paiement_statut:'paye'}),{devis:null,exact:false});
 assert.match(hm.etatClair({step:'avenir',m:{statut:'acceptee',convoyeur_id:'p'},opp:{statut:'pourvue',nb_retenus:1}}),/retenu par HelixCar/);
 (async()=>{const browser=await L.launch();try{
  const ctx=await browser.newContext({viewport:{width:1280,height:900}});

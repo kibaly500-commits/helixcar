@@ -158,6 +158,7 @@ window.supabase = { createClient: function(){ return {
           getSession: async function(){ return { data:{ session:{ access_token:'jwt-test' } } }; } },
   rpc: async function (nom, params) {
     window.__rpc.push({ nom: nom, params: params });
+    if(nom==='missions_du_partenaire')return {data:window.__db.missions.filter(m=>m.convoyeur_id===window._currentConvoyeur?.id),error:null};
     if (nom !== 'creer_mission_nettoyage_si_prete') return { data: null, error: null };
     return { data: await _rpcMissionNettoyage(params), error: null };
   },
@@ -340,7 +341,7 @@ window.fetch = function(u, o){
   });
   await page.waitForTimeout(500);
   const dispo = await page.evaluate(() => (document.getElementById('conv-missions-table') || {}).textContent || '');
-  check('C1 : une mission non attribuée ne figure pas dans Mes missions', /Aucune mission attribuée/.test(dispo), dispo.slice(0, 200));
+  check('C1 : une mission non attribuée ne figure pas dans Mes missions', /Aucune mission à venir/.test(dispo), dispo.slice(0, 200));
   check('C2 : et PAS la mission de convoyage',
     !/HC-2026-0001/.test(dispo) && !/Paris → Lyon/.test(dispo), dispo.slice(0, 200));
   check('C3 : aucune acceptation directe ne contourne la candidature', !/Accepter/.test(dispo));
@@ -364,9 +365,9 @@ window.fetch = function(u, o){
     showPage('convoyeur-historique');
   });
   await page.waitForTimeout(500);
-  let histo = await page.evaluate(() => (document.getElementById('conv-interventions-table') || {}).textContent || '');
+  let histo = await page.evaluate(() => (document.getElementById('conv-missions-table') || {}).textContent || '');
   check('D1 : la mission attribuée apparaît dans Mes missions', /Lyon/.test(histo), histo.slice(0, 200));
-  check('D2 : le détail contient ses consignes d’intervention', await page.locator('#conv-interventions-table').textContent().then(t=>t.includes('Contact')&&t.includes('Lilas')));
+  check('D2 : le détail contient ses consignes d’intervention', await page.locator('#conv-missions-table').textContent().then(t=>t.includes('Contact')&&t.includes('Lilas')));
   check('D3 : aucun état des lieux, lettre de voiture ni photo obligatoire', !/Avant \(0\)|Après \(0\)|État des lieux|Lettre de voiture/.test(histo));
   check('D4 : le suivi ne demande pas de clic de démarrage ou de fin', !/Intervention terminée|Commencer/.test(histo));
   check('D4 bis : seul le montant partenaire est affiché', /225 €/.test(histo)&&!/480 €|240 €/.test(histo));
@@ -399,7 +400,7 @@ window.fetch = function(u, o){
 
   await deposer('apres');
   await page.waitForTimeout(300);
-  histo = await page.evaluate(() => (document.getElementById('conv-interventions-table') || {}).textContent || '');
+  histo = await page.evaluate(() => (document.getElementById('conv-missions-table') || {}).textContent || '');
   check('D9 : les anciennes photos restent tracées', await page.evaluate(()=>__db.mission_photos.length===2));
   check('D10 : leur dépôt ne change pas le statut de mission', await page.evaluate(()=>__db.missions.find(m=>m.type_mission==='nettoyage').statut==='acceptee'));
 

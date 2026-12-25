@@ -124,7 +124,11 @@
    const missions=await chargerMissionsClient();if(currentRole===role)afficherCompteurMenu('client-missions',missions.filter(m=>!['terminee','annulee','fini'].includes(m.statut)).length,'missions à suivre');
    const r=await sbAuth.from('fidelite_recompenses').select('id').in('statut',['a_preparer','prete']);if(!r.error&&currentRole===role)afficherCompteurMenu('client-fidelite',r.data.length,'récompenses débloquées');
   }else if(role==='convoyeur'){
-   const r=await sbAuth.rpc('missions_du_partenaire');if(!r.error&&currentRole===role)afficherCompteurMenu('convoyeur-missions',(r.data||[]).filter(m=>!['fini','terminee','annulee'].includes(m.statut)).length,'missions actuelles');
+   const conv=window._currentConvoyeur;
+   if(conv)try{
+    const rows=await lireMissionsPartenaire(conv);
+    if(currentRole===role&&window._currentConvoyeur?.id===conv.id)compteursMissionsPartenaire(HCPartenaireMissions.partition(rows,conv.id));
+   }catch{/* Conserver le dernier compteur connu si la lecture échoue. */}
    const f=await sbAuth.from('factures_convoyeur').select('id').in('statut',['en_attente','validee']);if(!f.error&&currentRole===role)afficherCompteurMenu('convoyeur-facturation',f.data.length,'factures en attente');
   }
  }

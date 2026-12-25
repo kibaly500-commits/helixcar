@@ -70,7 +70,7 @@
   const id=prep?.devis_id||m?.devis_source_id;
   if(id)return {devis:quotes.find(d=>String(d.id)===String(id))||null,exact:true};
   if(m?.preparation_id)return {devis:null,exact:true};
-  return {devis:latest||null,exact:false};
+  return {devis:null,exact:false};
  }
  const api={etape,brouillonInterne,masquerBrouillonDossier,datesCiviles,typePrestation,libelleType,debutDepasse,motifHistorique,avisPartenaire,libelleAvis,etatClair,devisLie};
  if(typeof module==='object'&&module.exports){module.exports=api;return;}
@@ -87,7 +87,7 @@
  const date=m=>m.date_prise_en_charge||m.date_intervention||'';
  const money=v=>v==null||String(v).trim()===''||!Number.isFinite(Number(v))?'Non renseigné':Number(v).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
  const paymentLabel=d=>d?HCDossiersPayes.estPaye(d)?'Paiement confirmé':({paye:'Paiement à vérifier',rembourse:'Remboursé',annule:'Annulé',en_attente:'Paiement en attente'})[d.paiement_statut]||'Paiement non confirmé':'Devis non retrouvé';
- const quoteTitle=x=>x.quoteExact?'Total du devis TTC':'Dernier devis du dossier TTC';
+ const quoteTitle=x=>x.quoteExact?'Total du devis TTC':'Devis de la mission non rattaché';
  const paymentClass=d=>'hm-payment'+(HCDossiersPayes.estPaye(d)?'':' hm-payment-pending');
  const dates=x=>x.when?_dvHoraireMission(x.when)+(x.end&&String(x.end)!==String(x.when)?' → '+_dvHoraireMission(x.end):''):'À préciser';
  function render(){
@@ -136,7 +136,7 @@
      const source=r.data,saved=source.brouillons||[],exceptions={};saved.forEach(s=>{if(s.plan?.organisation)exceptions[s.plan.vehicule_id||'principal']=s.plan.organisation;});
      const plans=HCPreparation.preservePublished(HCPreparation.build(source.client,source.vehicules,source.point_remise,exceptions),saved);
      // Les anciens dossiers déjà transformés sans plan conservent leurs missions.
-     const legacy=result.some(x=>x.clientId===c.id&&!x.m.preparation_id);
+     const legacy=result.some(x=>x.clientId===c.id&&!x.m.preparation_id&&!['annule','annulee'].includes(x.m.statut));
      nextSources.set(c.id,{source,plans});
      if(legacy)return;
      if(!plans.length&&source.client.type_service==='stockage'){

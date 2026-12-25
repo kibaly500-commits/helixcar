@@ -26,10 +26,16 @@
     return date < limit.date ? 1440 : date===limit.date ? limit.minutes : 0;
   };
   function message(min) { return min>=1440 ? 'Le délai minimum de 30 minutes impose de choisir une date ultérieure.' : 'Prévoyez au moins 30 minutes : horaire possible à partir de '+hm(min)+'.'; }
+  // Une seule règle, partagée par la complétude silencieuse et la validation.
+  function problemeDelai(id) {
+    var el=document.getElementById(id);if(!el)return null;
+    var n=mins(el.value),min=_hcMinimumHoraireMission(id);
+    return n!==null && n<min ? {id:id,msg:message(min)} : null;
+  }
   function check(id) {
     var el=document.getElementById(id);if(!el)return true;
-    var n=mins(el.value),min=_hcMinimumHoraireMission(id);
-    if(n!==null && n<min){_showFieldError(id,message(min));el.dataset.hcDelaiError='1';return false;}
+    var pb=problemeDelai(id);
+    if(pb){_showFieldError(id,pb.msg);el.dataset.hcDelaiError='1';return false;}
     if(el.dataset.hcDelaiError){_clearFieldError(id);delete el.dataset.hcDelaiError;}
     return true;
   }
@@ -53,19 +59,83 @@
     ['pc','liv','restit'].forEach(function(p){if(_operationApplicableGlobale(p))ids.push(_typeHoraireGlobal(p)==='creneau'?'client-'+p+'-cdeb':_idHeureGlobale(p));});
     return ids;
   }
-  window._hcVerifierDelaiMission = function() {
-    var ok=true;starts().forEach(function(id){if(!check(id))ok=false;});return ok;
+  // La coche, le compteur et le bouton Valider ce véhicule doivent prendre
+  // en compte le délai mobile, y compris si le formulaire est resté ouvert.
+  var verifierHoraire=window._verifierHoraire;
+  window._verifierHoraire=function(i,prefixe){
+    var base=verifierHoraire.apply(this,arguments);
+    if(base)return base;
+    var id='veh-'+i+'-'+prefixe+(_typeHoraire(i,prefixe)==='creneau'?'-cdeb':'-heure');
+    return problemeDelai(id);
+  };
+  function afficherProbleme(pb,depuisRecap){
+    if(!pb)return;
+    var el=document.getElementById(pb.id);
+    // Le récapitulatif est déjà une étape atteinte : le retour au champ
+    // n'est pas un saut de validation, mais permet réellement de le corriger.
+    if(depuisRecap && el){
+      var etape=el.closest('.form-step');
+      if(etape && Number(etape.dataset.step)<_etapeClientVisible()){
+        _naviguerVersEtape(Number(etape.dataset.step));
+      }
+    }
+    var veh=/^veh-(\d+)-/.exec(pb.id);
+    if(veh && _etapeClientVisible()===4){
+      _ouvrirVehicule(Number(veh[1]));
+      _showFieldError(pb.id,pb.msg);
+      _majProgressionVehicules();
+      _showGroupError('bloc-vehicules-multiples', 'Véhicule '+(Number(veh[1])+1)+' : '+pb.msg);
+    }else{
+      _showFieldError(pb.id,pb.msg);
+    }
+    var nav=document.getElementById('client-step-nav');
+    if(nav){
+      var note=document.getElementById('hc-delai-message');
+      if(!note){note=document.createElement('p');note.id='hc-delai-message';note.setAttribute('role','alert');note.className='field-error-msg visible';note.style.cssText='display:block;color:#a52d41;font-weight:600;margin:12px 0';nav.before(note);}
+      note.textContent=pb.msg;
+    }
+    if(el){try{el.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}}
+  }
+  function effacerMessageDelai(){
+    var note=document.getElementById('hc-delai-message');if(note)note.remove();
+  }
+  window._hcVerifierDelaiMission = function(reveler,depuisRecap) {
+    var premier=null;
+    starts().forEach(function(id){
+      var pb=problemeDelai(id);if(pb&&!premier)premier=pb;
+      check(id);
+    });
+    if(!premier){effacerMessageDelai();return true;}
+    if(reveler===true)afficherProbleme(premier,depuisRecap);
+    return false;
   };
   var validate=window._validateClientStep;
-  window._validateClientStep=function(n){var ok=validate.apply(this,arguments);return (n>=2?_hcVerifierDelaiMission():true)&&ok;};
+  window._validateClientStep=function(n){
+    var ok=validate.apply(this,arguments);
+    var delai=n>=2?_hcVerifierDelaiMission(true):true;
+    return ok&&delai;
+  };
   var submit=window.submitClientForm;
   window.submitClientForm=function(){
-    if(!_hcVerifierDelaiMission()){
-      _hcAfficherBandeauErreur('Un horaire est trop proche ou dépassé. Prévoyez au moins 30 minutes avant le début de la prestation et corrigez votre demande.');return;
+    if(!_hcVerifierDelaiMission(true,true)){
+      return;
     }
     return submit.apply(this,arguments);
   };
-  document.addEventListener('change',function(e){if(e.target && (dateId(e.target.id) || e.target.type==='date'))_hcVerifierDelaiMission();});
+  document.addEventListener('change',function(e){
+    if(e.target && (dateId(e.target.id) || e.target.type==='date')){
+      _hcVerifierDelaiMission();
+      if(_etapeClientVisible()===4 && _fichesVehiculesRequises())_majProgressionVehicules();
+    }
+  });
+  // À temps écoulé, rafraîchir uniquement si la validité a changé.
+  // Pas de reconstruction à chaque seconde, ni d'erreur intrusive au repos.
+  var etatDelai='';
+  setInterval(function(){
+    if(!document.querySelector('#modal-client.open')||_etapeClientVisible()!==4||!_fichesVehiculesRequises()){etatDelai='';return;}
+    var nouvelle=starts().map(function(id){return id+':'+!!problemeDelai(id);}).join('|');
+    if(etatDelai!==nouvelle){etatDelai=nouvelle;_majProgressionVehicules();}
+  },15000);
   var open=window._hpOuvrirPicker;
   window._hpOuvrirPicker=function(champ){
     var min=_hcMinimumHoraireMission(champ.id);

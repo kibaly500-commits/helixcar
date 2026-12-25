@@ -17,7 +17,7 @@ window.__reponseCandidature = null;
 window.__reponseDecision = null;
 window.__opportunites = [
   {id:'TEST-QA-CLAUDE-HELIXCAR-brouillon',statut:'brouillon',intitule:'TEST-QA-CLAUDE-HELIXCAR Nettoyage',categorie:'nettoyage',badges_requis:['nettoyage'],date_debut:'2026-11-12',date_fin:'2026-11-13',duree_texte:'2 jours',zone_generale:'Lyon',description_publique:'Préparation automobile',nb_professionnels:9,nb_retenus:0,mission_reference:'TEST-QA-CLAUDE-HELIXCAR-M1'},
-  {id:'TEST-QA-CLAUDE-HELIXCAR-ouverte',statut:'a_pourvoir',intitule:'TEST-QA-CLAUDE-HELIXCAR Renfort',categorie:'renfort',badges_requis:['renfort'],date_debut:'2026-11-14',date_fin:'2026-11-14',zone_generale:'Rhône',description_publique:'Accompagnement sur site',nb_professionnels:9,nb_retenus:6,nb_a_etudier:1,mission_reference:'TEST-QA-CLAUDE-HELIXCAR-M2',publiee_le:'2026-09-10T10:00:00Z',nom_client:'CLIENT_CONFIDENTIEL',email:'SECRET@helixcar.test',telephone:'0600000099',adresse_exacte:'12 RUE CONFIDENTIELLE',remuneration:9876}
+  {id:'TEST-QA-CLAUDE-HELIXCAR-ouverte',statut:'a_pourvoir',intitule:'TEST-QA-CLAUDE-HELIXCAR Renfort',categorie:'renfort',badges_requis:['renfort'],date_debut:'2099-11-14',date_fin:'2099-11-14',zone_generale:'Rhône',description_publique:'Accompagnement sur site',nb_professionnels:9,nb_retenus:6,nb_a_etudier:1,mission_reference:'TEST-QA-CLAUDE-HELIXCAR-M2',publiee_le:'2026-09-10T10:00:00Z',nom_client:'CLIENT_CONFIDENTIEL',email:'SECRET@helixcar.test',telephone:'0600000099',adresse_exacte:'12 RUE CONFIDENTIELLE',remuneration:9876}
 ];
 window.__partenaire = [window.__opportunites[1]];
 window.__candidatures = [{id:'TEST-QA-CLAUDE-HELIXCAR-candidature',opportunite_id:'TEST-QA-CLAUDE-HELIXCAR-ouverte',convoyeur_id:'TEST-QA-CLAUDE-HELIXCAR-partenaire',etat:'a_etudier',created_at:'2026-09-10T11:00:00Z'}];
@@ -172,51 +172,58 @@ window.fetch=function(url){
         currentRole='convoyeur';buildNav('convoyeur');document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById('page-convoyeur-missions').classList.add('active');
         await loadMissionsConvoyeur();await loadDashboardMissionsPreview();
       });
-      const texte=await page.locator('#conv-missions-table').innerText();
-      check('Mes missions : actuelles uniquement '+width,texte.includes('À réaliser et en cours')&&!texte.includes('Missions passées'));
+      await page.evaluate(()=>choisirPeriodeMissionsPartenaire('a_venir'));
+      const liste=page.locator('#conv-missions-table');
+      let texte=await liste.innerText();
+      check('Mes missions : à venir uniquement '+width,await liste.locator('article').count()===1);
       check('Mes missions : aucun autre compte ni mission libre '+width,!/SECRET-AUTRE|NON-ATTRIBUEE/.test(texte));
       check('Mes missions : aucune acceptation ni candidature '+width,!/Postuler|Accepter/.test(texte));
-      check('Mes missions : actions opérationnelles conservées '+width,texte.includes('État des lieux départ')&&texte.includes('Envoyer la lettre signée'));
-      check('Mes missions : trois missions actuelles '+width,await page.locator('#conv-missions-table tr:not(.mes-missions-section)').count()===3);
-      await page.locator('#conv-missions-passees').click();await page.waitForTimeout(100);
-      check('Mes missions : trois missions passées '+width,await page.locator('#conv-missions-table tr:not(.mes-missions-section)').count()===3);
-      check('Mes missions : document encore accessible '+width,(await page.locator('#conv-missions-table').innerText()).includes('Lettre de voiture'));
-      await page.locator('#conv-missions-actuelles').click();await page.waitForTimeout(100);
+      check('Mes missions : départ accessible au créneau '+width,texte.includes('État des lieux départ'));
+      await page.locator('#conv-missions-en_cours').click();await page.waitForTimeout(100);
+      texte=await liste.innerText();
+      check('Mes missions : deux missions en cours '+width,await liste.locator('article').count()===2);
+      check('Mes missions : actions opérationnelles conservées '+width,texte.includes('État des lieux arrivée')&&texte.includes('Envoyer la lettre signée'));
+      await page.locator('#conv-missions-historique').click();await page.waitForTimeout(100);
+      check('Mes missions : trois missions passées '+width,await liste.locator('article').count()===3);
+      if(!(await liste.locator('details').first().evaluate(el=>el.open)))await liste.locator('summary').first().click();
+      check('Mes missions : document encore accessible '+width,(await liste.innerText()).includes('Lettre de voiture'));
+      await page.locator('#conv-missions-a_venir').click();await page.waitForTimeout(100);
       check('Mes missions : navigation unifiée '+width,await page.evaluate(()=>NAVS.convoyeur.some(x=>x.label==='Mes missions')&&!NAVS.convoyeur.some(x=>x.id==='convoyeur-historique')));
-      check('Accueil : uniquement missions encore à réaliser '+width,await page.locator('#conv-dashboard-missions-preview .mission-card').count()===3);
-      check('Mes missions : aucun débordement '+width,await page.locator('#conv-missions-table').evaluate(el=>el.closest('.table-wrap').scrollWidth<=el.closest('.table-wrap').clientWidth+1));
+      check('Accueil : uniquement missions encore à réaliser '+width,await page.locator('#conv-dashboard-missions-preview .hc-pm-card').count()===3);
+      check('Mes missions : aucun débordement '+width,await liste.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await page.evaluate(async()=>{__missions=[];await loadMissionsConvoyeur()});
-      check('Mes missions : état vide '+width,(await page.locator('#conv-missions-table').innerText()).includes('Aucune mission actuelle'));
+      check('Mes missions : état vide '+width,(await liste.innerText()).includes('Aucune mission à venir'));
     }
     await page.evaluate(async()=>{
-      __missions=[{id:'later',convoyeur_id:'test-pro',statut:'acceptee',type_mission:'convoyage',ville_depart:'Plus tard',date_prise_en_charge:'2026-11-20T10:00'},
-       {id:'next',convoyeur_id:'test-pro',statut:'acceptee',type_mission:'convoyage',ville_depart:'Prochaine',date_prise_en_charge:'2026-11-10T10:00'},
-       {id:'collective',convoyeur_id:null,partenaire_retenu:true,statut:'en_attente',type_mission:'convoyage',ville_depart:'Collective retenue',date_prise_en_charge:'2026-11-30T10:00'}];
-      await choisirPeriodeMissionsPartenaire('actuelles');
+      __missions=[{id:'later',convoyeur_id:'test-pro',statut:'acceptee',type_mission:'convoyage',ville_depart:'Plus tard',date_prise_en_charge:'2099-11-20T10:00'},
+       {id:'next',convoyeur_id:'test-pro',statut:'acceptee',type_mission:'convoyage',ville_depart:'Prochaine',date_prise_en_charge:'2099-11-10T10:00'},
+       {id:'collective',convoyeur_id:null,partenaire_retenu:true,statut:'en_attente',type_mission:'convoyage',ville_depart:'Collective retenue',date_prise_en_charge:'2099-11-30T10:00'}];
+      await choisirPeriodeMissionsPartenaire('a_venir');
     });
-    check('Mes missions : prochaine en premier',(await page.locator('#conv-missions-table tr:not(.mes-missions-section)').first().innerText()).includes('Prochaine'));
+    check('Mes missions : prochaine en premier',(await page.locator('#conv-missions-table article').first().innerText()).includes('Prochaine'));
     check('Mission collective retenue visible sans attribution inventée',(await page.locator('#conv-missions-table').innerText()).includes('Collective retenue'));
-    await page.evaluate(()=>choisirPeriodeMissionsPartenaire('passees'));
-    check('Passées : message vide',(await page.locator('#conv-missions-table').innerText()).includes('Aucune mission passée'));
-    await page.evaluate(()=>choisirPeriodeMissionsPartenaire('actuelles'));
+    await page.evaluate(()=>choisirPeriodeMissionsPartenaire('historique'));
+    check('Historique : message vide',(await page.locator('#conv-missions-table').innerText()).includes('Aucune mission dans l’historique'));
+    await page.evaluate(()=>choisirPeriodeMissionsPartenaire('a_venir'));
     for (const width of [1280,390]) {
       await page.setViewportSize({width,height:844});
       await page.evaluate(async()=>{
         window._currentConvoyeur={id:'test-pro'};
-        window.__missions=['professionnel','nettoyage'].map((type_mission,i)=>({id:'inter'+i,reference:'INT-'+i,reference_courte:'HC-2026-000'+(i+1),convoyeur_id:'test-pro',type_mission,statut:i?'en_cours':'acceptee',prestation:i?'Nettoyage flotte':'Diagnostic',adresse_intervention:'12 rue du Test',ville_intervention:'Noisy',date_intervention:'2026-11-01',date_fin_intervention:'2026-11-10',heure_debut_intervention:'08:30',heure_fin_intervention:'17:30',nb_vehicules:30,consignes:'Contrôler la flotte',remuneration_prevue:300,devis_source_id:'source'}));
+        window.__missions=['professionnel','nettoyage'].map((type_mission,i)=>({id:'inter'+i,reference:'INT-'+i,reference_courte:'HC-2026-000'+(i+1),convoyeur_id:'test-pro',type_mission,statut:'acceptee',prestation:i?'Nettoyage flotte':'Diagnostic',adresse_intervention:'12 rue du Test',ville_intervention:'Noisy',date_intervention:'2099-11-01',date_fin_intervention:'2099-11-10',heure_debut_intervention:'08:30',heure_fin_intervention:'17:30',nb_vehicules:30,consignes:'Contrôler la flotte',remuneration_prevue:300,devis_source_id:'source'}));
         sbFetchToutePage=async path=>path.startsWith('missions?')?__missions:[];
         await loadMissionsConvoyeur();
       });
-      let t=await page.locator('#conv-interventions-table').innerText();
+      const interventions=page.locator('#conv-missions-table');
+      let t=await interventions.innerText();
       check('Interventions : référence courte professionnelle '+width,t.includes('HC-2026-0001')&&!t.includes('INT-0'));
       check('Interventions : détails et rémunération '+width,['Diagnostic','Nettoyage flotte','Noisy','08:30','17:30','300 €'].every(x=>t.includes(x)));
       check('Interventions : aucun clic de suivi obligatoire '+width,!/Commencer|Intervention terminée|photo|lieux départ|Lettre de voiture/i.test(t));
       check('Interventions : consignes masquées dans la liste '+width,!t.includes('Contrôler la flotte'));
-      await page.locator('#conv-interventions-table summary').first().click();
-      check('Interventions : détails accessibles '+width,(await page.locator('#conv-interventions-table').innerText()).includes('Contrôler la flotte'));
-      await page.locator('#conv-interventions-table summary').first().click();
-      check('Interventions : colonnes transport masquées '+width,!(await page.locator('#conv-missions-table').isVisible()));
-      check('Interventions : largeur mobile '+width,await page.locator('#conv-interventions-table').evaluate(el=>el.closest('.table-wrap').scrollWidth<=el.closest('.table-wrap').clientWidth+1));
+      await interventions.locator('summary').first().click();
+      check('Interventions : détails accessibles '+width,(await interventions.innerText()).includes('Contrôler la flotte'));
+      await interventions.locator('summary').first().click();
+      check('Interventions : colonnes transport masquées '+width,!(await interventions.innerText()).includes('Prise en charge'));
+      check('Interventions : largeur mobile '+width,await interventions.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await page.evaluate(async()=>{
         currentRole='admin';buildNav('admin');document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById('page-admin-autres-missions').classList.add('active');await loadMissions();
       });
