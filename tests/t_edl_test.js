@@ -3,7 +3,7 @@ const {lancerNavigateur,urlFichier}=require('./env.js');const assert=require('no
  const page=await browser.newPage({viewport:{width:390,height:844}});page.on('dialog',d=>d.dismiss());
  await page.addInitScript(()=>{
   window.__rpc=[];window.__uploads=[];window.__headers=[];window.__fail=false;
-  const mission={id:'11111111-1111-4111-8111-111111111111',reference:'TEST-EDL',devis_source_id:'22222222-2222-4222-8222-222222222222',convoyeur_id:'c1',statut:'acceptee',date_prise_en_charge:'2020-01-01T10:00:00',marque_modele:'Peugeot 308',ville_depart:'Paris'};
+  const mission={id:'11111111-1111-4111-8111-111111111111',reference:'TEST-EDL',devis_source_id:'22222222-2222-4222-8222-222222222222',convoyeur_id:'c1',statut:'acceptee',date_prise_en_charge:'2020-01-01T10:00:00',marque_modele:'Peugeot 308',motorisation:'Essence',ville_depart:'Paris'};
   const session={access_token:'SESSION-QA',user:{id:'qa-user',email:'qa@example.test'}};
   window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session}})},storage:{from:bucket=>({upload:async(path)=>{window.__uploads.push({bucket,path});return{data:{path}};},createSignedUrl:async()=>({data:{signedUrl:'https://example.test/image'}})})},rpc:async(name,payload)=>{window.__rpc.push({name,payload});if(window.__fail)return{error:{message:'coupure'}};return{data:{ok:true}};}})};
   const nativeFetch=window.fetch.bind(window);

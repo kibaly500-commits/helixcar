@@ -315,16 +315,28 @@ canvas.sc{display:block;width:100%;height:130px;cursor:crosshair;touch-action:no
     <div class="ct">👔 Tenue du convoyeur</div>
     <div class="cs">À photographier en premier, avant toute chose.</div>
     <div class="alert" style="background:rgba(179,38,55,.1);color:#B32637;border:1px solid rgba(179,38,55,.4);padding:9px 12px;border-radius:7px;font-size:.78rem;margin-bottom:12px">
-      ⚠️ Photo obligatoire de face, tenue complète visible. Pantalon noir · Haut noir · Chaussures de ville noires.
+      ⚠️ Prenez vous-même la tenue en photo, du haut du torse jusqu’aux chaussures. Pantalon noir · Haut noir · Chaussures de ville noires.
     </div>
     <div class="pgrid" style="grid-template-columns:1fr">
       <div class="pslot" id="sl-tenue" onclick="triggerPhoto('tenue')" style="min-height:200px">
-        <img class="slot-ill" src="assets/edl-exemples/tenue.webp" alt="Tenue noire, de la tête aux pieds"><span class="angle-guide">Photo de face, de la tête aux chaussures. Portez la tenue noire demandée ; faites-vous photographier ou utilisez le retardateur.</span>
-        <span class="slot-lbl">Photo tenue complète — de face, corps entier</span><span class="slot-req">Obligatoire avant toute mission</span>
+        <img class="slot-ill" src="assets/edl-exemples/tenue.webp" alt="Tenue noire photographiée soi-même, du torse aux chaussures"><span class="angle-guide">Tenez votre téléphone devant vous et dirigez-le vers le bas. Cadrez votre haut, pantalon et chaussures.</span>
+        <span class="slot-lbl">Tenue complète — photo prise soi-même</span><span class="slot-req">Obligatoire pour cet état des lieux</span>
         <img class="slot-prev" id="pv-tenue"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Non conforme</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('tenue')">↺</button>
       </div>
     </div>
+    <section id="edl-identite" hidden>
+      <div class="stl">📷 Selfie du convoyeur</div>
+      <p class="photo-guide">Visage seul, de face, bien éclairé. Vérification humaine par HelixCar uniquement ; cette photo ne figure pas dans le rapport client. Sans reconnaissance faciale automatique.</p>
+      <div class="pgrid" style="grid-template-columns:1fr">
+        <div class="pslot" id="sl-visage" onclick="triggerSelfieEdl()" style="min-height:180px">
+          <svg class="slot-ill" viewBox="0 0 220 140" aria-label="Centrer le visage" role="img"><rect width="220" height="140" rx="12" fill="#f3f5f5"/><path d="M66 39V20h20m48 0h20v19m0 62v19h-20m-48 0H66v-19" fill="none" stroke="#b32637" stroke-width="3"/><circle cx="110" cy="58" r="26" fill="#dbe1e3" stroke="#394952" stroke-width="2"/><path d="M72 120q7-35 38-35t38 35" fill="#bdc8ce" stroke="#394952" stroke-width="2"/></svg>
+          <span class="slot-lbl">Prendre mon selfie</span><span class="slot-req">Obligatoire · réservé à HelixCar</span>
+          <img class="slot-prev" id="pv-visage" alt="Votre selfie"><div class="slot-ck">✓</div><button class="slot-rt" type="button" onclick="event.stopPropagation();triggerSelfieEdl()">↺</button>
+        </div>
+      </div>
+    </section>
+    <p id="edl-identite-info" class="photo-guide" hidden>Le selfie sera activé après installation du stockage privé en environnement de recette.</p>
   </div>
   <div class="card">
     <div class="ct">📸 Photos intérieures & pare-brise</div>
@@ -338,7 +350,7 @@ canvas.sc{display:block;width:100%;height:130px;cursor:crosshair;touch-action:no
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('parebrise')">↺</button>
       </div>
       <div class="pslot" id="sl-hab-av" onclick="triggerPhoto('hab-av')">
-        <img class="slot-ill" src="assets/edl-exemples/hab-av.webp" alt="Habitacle avant depuis une porte ouverte"><span class="angle-guide">Ouvrez une porte avant. Reculez pour cadrer les deux sièges, le tableau de bord et les espaces aux pieds.</span>
+        <img class="slot-ill" src="assets/edl-exemples/hab-av.webp" alt="Habitacle avant depuis la portière conducteur"><span class="angle-guide">Ouvrez la portière conducteur et prenez la photo depuis ce côté. Cadrez le siège conducteur, le volant, les pédales et l’autre siège avant.</span>
         <span class="slot-lbl">Habitacle avant</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-hab-av"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('hab-av')">↺</button>
@@ -449,6 +461,7 @@ canvas.sc{display:block;width:100%;height:130px;cursor:crosshair;touch-action:no
 </div>
 
 <input type="file" accept="image/*" capture="environment" class="hf" id="file-input" onchange="handlePhoto(event)">
+<input type="file" accept="image/jpeg,image/png,image/webp" capture="user" class="hf" id="file-input-selfie" onchange="handleSelfieEdl(event)">
 <input type="file" accept="image/*" capture="environment" class="hf" id="file-input-nodmg" onchange="handlePhotoNoDmg(event)">
 <input type="file" accept="image/*" capture="environment" class="hf" id="dmg-input" onchange="handleDmgPhoto(event)">
 
@@ -591,6 +604,33 @@ function envoyerEmailClientEdl(mission, phase) {
 let missionCode = '';
 let currentMission = null;
 let kilometrageDepart = null;
+let selfieEdlActif=false,selfieEdlData=null;
+async function activerSelfieEdl(){
+  selfieEdlActif=false;selfieEdlData=null;
+  try{const r=await sbAuth.rpc('edl_identite_active');selfieEdlActif=!r.error&&r.data===true;}catch{}
+  document.getElementById('edl-identite').hidden=!selfieEdlActif;
+  document.getElementById('edl-identite-info').hidden=selfieEdlActif;
+}
+function triggerSelfieEdl(){
+ if(!selfieEdlActif)return;
+ const e=document.getElementById('file-input-selfie');e.value='';e.click();
+}
+function handleSelfieEdl(e){
+ const file=e.target.files[0];if(!selfieEdlActif||!file)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880){alert('Choisissez une photo JPEG, PNG ou WebP de moins de 5 Mo.');return;}
+ const reader=new FileReader();reader.onload=ev=>{selfieEdlData=ev.target.result;document.getElementById('pv-visage').src=selfieEdlData;document.getElementById('sl-visage').classList.add('done');};reader.readAsDataURL(file);
+}
+async function uploadSelfieEdl(folder){
+ if(!selfieEdlActif||!selfieEdlData)throw Error('Selfie obligatoire.');
+ const blob=await (await fetch(selfieEdlData)).blob();
+ const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[blob.type];if(!ext||blob.size>5242880)throw Error('Photo de visage invalide.');
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()))).map(x=>x.toString(16).padStart(2,'0')).join('');
+ const path=folder+'/visage-'+hash+'.'+ext;
+ const {error}=await sbAuth.storage.from('edl-identite').upload(path,blob,{contentType:blob.type,upsert:false});
+ if(error){const r=await sbAuth.rpc('edl_identite_depose',{p_path:path});if(r.error||r.data!==true)throw Error('Le selfie privé n’a pas été enregistré. Réessayez.');}
+ return 'edl-identite/'+path;
+}
+
 
 async function validateMissionCode() {
   const input = document.getElementById('mission-code-input').value.trim();
@@ -648,6 +688,7 @@ async function validateMissionCode() {
     }
     currentMission = mission;
     missionCode = mission.reference;
+    if(typeof activerSelfieEdl==='function')await activerSelfieEdl();
     // Préremplissage des infos véhicule à partir de la vraie mission (véhicule de restitution si la phase concerne la restitution)
     document.getElementById('mission-code-input').value = HCDocumentsMission.code(mission.reference_courte || mission.reference, PHASE);
     const marqueSource = IS_RESTIT ? (mission.restit_marque_modele || mission.marque_modele) : mission.marque_modele;
@@ -764,6 +805,7 @@ function validate(s){
   if(s===4){
     const missing=[];
     if(!photos['tenue'])missing.push('tenue (obligatoire en premier)');
+    if(typeof selfieEdlActif!=='undefined'&&selfieEdlActif&&!selfieEdlData)missing.push('selfie du convoyeur');
     ['parebrise','hab-av','hab-ar','tableau','coffre'].forEach(x=>{if(!photos[x])missing.push(x);});
     if(missing.length){alert(`⚠️ Photos manquantes :\n• ${missing.join('\n• ')}`);return false;}
     return true;
@@ -870,7 +912,7 @@ function buildRecap(){
     <div class="rrow"><span>Motorisation</span><span>${edlHtml(document.getElementById('v-carb').value)}</span></div>
     <div class="rrow"><span>Couleur</span><span>${edlHtml(document.getElementById('v-couleur').value||'Non renseignée')}</span></div>
     <div class="rrow"><span>État général</span><span>${EL[etat]||'—'}</span></div>
-    <div class="rrow"><span>Photos</span><span style="color:var(--gn)">${Object.keys(photos).length} photos ✅</span></div>
+    <div class="rrow"><span>Photos</span><span style="color:var(--gn)">${Object.keys(photos).length+(selfieEdlActif&&selfieEdlData?1:0)} photos ✅</span></div>
     <div class="rrow"><span>Phase</span><span>${PHASE_LABELS[PHASE]||'🚦 Départ'}</span></div>
     <div style="margin-top:5px">${dh}</div>
     <div style="margin-top:8px;padding:8px 10px;background:rgba(179,38,55,.06);border-radius:7px;border:1px solid rgba(179,38,55,.2);font-size:.78rem;color:var(--bl)">⛽ <strong>Rappel carburant :</strong> Restituer le véhicule avec le même niveau qu'à la prise en charge.</div>
@@ -913,11 +955,13 @@ async function submit(){
     {
       const payload={km:Number(document.getElementById('v-km').value),carburant:document.getElementById('v-carb').value,couleur:document.getElementById('v-couleur').value.trim()||null,etat_general:etat,
         observations:document.getElementById('v-obs').value||null,dommages:dommagesTxt,signature_url:signatureUrl,photos:Object.assign({},photoUrls,dmgPhotoUrls)};
+      if(selfieEdlActif)payload.selfie_url=await uploadSelfieEdl(folder);
       const {data,error}=await sbAuth.rpc('enregistrer_edl_test',{p_mission_id:currentMission.id,p_phase:PHASE,p_submission_id:edlSubmissionId,p_payload:payload});
       if(error||!data?.ok){
-        const labels={DEPART_TROP_TOT:'Le départ n’est pas encore autorisé. '+HCDocumentsMission.verrouDepart(data?.date_prise_en_charge||currentMission.date_prise_en_charge).message,DATE_DEPART_MANQUANTE:'Date de prise en charge à préciser par HelixCar.',KILOMETRAGE_INCOHERENT:'Le kilométrage est inférieur à celui du départ.',PHOTOS_MANQUANTES:'Des photos obligatoires sont manquantes.',FICHIER_NON_ENREGISTRE:'Une photo ou la signature doit être envoyée à nouveau.',PHASE_DEJA_VALIDEE:'Cette phase a déjà été validée.',ORDRE_INVALIDE:'La mission a changé de phase. Rechargez votre espace.'};
+        const labels={SELFIE_MANQUANT:'Le selfie du convoyeur est obligatoire. Actualisez le formulaire si nécessaire.',SELFIE_NON_ENREGISTRE:'Le selfie privé n’a pas été enregistré. Réessayez.',DEPART_TROP_TOT:'Le départ n’est pas encore autorisé. '+HCDocumentsMission.verrouDepart(data?.date_prise_en_charge||currentMission.date_prise_en_charge).message,DATE_DEPART_MANQUANTE:'Date de prise en charge à préciser par HelixCar.',KILOMETRAGE_INCOHERENT:'Le kilométrage est inférieur à celui du départ.',PHOTOS_MANQUANTES:'Des photos obligatoires sont manquantes.',FICHIER_NON_ENREGISTRE:'Une photo ou la signature doit être envoyée à nouveau.',PHASE_DEJA_VALIDEE:'Cette phase a déjà été validée.',ORDRE_INVALIDE:'La mission a changé de phase. Rechargez votre espace.'};
         throw new Error(labels[data?.code]||'État des lieux non enregistré. Vos saisies sont conservées.');
       }
+      selfieEdlData=null;document.getElementById('pv-visage').removeAttribute('src');
       await supprimerBrouillonEdl();
       if(currentMission.devis_source_id)try{
         const session=(await sbAuth.auth.getSession()).data.session;
