@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {verrouDepart}=require('../assets/documents-mission.js');
+assert.equal(verrouDepart('2027-01-22T14:30:00',new Date('2027-01-22T13:29:59Z')).autorise,false);
+assert.equal(verrouDepart('2027-01-22T14:30:00',new Date('2027-01-22T13:30:00Z')).autorise,true);
+assert.equal(verrouDepart('2027-07-22T14:30:00',new Date('2027-07-22T12:29:59Z')).autorise,false);
+assert.equal(verrouDepart('2027-07-22T14:30:00',new Date('2027-07-22T12:30:00Z')).autorise,true);
+assert.match(verrouDepart('2027-01-22T14:30:00',new Date('2026-12-25T17:00:00Z')).message,/22\/01\/2027 à 14:30/);
+assert.equal(verrouDepart(null).autorise,false);
+const dash=fs.readFileSync('dashboard.html','utf8'),edl=fs.readFileSync('edl.html','utf8');
+assert.match(dash,/acceptee: function\(id, reference, m\)[\s\S]{1,250}verrouDepart\(m\?\.date_prise_en_charge\)/);
+assert.match(dash,/disabled aria-disabled="true">État des lieux départ verrouillé/);
+assert.match(edl,/if \(PHASE === 'depart'\) \{\s*const depart=HCDocumentsMission.verrouDepart\(mission.date_prise_en_charge\)/);
+console.log('PASS interface : créneaux hiver/été, date absente, accès direct verrouillé');
