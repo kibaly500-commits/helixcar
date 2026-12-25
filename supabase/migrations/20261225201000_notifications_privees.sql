@@ -13,13 +13,13 @@ create table public.notifications_espaces (
   id uuid primary key default gen_random_uuid(),
   destinataire uuid not null,
   espace text not null check(espace in ('admin','client','convoyeur')),
-  evenement text not null check(evenement in ('candidature_recue','mission_attribuee','mission_planifiee','mission_demarrage','mission_a_valider','mission_terminee','devis_envoye','paiement_confirme')),
+  evenement text not null check(evenement in ('candidature_recue','mission_attribuee','mission_planifiee','mission_demarrage','mission_a_valider','mission_terminee','devis_envoye','paiement_confirme','bienvenue')),
   mission_id uuid references public.missions(id) on delete cascade,
   devis_id uuid references public.devis(id) on delete cascade,
   cle text not null,
   cree_le timestamptz not null default now(),
   lu_le timestamptz,
-  check((mission_id is not null)::int+(devis_id is not null)::int=1),
+  check(case when evenement='bienvenue' then espace in ('client','convoyeur') and mission_id is null and devis_id is null else (mission_id is not null)::int+(devis_id is not null)::int=1 end),
   unique(destinataire,espace,cle)
 );
 create index notifications_espaces_liste on public.notifications_espaces(destinataire,espace,cree_le desc,id);
@@ -37,11 +37,11 @@ create function private.hc_notification_accessible(n public.notifications_espace
 language sql stable security definer set search_path='' as $$
  select n.destinataire=auth.uid() and case n.espace
  when 'admin' then public.est_admin()
- when 'client' then exists(
+ when 'client' then (n.evenement='bienvenue' and exists(select 1 from public.comptes_clients cc where cc.auth_user_id=auth.uid())) or exists(
    select 1 from public.clients c where c.auth_user_id=auth.uid() and
    (exists(select 1 from public.missions m where m.id=n.mission_id and m.client_id=c.id)
    or exists(select 1 from public.devis d where d.id=n.devis_id and d.client_id=c.id)))
- when 'convoyeur' then exists(
+ when 'convoyeur' then (n.evenement='bienvenue' and exists(select 1 from public.convoyeurs cp where cp.auth_user_id=auth.uid() and cp.statut='actif' and cp.bloque is false)) or exists(
    select 1 from public.convoyeurs c join public.missions m on m.id=n.mission_id
    where c.auth_user_id=auth.uid() and c.statut='actif' and c.bloque is false
      and private.mission_partenaire_recette_autorisee(m.id,c.id)
@@ -170,3 +170,34 @@ create trigger hc_notifications_opportunites after update of statut on public.op
 for each row execute function private.hc_notification_opportunite();
 create trigger hc_notifications_devis after update of version_envoyee,paiement_statut on public.devis
 for each row execute function private.hc_notification_devis();
+
+-- Saluer un NOUVEL espace réellement créé/activé, une seule fois.
+-- Le numéro client permanent est attribué au compte, pas à une demande.
+-- Aucun backfill des comptes historiques ni accueil fictif à chaque connexion.
+create function private.hc_notification_bienvenue() returns trigger
+language plpgsql security definer set search_path='' as $$
+declare mode_recette boolean; adresse_test boolean; espace_cible text;
+begin
+ select recette_seule into mode_recette from private.hc_notifications_configuration where id;
+ if tg_table_name='comptes_clients' then
+   espace_cible:='client';
+   select exists(select 1 from public.clients c where c.auth_user_id=new.auth_user_id
+      and lower(btrim(c.email)) in ('kibaly500+hcqa25@gmail.com','kibaly500+qa-final01@gmail.com')
+      and (coalesce(c.prenom,'')||' '||coalesce(c.nom,'')) ilike '%TEST-QA%') into adresse_test;
+ else
+   espace_cible:='convoyeur';
+   if new.auth_user_id is null or new.statut is distinct from 'actif' or new.bloque is distinct from false then return new; end if;
+   if tg_op='UPDATE' and old.auth_user_id is not distinct from new.auth_user_id and old.statut='actif' then return new; end if;
+   adresse_test:=private.partenaire_recette_autorise(new.id);
+ end if;
+ if coalesce(mode_recette,true) and not coalesce(adresse_test,false) then return new; end if;
+ insert into public.notifications_espaces(destinataire,espace,evenement,cle)
+ values(new.auth_user_id,espace_cible,'bienvenue','bienvenue')
+ on conflict(destinataire,espace,cle) do nothing;
+ return new;
+end $$;
+revoke all on function private.hc_notification_bienvenue() from public,anon,authenticated;
+create trigger hc_notifications_bienvenue_client after insert on public.comptes_clients
+for each row execute function private.hc_notification_bienvenue();
+create trigger hc_notifications_bienvenue_partenaire after insert or update of statut,auth_user_id on public.convoyeurs
+for each row execute function private.hc_notification_bienvenue();
