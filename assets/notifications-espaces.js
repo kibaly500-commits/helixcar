@@ -1,0 +1,169 @@
+/* Boîte privée : lecture utilisateur et événement métier sont séparés. */
+(function(){
+  'use strict';
+  const root=document.getElementById('hc-notifs');
+  if(!root)return;
+  const bell=document.getElementById('hc-notifs-toggle'), badge=document.getElementById('hc-notifs-badge'),
+    panel=document.getElementById('hc-notifs-panel'), list=document.getElementById('hc-notifs-list'),
+    countText=document.getElementById('hc-notifs-count'), clear=document.getElementById('hc-notifs-clear'),
+    status=document.getElementById('hc-notifs-status'), more=document.getElementById('hc-notifs-more');
+  const labels={
+    candidature_recue:['👤','Nouvelle candidature','Un professionnel a postulé à une mission.'],
+    mission_attribuee:['🚗','Mission attribuée','Une mission vous a été attribuée. Retrouvez les détails dans votre espace.'],
+    mission_planifiee:['📅','Mission planifiée','HelixCar a confirmé l’attribution de votre prestation.'],
+    mission_demarrage:['🚗','Mission en cours','Votre prestation a commencé.'],
+    mission_a_valider:['✓','Mission à vérifier','Une prestation terminée attend votre vérification.'],
+    mission_terminee:['✓','Mission terminée','La prestation a été validée par HelixCar.'],
+    devis_envoye:['📄','Nouveau devis','Votre devis est disponible dans votre espace.'],
+    paiement_confirme:['€','Paiement confirmé','Un dossier payé est à consulter dans les demandes de devis.']
+  };
+  const PAGE=25;
+  let generation=0, context=null, rows=[], limit=PAGE, busy=false, timer=null, count=null, countKnown=false, error=false, refreshToken=0;
+  function role(){return typeof currentRole==='string'?currentRole:'';}
+  function visible(){return document.getElementById('app')?.classList.contains('visible')&&!document.hidden;}
+  function valid(c){return c&&context===c&&c.generation===generation&&role()===c.role&&visible();}
+  function open(){return !panel.hidden;}
+  function statusText(msg){status.textContent=msg||'';status.hidden=!msg;}
+  function updateCount(){
+    badge.hidden=!countKnown||!count;badge.textContent=count>99?'99+':String(count||0);
+    bell.setAttribute('aria-label',countKnown?'Notifications'+(count?' · '+count+' non lue'+(count>1?'s':''):' · aucune non lue'):'Notifications');
+    countText.textContent=error?'Actualisation indisponible':countKnown?(count?count+' notification'+(count>1?'s':'')+' non lue'+(count>1?'s':''):'Vous êtes à jour'):'Consultez les nouvelles de votre espace';
+    clear.disabled=busy||!countKnown||!count;
+  }
+  function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+  function formatDate(v){const d=new Date(v);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Paris'}).format(d);}
+  function render(){
+    const focused=document.activeElement?.dataset?.notificationId;
+    list.replaceChildren();
+    if(!rows.length)list.append(el('p','hc-notifs-empty',error?'Notifications indisponibles pour le moment.':(countKnown?'Aucune notification pour le moment.':'Chargement…')));
+    rows.forEach(n=>{
+      const l=labels[n.evenement];if(!l)return;
+      const b=el('button','hc-notifs-item');b.type='button';b.dataset.notificationId=n.id;b.dataset.unread=String(!n.lu_le);b.disabled=busy;
+      b.setAttribute('aria-label',l[1]+(!n.lu_le?' — non lue':' — lue'));const icon=el('span','hc-notifs-icon',l[0]);icon.setAttribute('aria-hidden','true');
+      const copy=el('span','hc-notifs-copy');copy.append(el('strong','',l[1]),el('span','',l[2]));
+      const time=el('time','',formatDate(n.cree_le));time.dateTime=n.cree_le;copy.append(time);b.append(icon,copy);
+      if(!n.lu_le){const dot=el('span','hc-notifs-unread');dot.setAttribute('aria-hidden','true');b.append(dot);}
+      b.addEventListener('click',()=>selectNotification(n));list.append(b);
+      if(focused===n.id)b.focus({preventScroll:true});
+    });
+    more.hidden=rows.length!==limit;more.disabled=busy;
+  }
+  async function load(withList=open()){
+    const c=context;if(!valid(c))return;
+    const token=++refreshToken;
+    try{
+      const base=()=>sbAuth.from('notifications_espaces').select('id',{count:'exact',head:true}).eq('espace',c.role).is('lu_le',null);
+      const requests=[base()];
+      if(withList)requests.push(sbAuth.from('notifications_espaces').select('id,evenement,mission_id,devis_id,cree_le,lu_le').eq('espace',c.role).order('cree_le',{ascending:false}).order('id',{ascending:false}).range(0,limit-1));
+      const [a,b]=await Promise.all(requests);
+      if(!valid(c)||token!==refreshToken)return;
+      if(a.error||(b&&b.error)||typeof a.count!=='number')throw Error('lecture');
+      count=a.count;countKnown=true;error=false;
+      if(b)rows=b.data||[];
+      updateCount();if(open()&&b)render();
+      if(open()&&!busy)statusText('');
+    }catch(e){if(!valid(c)||token!==refreshToken)return;error=true;updateCount();if(open()){statusText('Impossible de charger les notifications.');render();}}
+  }
+  function positionPanel(){
+    if(!open())return;
+    if(window.innerWidth<=768){const pos=bell.getBoundingClientRect();panel.style.setProperty('--hc-notifs-top',Math.max(12,Math.min(pos.bottom+8,window.innerHeight-180))+'px');}
+    else panel.style.removeProperty('--hc-notifs-top');
+  }
+  function showPanel(){panel.hidden=false;bell.setAttribute('aria-expanded','true');positionPanel();}
+  function closePanel(){panel.hidden=true;bell.setAttribute('aria-expanded','false');}
+  function reset(){
+    generation++;refreshToken++;context=null;rows=[];limit=PAGE;busy=false;count=null;countKnown=false;error=false;
+    clearTimeout(timer);timer=null;closePanel();statusText('');updateCount();render();
+  }
+  function plan(){clearTimeout(timer);if(valid(context))timer=setTimeout(async()=>{if(!busy)await load();plan();},15000);}
+  async function connect(){
+    reset();const g=generation,r=role();
+    if(!['client','admin','convoyeur'].includes(r)||!visible()||typeof sbAuth==='undefined'||!sbAuth)return;
+    try{const a=await sbAuth.auth.getSession();if(g!==generation||role()!==r||!visible()||!a.data?.session?.user?.id)return;
+      context={generation:g,role:r,uid:a.data.session.user.id};await load(false);plan();
+    }catch(e){}
+  }
+  async function mark(c,id){
+    let q=sbAuth.from('notifications_espaces').update({lu_le:new Date().toISOString()}).eq('espace',c.role).is('lu_le',null);
+    if(id)q=q.eq('id',id);
+    const r=await q;if(r.error)throw Error('marquage');
+  }
+  async function navigate(c,n){
+    if(!valid(c))return false;
+    if(n.mission_id){
+      const id=n.mission_id;
+      if(c.role==='admin'){
+        const r=await sbAuth.from('missions').select('id').eq('id',id).maybeSingle();
+        if(!valid(c)||r.error||!r.data)return false;
+        showPage('admin-operations');await window.HCMissions?.openMission(id);return true;
+      }
+      if(c.role==='client'){
+        const r=await sbAuth.from('v_mes_missions').select('id').eq('id',id).maybeSingle();
+        if(!valid(c)||r.error||!r.data)return false;
+        showPage('client-missions');await ouvrirRecapMissionClient(id);return true;
+      }
+      if(c.role==='convoyeur'){
+        const conv=window._currentConvoyeur;
+        const missions=await lireMissionsPartenaire(conv);
+        if(!valid(c)||!conv||window._currentConvoyeur!==conv)return false;
+        const groupes=HCPartenaireMissions.partition(missions,conv.id);
+        const rubrique=['a_venir','en_cours','historique'].find(r=>groupes[r].some(x=>x.m.id===id));
+        if(!rubrique)return false;
+        selectionMissionsPartenaire(rubrique);showPage('convoyeur-missions');await chargerMissionsAttribuees();
+        if(!valid(c))return false;
+        const card=Array.from(document.querySelectorAll('[data-mission-partenaire]')).find(e=>e.dataset.missionPartenaire===id);
+        if(card){card.classList.add('hc-notifs-highlight');card.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>card.classList.remove('hc-notifs-highlight'),3000);}
+        return true;
+      }
+    }else if(n.devis_id){
+      if(c.role==='admin'){
+        const r=await sbAuth.from('devis').select('client_id').eq('id',n.devis_id).maybeSingle();
+        if(!valid(c)||r.error||!r.data)return false;
+        showPage('admin-devis');await ouvrirFicheDemande(r.data.client_id);return true;
+      }
+      if(c.role==='client'){
+        const r=await sbAuth.from('v_mes_devis').select('id').eq('id',n.devis_id).maybeSingle();
+        if(!valid(c)||r.error||!r.data)return false;
+        showPage('client-devis');return true;
+      }
+    }
+    return false;
+  }
+  async function selectNotification(n){
+    const c=context;if(busy||!valid(c))return;busy=true;updateCount();render();statusText('');let message='';
+    try{
+      if(!n.lu_le)await mark(c,n.id);
+      if(!valid(c))return;
+      closePanel();
+      if(!await navigate(c,n)&&valid(c)){showPanel();message='Ce dossier n’est plus accessible depuis votre espace.';}
+    }catch(e){if(valid(c)){showPanel();message='Action indisponible. Réessayez.';}}
+    finally{if(valid(c)){busy=false;updateCount();render();await load(open());if(valid(c)&&message)statusText(message);}}
+  }
+  bell.addEventListener('click',async()=>{
+    if(open()){closePanel();return;}
+    showPanel();render();
+    if(!valid(context)){
+      const g=generation,r=role();statusText('Chargement…');
+      try{const a=await sbAuth.auth.getSession();if(g===generation&&role()===r&&visible()&&a.data?.session?.user?.id)context={generation:g,role:r,uid:a.data.session.user.id};}catch(e){}
+    }
+    if(valid(context)){await load(true);plan();}else statusText('Reconnectez-vous pour consulter vos notifications.');
+  });
+  clear.addEventListener('click',async()=>{
+    const c=context;if(!valid(c)||busy)return;busy=true;updateCount();let echec=false;
+    try{await mark(c,null);}catch(e){echec=true;}
+    finally{if(valid(c)){busy=false;await load(true);if(echec&&valid(c))statusText('Marquage impossible. Réessayez.');}}
+  });
+  more.addEventListener('click',async()=>{if(!busy&&valid(context)){limit+=PAGE;await load(true);}});
+  document.getElementById('hc-notifs-close').addEventListener('click',()=>{closePanel();bell.focus();});
+  window.addEventListener('resize',positionPanel);
+  window.addEventListener('scroll',positionPanel,{passive:true});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open()){closePanel();bell.focus();}});
+  document.addEventListener('click',e=>{if(open()&&!root.contains(e.target))closePanel();});
+  window.addEventListener('hc:role-ready',connect);
+  window.addEventListener('hc-session-fermee',reset);
+  window.addEventListener('hc:page',closePanel);
+  window.addEventListener('online',()=>{if(valid(context))load();else if(visible())connect();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=null;}else if(valid(context)){load();plan();}else if(visible())connect();});
+  window.HCNotifications={refresh:()=>load(),reset,connect};
+  if(visible())connect();
+})();

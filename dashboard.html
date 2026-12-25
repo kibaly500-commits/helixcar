@@ -1154,6 +1154,7 @@ body.scroll-verrouille { overflow: hidden; }
 <link rel="stylesheet" href="assets/missions-partenaire.css">
 <link rel="stylesheet" href="assets/planning-helixcar.css">
 <link rel="stylesheet" href="assets/admin-demandes.css">
+<link rel="stylesheet" href="assets/notifications-espaces.css">
 </head>
 <body>
 
@@ -1298,6 +1299,18 @@ body.scroll-verrouille { overflow: hidden; }
         <div class="topbar-sub" id="topbar-sub">Bienvenue sur HelixCar</div>
       </div>
       <div class="topbar-actions">
+        <div class="hc-notifs" id="hc-notifs">
+          <button type="button" class="hc-notifs-toggle" id="hc-notifs-toggle" aria-label="Notifications" aria-expanded="false" aria-controls="hc-notifs-panel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+            <span class="hc-notifs-badge" id="hc-notifs-badge" hidden></span>
+          </button>
+          <section class="hc-notifs-panel" id="hc-notifs-panel" aria-label="Vos notifications" hidden>
+            <div class="hc-notifs-head"><div><h2>Notifications</h2><p id="hc-notifs-count"></p></div><div class="hc-notifs-head-actions"><button type="button" class="hc-notifs-clear" id="hc-notifs-clear" disabled>Tout marquer comme lu</button><button type="button" class="hc-notifs-close" id="hc-notifs-close" aria-label="Fermer les notifications">×</button></div></div>
+            <p class="hc-notifs-status" id="hc-notifs-status" role="status" hidden></p>
+            <div class="hc-notifs-list" id="hc-notifs-list"></div>
+            <button type="button" class="hc-notifs-more" id="hc-notifs-more" hidden>Voir plus</button>
+          </section>
+        </div>
         <button class="btn btn-outline btn-sm" onclick="doLogout()">Déconnexion</button>
       </div>
     </div>
@@ -5105,6 +5118,7 @@ async function majCompteursMenuAdmin() {
 // précédente ne peut réapparaître à la connexion suivante dans le même
 // onglet.
 async function doLogout() {
+  window.HCNotifications?.reset();
   // Termine la sauvegarde du brouillon privé avant de quitter le cadre.
   // La vitrine repart vierge ; les brouillons propres aux comptes restent.
   try {
@@ -15605,6 +15619,7 @@ function declencherChampFichier(id) {
 <script src="assets/dossiers-payes.js"></script>
 <script src="assets/missions-admin.js"></script>
 <script src="assets/suivi-final.js"></script>
+<script src="assets/notifications-espaces.js"></script>
 <link rel="stylesheet" href="assets/parcours-comptes.css">
 </body>
 </html>

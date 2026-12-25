@@ -138,6 +138,7 @@
       if (['client','convoyeur'].includes(role()) && typeof window.hcCompteursParcours === 'function') tasks.push(window.hcCompteursParcours());
       if (role() === 'convoyeur' && typeof chargerBadgesIdentite === 'function') tasks.push(chargerBadgesIdentite());
       if (typeof verifierAccesPartenaireEnCours === 'function' && role() === 'convoyeur') tasks.push(verifierAccesPartenaireEnCours());
+      if (window.HCNotifications) tasks.push(window.HCNotifications.refresh());
       await Promise.allSettled(tasks);
       restoreDetails();
       if (safe(cycle) && !scrollChanged && window.scrollY !== scroll.y) window.scrollTo(scroll.x, scroll.y);
