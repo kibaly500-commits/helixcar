@@ -6121,7 +6121,7 @@ body.hc-modal-open > *:not(.modal-overlay)::after {
 
       <h3>Offre Parrainage</h3>
 
-      <p>Parrainez un proche avec HelixCar : dès sa première mission réalisée, profitez de <strong style="color:var(--yellow)">10% de réduction</strong> sur votre prochaine prestation.</p>
+      <p>Parrainez un proche avec HelixCar : dès validation de sa première prestation par HelixCar, profitez de <strong style="color:var(--yellow)">10% de réduction</strong> sur votre prochaine prestation.</p>
 
 
 
@@ -6458,7 +6458,7 @@ body.hc-modal-open > *:not(.modal-overlay)::after {
 
       <h3>Offre de parrainage</h3>
 
-      <p>Parrainez un proche avec HelixCar : dès sa première mission réalisée, profitez de <strong style="color:var(--accent)">10% de réduction</strong> sur votre prochaine prestation.</p>
+      <p>Parrainez un proche avec HelixCar : dès validation de sa première prestation par HelixCar, profitez de <strong style="color:var(--accent)">10% de réduction</strong> sur votre prochaine prestation.</p>
 
       <a href="#" class="btn btn-dark" style="margin-top:24px" onclick="event.preventDefault();openModal('parrainage')">Parrainer maintenant →</a>
 
@@ -18039,7 +18039,7 @@ async function _submitClientFormInterne() {
             'Votre numero client : ' + clientNum + '\n' +
             'Conservez-le, il vous sera demandé à chaque mission.\n\n' +
             'Votre code de parrainage : ' + parrCode + '\n' +
-            'Partagez-le : vous et votre filleul bénéficiez chacun de 10% de réduction sur votre prochaine prestation.\n\n' +
+            'Partagez-le : votre filleul bénéficie de 10% de réduction sur sa première prestation ; après validation de celle-ci par HelixCar, vous bénéficiez de 10% sur votre prochaine prestation.\n\n' +
             'À bientôt,\nL\'équipe HelixCar';
           emailjs.send('service_jmckybp', 'template_n26gasf', {
             email: email_val,
@@ -20325,10 +20325,10 @@ async function submitParrainage() {
     var [filleulAccepte, parrainAccepte] = await Promise.all([
       envoyer(fEmail, prenom + ' vous offre 10% de réduction chez HelixCar !',
         'Bonjour ' + fPrenom + ',\n\n' + prenom + ' vous a parrainé chez HelixCar !\n\nVotre code de réduction : ' + parrCode +
-        '\nUtilisez-le lors de votre 1ère mission pour bénéficier de 10% de réduction.\n\nL’équipe HelixCar'),
+        '\nUtilisez-le lors de votre première prestation pour bénéficier de 10% de réduction.\n\nL’équipe HelixCar'),
       envoyer(email, 'Votre parrainage est enregistré, ' + prenom + ' !',
         'Bonjour ' + prenom + ',\n\nVotre parrainage est enregistré. Code : ' + parrCode +
-        '\nDès que votre filleul réalisera sa première mission, vous bénéficierez de 10% de réduction sur votre prochaine prestation.\n\nL’équipe HelixCar')
+        '\nDès validation de la première prestation de votre filleul par HelixCar, vous bénéficierez de 10% de réduction sur votre prochaine prestation.\n\nL’équipe HelixCar')
     ]);
     mailStatus.textContent = filleulAccepte && parrainAccepte ? 'Les deux envois ont été acceptés par le service e-mail. Leur réception n’a pas encore été vérifiée.' :
       filleulAccepte ? 'Envoi au filleul accepté, confirmation au parrain non confirmée. Réception à vérifier.' :
@@ -20651,7 +20651,7 @@ document.addEventListener('DOMContentLoaded', () => { initAutocomplete(); });
 
     <div id="parrainage-form">
       <h2>Parrainer un proche</h2>
-      <p>Votre filleul et vous bénéficiez chacun de <strong>10% de réduction</strong> sur votre prochaine prestation, dès sa 1ère mission réalisée.</p>
+      <p>Votre filleul bénéficie de <strong>10% de réduction</strong> sur sa première prestation. Après validation de celle-ci par HelixCar, vous bénéficiez de 10% de réduction sur votre prochaine prestation.</p>
 
       <!-- Parrain -->
       <div class="hc-parr-groupe">
@@ -20707,8 +20707,8 @@ document.addEventListener('DOMContentLoaded', () => { initAutocomplete(); });
       <!-- Récapitulatif -->
       <div class="hc-parr-recap">
         Un <strong>code parrainage</strong> sera généré et transmis par e-mail après confirmation de l’enregistrement.
-        Votre filleul et vous bénéficiez chacun de <strong>10% de réduction</strong> sur votre prochaine prestation.
-        Vous recevrez vos <strong>points fidélité bonus</strong> dès validation de sa livraison.
+        Votre filleul bénéficie de <strong>10% de réduction</strong> sur sa première prestation, et vous sur votre prochaine prestation après sa validation par HelixCar.
+        Vous recevrez vos <strong>points fidélité bonus</strong> dès validation de la première prestation de votre filleul par HelixCar.
       </div>
 
       <div id="parr-message" class="hc-note" role="alert"></div>
