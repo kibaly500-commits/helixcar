@@ -75,7 +75,7 @@ window.fetch=function(url){
     await page.addInitScript(INIT);
     await page.goto(urlFichier('dashboard.html'), {waitUntil:'load'});
     await page.evaluate(() => {
-      sbFetchToutePage = async () => [{id:'TEST-QA-CLAUDE-HELIXCAR-partenaire',prenom:'TEST-QA-CLAUDE-HELIXCAR',nom:'Partenaire',activites:['renfort'],statut:'actif',note:12,numero_partenaire:'PART-0004',nb_missions:1}];
+      sbFetchToutePage = async path => path.startsWith('evaluations?')?[{convoyeur_id:'TEST-QA-CLAUDE-HELIXCAR-partenaire',note_totale:12}]:[{id:'TEST-QA-CLAUDE-HELIXCAR-partenaire',prenom:'TEST-QA-CLAUDE-HELIXCAR',nom:'Partenaire',activites:['renfort'],statut:'actif',note:12,numero_partenaire:'PART-0004',nb_missions:1}];
       document.getElementById('app').classList.add('visible');
       // Précondition de cette suite composant : session déjà autorisée.
       // La connexion/RLS est testée ailleurs ; le masque ne doit pas
@@ -102,11 +102,11 @@ window.fetch=function(url){
     await page.evaluate(() => ouvrirOpportuniteAdmin('TEST-QA-CLAUDE-HELIXCAR-ouverte'));
     check('C1 : quatre étapes de candidature', await page.locator('[data-pipeline]').count() === 4);
     check('C2 : profil partenaire accessible dans la candidature', (await page.locator('[data-candidature]').textContent()).includes('Profil'));
-    check('C2a : note et numéro visibles avant sélection', /Note : 12 \/ 20/.test(await page.locator('[data-candidature]').textContent()) && (await page.locator('[data-candidature]').textContent()).includes('PART-0004'));
+    check('C2a : note et numéro visibles avant sélection', /12 \/ 20 · 1 avis/.test(await page.locator('[data-candidature]').textContent()) && (await page.locator('[data-candidature]').textContent()).includes('PART-0004'));
     check('C2b : zéro distingué de non noté', await page.evaluate(()=>{
-      const d=_oppCourante, c=d.convoyeurs['TEST-QA-CLAUDE-HELIXCAR-partenaire'];
-      c.note=0;const zero=_oppCandidaturesHtml(d);c.note=null;const vide=_oppCandidaturesHtml(d);c.note=12;
-      return zero.includes('0 / 20') && vide.includes('Non noté');
+      const d=_oppCourante, initial=d.evaluations;
+      d.evaluations=[{convoyeur_id:'TEST-QA-CLAUDE-HELIXCAR-partenaire',note_totale:0}];const zero=_oppCandidaturesHtml(d);d.evaluations=[];const vide=_oppCandidaturesHtml(d);d.evaluations=initial;
+      return zero.includes('0 / 20') && vide.includes('Aucun avis reçu');
     }));
     await page.evaluate(() => deciderCandidature('TEST-QA-CLAUDE-HELIXCAR-candidature','preselectionne'));
     check('C3 : présélection apparaît après relecture serveur', await page.locator('[data-pipeline="preselectionne"] [data-candidature]').count() === 1);

@@ -3842,7 +3842,8 @@ async function _oppChargerDetail(id) {
   const r = await Promise.all([
     sbAuth.from('v_opportunites_admin').select('*').eq('id', id).limit(1),
     sbAuth.from('opportunite_candidatures').select('id, convoyeur_id, etat, created_at, decidee_le, motif_decision').eq('opportunite_id', id).order('created_at', { ascending: true }),
-    sbFetchToutePage('convoyeurs?select=*')
+    sbFetchToutePage('convoyeurs?select=id,prenom,nom,civilite,activites,statut,bloque,note,numero_partenaire,nb_missions'),
+    sbFetchToutePage('evaluations?select=convoyeur_id,note_totale').catch(()=>null)
   ]);
   if (r[0].error) throw new Error(r[0].error.message);
   if (r[1].error) throw new Error(r[1].error.message);
@@ -3850,7 +3851,7 @@ async function _oppChargerDetail(id) {
   if (!o) throw new Error('INTROUVABLE');
   const convoyeurs = {};
   (r[2] || []).forEach(function (c) { convoyeurs[c.id] = c; });
-  return { o: o, candidatures: r[1].data || [], convoyeurs: convoyeurs };
+  return { o: o, candidatures: r[1].data || [], convoyeurs: convoyeurs, evaluations:r[3] };
 }
 
 function _oppFormulaireHtml(o) {
@@ -3892,6 +3893,7 @@ function _oppCandidaturesHtml(detail) {
   }
   etats.forEach(function (etat) {
     const liste = detail.candidatures.filter(function (c) { return c.etat === etat; });
+    if(cloturee && !liste.length)return;
     html += '<div class="detail-row" data-pipeline="' + etat + '"><span class="detail-label">' + escapeHtml(LIB_ETAT_CANDIDATURE[etat]) + ' (' + liste.length + ')</span><span class="detail-val">';
     if (!liste.length) html += '—';
     liste.forEach(function (c) {
@@ -3907,11 +3909,12 @@ function _oppCandidaturesHtml(detail) {
       else if (etat === 'preselectionne') boutons = bt('retenu', 'Retenir', 'btn-primary') + bt('non_retenu', 'Ne pas retenir');
       else if (etat === 'retenu') boutons = bt('non_retenu', 'Annuler la sélection');
       else boutons = bt('a_etudier', 'Réétudier');
-      html += '<div data-candidature="' + escapeHtml(c.id) + '" style="margin-bottom:6px">'
+      const avis=window.HCMissions?.avisPartenaire(detail.evaluations,c.convoyeur_id);
+      const texteAvis=window.HCMissions?.libelleAvis(avis)||'Avis indisponibles';
+      html += '<div data-candidature="' + escapeHtml(c.id) + '" class="hm-candidate">'
         + '<strong>' + escapeHtml(nom) + '</strong>'
-        + ' <span class="badge badge-progress" style="font-weight:700">Note : ' + escapeHtml(cv.note == null ? 'Non noté' : cv.note + ' / 20') + '</span>'
-        + ' <span>' + escapeHtml(cv.numero_partenaire || '—') + ' · ' + (cv.nb_missions || 0) + ' mission(s) effectuée(s)</span>'
-        + ' <span class="badge badge-pending">' + escapeHtml(etatPersonnel) + '</span>'
+        + '<div class="hm-muted">' + escapeHtml(cv.numero_partenaire || '—') + ' · ' + escapeHtml(cv.nb_missions==null?'Nombre de missions indisponible':cv.nb_missions+' missions terminées') + ' · ' + escapeHtml(texteAvis) + '</div>'
+        + ' <span class="badge badge-pending">' + escapeHtml(etat==='retenu'?etatPersonnel+' par HelixCar':etatPersonnel) + '</span>'
         + ' <span style="font-size:.75rem;color:#888">' + escapeHtml((normaliserActivites(cv.activites) || []).map(_oppLibCategorie).join(', ')) + '</span>'
         + ' <button type="button" class="btn btn-sm btn-outline" style="margin-left:6px" ' + actionHtml('ouvrirProfilCandidature', [c.convoyeur_id]) + '>Profil</button>'
         + boutons + (c.motif_decision?'<p class="hc-devis-note">'+escapeHtml(c.motif_decision)+'</p>':'') + '</div>';
@@ -3943,7 +3946,7 @@ async function ouvrirOpportuniteAdmin(id) {
     corps.innerHTML = '<div id="opp-apercu">' + _oppCarteHtml(o, { apercu: true }) + '</div>'
       + '<div class="detail-row"><span class="detail-label">Publiée le</span><span class="detail-val">' + escapeHtml(o.publiee_le ? _dvDateHeure(o.publiee_le) : '—') + '</span></div>'
       + (o.cloturee_le ? '<div class="detail-row"><span class="detail-label">Clôturée le</span><span class="detail-val">' + escapeHtml(_dvDateHeure(o.cloturee_le)) + '</span></div>' : '')
-      + '<div class="detail-row"><span class="detail-label">Notifications à envoyer</span><span class="detail-val">' + escapeHtml(String(o.nb_notifications_a_envoyer || 0)) + ' (aucun e-mail n\'existe encore pour les opportunités : intentions journalisées)</span></div>'
+      + '<div class="detail-row"><span class="detail-label">Notifications</span><span class="detail-val">' + escapeHtml(String(o.nb_notifications_a_envoyer || 0)) + ' intention(s) journalisée(s) · e-mails non envoyés</span></div>'
       + _oppCandidaturesHtml(detail);
   }
 }
@@ -4013,12 +4016,17 @@ async function deciderCandidature(candidatureId, etat) {
       DEJA_RETENU: 'Ce partenaire est déjà retenu.', NON_PUBLIEE: 'L\'opportunité n\'est pas publiée.',
       ETAT_INVALIDE: 'État inconnu.', INTROUVABLE: 'Candidature introuvable.', NON_AUTORISE: 'Seul un administrateur peut décider.'
     };
-    await ouvrirOpportuniteAdmin(_oppCourante.o.id);
-    _hcNote('opportunite-message', msgs[r.code] || 'La décision n\'a pas pu être enregistrée.', r.ok ? 'succes' : 'erreur');
+    const message=msgs[r.code]||'La décision n’a pas pu être enregistrée.';
+    if(!await window.HCMissions?.refreshCandidatures(_oppCourante.o.id,message,r.ok)){
+      await ouvrirOpportuniteAdmin(_oppCourante.o.id);
+      _hcNote('opportunite-message',message,r.ok?'succes':'erreur');
+    }
     loadOpportunitesAdmin();
   } catch (e) {
     console.error('decider_candidature :', e && e.message);
-    _hcNote('opportunite-message', /Créneau indisponible|Horaires de mission|Ajoutez votre photo de profil/.test(e.message)?e.message:'La décision n\'a pas abouti. Vérifiez votre connexion.', 'erreur');
+    const message=/Créneau indisponible|Horaires de mission|Ajoutez votre photo de profil/.test(e.message)?e.message:'La décision n’a pas abouti. Vérifiez votre connexion.';
+    const zone=document.getElementById('hm-candidature-message');if(zone&&document.getElementById('modal-mission-gestion')?.classList.contains('open'))zone.textContent=message;
+    else _hcNote('opportunite-message',message,'erreur');
   }
 }
 
@@ -8096,6 +8104,7 @@ async function ouvrirProfilCandidature(id) {
     const c = (rows || [])[0];
     if (!c) throw new Error('Profil indisponible');
     closeModal('opportunite');
+    if(document.getElementById('modal-mission-gestion')?.classList.contains('open'))closeModal('mission-gestion');
     closeModal('dossier');
     showPage('admin-candidatures');
     window._candidaturesData = window._candidaturesData || {};
