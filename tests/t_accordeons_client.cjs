@@ -5,7 +5,7 @@ const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m=>
 async function rendu(){
  let groupes=[],rows=[];
  const zone={innerHTML:'',querySelectorAll:()=>groupes,querySelector:()=>groupes[0]||null};
- const c={window:{},document:{getElementById:()=>zone},_demandesClientGeneration:0,chargerDemandesClient:async()=>rows,chargerDevisClient:async()=>[],chargerInformationsDemande:async()=>[],_presentationDemandeClient:d=>({groupe:d.groupe,message:'Test',texte:'Test'}),_aStockage:()=>false,_etatDevisClient:()=>null,_badgesSuiviDemandeClient:()=>[],escapeHtml:String,_libelleServiceClient:()=> 'Convoyage automobile',actionHtml:()=>'',Map};
+ const c={window:{},document:{getElementById:()=>zone},_demandesClientGeneration:0,chargerDemandesClient:async()=>rows,chargerDevisClient:async()=>[],chargerMissionsClient:async()=>[],chargerInformationsDemande:async()=>[],_presentationDemandeClient:d=>({groupe:d.groupe,message:'Test',texte:'Test'}),_aStockage:()=>false,_etatDevisClient:()=>null,_badgesSuiviDemandeClient:()=>[],escapeHtml:String,_libelleServiceClient:()=> 'Convoyage automobile',actionHtml:()=>'',Map};
  vm.createContext(c);vm.runInContext(extraire(scripts,'loadDemandesClient'),c);
  await c.loadDemandesClient();
  const ordre=['devis','demandes','preparation','en-cours','cloture'];

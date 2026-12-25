@@ -53,16 +53,18 @@ for(const m of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) {
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});
   await page.waitForFunction(n=>reads>n,hiddenReads);
   await page.waitForTimeout(100);
-  await page.addScriptTag({content:`var _demandesClientGeneration=0;async function chargerDemandesClient(){return [{id:'d1',type_service:'stockage'}];}async function chargerDevisClient(){return [];}async function chargerInformationsDemande(){return [];}function _presentationDemandeClient(){return {groupe:'preparation',message:'Prête'};}function _aStockage(){return false;}function _etatDevisClient(){return null;}function _badgesSuiviDemandeClient(){return [];}function _libelleServiceClient(){return 'Stockage';}function actionHtml(){return '';}
+  await page.addScriptTag({content:`var _demandesClientGeneration=0;async function chargerDemandesClient(){return [{id:'d1',type_service:'stockage'}];}async function chargerDevisClient(){return [];}async function chargerMissionsClient(){return [];}async function chargerInformationsDemande(){return [];}function _presentationDemandeClient(){return {groupe:'preparation',message:'Prête'};}function _aStockage(){return false;}function _etatDevisClient(){return null;}function _badgesSuiviDemandeClient(){return [];}function _libelleServiceClient(){return 'Stockage';}function actionHtml(){return '';}
 ${demandesLoader}`});
   await page.evaluate(()=>{document.querySelector('.page').id='page-client-dashboard';document.querySelector('.page').innerHTML='<div id="client-demandes-liste"></div>';window.dispatchEvent(new Event('hc:page'));HCSync.request(0);});
-  await page.waitForSelector('.hc-demande-details');
-  await page.locator('.hc-demande-details summary').click();
-  await page.locator('.hc-demandes-accordeon > summary').click();
+  await page.waitForSelector('[data-groupe-demandes="preparation"] .hc-demande-details',{state:'attached'});
+  const rubrique=page.locator('[data-groupe-demandes="preparation"] > .hc-demandes-accordeon');
+  await rubrique.locator(':scope > summary').click();
+  await rubrique.locator('.hc-demande-details summary').click();
+  await rubrique.locator(':scope > summary').click();
   await page.waitForTimeout(100);
   await page.evaluate(()=>HCSync.request(0));await page.waitForTimeout(250);
   assert.equal(await page.locator('.hc-demande-details').getAttribute('open'),'','détails restaurés après remplacement du contenu');
-  assert.equal(await page.locator('.hc-demandes-accordeon').getAttribute('open'),null,'rubrique fermée conservée');
+  assert.equal(await rubrique.getAttribute('open'),null,'rubrique fermée conservée');
   await page.evaluate(()=>{
     currentRole='admin';
     document.querySelector('.page').id='page-admin-candidatures';

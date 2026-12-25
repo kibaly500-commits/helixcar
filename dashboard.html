@@ -3183,10 +3183,21 @@ var LIB_STATUT_DEMANDE_CLIENT = {
 };
 
 // Présentation seulement : informations et paiement conservent leurs états serveur.
-function _presentationDemandeClient(d, dv, lignes, erreurInfos, erreurDevis) {
+function _presentationDemandeClient(d, dv, lignes, erreurInfos, erreurDevis, missions=[]) {
   const etat = (texte, couleur, message, action, groupe) => ({texte, couleur, message, action:action || null, groupe:groupe || 'cloture'});
   if (['annule','annulee'].includes(d.statut)) return etat('Demande annulée','neutre','Cette demande est clôturée.');
   if (['termine','terminee'].includes(d.statut)) return etat('Prestation terminée','vert','Retrouvez vos documents dans le détail de la demande.');
+  // Les missions publiées sont la source du suivi opérationnel. La demande
+  // peut garder un statut administratif « accepté » après attribution.
+  const dossierPret = !erreurDevis && dv?.paiement_statut==='paye' && !erreurInfos && !lignes.some(_estRestante) && !lignes.some(l=>l.statut==='transmise');
+  if(dossierPret && missions===null) return etat('Suivi momentanément indisponible','neutre','Votre paiement est reçu. Actualisez pour retrouver le suivi de la prestation.',null,'indisponible');
+  const suivi = dossierPret
+    ? missions.filter(m=>String(m.client_id)===String(d.id)).map(_phaseMissionClient) : [];
+  const actives=suivi.filter(phase=>phase!=='Annulée');
+  if(actives.includes('En cours')) return etat('Prestation en cours','vert','Retrouvez son déroulement dans « Mes prestations ».','', 'en-cours');
+  if(actives.length && actives.every(phase=>phase==='Terminée')) return etat('Prestation terminée','vert','Retrouvez vos documents dans le détail de la prestation.');
+  if(actives.length && actives.every(phase=>['Livrée · documents en cours','En cours de vérification','Terminée'].includes(phase))) return actives.includes('Livrée · documents en cours') ? etat('Prestation en finalisation','bleu','La livraison est enregistrée. Les documents doivent encore être finalisés.',null,'verification-prestation') : etat('Prestation en vérification','bleu','HelixCar vérifie la réalisation et les documents transmis.',null,'verification-prestation');
+  if(actives.includes('Planifiée') && actives.every(phase=>['Planifiée','Terminée','Livrée · documents en cours','En cours de vérification'].includes(phase))) return etat('Prestation planifiée','vert','L’organisation est confirmée. Retrouvez vos horaires dans « Mes prestations ».',null,'planifiee');
   if (d.prestation_depassee) return etat('Date dépassée','neutre','La date prévue pour cette prestation est dépassée. Merci d’effectuer une nouvelle demande.'+(!erreurDevis && dv?.motif_refus ? ' Motif du refus : '+dv.motif_refus : ''));
   if (!erreurDevis && dv && dv.statut === 'refuse') return etat('Devis refusé','neutre',dv.motif_refus ? 'Motif : '+dv.motif_refus : 'Ce devis est clôturé.');
   const paye = dv && dv.paiement_statut === 'paye';
@@ -3243,14 +3254,14 @@ async function loadDemandesClient() {
   // Conserver les choix pendant les rechargements, sans ouvrir à la première visite.
   const ouvertures = new Map(Array.from(zone.querySelectorAll('[data-groupe-demandes]'), g => [g.dataset.groupeDemandes, !!g.querySelector('.hc-demandes-accordeon')?.open]));
   if (!_hcSyncCycle && !zone.querySelector('[data-groupe-demandes]')) { zone.textContent = 'Chargement de vos demandes…'; }
-  let demandes = [], devis = [], devisIndisponibles = false;
+  let demandes = [], devis = [], missions = [], devisIndisponibles = false;
   try {
     const r = await Promise.all([chargerDemandesClient(), chargerDevisClient().catch(function(){
  if (_hcSyncCycle) return;
-devisIndisponibles=true;return [];})]);
+devisIndisponibles=true;return [];}),chargerMissionsClient().catch(()=>null)]);
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
 
-    demandes=r[0];devis=r[1];
+    demandes=r[0];devis=r[1];missions=r[2];
   } catch(e) {
  if (_hcSyncCycle) return;
 
@@ -3269,7 +3280,7 @@ devisIndisponibles=true;return [];})]);
  if (_hcSyncCycle) return;
 erreurInfos=true;}
     const dv=devisParDemande[d.id];
-    return {d,dv,lignes,erreurInfos,presentation:_presentationDemandeClient(d,dv,lignes,erreurInfos,devisIndisponibles)};
+    return {d,dv,lignes,erreurInfos,presentation:_presentationDemandeClient(d,dv,lignes,erreurInfos,devisIndisponibles,missions)};
   }));
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
 
@@ -3278,7 +3289,9 @@ erreurInfos=true;}
     {cle:'devis',titre:'Vos devis',description:'Retrouvez le détail de nos propositions.'},
     {cle:'demandes',etats:['devis-preparation','informations','verification'],titre:'Demandes en cours',description:'Retrouvez le suivi de vos demandes et les éventuelles informations à compléter.'},
     {cle:'preparation',titre:'Prestations en préparation',description:'Notre équipe organise les prochaines étapes de votre prestation.'},
+    {cle:'planifiee',titre:'Prestations planifiées',description:'Organisation confirmée, retrouvez vos horaires dans « Mes prestations ».'},
     {cle:'en-cours',titre:'Prestations en cours',description:'Retrouvez leur déroulement dans « Mes prestations ».'},
+    {cle:'verification-prestation',titre:'Prestations en finalisation',description:'Documents et validation des prestations réalisées.'},
     {cle:'cloture',titre:'Demandes clôturées',description:'Retrouvez les détails et documents de ces demandes.'},
     {cle:'indisponible',titre:'Suivi momentanément indisponible',description:'Actualisez la page pour retrouver le suivi de ces demandes.'}
   ];
@@ -3289,7 +3302,7 @@ erreurInfos=true;}
       const ecart = (Date.parse(a.d.created_at)||0)-(Date.parse(b.d.created_at)||0);
       return (['devis','demandes','preparation','cloture'].includes(g.cle) ? -ecart : ecart) || String(a.d.id).localeCompare(String(b.d.id));
     });
-    if(!selection.length && g.cle==='indisponible')return '';
+    if(!selection.length && ['indisponible','planifiee','verification-prestation'].includes(g.cle))return '';
     const accordeon=true;
     const titre='<h3>'+g.titre+' <span class="hc-demandes-compteur">'+selection.length+'</span></h3>';
     const messagesVides={devis:'Aucun devis en attente pour le moment.',demandes:'Aucune demande en cours pour le moment.',preparation:'Aucune prestation en préparation pour le moment.','en-cours':'Aucune prestation en cours pour le moment.',cloture:'Aucune demande clôturée pour le moment.'};
@@ -3314,7 +3327,7 @@ erreurInfos=true;}
       const complement=p.action==='devis' && !erreurInfos && lignes.some(_estRestante) ? '<p class="hc-demande-complement"><button class="btn btn-sm btn-outline" '+actionHtml('ouvrirCompletionDemande',[d.id])+'>Compléter mes informations — obligatoire</button></p>' : '';
       const badges=_badgesSuiviDemandeClient(dv,lignes,erreurInfos,devisIndisponibles).map(function(b){return '<span class="hc-info-etat hc-info-'+b.couleur+'" data-suivi="'+b.type+'">'+escapeHtml(b.texte)+'</span>';}).join('');
       return '<article class="hc-demande-card" data-demande="'+escapeHtml(d.id)+'" data-etat-demande="'+escapeHtml(p.groupe)+'" data-paiement="'+paiement+'" data-devis-lu="'+(p.groupe==='devis' && !!dv?.consulte_le)+'"><div class="hc-demande-summary"><span class="detail-label">'+escapeHtml(d.numero_client||'—')+'</span>'+(d.created_at?'<time class="hc-demande-date" datetime="'+escapeHtml(d.created_at)+'">'+escapeHtml(_dvDateHeure(d.created_at))+'</time>':'')+'<span class="detail-val">'+escapeHtml(_libelleServiceClient(d.type_service))+'</span></div>'
-        +'<div class="hc-completion-note" data-completion-note>'+badges+'</div><p class="hc-demande-message">'+escapeHtml(['en-cours','cloture'].includes(p.groupe)?p.texte+'. '+p.message:p.message)+'</p>'+montant+bouton+complement+pointRemise
+        +'<div class="hc-completion-note" data-completion-note>'+badges+'</div><p class="hc-demande-message">'+escapeHtml(['planifiee','en-cours','verification-prestation','cloture'].includes(p.groupe)?p.texte+'. '+p.message:p.message)+'</p>'+montant+bouton+complement+pointRemise
         +'<div class="hc-demande-doc-actions"><button type="button" class="btn btn-sm btn-outline" data-client-doc-count data-suivi-docs="" data-suivi-client="'+escapeHtml(d.id)+'">Ajouter un document</button></div>'
         +'<details class="hc-demande-details"><summary>Voir les détails et documents</summary><div class="hc-demande-meta"><span>Paiement</span><span>'+escapeHtml(devisIndisponibles?'À vérifier':paiement==='paye'?'Effectué':dv && dv.statut==='accepte'?'À effectuer':'Aucun paiement effectué')+'</span></div>'
         +(etatDevis && paiement!=='paye'?'<p class="hc-demande-message" data-etat-devis>'+escapeHtml(etatDevis.texte)+'</p>':'')
@@ -3365,10 +3378,13 @@ async function chargerMissionsSuiviClient() {
   });
 }
 function _phaseMissionClient(m) {
-  if(m.statut==='annulee')return 'Annulée';
+  if(['annule','annulee'].includes(m.statut))return 'Annulée';
   if(m.statut==='terminee')return 'Terminée';
-  if(['en_cours','restitution_requise','restitution_en_cours','fini'].includes(m.statut))return 'En cours';
+  if(m.statut==='edl_termine')return 'Livrée · documents en cours';
+  if(m.statut==='fini')return 'En cours de vérification';
+  if(['en_cours','restitution_requise','restitution_en_cours'].includes(m.statut))return 'En cours';
   if(missionSurPlace(m)&&m.statut==='acceptee'&&['En cours','À confirmer'].includes(statutIntervention(Object.assign({},m,{convoyeur_id:true})).texte))return 'En cours';
+  if(m.statut==='acceptee')return 'Planifiée';
   return 'En préparation';
 }
 function _partenaireMissionClient() { return ''; }
@@ -3454,7 +3470,7 @@ async function loadMissionsResumeClient() {
       const lignes = await chargerInformationsDemande(d.id);
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
 
-      return {id:d.id, groupe:_presentationDemandeClient(d, parDemande[d.id], lignes, false, false).groupe};
+      return {id:d.id, groupe:_presentationDemandeClient(d, parDemande[d.id], lignes, false, false, ms).groupe};
     }));
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
 
@@ -3468,12 +3484,16 @@ async function loadMissionsResumeClient() {
   const compterDossiers = groupe => new Set(resultats.filter(r => r.groupe === groupe).map(r => r.id)).size;
   const enPreparation = compterDossiers('preparation');
   const enVerification = compterDossiers('verification');
+  const planifiees = missions.filter(m=>_phaseMissionClient(m)==='Planifiée').length;
+  const verificationPrestations = missions.filter(m=>['Livrée · documents en cours','En cours de vérification'].includes(_phaseMissionClient(m))).length;
   const enCours = missions.filter(m => _phaseMissionClient(m) === 'En cours').length;
   const terminees = missions.filter(m => _phaseMissionClient(m) === 'Terminée').length;
   const aEvaluer = missions.filter(m => m.statut === 'terminee' && !m.evaluee).length;
   const ligne = (titre, n, id) => '<div class="detail-row"><span class="detail-label">' + titre + '</span><span class="detail-val" id="' + id + '">' + n + '</span></div>';
   zone.innerHTML = ligne('En préparation', enPreparation, 'client-resume-preparation')
-    + ligne('En cours de vérification', enVerification, 'client-resume-verification')
+    + ligne('Planifiées', planifiees, 'client-resume-planifiees')
+    + (enVerification ? ligne('Dossiers en vérification', enVerification, 'client-resume-verification') : '')
+    + ligne('En finalisation', verificationPrestations, 'client-resume-verification-prestations')
     + (enCours ? ligne('En cours', enCours, 'client-resume-en-cours') : '')
     + ligne('Terminées', terminees, 'client-resume-terminees')
     + (aEvaluer ? '<div class="detail-row"><span class="detail-label">À évaluer</span><span class="detail-val"><button class="btn btn-sm btn-outline" onclick="showPage(\'client-notation\')">' + aEvaluer + ' mission(s) à évaluer</button></span></div>' : '');
@@ -8105,7 +8125,7 @@ async function chargerMissionsEffectueesPartenaire(id) {
     const {data:rows,error}=await sbAuth.rpc('missions_partenaire_admin',{p_partenaire:id});
     if(error)throw error;
     if(document.getElementById('dossier-missions-liste')!==cible)return;
-    const groupes=[['À venir',m=>!['annule','annulee'].includes(m.statut)&&_phaseMissionClient(m)==='En préparation'],['En cours',m=>_phaseMissionClient(m)==='En cours'],['Effectuées',m=>_phaseMissionClient(m)==='Terminée']];
+    const groupes=[['À venir',m=>!['annule','annulee'].includes(m.statut)&&['En préparation','Planifiée'].includes(_phaseMissionClient(m))],['En cours',m=>['En cours','Livrée · documents en cours','En cours de vérification'].includes(_phaseMissionClient(m))],['Effectuées',m=>_phaseMissionClient(m)==='Terminée']];
     cible.innerHTML=groupes.map(([titre,filtre])=>{
       const selection=(rows||[]).filter(filtre);
       return '<details class="hc-partenaire-missions" open><summary>'+titre+' ('+selection.length+')</summary>'+selection.map(m=>'<div class="hc-partenaire-mission"><div><strong>'+escapeHtml(referenceMission(m))+'</strong><p>'+escapeHtml([m.ville_depart,m.ville_arrivee].filter(Boolean).join(' → ')||m.ville_intervention||'Intervention sur place')+'</p><small>'+escapeHtml(_dvHoraireMission(m.date_prise_en_charge||m.date_intervention))+'</small></div><button class="btn btn-sm btn-outline" '+actionHtml('ouvrirDetailsPreparation',[m.id])+'>Voir les détails</button></div>').join('')+(!selection.length?'<p>Aucune mission dans cette rubrique.</p>':'')+'</details>';
