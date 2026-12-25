@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>HelixCar</title>
 <script src="assets/documents-mission.js"></script>
+<script src="assets/mission-faits.js"></script>
 <script src="assets/missions-partenaire.js"></script>
 <style id="hc-chargement-initial">
 /* Disponible avant les ressources externes et le premier affichage. */
@@ -1342,9 +1343,9 @@ body.scroll-verrouille { overflow: hidden; }
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Trajet</th><th>Client</th><th>Convoyeur</th><th>Véhicule</th><th>Date</th><th>Prix client</th><th>💚 Convoyeur (50%)</th><th>⛽ Frais (25%)</th><th>📊 HelixCar (25%)</th><th>Statut</th><th>Action</th></tr></thead>
+              <thead><tr><th>Trajet</th><th>Client</th><th>Convoyeur</th><th>Véhicule</th><th>Prise en charge prévue</th><th>Montant TTC</th><th>Rémunération partenaire</th><th>Statut</th><th>Action</th></tr></thead>
 <tbody id="missions-accueil">
-<tr><td colspan="11" style="text-align:center;color:#888;padding:20px">Chargement…</td></tr>
+<tr><td colspan="9" style="text-align:center;color:#888;padding:20px">Chargement…</td></tr>
 </tbody>
             </table>
           </div>
@@ -1403,7 +1404,7 @@ body.scroll-verrouille { overflow: hidden; }
           <div class="card-header"><div class="card-title">Missions de convoyage</div><div class="card-sub" id="missions-count-sub"></div></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Référence</th><th>Type</th><th>Trajet / Lieu</th><th>Client</th><th>Partenaire</th><th>Véhicule</th><th>⚡ Électrique</th><th>Restitution</th><th>Prise en charge</th><th>Livraison</th><th>Prix TTC</th><th>Statut</th><th>Lettre VdV</th><th>Action</th></tr></thead>
+              <thead><tr><th>Référence</th><th>Type</th><th>Trajet / Lieu</th><th>Client</th><th>Partenaire</th><th>Véhicule</th><th>⚡ Électrique</th><th>Restitution</th><th>Prise en charge prévue</th><th>Livraison prévue</th><th>Montant TTC</th><th>Statut</th><th>Lettre VdV</th><th>Action</th></tr></thead>
               <tbody id="missions-table">
                 <tr><td colspan="14" style="text-align:center;color:#888;padding:20px">Chargement…</td></tr>
               </tbody>
@@ -8615,6 +8616,10 @@ function chargerInscriptionsRecentes() {
   return Promise.allSettled(_hcSyncTasks);
 }
 
+function afficherMontantMission(prix) {
+  return '<strong>'+(prix.montant===null?'—':prix.montant.toLocaleString('fr-FR',{style:'currency',currency:'EUR'}))+'</strong><br><small>'+escapeHtml(prix.label)+'</small>';
+}
+
 function chargerMissionsAccueil() {
   var _hcSyncTasks = [];
 
@@ -8625,25 +8630,25 @@ function chargerMissionsAccueil() {
   _hcSyncTasks.push(Promise.all([
     sbFetchToutePage('missions?select=*&statut=in.(proposee,acceptee,en_cours,fini)&order=date_prise_en_charge.asc'),
     sbFetchToutePage('convoyeurs?select=id,prenom,nom'),
-    sbFetchToutePage('clients?select=id,prenom,nom')
+    sbFetchToutePage('clients?select=id,prenom,nom'),
+    sbAuthListeDevisTriee().catch(()=>[]),
+    sbFetchToutePage('preparations_missions?select=id,devis_id').catch(()=>[])
   ]).then(function (res) {
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
 
     var missions = (res[0] || []).filter(m=>!missionArchivee(m)).slice(0,6);
     var conv = {}, cli = {};
+    const devis=new Map((res[3]||[]).map(d=>[d.id,d]));
+    const preparations=new Map((res[4]||[]).map(p=>[p.id,p]));
     (res[1] || []).forEach(function (c) { conv[c.id] = ((c.prenom || '') + ' ' + (c.nom || '')).trim(); });
     (res[2] || []).forEach(function (c) { cli[c.id] = ((c.prenom || '') + ' ' + (c.nom || '')).trim(); });
     if (!missions.length) {
-      tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#888;padding:20px">Aucune mission en cours</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#888;padding:20px">Aucune mission en cours</td></tr>';
       return;
     }
     tbody.innerHTML = missions.map(function (m) {
-      // La répartition 50 / 25 / 25 est la règle affichée en en-tête du
-      // tableau : elle est calculée, jamais recopiée d'un exemple.
-      var prix = Number(m.prix_ttc) || 0;
-      var partConvoyeur = Math.round(prix * 0.50);
-      var partFrais = Math.round(prix * 0.25);
-      var partHelix = prix - partConvoyeur - partFrais;
+      const prix = HCMissionFaits.montantClient(m,preparations,devis);
+      const remuneration = remunerationFacturable(m);
       var vehicule = [m.marque_modele, m.immatriculation].filter(Boolean).join(' · ') || '—';
       var badge = (typeof MISSION_STATUT_BADGE !== 'undefined' && MISSION_STATUT_BADGE[m.statut])
         || '<span class="badge">' + escapeHtml(m.statut || '—') + '</span>';
@@ -8654,10 +8659,8 @@ function chargerMissionsAccueil() {
         + '<td>' + escapeHtml(m.convoyeur_id ? (conv[m.convoyeur_id] || '—') : '—') + '</td>'
         + '<td>' + escapeHtml(vehicule) + '</td>'
         + '<td>' + (_dvDate ? _dvDate(m.date_prise_en_charge) : '—') + '</td>'
-        + '<td><strong>' + (prix ? prix.toLocaleString('fr-FR') + ' €' : '—') + '</strong></td>'
-        + '<td style="color:var(--green);font-weight:700">' + (prix ? partConvoyeur + ' €' : '—') + '</td>'
-        + '<td style="color:#888;font-size:.82rem">' + (prix ? partFrais + ' €' : '—') + '</td>'
-        + '<td><strong style="color:var(--green)">' + (prix ? partHelix + ' €' : '—') + '</strong></td>'
+        + '<td>' + afficherMontantMission(prix) + '</td>'
+        + '<td style="color:var(--green);font-weight:700">' + (remuneration===null?'À définir':remuneration.toLocaleString('fr-FR')+' €') + '</td>'
         + '<td>' + badge + '</td>'
         + '<td><button class="btn btn-sm btn-outline" onclick="showPage(\'admin-missions\')">Voir →</button></td>'
         + '</tr>';
@@ -8665,7 +8668,7 @@ function chargerMissionsAccueil() {
   }).catch(function () {
  if (_hcSyncCycle) return;
 
-    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--red);padding:20px">Missions indisponibles — vérifiez la console</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--red);padding:20px">Missions indisponibles — vérifiez la console</td></tr>';
   }));
 
   return Promise.allSettled(_hcSyncTasks);
@@ -8692,7 +8695,7 @@ async function voirEtatsDesLieuxTest(id){
   for(const report of data){
     const section=document.createElement('section');section.style.cssText='border-top:1px solid #ddd;margin-top:18px;padding-top:18px';
     const title=document.createElement('h2');title.textContent=({depart:'Départ',arrivee:'Arrivée',restitution_depart:'Restitution — départ',restitution_arrivee:'Restitution — arrivée'}[report.phase]||report.phase)+' · '+new Date(report.created_at).toLocaleString('fr-FR');
-    const details=document.createElement('p');details.style.whiteSpace='pre-line';details.textContent='Kilométrage : '+report.km+' km\nCarburant / charge : '+report.carburant+'\nÉtat : '+report.etat_general+'\nDommages : '+(report.dommages||'Aucun signalé')+'\nObservations : '+(report.observations||'Aucune');
+    const details=document.createElement('p');details.style.whiteSpace='pre-line';details.textContent='Kilométrage : '+report.km+' km\nCarburant / charge : '+report.carburant+'\nCouleur : '+(report.couleur||'Non renseignée')+'\nÉtat : '+report.etat_general+'\nDommages : '+(report.dommages||'Aucun signalé')+'\nObservations : '+(report.observations||'Aucune');
     section.append(title,details);const gallery=document.createElement('div');gallery.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px';
     for(const [label,path] of Object.entries({...report.photos,signature:report.signature_url})){
       const url=urls[path]||urlSure(path);if(!url)continue;
@@ -8859,13 +8862,18 @@ function loadMissions() {
     sbFetchToutePage('convoyeurs?select=id,prenom,nom'),
     sbFetchToutePage('clients?select=id,prenom,nom'),
     sbAuthListeDevisTriee(),
-    sbFetchToutePage('v_opportunites_admin?select=mission_id,statut,publiee_le')
-  ]).then(function(results) {
+    sbFetchToutePage('v_opportunites_admin?select=mission_id,statut,publiee_le'),
+    sbFetchToutePage('preparations_missions?select=id,devis_id').catch(()=>[])
+  ]).then(async function(results) {
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
 
     const dossiersAvecDevis=new Set((results[3]||[]).map(d=>d.client_id));
     const offres=new Map((results[4]||[]).map(o=>[o.mission_id,o]));
     const missions = filtrerMissionsAdmin((results[0]||[]).filter(m=>!window.HCMissions?.masquerBrouillonDossier(m,offres.get(m.id),dossiersAvecDevis.has(m.client_id))));
+    const devis=new Map((results[3]||[]).map(d=>[d.id,d]));
+    const preparations=new Map((results[5]||[]).map(p=>[p.id,p]));
+    const constats=await HCMissionFaits.chargerConstats(sbFetchToutePage,missions.filter(m=>!missionSurPlace(m)));
+    if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
     const interventions = [];
     document.getElementById('interventions-table').innerHTML = '';
     document.getElementById('interventions-table-carte').style.display = '';
@@ -8900,6 +8908,9 @@ function loadMissions() {
       const estSurPlace = estNettoyage || m.type_mission === 'professionnel';
       const datePec = m.date_prise_en_charge ? new Date(m.date_prise_en_charge).toLocaleString('fr-FR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
       const dateLivr = m.date_livraison ? new Date(m.date_livraison).toLocaleString('fr-FR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
+      const arriveeReelle=HCMissionFaits.heureParis(constats.get(m.id+'/arrivee'));
+      const departReel=HCMissionFaits.heureParis(constats.get(m.id+'/depart'));
+      const prix=HCMissionFaits.montantClient(m,preparations,devis);
       const badge = MISSION_STATUT_BADGE[m.statut] || '<span class="badge">' + escapeHtml(m.statut) + '</span>';
       let actions = '';
       if (m.statut === 'fini') {
@@ -8969,9 +8980,9 @@ function loadMissions() {
         + '<td>' + (estSurPlace
             ? ((m.date_intervention ? _dvDate(m.date_intervention) : '—')
                + (m.heure_intervention ? ' · ' + escapeHtml(m.heure_intervention) : ''))
-            : datePec) + '</td>'
-        + '<td>' + (estSurPlace ? '—' : dateLivr) + '</td>'
-        + '<td>' + (m.prix_ttc != null ? escapeHtml(m.prix_ttc) + ' €' : '—') + '</td>'
+            : datePec+(departReel?'<br><small>Constat : '+escapeHtml(departReel)+'</small>':'')) + '</td>'
+        + '<td>' + (estSurPlace ? '—' : dateLivr+(arriveeReelle?'<br><small>Constat : '+escapeHtml(arriveeReelle)+'</small>':'')) + '</td>'
+        + '<td>' + afficherMontantMission(prix) + '</td>'
         + '<td>' + badge + '</td>'
         + '<td>' + lettreVdv + '</td>'
         + '<td style="display:flex;gap:4px;flex-wrap:wrap">' + actions + '</td>'
@@ -9603,12 +9614,14 @@ function loadFacturationConvoyeur() {
   _hcSyncTasks.push(Promise.all([
     sbFetchToutePage('missions?convoyeur_id=eq.' + conv.id + '&statut=eq.terminee&order=date_livraison.desc'),
     sbFetchToutePage('factures_convoyeur?convoyeur_id=eq.' + conv.id + '&order=date_generation.desc')
-  ]).then(function(results) {
+  ]).then(async function(results) {
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
 
     const missionsTerminees = results[0] || [];
     const factures = results[1] || [];
 
+    const constats=await HCMissionFaits.chargerConstats(sbFetchToutePage,missionsTerminees.filter(m=>!missionSurPlace(m)));
+    if ((_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) || window._currentConvoyeur?.id!==conv.id) return;
     // Règle : une nouvelle facture ne peut être générée que 5 jours ouvrés après la précédente
     window._factureBloqueeJusquau = null;
     if (factures.length > 0 && factures[0].date_generation) {
@@ -9636,13 +9649,12 @@ function loadFacturationConvoyeur() {
     } else {
       listEl.innerHTML = missionsAFacturer.map(function(m) {
         const remuneration = remunerationFacturable(m);
-        const dateFin = missionSurPlace(m) ? m.date_fin_intervention || m.date_intervention : m.date_livraison;
-        const dateTxt = dateFin ? _dvDate(dateFin) : '—';
+        const dateTxt = escapeHtml(HCMissionFaits.dateFacturation(m,constats,missionSurPlace(m),_dvDate));
         const description = missionSurPlace(m) ? escapeHtml(m.prestation || 'Intervention') + ' · ' + escapeHtml(m.ville_intervention || '') : escapeHtml(m.ville_depart) + ' → ' + escapeHtml(m.ville_arrivee);
         if (!m.validee_paiement) {
           return '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee;opacity:.55">'
             + '<div><strong>' + escapeHtml(referenceMission(m)) + '</strong> · ' + description
-            + '<br><span style="font-size:.78rem;color:#888">Terminée le ' + dateTxt + ' · ⏳ en attente de validation HelixCar</span></div>'
+            + '<br><span style="font-size:.78rem;color:#888">' + dateTxt + ' · ⏳ en attente de validation HelixCar</span></div>'
             + '<div><strong style="color:#888">' + (remuneration != null ? remuneration + ' €' : 'À définir') + '</strong></div>'
             + '</div>';
         }
@@ -9659,7 +9671,7 @@ function loadFacturationConvoyeur() {
         }
         return '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee">'
           + '<div><strong>' + escapeHtml(referenceMission(m)) + '</strong> · ' + description
-          + '<br><span style="font-size:.78rem;color:#888">Terminée le ' + dateTxt + '</span></div>'
+          + '<br><span style="font-size:.78rem;color:#888">' + dateTxt + '</span></div>'
           + '<div style="display:flex;align-items:center;gap:10px">'
           + '<strong style="color:var(--green)">' + (remuneration != null ? remuneration + ' €' : 'À définir') + '</strong>'
           + '<input type="checkbox" class="fc-conv-check" data-mission-id="' + m.id + '" data-montant="' + remuneration + '" checked onchange="recalculerTotalFactureConvoyeur()" style="width:16px;height:16px;accent-color:var(--green)">'

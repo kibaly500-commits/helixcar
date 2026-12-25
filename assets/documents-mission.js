@@ -41,6 +41,16 @@
     const paris=parties.year+parties.month+parties.day+parties.hour+parties.minute+parties.second;
     return {autorise:paris>=cible,message:'État des lieux disponible le '+jour+'/'+mois+'/'+an+' à '+heure+':'+minute+' (heure de Paris).'};
   }
-  root.HCDocumentsMission={code,lireCode,chercher,suffixes,verrouDepart};
+  const carburants=['Essence','Diesel','Hybride','Hybride rechargeable','Électrique','GPL','Autre'];
+  // L'arrivée reprend le constat du même véhicule, pas la motorisation d'un retour distinct.
+  function infosVehicule(mission,phase,precedent){
+    const retour=phase==='restitution_depart'||phase==='restitution_arrivee';
+    const valeur=retour?mission?.restit_motorisation:mission?.motorisation;
+    const constat=phase==='arrivee'||phase==='restitution_arrivee'?precedent:null;
+    const carburant=carburants.includes(constat?.carburant)?constat.carburant:carburants.includes(valeur)?valeur:'';
+    const couleur=typeof constat?.couleur==='string'?constat.couleur.trim().slice(0,120):'';
+    return {carburant,couleur};
+  }
+  root.HCDocumentsMission={code,lireCode,chercher,suffixes,verrouDepart,infosVehicule};
   if(typeof module==='object')module.exports=root.HCDocumentsMission;
 })(typeof window==='object'?window:globalThis);

@@ -163,13 +163,13 @@ canvas.sc{display:block;width:100%;height:130px;cursor:crosshair;touch-action:no
         <div id="km-precedent" style="display:none;font-size:.74rem;color:#888;margin-bottom:4px">Au départ : <strong id="km-precedent-val"></strong> km</div>
         <input type="number" id="v-km" placeholder="48 250" required>
       </div>
-      <div class="fg"><label>Carburant</label><select id="v-carb"><option>Diesel</option><option>Essence</option><option>Hybride</option><option>Électrique</option><option>GPL</option></select></div>
+      <div class="fg"><label for="v-carb">Motorisation *</label><select id="v-carb" required><option value="">À vérifier — choisir</option><option>Diesel</option><option>Essence</option><option>Hybride</option><option>Hybride rechargeable</option><option>Électrique</option><option>GPL</option><option>Autre</option></select></div>
     </div>
     <div class="fr">
-      <div class="fg"><label>Couleur</label><input id="v-couleur" value=""></div>
+      <div class="fg"><label for="v-couleur">Couleur</label><input id="v-couleur" value="" maxlength="120"></div>
       <div class="fg"><label>Conducteur</label><input id="v-conv" value=""></div>
     </div>
-    <div class="fg"><label>Lieu de prise en charge</label><input id="v-lieu" placeholder="Adresse, ville…"></div>
+    <div class="fg"><label for="v-lieu" id="v-lieu-label">Lieu de prise en charge</label><input id="v-lieu" placeholder="Adresse, ville…"></div>
     <div class="fg">
       <label>État général *</label>
       <div class="eo">
@@ -554,6 +554,9 @@ async function chargerPhotosPrecedentesPourComparaison() {
     const rows = await sbFetch('etats_des_lieux?mission_id=eq.' + currentMission.id + '&phase=eq.' + phasePrecedente + '&order=created_at.desc&limit=1');
     const rec = (rows || [])[0];
     if (!rec) return;
+    const infos=HCDocumentsMission.infosVehicule(currentMission,PHASE,rec);
+    document.getElementById('v-carb').value=infos.carburant;
+    document.getElementById('v-couleur').value=infos.couleur;
     // Rappel du kilométrage précédent, pour info — le convoyeur saisit le nouveau kilométrage à côté
     if (rec.km != null) {
       kilometrageDepart = Number(rec.km);
@@ -692,6 +695,10 @@ async function validateMissionCode() {
     document.getElementById('v-marque').value = parts.shift() || '';
     document.getElementById('v-modele').value = parts.join(' ');
     document.getElementById('v-immat').value = immatSource || '';
+    const infos=HCDocumentsMission.infosVehicule(mission,PHASE,null);
+    document.getElementById('v-carb').value=infos.carburant;
+    document.getElementById('v-couleur').value=infos.couleur;
+    document.getElementById('v-lieu-label').textContent=IS_ARR?'Lieu de livraison':'Lieu de prise en charge';
     let lieuValue;
     if (PHASE === 'restitution_depart') lieuValue = mission.ville_arrivee || '';
     else if (PHASE === 'restitution_arrivee') lieuValue = mission.adresse_restitution || mission.ville_depart || '';
@@ -790,7 +797,7 @@ function updProg(){
   document.getElementById('pl').textContent=`Étape ${cur} / ${STEPS.length}`;
 }
 function validate(s){
-  if(s===1){if(!/^\d+$/.test(document.getElementById('v-km').value)){alert('⚠️ Kilométrage obligatoire.');return false;}if((PHASE==='arrivee'||PHASE==='restitution_arrivee') && kilometrageDepart != null && Number(document.getElementById('v-km').value)<kilometrageDepart){alert('Le kilométrage d’arrivée ne peut pas être inférieur à celui du départ ('+kilometrageDepart.toLocaleString('fr-FR')+' km).');return false;}if(!etat){alert('⚠️ État général obligatoire.');return false;}return true;}
+  if(s===1){if(!/^\d+$/.test(document.getElementById('v-km').value)){alert('⚠️ Kilométrage obligatoire.');return false;}if((PHASE==='arrivee'||PHASE==='restitution_arrivee') && kilometrageDepart != null && Number(document.getElementById('v-km').value)<kilometrageDepart){alert('Le kilométrage d’arrivée ne peut pas être inférieur à celui du départ ('+kilometrageDepart.toLocaleString('fr-FR')+' km).');return false;}if(!document.getElementById('v-carb').value){alert('⚠️ Choisissez la motorisation du véhicule.');return false;}if(!etat){alert('⚠️ État général obligatoire.');return false;}return true;}
   if(s===2){if(!photos['vin']){alert('⚠️ La photo du numéro de châssis (VIN) est obligatoire.');return false;}const m=['avant','arriere','gauche','droit','avg','avd','arg','ard'].filter(x=>!photos[x]);if(m.length){alert(`⚠️ ${m.length} photo(s) extérieure(s) manquante(s).`);return false;}return true;}
   if(s===3){const m=['pag','pad','prg','prd'].filter(x=>!photos[x]);if(m.length){alert(`⚠️ ${m.length} photo(s) de roue(s) manquante(s).`);return false;}return true;}
   if(s===4){
@@ -899,6 +906,8 @@ function buildRecap(){
     <div class="rrow"><span>Conducteur</span><span>${edlHtml(document.getElementById('v-conv').value)}</span></div>
     <div class="rrow"><span>Lieu</span><span>${edlHtml(document.getElementById('v-lieu').value||'—')}</span></div>
     <div class="rrow"><span>Kilométrage</span><span>${document.getElementById('v-km').value} km</span></div>
+    <div class="rrow"><span>Motorisation</span><span>${edlHtml(document.getElementById('v-carb').value)}</span></div>
+    <div class="rrow"><span>Couleur</span><span>${edlHtml(document.getElementById('v-couleur').value||'Non renseignée')}</span></div>
     <div class="rrow"><span>État général</span><span>${EL[etat]||'—'}</span></div>
     <div class="rrow"><span>Photos</span><span style="color:var(--gn)">${Object.keys(photos).length} photos ✅</span></div>
     <div class="rrow"><span>Phase</span><span>${PHASE_LABELS[PHASE]||'🚦 Départ'}</span></div>
@@ -941,7 +950,7 @@ async function submit(){
     const signatureUrl = await uploadEdlFile(signatureDataUrl, folder + '/signature.png');
 
     {
-      const payload={km:Number(document.getElementById('v-km').value),carburant:document.getElementById('v-carb').value,etat_general:etat,
+      const payload={km:Number(document.getElementById('v-km').value),carburant:document.getElementById('v-carb').value,couleur:document.getElementById('v-couleur').value.trim()||null,etat_general:etat,
         observations:document.getElementById('v-obs').value||null,dommages:dommagesTxt,signature_url:signatureUrl,photos:Object.assign({},photoUrls,dmgPhotoUrls)};
       const {data,error}=await sbAuth.rpc('enregistrer_edl_test',{p_mission_id:currentMission.id,p_phase:PHASE,p_submission_id:edlSubmissionId,p_payload:payload});
       if(error||!data?.ok){

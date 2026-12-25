@@ -71,7 +71,7 @@ body { font-family: 'DM Sans', Arial, sans-serif; background: #F4F5F6; color: #1
 <div class="no-print">
   <button class="print-btn" id="print-btn" disabled onclick="window.print()">🖨️ Imprimer</button>
   <button class="print-btn" id="pdf-btn" disabled onclick="telechargerPDF()">📥 Enregistrer en PDF</button>
-  <span class="hint">Sur mobile, le bouton "Enregistrer en PDF" ouvre le menu Partager de ton téléphone → choisis "Enregistrer dans Fichiers" (iPhone) ou "Enregistrer sur l'appareil" (Android). Une fois signée, envoie une photo directement depuis ton espace partenaire (Historique → "📸 Envoyer la lettre signée") une fois la mission terminée.</span>
+  <span class="hint">Imprime la lettre avant la mission. Complète à la main les dates, heures et autres informations manquantes avec le client. Fais signer au départ et à l’arrivée. Ensuite, scanne le document signé (PDF ou photo lisible) et dépose-le dans ton espace partenaire, dans les documents de la mission.</span>
 </div>
 
 <p id="document-status" class="no-print" role="status">Chargement de la mission…</p>
@@ -127,7 +127,7 @@ body { font-family: 'DM Sans', Arial, sans-serif; background: #F4F5F6; color: #1
   </div>
 
   <div class="section">
-    <div class="section-title">Dates et heures réelles</div><p class="horaire-consigne">Heures réelles à renseigner par le partenaire au départ et à l’arrivée, avant signature.</p>
+    <div class="section-title">Dates et heures réelles</div><p class="horaire-consigne">Dates et heures réelles à renseigner à la main au départ et à l’arrivée, avant signature.</p>
     <div class="grid-2">
       <div class="field"><div class="field-label">Date de départ</div><div class="field-value empty" id="f-date-depart">à compléter</div><div class="heure-manuelle">Heure réelle : ____ h ____<small>À renseigner par le partenaire</small></div></div>
       <div class="field"><div class="field-label">Date d’arrivée</div><div class="field-value empty" id="f-date-arrivee">à compléter</div><div class="heure-manuelle">Heure réelle : ____ h ____<small>À renseigner par le partenaire</small></div></div>
@@ -307,14 +307,14 @@ function dateDocument(value){if(!value)return null;const d=new Date(value);retur
   renseigner('f-reference',(m.reference_courte||m.reference)+(restitution?' — Restitution':''));
   renseigner('f-lieu-depart',restitution?(m.adresse_arrivee||m.ville_arrivee):(m.adresse_depart||m.ville_depart));
   renseigner('f-lieu-arrivee',restitution?m.adresse_restitution:(m.adresse_arrivee||m.ville_arrivee));
-  renseigner('f-date-depart',dateDocument(depart?.created_at||(restitution?m.date_restitution_depart:m.date_prise_en_charge)));
-  renseigner('f-date-arrivee',dateDocument(arrivee?.created_at||(restitution?m.date_restitution_arrivee:m.date_livraison)));
+  renseigner('f-date-depart',dateDocument(depart?.created_at));
+  renseigner('f-date-arrivee',dateDocument(arrivee?.created_at));
   renseigner('f-km-depart',depart?.km,'À relever');renseigner('f-km-arrivee',arrivee?.km,'À relever');
   renseigner('f-signataire-depart',restitution?m.contact_arrivee_nom:m.contact_depart_nom);
   renseigner('f-signataire-arrivee',restitution?m.restit_contact_nom:m.contact_arrivee_nom);
   document.querySelector('.page').hidden=false;
   document.getElementById('print-btn').disabled=false;document.getElementById('pdf-btn').disabled=false;
-  status.textContent='Mission '+(m.reference_courte||m.reference)+' · '+(restitution?'Restitution':'Trajet aller')+' — Vérifiez les informations avant signature. Les dates sans état des lieux sont prévisionnelles. Les heures réelles sont à remplir manuellement par le partenaire avant signature.';
+  status.textContent='Mission '+(m.reference_courte||m.reference)+' · '+(restitution?'Restitution':'Trajet aller')+' — Imprimez la lettre avant le départ. Complétez et signez à la main avec le client ; scannez-la puis déposez-la dans les documents de la mission. Les dates réelles non encore constatées restent à renseigner.';
  }catch(e){status.textContent=e.message||'Chargement impossible. Réessayez depuis votre espace.';}
 })();
 

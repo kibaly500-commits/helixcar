@@ -9,6 +9,13 @@ let passed=0;function ok(name){passed++;console.log('PASS '+name);}
   ok('code distinct et contrôle de phase '+phase);
  }
  assert.throws(()=>docs.lireCode('HC-2026-0019/NOPE'));assert.throws(()=>docs.lireCode('%'));assert.throws(()=>docs.lireCode('*'));assert.throws(()=>docs.lireCode(''));ok('codes vides et jokers refusés');
+ const motor={motorisation:'Essence',restit_motorisation:'Électrique'};
+ assert.deepEqual(docs.infosVehicule(motor,'depart',null),{carburant:'Essence',couleur:''});
+ assert.deepEqual(docs.infosVehicule(motor,'arrivee',{carburant:'Hybride',couleur:' Gris '}),{carburant:'Hybride',couleur:'Gris'});
+ assert.deepEqual(docs.infosVehicule(motor,'restitution_depart',{carburant:'Essence',couleur:'Gris'}),{carburant:'Électrique',couleur:''});
+ assert.deepEqual(docs.infosVehicule(motor,'restitution_arrivee',{carburant:'Diesel',couleur:'Noir'}),{carburant:'Diesel',couleur:'Noir'});
+ assert.deepEqual(docs.infosVehicule({},'arrivee',{carburant:'inconnue'}),{carburant:'',couleur:''});
+ ok('motorisation et couleur : reprise du bon véhicule, pas de Diesel par défaut');
  let calls=[];
  const old={reference:'M-b8ffd2575b1c401a',reference_courte:'HC-2026-0019'};
  const lookup=async path=>{calls.push(path);const u=new URL(path,'https://example.test/');const key=u.searchParams.has('reference_courte')?'reference_courte':'reference';const pattern=u.searchParams.get(key).slice(6).replace(/\\_/g,'_');return old[key].toLowerCase()===pattern.toLowerCase()?[old]:[];};
@@ -30,7 +37,7 @@ let passed=0;function ok(name){passed++;console.log('PASS '+name);}
  const validator=edlSource.slice(edlSource.indexOf('async function validateMissionCode()'),edlSource.indexOf('// Si l’URL')>0?edlSource.indexOf('// Si l’URL'):edlSource.indexOf('// Si l\'URL'));
  async function checkEdl(phase,status,assigned=true,date='2020-01-01T10:00:00'){
   const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{value:'HC-2026-0019/'+docs.suffixes[phase],style:{},textContent:'',insertAdjacentHTML(){}});return nodes.get(id);};
-  const context={HCDocumentsMission:docs,URLSearchParams,console,encodeURIComponent,PHASE:phase,IS_RESTIT:phase.startsWith('restitution'),convoyeurSessionReady:Promise.resolve(),window:{_currentConvoyeur:{id:'own'}},location:{search:'?phase='+phase},document:{getElementById:node,querySelector:node},sbFetch:async()=>[{id:'m1',reference:'M-old',reference_courte:'HC-2026-0019',convoyeur_id:assigned?'own':'other',statut:status,date_prise_en_charge:date}],edlHtml:String,chargerPhotosPrecedentesPourComparaison(){},restaurerBrouillonEdl:async()=>{},updProg(){}};
+  const context={HCDocumentsMission:docs,URLSearchParams,console,encodeURIComponent,PHASE:phase,IS_RESTIT:phase.startsWith('restitution'),IS_ARR:phase.endsWith('arrivee'),convoyeurSessionReady:Promise.resolve(),window:{_currentConvoyeur:{id:'own'}},location:{search:'?phase='+phase},document:{getElementById:node,querySelector:node},sbFetch:async()=>[{id:'m1',reference:'M-old',reference_courte:'HC-2026-0019',convoyeur_id:assigned?'own':'other',statut:status,date_prise_en_charge:date}],edlHtml:String,chargerPhotosPrecedentesPourComparaison(){},restaurerBrouillonEdl:async()=>{},updProg(){}};
   await vm.runInNewContext('let currentMission=null,missionCode="";'+validator+';validateMissionCode()',context);return node;
  }
  for(const [phase,status] of Object.entries({depart:'acceptee',arrivee:'en_cours',restitution_depart:'restitution_requise',restitution_arrivee:'restitution_en_cours'})){

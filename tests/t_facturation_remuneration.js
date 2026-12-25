@@ -12,9 +12,9 @@ for (const block of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
  }
 }
 const button = {}, total = {}, alerts = [], posts = [], elements = {};
-let missions = [], invoices = []; 
+let missions = [], invoices = [], constats = [];
 let checks = [];
-const ctx = {crypto:require('node:crypto').webcrypto,window:{_currentConvoyeur:{id:'partner-test'}}, document:{querySelectorAll:()=>checks,getElementById:id=>id==='fc-conv-total'?total:id==='fc-conv-generer-btn'?button:(elements[id] ||= {style:{}})}, sbFetchToutePage:async path=>path.startsWith('missions?')?missions:invoices,missionSurPlace:m=>['professionnel','nettoyage'].includes(m.type_mission),escapeHtml:s=>String(s),referenceMission:m=>m.id,_dvDate:s=>s,FACTURE_STATUT_BADGE:{},compterJoursOuvresEntre:()=>10,alert:m=>alerts.push(m),confirm:()=>true,console,loadFacturationConvoyeur:()=>{},sbFetch:async(path,opts)=>posts.push(JSON.parse(opts.body))};
+const ctx = {HCMissionFaits:require('../assets/mission-faits.js'),crypto:require('node:crypto').webcrypto,window:{_currentConvoyeur:{id:'partner-test'}}, document:{querySelectorAll:()=>checks,getElementById:id=>id==='fc-conv-total'?total:id==='fc-conv-generer-btn'?button:(elements[id] ||= {style:{}})}, sbFetchToutePage:async path=>path.startsWith('missions?')?missions:path.startsWith('etats_des_lieux?')?constats:invoices,missionSurPlace:m=>['professionnel','nettoyage'].includes(m.type_mission),escapeHtml:s=>String(s),referenceMission:m=>m.id,_dvDate:s=>s,FACTURE_STATUT_BADGE:{},compterJoursOuvresEntre:()=>10,alert:m=>alerts.push(m),confirm:()=>true,console,loadFacturationConvoyeur:()=>{},sbFetch:async(path,opts)=>posts.push(JSON.parse(opts.body))};
 vm.createContext(ctx); vm.runInContext(source, ctx);
 for(const [m,expected] of [
  [{prix_ttc:null,remuneration_prevue:'300'},300],
@@ -40,9 +40,12 @@ function select(amount){return {getAttribute:k=>k==='data-mission-id'?'mission-t
  missions=[{id:'diagnostic',type_mission:'professionnel',prix_ttc:null,remuneration_prevue:300,validee_paiement:true},
  {id:'sans-validation',type_mission:'professionnel',remuneration_prevue:400},
  {id:'sans-lettre',type_mission:'convoyage',remuneration_prevue:200,validee_paiement:true},
- {id:'sans-prix',type_mission:'professionnel',validee_paiement:true}];
+ {id:'sans-prix',type_mission:'professionnel',validee_paiement:true},
+ {id:'33333333-3333-4333-8333-333333333333',type_mission:'convoyage',remuneration_prevue:40,validee_paiement:true,lettre_voiture_signee_url:'specimen.pdf',date_livraison:'2026-12-26T14:00:00'}];
+ constats=[{mission_id:'33333333-3333-4333-8333-333333333333',phase:'arrivee',created_at:'2026-12-25T18:27:00Z'}];
  await ctx.loadFacturationConvoyeur();
  let list=elements['fc-conv-missions-list'].innerHTML;
+ assert.match(list,/Livraison constatée le 25\/12\/2026/);assert.doesNotMatch(list,/26\/12\/2026/);
  assert.match(list,/data-mission-id="diagnostic" data-montant="300"/);
  assert.doesNotMatch(list,/data-mission-id="(?:sans-validation|sans-lettre|sans-prix)"/);
  invoices=[{mission_ids:['diagnostic'],reference:'FAC-TEST',montant_total:300}];
