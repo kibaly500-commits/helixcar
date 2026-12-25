@@ -61,7 +61,7 @@
      if(token!==activeValidation||!box.isConnected)return;
      const s=r.data;
      if(s.code==='VALIDE'){
-       const b=document.createElement('button');b.type='button';b.className='btn btn-primary';b.textContent='Voir dans Missions · À préparer';b.onclick=()=>{closeModal('fiche-demande');window.HCMissions?.open(c.id);};
+       const b=document.createElement('button');b.type='button';b.className='btn btn-primary';b.textContent='Voir le dossier dans Missions';b.onclick=()=>{closeModal('fiche-demande');window.HCMissions?.open(c.id);};
        show('Dossier validé','Paiement confirmé et validation HelixCar enregistrée. La publication reste manuelle.','done',b);
      }else if(s.code==='A_VALIDER'&&s.empreinte){
        const b=document.createElement('button');b.type='button';b.className='btn btn-primary';b.textContent='Valider le dossier';
