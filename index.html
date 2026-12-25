@@ -20328,7 +20328,7 @@ async function submitParrainage() {
         '\nUtilisez-le lors de votre première prestation pour bénéficier de 10% de réduction.\n\nL’équipe HelixCar'),
       envoyer(email, 'Votre parrainage est enregistré, ' + prenom + ' !',
         'Bonjour ' + prenom + ',\n\nVotre parrainage est enregistré. Code : ' + parrCode +
-        '\nDès validation de la première prestation de votre filleul par HelixCar, vous bénéficierez de 10% de réduction sur votre prochaine prestation.\n\nL’équipe HelixCar')
+        '\nLorsque la première prestation de votre filleul est payée, terminée et validée par HelixCar, vous bénéficierez de 10% de réduction sur votre prochaine prestation et de 200 points bonus. Aucun bonus en cas d’annulation ou de remboursement.\n\nL’équipe HelixCar')
     ]);
     mailStatus.textContent = filleulAccepte && parrainAccepte ? 'Les deux envois ont été acceptés par le service e-mail. Leur réception n’a pas encore été vérifiée.' :
       filleulAccepte ? 'Envoi au filleul accepté, confirmation au parrain non confirmée. Réception à vérifier.' :
@@ -20708,7 +20708,7 @@ document.addEventListener('DOMContentLoaded', () => { initAutocomplete(); });
       <div class="hc-parr-recap">
         Un <strong>code parrainage</strong> sera généré et transmis par e-mail après confirmation de l’enregistrement.
         Votre filleul bénéficie de <strong>10% de réduction</strong> sur sa première prestation, et vous sur votre prochaine prestation après sa validation par HelixCar.
-        Vous recevrez vos <strong>points fidélité bonus</strong> dès validation de la première prestation de votre filleul par HelixCar.
+        Vous recevrez <strong>200 points fidélité bonus</strong> lorsque la première prestation de votre filleul est payée, terminée et validée par HelixCar. Aucun bonus en cas d’annulation ou de remboursement.
       </div>
 
       <div id="parr-message" class="hc-note" role="alert"></div>

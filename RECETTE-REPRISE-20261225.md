@@ -26,3 +26,9 @@ Référence de départ : PR 6, révision `07e2b37`. Le développement conserve l
 5. Qonto et QR : valider intégration/destination. Aucune action bancaire finale automatisée.
 
 Pour chaque lot : test local de refus et succès, interface mobile/ordinateur, cohérence des trois rôles, preuve de réception si e-mail, pas de données réelles ni paiement réel. Une préversion Vercel n'est pas isolée de la base tant que la configuration Supabase n'a pas été vérifiée et séparée.
+
+## Décision de parrainage validée le 25 décembre
+
+- Filleul : 10 % sur sa première prestation et points habituels. Parrain : 10 % sur la prestation suivante et **200 points bonus**, seulement si la première prestation du filleul est payée, entièrement terminée et validée par HelixCar. Aucun bonus sur une prestation annulée/remboursée ; retrait unique des 200 points en cas de remboursement même partiel après crédit. Ne pas débiter automatiquement une remise parrain déjà consommée : état à contrôler.
+- La migration `20261225132912_parrainage_avantages_serveur.sql` prépare l'attribution vérifiée entre deux comptes, le registre du bonus, les droits et la réservation de remise de 10 % au centime sur devis non envoyé. Elle n'a pas été appliquée sur la base de production ; aucun ancien parrainage n'est crédité rétroactivement.
+- À relier avant activation commerciale : génération sûre des codes, validation des comptes dans l'interface, appel de la RPC de remise dans la création/modification des devis, affichage brut/remise/net dans admin, client, PDF et e-mails, recette complète avec comptes fictifs isolés. Le formulaire actuel ne doit pas être pris pour preuve d'attribution automatique.
