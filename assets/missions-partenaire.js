@@ -47,6 +47,8 @@
     if(TERMINEES.has(m.statut))return {rubrique:'historique',regul:false,expire,texte:annulee?'Annulée':'Terminée',debut,fin};
     const surPlace=SUR_PLACE.has(m.type_mission);
     const confirme=m.statut==='fini';
+    if(m.documents_fin_actifs!==false&&m.statut==='edl_termine')return {rubrique:'historique',regul:true,expire,texte:m.restitution?'Mission effectuée · deux lettres à transmettre':'Mission effectuée · lettre à transmettre',debut,fin,documentsFin:true};
+    if(m.documents_fin_actifs!==false&&surPlace&&['acceptee','en_cours'].includes(m.statut)&&fin&&fin<=t)return {rubrique:'historique',regul:true,expire,texte:'Fin de prestation · attestation à transmettre',debut,fin,documentsFin:true};
     let texte;
     if(confirme)texte='En attente de validation HelixCar';
     else if(m.statut==='edl_termine')texte='Lettre de voiture à transmettre';

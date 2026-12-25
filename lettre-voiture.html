@@ -71,7 +71,7 @@ body { font-family: 'DM Sans', Arial, sans-serif; background: #F4F5F6; color: #1
 <div class="no-print">
   <button class="print-btn" id="print-btn" disabled onclick="window.print()">🖨️ Imprimer</button>
   <button class="print-btn" id="pdf-btn" disabled onclick="telechargerPDF()">📥 Enregistrer en PDF</button>
-  <span class="hint">Imprime la lettre avant la mission. Complète à la main les dates, heures et autres informations manquantes avec le client. Fais signer au départ et à l’arrivée. Ensuite, scanne le document signé (PDF ou photo lisible) et dépose-le dans ton espace partenaire, dans les documents de la mission.</span>
+  <span class="hint">Imprime la lettre avant la mission. Complète à la main les dates, heures et autres informations manquantes avec le client. Fais signer au départ et à l’arrivée. Scanne la lettre signée (PDF ou photo lisible) et dépose-la seulement à la fin de la mission complète. En cas de restitution, les deux lettres sont à transmettre ensemble après le dernier état des lieux.</span>
 </div>
 
 <p id="document-status" class="no-print" role="status">Chargement de la mission…</p>
@@ -314,7 +314,7 @@ function dateDocument(value){if(!value)return null;const d=new Date(value);retur
   renseigner('f-signataire-arrivee',restitution?m.restit_contact_nom:m.contact_arrivee_nom);
   document.querySelector('.page').hidden=false;
   document.getElementById('print-btn').disabled=false;document.getElementById('pdf-btn').disabled=false;
-  status.textContent='Mission '+(m.reference_courte||m.reference)+' · '+(restitution?'Restitution':'Trajet aller')+' — Imprimez la lettre avant le départ. Complétez et signez à la main avec le client ; scannez-la puis déposez-la dans les documents de la mission. Les dates réelles non encore constatées restent à renseigner.';
+  status.textContent='Mission '+(m.reference_courte||m.reference)+' · '+(restitution?'Restitution':'Trajet aller')+' — Imprimez la lettre avant le départ. Complétez et signez à la main avec le client ; scannez-la puis déposez-la seulement à la fin de la mission complète. En cas de restitution, transmettez les deux lettres après le dernier état des lieux. Les dates réelles non encore constatées restent à renseigner.';
  }catch(e){status.textContent=e.message||'Chargement impossible. Réessayez depuis votre espace.';}
 })();
 

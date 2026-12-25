@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HelixCar — Attestation de prestation</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="assets/documents-mission.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f6;color:#182126;font:14px/1.5 Arial,sans-serif} [hidden]{display:none!important}.toolbar{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:16px;text-align:center}.toolbar button{background:#a44849;color:white;border:0;border-radius:8px;padding:12px 20px;font-weight:bold;font-size:15px;cursor:pointer}.toolbar button:disabled{opacity:.5}.toolbar p{margin:0;max-width:620px}.page{background:#fff;margin:12px auto 28px;width:210mm;min-height:270mm;padding:15mm;box-shadow:0 2px 15px #0002}.head{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:3px solid #a44849;padding-bottom:18px}.head img{width:170px;height:53px;object-fit:contain;background:#182126;padding:8px;border-radius:5px}.head h1{font-size:21px;line-height:1.2;text-transform:uppercase;margin:0;text-align:right}.ref{font-size:12px;text-align:right;color:#555;margin-top:5px}.section{margin-top:24px}.section h2{color:#a44849;border-bottom:1px solid #dfe3e4;font-size:13px;text-transform:uppercase;letter-spacing:.7px;margin:0 0 12px;padding-bottom:5px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{border:1px solid #dfe3e4;border-radius:5px;padding:9px;min-height:60px}.label{display:block;color:#54616b;font-size:11px;text-transform:uppercase;font-weight:bold;margin-bottom:5px}.val{font-weight:bold;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}.blank{display:block;border-bottom:1px dotted #68727b;min-height:25px}.wide{grid-column:1/-1}.sig{border:1px solid #abb5bd;border-radius:7px;padding:11px;min-height:155px}.sig .blank{margin-bottom:10px}.sigspace{border:1px dashed #b6bfc4;height:60px;margin-top:8px}.notes{height:65px;border:1px solid #dfe3e4;border-radius:5px;background:repeating-linear-gradient(white,white 20px,#e6e9eb 21px)}.footer{margin-top:22px;border-top:1px solid #dfe3e4;padding-top:10px;font-size:10px;color:#52616a;text-align:center}.help{font-size:12px;color:#54616b;margin:8px 0}.statement{font-size:13px;margin:10px 0 13px}.refusal{color:#a44849}
+@media screen and (max-width:650px){.page{margin:0;width:100%;min-height:0;padding:20px 16px}.head{flex-wrap:wrap}.head h1,.ref{text-align:left}.head h1{font-size:20px}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.section{margin-top:20px}}
+@media print{@page{size:A4;margin:0}body{background:white}.toolbar{display:none!important}.page{box-shadow:none;width:210mm;min-height:0;margin:0;padding:13mm 15mm}.section{break-inside:avoid;margin-top:18px}.head{padding-bottom:12px}.footer{margin-top:14px}.sig{min-height:140px}}
+</style></head><body>
+<div class="toolbar"><button id="print-btn" onclick="window.print()" disabled>Imprimer / enregistrer en PDF</button><p id="status" role="status">Chargement de la mission…</p></div>
+<main class="page" hidden>
+<header class="head"><img src="assets/logo-helixcar-blanc.png" alt="HelixCar"><div><h1>Attestation de prestation réalisée</h1><div class="ref">Référence : <strong id="reference"></strong></div></div></header>
+<section class="section"><h2>Mission et intervenant</h2><div class="grid"><div class="field"><span class="label">Prestation</span><span class="val" id="prestation"></span></div><div class="field"><span class="label">Prestataire affecté</span><span class="val" id="partenaire"></span></div><div class="field wide"><span class="label">Lieu d’intervention</span><span class="val" id="lieu"></span></div><div class="field"><span class="label">Période prévue</span><span class="val" id="periode"></span></div><div class="field"><span class="label">Horaires prévus</span><span class="val" id="horaires"></span></div></div></section>
+<section class="section"><h2>Réalisation effective (à compléter à la main)</h2><p class="statement">Nous attestons que la prestation identifiée ci-dessus a été réalisée par le prestataire désigné, sur la période effective indiquée ci-dessous.</p><div class="grid"><div class="field"><span class="label">Début effectif (date et heure)</span><span class="blank"></span></div><div class="field"><span class="label">Fin effective (date et heure)</span><span class="blank"></span></div><div class="field wide"><span class="label">Observations / écarts éventuels</span><div class="notes"></div></div></div></section>
+<section class="section"><h2>Confirmation et signatures</h2><p class="help">Les deux personnes signent à la fin de la prestation. Nom, qualité, date et signature manuscrites sont nécessaires.</p><div class="grid"><div class="sig"><strong>Le prestataire</strong><span class="label">Nom et prénom</span><span class="blank"></span><span class="label">Date</span><span class="blank"></span><div class="sigspace" aria-label="Signature du prestataire"></div></div><div class="sig"><strong>Le responsable sur place</strong><span class="label">Nom, prénom, fonction / société</span><span class="blank"></span><span class="label">Date</span><span class="blank"></span><div class="sigspace" aria-label="Signature du responsable"></div></div></div></section>
+<footer class="footer">HelixCar · contact@helixcar.fr · Document à scanner et déposer dans les documents de la mission uniquement après sa réalisation.</footer>
+</main><script>
+const SUPABASE_URL = 'https://zsetmqnmmupqbkgqbjbo.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZXRtcW5tbXVwcWJrZ3FiamJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNjI4OTgsImV4cCI6MjA5NjkzODg5OH0.wpxgmRXpoa6BI9P9Ybu6OXwmK9x6mPU3dxpiwf11gFc';
+const sbAuth = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function sbFetch(path, options) {
+  const session=(await sbAuth.auth.getSession()).data.session;
+  if(!session)throw new Error('Reconnectez-vous à votre espace convoyeur.');
+  options = options || {};
+  const headers = Object.assign({
+    'apikey': SUPABASE_KEY,
+    'Authorization': 'Bearer ' + session.access_token,
+    'Content-Type': 'application/json'
+  }, options.headers || {});
+  return fetch(SUPABASE_URL + '/rest/v1/' + path, Object.assign({}, options, { headers }))
+    .then(function(r) {
+      if (!r.ok) {
+        return r.text().then(function(txt) { throw new Error('Supabase ' + r.status + ': ' + txt); });
+      }
+      if (r.status === 204) return null;
+      return r.text().then(function(txt) { return txt ? JSON.parse(txt) : null; });
+    });
+}
+
+
+const fmt=v=>{const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:''};
+const set=(id,v)=>{document.getElementById(id).textContent=v||'À compléter';};
+(async()=>{const status=document.getElementById('status');try{
+ const ref=new URLSearchParams(location.search).get('mission');if(!ref)throw Error('Ouvrez l’attestation depuis votre mission.');
+ const session=(await sbAuth.auth.getSession()).data.session;if(!session)throw Error('Connectez-vous à votre espace partenaire puis rouvrez le document.');
+ const m=await HCDocumentsMission.chercher(sbFetch,ref);if(!m||!['professionnel','nettoyage'].includes(m.type_mission))throw Error('Intervention introuvable ou inaccessible.');
+ const [admins,partners]=await Promise.all([sbFetch('admins?auth_user_id=eq.'+encodeURIComponent(session.user.id)+'&actif=eq.true&select=id'),sbFetch('convoyeurs?auth_user_id=eq.'+encodeURIComponent(session.user.id)+'&select=id,prenom,nom')]);
+ if(!admins.length&&!partners.some(p=>p.id===m.convoyeur_id))throw Error('Cette mission ne vous est pas attribuée.');
+ const conv=partners.find(p=>p.id===m.convoyeur_id)||(await sbFetch('convoyeurs?id=eq.'+encodeURIComponent(m.convoyeur_id)+'&select=id,prenom,nom'))[0];
+ set('reference',m.reference_courte||m.reference);set('prestation',m.prestation||(m.type_mission==='nettoyage'?'Nettoyage automobile':'Intervention professionnelle'));set('partenaire',[conv?.prenom,conv?.nom].filter(Boolean).join(' '));set('lieu',[m.adresse_intervention,[m.code_postal_intervention,m.ville_intervention].filter(Boolean).join(' ')].filter(Boolean).join(', '));
+ const debut=fmt(m.date_intervention),fin=fmt(m.date_fin_intervention||m.date_intervention);set('periode',debut&&fin?(debut===fin?'Le '+debut:'Du '+debut+' au '+fin):debut);set('horaires',m.heure_intervention||[m.heure_debut_intervention,m.heure_fin_intervention].filter(Boolean).map(h=>String(h).slice(0,5)).join(' – '));
+ document.querySelector('.page').hidden=false;document.getElementById('print-btn').disabled=false;status.textContent='Imprimez avant la prestation, faites signer les deux personnes à la fin, puis envoyez le scan depuis la mission.';
+ }catch(e){status.textContent=e.message||'Chargement impossible.';status.classList.add('refusal')}})();
+</script></body></html>

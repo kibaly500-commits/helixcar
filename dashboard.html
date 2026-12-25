@@ -9006,7 +9006,7 @@ function loadMissions() {
       var urlLettre = urlSure(m.lettre_voiture_signee_url);
       const lettreVdv = estSurPlace ? '—' : (String(m.lettre_voiture_signee_url||'').startsWith('pieces-missions/') ? _lienLettreSignee(m) : urlLettre
         ? '<a href="' + escapeHtml(urlLettre) + '" target="_blank" rel="noopener noreferrer" class="badge badge-active" style="font-size:.72rem">✅ Reçue</a>'
-        : '<span class="badge badge-pending" style="font-size:.72rem">⏳ Pas encore</span>');
+        : (['edl_termine','fini','terminee'].includes(m.statut)?'<span class="badge badge-pending" style="font-size:.72rem">À transmettre</span>':'<span style="font-size:.72rem">En fin de mission</span>'));
       var badgeType = m.type_mission === 'professionnel' ? '<span class="badge badge-service">Professionnel automobile</span>' : estSurPlace
         ? '<span class="badge badge-service">🧼 Nettoyage</span>'
         : '<span class="badge badge-service">🚗 Convoyage</span>';
@@ -9121,7 +9121,9 @@ async function loadDashboardMissionsPreview() {
     const groupes=HCPartenaireMissions.partition(rows,conv.id);
     compteursMissionsPartenaire(groupes);activiteMissionsPartenaire(groupes,conv);
     const bloc=(rubrique,titre)=>groupes[rubrique].length?'<section class="hc-pm-section"><div class="hc-pm-intro"><h3>'+titre+'</h3><button class="btn btn-sm btn-outline"'+actionHtml('ouvrirRubriqueMissionsPartenaire',[rubrique])+'>Voir '+(groupes[rubrique].length===1?'la mission':'les '+groupes[rubrique].length)+'</button></div><div class="hc-pm-liste">'+groupes[rubrique].slice(0,2).map(x=>carteMissionPartenaire(x,conv,'accueil')).join('')+'</div></section>':'';
-    const html=bloc('en_cours','En cours')+bloc('a_venir','À venir')||'<div class="hc-pm-vide">Aucune mission actuelle. Les nouvelles annonces sont dans Offres de mission.</div>';
+    const fin=groupes.historique.filter(x=>x.etat.documentsFin);
+    const finBloc=fin.length?'<section class="hc-pm-section"><div class="hc-pm-intro"><h3>Documents de fin de mission</h3><button class="btn btn-sm btn-outline"'+actionHtml('ouvrirRubriqueMissionsPartenaire',['historique'])+'>Voir l’historique</button></div><div class="hc-pm-liste">'+fin.slice(0,2).map(x=>carteMissionPartenaire(x,conv,'accueil-fin')).join('')+'</div></section>':'';
+    const html=finBloc+bloc('en_cours','En cours')+bloc('a_venir','À venir')||'<div class="hc-pm-vide">Aucune mission actuelle. Les nouvelles annonces sont dans Offres de mission.</div>';
     peindreMissionsPartenaire(el,html);if(window.HCRetards)await window.HCRetards.mount(el);
   }catch(e){if(!cycle&&window._currentConvoyeur?.id===conv.id)peindreMissionsPartenaire(el,'<div class="hc-pm-vide" role="status">Impossible de charger les missions. Utilisez Actualiser pour reprendre.</div>');}
 }
@@ -9228,7 +9230,7 @@ const CONV_MISSION_ACTIONS = {
   en_cours: function(id, reference) { return _boutonEdl(reference,'arrivee','État des lieux arrivée'); },
   restitution_requise: function(id, reference) { return _boutonEdl(reference,'restitution_depart','État des lieux restitution — départ'); },
   restitution_en_cours: function(id, reference) { return _boutonEdl(reference,'restitution_arrivee','État des lieux restitution — arrivée'); },
-  edl_termine: function(id) { return '<button class="btn btn-primary" data-suivi-docs="'+escapeHtml(id)+'" data-doc-mode="lettre">Envoyer la lettre signée</button>'; }
+  edl_termine: function(id,reference,m) { return '<button class="btn btn-primary" data-suivi-docs="'+escapeHtml(id)+'" data-doc-mode="lettre">'+(m.restitution&&m.documents_fin_actifs!==false?'Envoyer les deux lettres signées':'Envoyer la lettre signée')+'</button>'; }
 };
 
 function carteMissionPartenaire({m,etat},conv,prefixe) {
@@ -9245,7 +9247,7 @@ function carteMissionPartenaire({m,etat},conv,prefixe) {
   if(!propre)prochaine=consultation;
   else if(surPlace){
     // L'intervention sur place ne requiert ni EDL ni déclaration factice.
-    prochaine='';
+    prochaine=etat.documentsFin?'<button class="btn btn-primary" data-suivi-docs="'+escapeHtml(m.id)+'" data-doc-mode="attestation">Confirmer la fin · envoyer l’attestation</button>':'';
     details='<p><strong>Adresse :</strong> '+escapeHtml(lieuIntervention(m))+'</p>'
       +(m.contact_nom||m.contact_tel?'<p><strong>Contact :</strong> '+escapeHtml([m.contact_nom,m.contact_tel].filter(Boolean).join(' · '))+'</p>':'')
       +(m.nb_vehicules?'<p>'+escapeHtml(m.nb_vehicules)+' véhicule(s)</p>':'')
@@ -9273,15 +9275,15 @@ function carteMissionPartenaire({m,etat},conv,prefixe) {
     meta('Période',periodeIntervention(m))+meta('Horaires',horairesIntervention(m)):
     meta('Prise en charge',fmt(m.date_prise_en_charge))+meta('Livraison',fmt(m.date_livraison))+
       (m.restitution?meta('Restitution',fmt(m.date_restitution_arrivee||m.date_restitution_depart)):'');
-  const statut=etat.regul?'À régulariser':etat.texte;
-  const commentaire=etat.regul?'<p class="hc-pm-precisions">'+escapeHtml('Échéance passée · '+(m.statut==='acceptee'&&!surPlace?'Non commencée':etat.texte))+'</p>':'';
+  const statut=etat.documentsFin?(surPlace?'Fin de prestation':'Mission effectuée'):etat.regul?'À régulariser':etat.texte;
+  const commentaire=etat.regul?'<p class="hc-pm-precisions">'+escapeHtml(etat.documentsFin?etat.texte:'Échéance passée · '+(m.statut==='acceptee'&&!surPlace?'Non commencée':etat.texte))+'</p>':'';
   return '<article class="hc-pm-card" data-mission-partenaire="'+escapeHtml(m.id)+'" data-retard="'+etat.regul+'">'
     +'<div class="hc-pm-top"><span class="hc-pm-ref">'+escapeHtml(reference)+' · '+escapeHtml(type)+'</span>'
     +'<span class="hc-pm-badge" data-state="'+etat.rubrique+'" data-regul="'+etat.regul+'">'+escapeHtml(statut)+'</span></div>'
     +'<h3>'+escapeHtml(intitule)+'</h3><p class="hc-pm-vehicule">'+escapeHtml(vehicule)+'</p>'+commentaire
     +'<dl class="hc-pm-metas">'+dateMetas+meta('Rémunération',montant!=null?montant.toLocaleString('fr-FR')+' €':'À vérifier','hc-pm-remun')+'</dl>'
     +(prochaine?'<div class="hc-pm-next">'+prochaine+'</div>':'')
-    +((propre&&!surPlace&&!prochaine.includes('data-doc-mode'))?'<div class="hc-pm-doc-direct"><button type="button" class="btn btn-outline" data-suivi-docs="'+escapeHtml(m.id)+'" data-doc-mode="lettre">📄 Lettre de voiture</button></div>':'')
+    +((propre&&(!surPlace||m.documents_fin_actifs!==false)&&!prochaine.includes('data-doc-mode'))?'<div class="hc-pm-doc-direct"><button type="button" class="btn btn-outline" data-suivi-docs="'+escapeHtml(m.id)+'" data-doc-mode="'+(surPlace?'attestation':'lettre')+'">📄 '+(surPlace?(['fini','terminee'].includes(m.statut)?'Attestation de prestation':'Imprimer l’attestation de prestation'):(['fini','terminee'].includes(m.statut)?'Lettre(s) de voiture':'Imprimer '+(m.restitution&&m.documents_fin_actifs!==false?'les lettres de voiture':'la lettre de voiture')))+'</button></div>':'')
     +(propre?'<details id="hc-pm-'+escapeHtml(prefixe+'-'+m.id)+'"><summary>'+(surPlace?'Voir les détails':'Détails et autres documents')+'</summary><div class="hc-pm-body">'+details+'<div class="hc-pm-documents">'+actions+'</div></div></details>':'')
     +'</article>';
 }
@@ -15374,8 +15376,8 @@ async function deciderMetierProfessionnel(id,metier,decision,nom) {
 // data-hc-action ne peut donc appeler QUE ce qui figure dans cette
 // liste : pas n'importe quelle fonction globale, et rien qui vienne de
 // la base.
-function ouvrirLettreVoiture(reference) {
-  window.open('lettre-voiture.html?mission=' + encodeURIComponent(reference || ''),
+function ouvrirLettreVoiture(reference,trajet='aller') {
+  window.open('lettre-voiture.html?mission=' + encodeURIComponent(reference || '')+'&trajet='+encodeURIComponent(trajet),
               '_blank', 'noopener');
 }
 function declencherChampFichier(id) {

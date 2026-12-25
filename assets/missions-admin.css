@@ -42,3 +42,5 @@
 .hc-doc-correction-form textarea{display:block;margin-top:8px;min-height:84px;font:inherit}
 .hc-pm-doc-direct{margin:12px 0 4px}
 .hc-pm-doc-direct .btn{width:100%;min-height:44px}
+
+.hc-doc-fin-ligne{display:grid;gap:5px;margin:12px 0}.hc-doc-fin-ligne .btn{width:100%;white-space:normal;text-align:center}.hc-doc-fin-etat{font-size:.85rem;color:var(--text-secondary,#535d65);font-weight:600;line-height:1.4}

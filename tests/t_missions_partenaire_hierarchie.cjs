@@ -71,8 +71,9 @@ console.log('PASS classement : échéances de Paris, restitution, nuit, missions
   assert.equal(await page.locator('#conv-stat-regul').textContent(),'3');
   assert.equal(await page.locator('#badge-convoyeur-missions').textContent(),'2');
   const accueil=page.locator('#conv-dashboard-missions-preview');
-  assert.equal(await accueil.locator('article').count(),2);
-  assert.doesNotMatch(await accueil.textContent(),/HC-TEST-juillet|HC-TEST-ancien|HC-TEST-lettre|SECRET|NON-ATTRIBUÉE|999 €/);
+  assert.equal(await accueil.locator('article').count(),3);
+  assert.match(await accueil.innerText(),/Documents de fin de mission|Mission effectuée/);
+  assert.doesNotMatch(await accueil.textContent(),/HC-TEST-juillet|HC-TEST-ancien|SECRET|NON-ATTRIBUÉE|999 €/);
   assert.match(await accueil.innerText(),/État des lieux arrivée/);
   const proof=process.env.HC_PARTENAIRE_CAPTURES;
   if(proof)await page.screenshot({path:proof+'/partenaire-accueil.png'});
@@ -95,8 +96,9 @@ console.log('PASS classement : échéances de Paris, restitution, nuit, missions
   await page.locator('#conv-missions-historique').click();
   await liste.locator('[data-mission-partenaire=juillet]').waitFor();
   assert.equal(await liste.locator('article').count(),4);
-  assert.equal(await liste.getByText('À régulariser',{exact:true}).count(),3);
+  assert.equal(await liste.getByText('À régulariser',{exact:true}).count(),2);
   assert.match(await liste.innerText(),/Échéance passée · En cours/);
+  assert.match(await liste.innerText(),/Mission effectuée/);
   assert.match(await liste.innerText(),/Départ à replanifier/);
   assert.equal(await liste.getByRole('button',{name:'Départ à replanifier'}).isEnabled(),false);
   assert.equal(await liste.locator('[data-mission-partenaire=juillet]').getByRole('button',{name:'État des lieux arrivée'}).isEnabled(),true);
