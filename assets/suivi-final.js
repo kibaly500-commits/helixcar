@@ -36,7 +36,7 @@
    else if(role==='client')lignes=await chargerMissionsClient();
    else if(role==='admin'){
     for(let i=0;i<ids.length;i+=40){
-     const result=await sbAuth.from('missions').select('id,ville_depart,ville_arrivee,marque_modele,date_prise_en_charge,date_livraison,ville_intervention,prestation,date_intervention').in('id',ids.slice(i,i+40));
+     const result=await sbAuth.from('missions').select('id,ville_depart,ville_arrivee,marque_modele,date_prise_en_charge,date_livraison,ville_intervention,prestation,date_intervention,statut,validee_paiement').in('id',ids.slice(i,i+40));
      if(result.error)throw result.error;lignes.push(...(result.data||[]));
     }
    }
@@ -89,44 +89,108 @@
    });
   }catch(e){/* Garder un accès utilisable si le compteur est indisponible. */}
  }
- async function openDocuments(mid,cid,mount=null){
-  const roleAuDepart=currentRole;const d=create(currentRole==='client'?'Documents de ma demande / prestation':'Documents de la mission',mount);const body=d.querySelector('.hc-suivi-content');
+ async function openDocuments(mid,cid,mount=null,options={}){
+  const roleAuDepart=currentRole,lettreDirecte=!!options.lettre&&roleAuDepart==='convoyeur';
+  const d=create(lettreDirecte?'Lettre de voiture':currentRole==='client'?'Documents de ma demande / prestation':'Documents de la mission',mount),body=d.querySelector('.hc-suivi-content');
   try{
    let contexts=await rpc('contextes_documents');if(!d.open)return;
+   const filtreDirect=!!mid&&roleAuDepart!=='admin';
    if(mount&&(mid||cid))contexts=contexts.filter(c=>mid?c.mission_id===mid||(!c.mission_id&&cid&&c.client_id===cid):c.client_id===cid);
-   else if(currentRole==='client'&&(mid||cid))contexts=contexts.filter(c=>mid?c.mission_id===mid:c.client_id===cid);
-   if(!contexts.length){body.textContent='Aucun dossier disponible.';return;}
+   else if(filtreDirect||(roleAuDepart==='client'&&cid))contexts=contexts.filter(c=>mid?c.mission_id===mid:c.client_id===cid);
+   if(!contexts.length){body.textContent='Ce dossier n’est pas accessible depuis votre espace.';return;}
    contexts=await enrichirContextes(contexts,roleAuDepart);if(!d.open||currentRole!==roleAuDepart)return;
+   const uid=(await sbAuth.auth.getUser()).data?.user?.id;if(!d.open||currentRole!==roleAuDepart)return;
    let idx=contexts.findIndex(c=>mid?c.mission_id===mid:cid?c.client_id===cid&&!c.mission_id:false);if(idx<0)idx=0;
-   body.innerHTML='<label>Dossier ou mission<select id="hc-doc-context">'+contexts.map((c,i)=>'<option value="'+i+'">'+esc(nomContexte(c))+'</option>').join('')+'</select></label><div class="hc-doc-context-recap" id="hc-doc-context-recap" aria-live="polite"></div><div id="hc-doc-zone"></div>';
+   body.innerHTML='<label '+(filtreDirect?'hidden':'')+'>Dossier ou mission<select id="hc-doc-context">'+contexts.map((c,i)=>'<option value="'+i+'">'+esc(nomContexte(c))+'</option>').join('')+'</select></label><div class="hc-doc-context-recap" id="hc-doc-context-recap" aria-live="polite"></div><div id="hc-doc-zone"></div>';
    const select=body.querySelector('select'),recap=body.querySelector('#hc-doc-context-recap');
-   select.value=idx;select.onchange=()=>{const c=contexts[Number(select.value)];recapContexte(c,recap);paint(c);};recapContexte(contexts[idx],recap);await paint(contexts[idx]);
-   async function paint(c){
+   function recapAffiche(c){recapContexte(c,recap);if(filtreDirect&&recap.hidden){recap.hidden=false;recap.innerHTML='<strong>'+esc(c.reference)+'</strong><span>Mission sélectionnée</span>';}}
+   select.value=idx;select.onchange=()=>{const c=contexts[Number(select.value)];recapAffiche(c);paint(c);};
+   recapAffiche(contexts[idx]);await paint(contexts[idx],options.pieceId);
+   async function paint(c,ouvrirPiece=null){
     const ticket=++version,zone=body.querySelector('#hc-doc-zone');zone.textContent='Chargement des pièces…';
-    try{const [docs,controls]=await Promise.all([pieces(c),c.mission_id&&currentRole!=='client'?sbFetchToutePage('controles_fin_mission?mission_id=eq.'+c.mission_id+'&order=created_at.desc&limit=1'):[]]);if(ticket!==version||!d.open)return;
-     zone.innerHTML=(currentRole==='admin'&&c.mission_id?button('Retour au suivi','data-back-control'):'' )+(controls[0]?.decision==='a_corriger'?'<p class="hc-correction"><strong>Correction demandée par HelixCar</strong><br>'+esc(controls[0].commentaire)+'</p>':'')+'<p>PDF, JPG, PNG ou WebP · 10 Mo maximum. Chaque envoi conserve son auteur et sa date.</p><form class="hc-doc-upload">'+controlesTypeDocument(c)+'<label>Ajouter un document<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required></label>'+(currentRole==='admin'?'<label><input type="checkbox" name="partner"> Partager avec le partenaire affecté à cette mission</label><label><input type="checkbox" name="client"> Partager avec le client</label><label><input type="checkbox" name="required"> Document à contrôler avant validation finale</label>':'<p>Le document sera transmis à HelixCar lorsque vous appuierez sur Envoyer.</p>')+'<button class="btn btn-primary" type="submit">Envoyer</button><p role="status"></p></form><div class="hc-doc-list">'+(docs.length?docs.map(p=>'<article><strong>'+esc(p.nom)+'</strong><p>'+esc(p.auteur_role)+' · '+esc(new Date(p.created_at).toLocaleString('fr-FR'))+' · '+etats[p.etat]+(p.obligatoire?' · À contrôler':'')+'</p>'+(p.commentaire?'<p class="hc-correction">'+esc(p.commentaire)+'</p>':'')+'<div class="hc-suivi-actions">'+button('Consulter','data-piece-open="'+p.id+'"')+(currentRole==='admin'?button(p.partage_partenaire?'Retirer le partage partenaire':'Partager au partenaire','data-piece-share="'+p.id+'"')+button(p.partage_client?'Retirer le partage client':'Partager au client','data-piece-client="'+p.id+'"')+button('Valider','data-piece-state="valide" data-piece-id="'+p.id+'"')+button('À corriger','data-piece-state="a_corriger" data-piece-id="'+p.id+'"')+(!c.mission_id?button('Rattacher à une mission','data-piece-link="'+p.id+'"'):''):'')+'</div></article>').join(''):'<p>Aucun document ajouté.</p>')+'</div>';
+    try{
+     const [docs,controls]=await Promise.all([pieces(c),c.mission_id&&roleAuDepart!=='client'?sbFetchToutePage('controles_fin_mission?mission_id=eq.'+c.mission_id+'&order=created_at.desc&limit=1'):[]]);
+     if(ticket!==version||!d.open||roleAuDepart!==currentRole)return;
+     const remplacées=new Set(docs.map(p=>p.remplace_piece_id).filter(Boolean));
+     const estLettre=roleAuDepart==='convoyeur'&&c.type_mission==='convoyage'&&c.mission_id;
+     const état=c.apercu?.statut;
+     const lettrePrête=estLettre&&['edl_termine','fini'].includes(état)&&!c.apercu?.validee_paiement;
+     const affichageLettre=estLettre&&(lettreDirecte||ouvrirPiece&&docs.some(p=>p.id===ouvrirPiece&&p.categorie==='lettre_signee'));
+     let correction=null;
+     const blocLettre=affichageLettre?'<section class="hc-lettre-directe"><h3>Lettre de voiture</h3><p>Imprimez la lettre, remplissez-la et faites-la signer à la main avec le client. Numérisez-la ensuite.</p>'+button('Ouvrir / imprimer la lettre','data-imprimer-lettre')+(lettrePrête?'<p>Les états des lieux sont terminés : vous pouvez transmettre la lettre signée.</p>':'<p class="hc-lettre-attente">L’envoi de la lettre signée est disponible après les états des lieux et avant la validation finale.</p>')+'</section>':'';
+     function carte(p){
+      const remplacée=remplacées.has(p.id)||p.etat==='remplace',propre=p.auteur===uid;
+      const meta=esc(p.auteur_role)+' · '+esc(new Date(p.created_at).toLocaleString('fr-FR'))+' · '+(remplacée?'Version remplacée':etats[p.etat]||esc(p.etat))+(p.obligatoire&&!remplacée?' · À contrôler':'');
+      const actions=[button('Consulter','data-piece-open="'+esc(p.id)+'"')];
+      if(roleAuDepart==='admin'&&!remplacée){
+       actions.push(button('Valider','data-piece-state="valide" data-piece-id="'+esc(p.id)+'"'));
+       actions.push(button('Demander une correction','data-piece-state="a_corriger" data-piece-id="'+esc(p.id)+'"'));
+       if(!c.mission_id)actions.push(button('Rattacher à une mission','data-piece-link="'+esc(p.id)+'"'));
+      }
+      if(roleAuDepart==='convoyeur'&&propre&&p.etat==='a_corriger'&&!remplacée)actions.push('<button type="button" class="btn btn-primary" data-piece-renvoyer="'+esc(p.id)+'">Renvoyer le document corrigé</button>');
+      const optionsPartage=(roleAuDepart==='admin'&&p.auteur_role==='HelixCar'?'<details class="hc-doc-partage"><summary>Options de partage (facultatif)</summary><div class="hc-suivi-actions">'+button(p.partage_partenaire?'Retirer le partage partenaire':'Partager au partenaire','data-piece-share="'+esc(p.id)+'"')+button(p.partage_client?'Retirer le partage client':'Partager au client','data-piece-client="'+esc(p.id)+'"')+'</div></details>':'');
+      return '<article data-piece-card="'+esc(p.id)+'"><strong>'+esc(p.nom)+'</strong><p>'+meta+'</p>'+(p.commentaire?'<p class="hc-correction">'+esc(p.commentaire)+'</p>':'')+(p.remplace_piece_id?'<p class="hc-doc-version">Nouvelle version corrigée</p>':'')+'<div class="hc-suivi-actions">'+actions.join('')+'</div>'+optionsPartage+'<div data-piece-correction-form></div></article>';
+     }
+     zone.innerHTML=(roleAuDepart==='admin'&&c.mission_id?button('Retour au suivi','data-back-control'):'')+blocLettre+(controls[0]?.decision==='a_corriger'?'<p class="hc-correction"><strong>Correction demandée par HelixCar</strong><br>'+esc(controls[0].commentaire)+'</p>':'')+'<p>PDF, JPG, PNG ou WebP · 10 Mo maximum. Chaque envoi conserve son auteur et sa date.</p><form class="hc-doc-upload" '+(affichageLettre&&!lettrePrête?'hidden':'')+'><div class="hc-doc-revision-info" data-revision-info hidden></div>'+controlesTypeDocument(c)+'<label>Ajouter un document<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required></label>'+(roleAuDepart==='admin'?'<details class="hc-doc-partage"><summary>Options de partage (facultatif)</summary><label><input type="checkbox" name="partner"> Partager avec le partenaire affecté à cette mission</label><label><input type="checkbox" name="client"> Partager avec le client</label><label><input type="checkbox" name="required"> Document à contrôler avant validation finale</label></details>':'<p>Le document sera transmis à HelixCar lorsque vous appuierez sur Envoyer.</p>')+'<button class="btn btn-primary" type="submit">Envoyer</button><p role="status"></p></form><div class="hc-doc-list">'+(docs.length?docs.map(carte).join(''):'<p>Aucun document ajouté.</p>')+'</div>';
      zone.querySelector('[data-back-control]')?.addEventListener('click',()=>control(c.mission_id,mount));
-     const form=zone.querySelector('form'),type=form.elements.category,libelle=form.elements.libelle,champ=form.querySelector('[data-hc-libelle-doc]');
-     type.onchange=()=>{const autre=type.value==='autre';champ.hidden=!autre;libelle.disabled=!autre;libelle.required=autre;if(autre)libelle.focus();};
-     form.onsubmit=async e=>{e.preventDefault();const submit=form.querySelector('button'),status=form.querySelector('[role=status]');submit.disabled=true;select.disabled=true;
+     zone.querySelector('[data-imprimer-lettre]')?.addEventListener('click',()=>ouvrirLettreVoiture(c.reference));
+     const form=zone.querySelector('form'),type=form.elements.category,libelle=form.elements.libelle,champ=form.querySelector('[data-hc-libelle-doc]'),info=form.querySelector('[data-revision-info]');
+     type.onchange=()=>{const autre=type.value==='autre'&&!correction;champ.hidden=!autre;libelle.disabled=!autre;libelle.required=autre;if(autre)libelle.focus();};
+     if(estLettre&&!lettrePrête&&état)type.querySelector('option[value=lettre_signee]')?.setAttribute('disabled','');
+     if(affichageLettre&&lettrePrête){type.value='lettre_signee';type.onchange();}
+     const annulerRevision=()=>{correction=null;info.hidden=true;info.replaceChildren();type.disabled=false;type.onchange();form.querySelector('[type=submit]').textContent='Envoyer';form.querySelector('[type=file]').value='';form.hidden=affichageLettre&&!lettrePrête;};
+     function préparerRevision(p){
+      if(roleAuDepart!=='convoyeur'||p.auteur!==uid||p.etat!=='a_corriger'||remplacées.has(p.id))return;
+      correction=p;form.hidden=false;info.hidden=false;
+      info.innerHTML='<strong>Renvoyer la version corrigée</strong><p>'+esc(p.nom)+'</p>'+(p.commentaire?'<p class="hc-correction">'+esc(p.commentaire)+'</p>':'')+button('Annuler','data-revision-annuler');
+      info.querySelector('[data-revision-annuler]').onclick=annulerRevision;
+      type.value=p.categorie==='lettre_signee'?'lettre_signee':'document';type.disabled=true;type.onchange();
+      form.querySelector('[type=submit]').textContent='Envoyer la correction';form.scrollIntoView({block:'start',behavior:'smooth'});
+     }
+     form.onsubmit=async e=>{e.preventDefault();const submit=form.querySelector('[type=submit]'),status=form.querySelector('[role=status]');submit.disabled=true;select.disabled=true;
       let path,stored=false;
-      try{if(currentRole!==roleAuDepart||!d.open)throw Error('Rouvrez le dossier depuis votre espace.');const f=form.querySelector('[type=file]').files[0];if(!f||f.size>10485760||!['application/pdf','image/jpeg','image/png','image/webp'].includes(f.type))throw Error('Choisissez un PDF ou une image de 10 Mo maximum.');
-       const titre=nomDocument(f,form),categorie=form.elements.category?.value==='lettre_signee'?'lettre_signee':'document';
-       const uid=(await sbAuth.auth.getUser()).data.user?.id;if(!uid||currentRole!==roleAuDepart||!d.open)throw Error('Session expirée');
-       path=c.client_id+'/'+uid+'/'+crypto.randomUUID()+'.'+({'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[f.type]);
+      try{
+       if(currentRole!==roleAuDepart||!d.open)throw Error('Rouvrez le dossier depuis votre espace.');
+       const f=form.querySelector('[type=file]').files[0];if(!f||f.size>10485760||!['application/pdf','image/jpeg','image/png','image/webp'].includes(f.type))throw Error('Choisissez un PDF ou une image de 10 Mo maximum.');
+       const versionSource=correction;
+       const categorie=versionSource?.categorie||(type.value==='lettre_signee'?'lettre_signee':'document');
+       if(categorie==='lettre_signee'&&estLettre&&état&&!lettrePrête)throw Error('Terminez les états des lieux avant de transmettre la lettre signée.');
+       const prefixe=versionSource?(categorie==='lettre_signee'?'Lettre de voiture signée':(versionSource.nom||'Document corrigé').split(' · ')[0].slice(0,100)):null;
+       const titre=prefixe?prefixe+' · '+f.name.slice(0,177-prefixe.length):nomDocument(f,form);
+       const auteur=(await sbAuth.auth.getUser()).data.user?.id;if(!auteur||auteur!==uid||currentRole!==roleAuDepart||!d.open)throw Error('Session expirée');
+       path=c.client_id+'/'+auteur+'/'+crypto.randomUUID()+'.'+({'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[f.type]);
        const upload=await sbAuth.storage.from('pieces-missions').upload(path,f,{upsert:false,contentType:f.type});if(upload.error)throw upload.error;stored=true;
-       const r=await sbAuth.from('pieces_mission').insert({client_id:c.client_id,mission_id:c.mission_id,nom:titre,chemin:path,auteur_role:currentRole,categorie,partage_partenaire:!!form.elements.partner?.checked,partage_client:!!form.elements.client?.checked,obligatoire:!!form.elements.required?.checked});if(r.error)throw r.error;stored=false;select.disabled=false;await paint(c);refreshCounts();
+       const payload={client_id:c.client_id,mission_id:c.mission_id,nom:titre,chemin:path,auteur_role:roleAuDepart,categorie,partage_partenaire:!!form.elements.partner?.checked,partage_client:!!form.elements.client?.checked,obligatoire:!!form.elements.required?.checked};
+       if(versionSource)payload.remplace_piece_id=versionSource.id;
+       const r=await sbAuth.from('pieces_mission').insert(payload);if(r.error)throw r.error;stored=false;select.disabled=false;await paint(c);refreshCounts();window.HCNotifications?.refresh();
       }catch(err){if(stored)await sbAuth.storage.from('pieces-missions').remove([path]);status.textContent=err.message||'Envoi impossible';submit.disabled=false;select.disabled=false;}
      };
-     zone.querySelector('.hc-doc-list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.pieceOpen||b.dataset.pieceShare||b.dataset.pieceClient||b.dataset.pieceId||b.dataset.pieceLink,p=docs.find(x=>x.id===id);if(!p)return;b.disabled=true;
-      try{if(b.dataset.pieceOpen){const r=await sbAuth.storage.from('pieces-missions').createSignedUrl(p.chemin,120);if(r.error)throw r.error;const a=document.createElement('a');a.href=r.data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir le document';b.after(a);b.remove();return;}
-       let change;if(b.dataset.pieceShare){if(!p.mission_id)throw Error('Rattachez d’abord le document à une mission.');change={partage_partenaire:!p.partage_partenaire};}
+     zone.querySelector('.hc-doc-list').onclick=async e=>{
+      const b=e.target.closest('button');if(!b)return;
+      const id=b.dataset.pieceOpen||b.dataset.pieceShare||b.dataset.pieceClient||b.dataset.pieceId||b.dataset.pieceLink||b.dataset.pieceRenvoyer,p=docs.find(x=>x.id===id);if(!p)return;
+      if(b.dataset.pieceRenvoyer){préparerRevision(p);return;}
+      if(roleAuDepart==='admin'&&b.dataset.pieceState==='a_corriger'){
+       const cible=b.closest('article').querySelector('[data-piece-correction-form]');
+       cible.innerHTML='<div class="hc-doc-correction-form"><label>Correction demandée<textarea maxlength="500" rows="3" placeholder="Précisez le document à renvoyer et ce qui doit être corrigé"></textarea></label><div class="hc-suivi-actions"><button type="button" class="btn btn-primary" data-confirmer-correction>Envoyer la demande</button>'+button('Annuler','data-annuler-correction')+'</div><p role="status"></p></div>';
+       const champ=cible.querySelector('textarea');champ.value=p.etat==='a_corriger'?p.commentaire||'':'';champ.focus();
+       cible.querySelector('[data-annuler-correction]').onclick=()=>cible.replaceChildren();
+       cible.querySelector('[data-confirmer-correction]').onclick=async()=>{const commentaire=champ.value.trim(),statut=cible.querySelector('[role=status]');if(commentaire.length<3){statut.textContent='Précisez la correction attendue.';return;}const confirmer=cible.querySelector('[data-confirmer-correction]');confirmer.disabled=true;
+        try{const r=await sbAuth.from('pieces_mission').update({etat:'a_corriger',commentaire}).eq('id',p.id);if(r.error)throw r.error;await paint(c);window.HCNotifications?.refresh();}catch(err){statut.textContent=err.message||'Action impossible';confirmer.disabled=false;}
+       };return;
+      }
+      b.disabled=true;
+      try{
+       if(b.dataset.pieceOpen){const r=await sbAuth.storage.from('pieces-missions').createSignedUrl(p.chemin,120);if(r.error)throw r.error;const a=document.createElement('a');a.href=r.data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir le document';b.after(a);b.remove();return;}
+       let change;
+       if(b.dataset.pieceShare){if(!p.mission_id)throw Error('Rattachez d’abord le document à une mission.');change={partage_partenaire:!p.partage_partenaire};}
        else if(b.dataset.pieceClient)change={partage_client:!p.partage_client};
        else if(b.dataset.pieceLink){const choices=contexts.filter(x=>x.mission_id&&x.client_id===c.client_id);if(!choices.length)throw Error('Aucune mission créée pour ce dossier.');const picker=document.createElement('select');choices.forEach(x=>picker.add(new Option(x.reference,x.mission_id)));b.after(picker);const ok=document.createElement('button');ok.className='btn btn-primary';ok.textContent='Rattacher';picker.after(ok);ok.onclick=async()=>{ok.disabled=true;try{const r=await sbAuth.from('pieces_mission').update({mission_id:picker.value}).eq('id',p.id);if(r.error)throw r.error;await paint(c);}catch(err){alert(err.message);ok.disabled=false;}};return;}
-       else {const comment=b.dataset.pieceState==='a_corriger'?prompt('Quelle correction est attendue ?'):null;if(b.dataset.pieceState==='a_corriger'&&!comment?.trim()){b.disabled=false;return;}change={etat:b.dataset.pieceState,commentaire:comment};}
+       else if(b.dataset.pieceState==='valide')change={etat:'valide',commentaire:null};
+       else{b.disabled=false;return;}
        const r=await sbAuth.from('pieces_mission').update(change).eq('id',p.id);if(r.error)throw r.error;await paint(c);
       }catch(err){alert(err.message);b.disabled=false;}
      };
+     if(ouvrirPiece){const p=docs.find(x=>x.id===ouvrirPiece);if(p){if(p.auteur===uid&&p.etat==='a_corriger'&&!remplacées.has(p.id))préparerRevision(p);else [...zone.querySelectorAll('[data-piece-card]')].find(x=>x.dataset.pieceCard===p.id)?.scrollIntoView({block:'start'});}}
     }catch(err){zone.textContent=err.message;}
    }
   }catch(err){body.textContent=err.message;}
@@ -139,7 +203,7 @@
    const required=transport?(m.restitution?Object.keys(phases):['depart','arrivee']):[];
    const missing=required.filter(p=>!edl.some(e=>e.phase===p&&e.signature_url));
    const can=['edl_termine','fini','terminee'].includes(m.statut)&&!!m.convoyeur_id&&!m.validee_paiement;
-   const blockers=[...missing.map(p=>'État des lieux '+phases[p]+' manquant'),...(transport&&!m.lettre_voiture_signee_url?['Lettre de voiture signée manquante']:[]),...docs.filter(x=>(x.obligatoire||x.categorie==='lettre_signee')&&x.etat==='a_corriger'&&(x.categorie!=='lettre_signee'||'pieces-missions/'+x.chemin===m.lettre_voiture_signee_url)).map(x=>'Document à corriger : '+x.nom),...(!(Number(m.remuneration_prevue)>0)?['Rémunération à vérifier']:[])];
+   const blockers=[...missing.map(p=>'État des lieux '+phases[p]+' manquant'),...(transport&&!m.lettre_voiture_signee_url?['Lettre de voiture signée manquante']:[]),...docs.filter(x=>!docs.some(v=>v.remplace_piece_id===x.id)&&(x.obligatoire||x.categorie==='lettre_signee')&&x.etat==='a_corriger'&&(x.categorie!=='lettre_signee'||'pieces-missions/'+x.chemin===m.lettre_voiture_signee_url)).map(x=>'Document à corriger : '+x.nom),...(!(Number(m.remuneration_prevue)>0)?['Rémunération à vérifier']:[])];
    d.querySelector('h2').textContent=referenceMission(m)+' · Suivi';
    body.innerHTML='<p>'+esc([m.marque_modele,m.immatriculation].filter(Boolean).join(' · '))+'</p><div class="hc-suivi-etapes">'+required.map(p=>{const done=edl.find(e=>e.phase===p);return '<article class="'+(done?'done':'')+'"><strong>'+phases[p]+'</strong><p>'+(done?'État des lieux reçu':'En attente')+'</p>'+(done?'<small>'+esc(new Date(done.created_at).toLocaleString('fr-FR'))+'</small>':'')+'</article>';}).join('')+'</div>'+(window.HCKm?.detail(mid)||'')+'<section><h3>Documents et états des lieux</h3><div class="hc-suivi-actions">'+(transport?button('États des lieux','data-edl')+(_lienLettreSignee(m)||'<span class="badge badge-pending">Lettre de voiture à fournir</span>'):'')+button('Documents ('+docs.length+')','data-docs')+'</div></section><section><h3>Validation finale</h3><p>'+(m.validee_paiement?'Mission validée · '+(invoices.length?'Facturation '+esc(invoices[0].reference):'Disponible à facturer'):can?'Réalisation reçue · contrôle HelixCar attendu':'Réalisation en attente. Les documents restent consultables.')+'</p>'+ (can?blockers.map(t=>'<p class="hc-correction">'+esc(t)+'</p>').join(''):'')+(can?'<form id="hc-control-form"><label><input type="checkbox" required> J’ai contrôlé les documents, les états des lieux et les éventuelles anomalies.</label><label>Commentaire<textarea name="comment" placeholder="Observation ou correction attendue"></textarea></label><div class="hc-suivi-actions"><button type="submit" class="btn btn-primary" '+(blockers.length?'disabled':'')+'>Valider la mission</button>'+button('Demander une correction','data-correction')+'</div><p>La validation permet au partenaire de sélectionner cette mission dans sa facturation. Aucun paiement n’est déclenché.</p><p role="status"></p></form>':'')+(invoices.length?button('Voir la facture','data-invoice="'+invoices[0].id+'"'):'')+'</section><section><h3>Historique des contrôles</h3>'+(history.length?history.map(h=>'<p><strong>'+ (h.decision==='validee'?'Validée':'Correction demandée')+'</strong> · '+esc(new Date(h.created_at).toLocaleString('fr-FR'))+'<br>'+esc(h.commentaire||'')+'</p>').join(''):'<p>Aucun contrôle final enregistré.</p>')+'</section>';
    body.querySelector('[data-edl]')?.addEventListener('click',()=>voirEtatsDesLieuxTest(mid));
@@ -155,7 +219,7 @@
  document.addEventListener('click',e=>{const b=e.target.closest('[data-suivi-mission],[data-suivi-docs],[data-facture-correction],[data-facture-resubmit],[data-private-letter]');if(!b)return;
   if(b.dataset.privateLetter){sbAuth.storage.from('pieces-missions').createSignedUrl(b.dataset.privateLetter,120).then(r=>{if(r.error){alert(r.error.message);return;}const a=document.createElement('a');a.href=r.data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir la lettre signée';b.after(a);b.remove();});}
   if(b.hasAttribute('data-suivi-mission')){e.preventDefault();control(b.dataset.suiviMission);}
-  if(b.hasAttribute('data-suivi-docs'))openDocuments(b.dataset.suiviDocs||null,b.dataset.suiviClient||null);
+  if(b.hasAttribute('data-suivi-docs'))openDocuments(b.dataset.suiviDocs||null,b.dataset.suiviClient||null,null,{lettre:b.dataset.docMode==='lettre'});
   if(b.dataset.factureCorrection)invoiceCorrection(b.dataset.factureCorrection);
   if(b.dataset.factureResubmit)resubmit(b.dataset.factureResubmit);
  });

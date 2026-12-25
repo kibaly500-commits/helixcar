@@ -9228,7 +9228,7 @@ const CONV_MISSION_ACTIONS = {
   en_cours: function(id, reference) { return _boutonEdl(reference,'arrivee','État des lieux arrivée'); },
   restitution_requise: function(id, reference) { return _boutonEdl(reference,'restitution_depart','État des lieux restitution — départ'); },
   restitution_en_cours: function(id, reference) { return _boutonEdl(reference,'restitution_arrivee','État des lieux restitution — arrivée'); },
-  edl_termine: function(id) { return '<button class="btn btn-primary" data-suivi-docs="'+escapeHtml(id)+'">Envoyer la lettre signée</button>'; }
+  edl_termine: function(id) { return '<button class="btn btn-primary" data-suivi-docs="'+escapeHtml(id)+'" data-doc-mode="lettre">Envoyer la lettre signée</button>'; }
 };
 
 function carteMissionPartenaire({m,etat},conv,prefixe) {
@@ -9281,6 +9281,7 @@ function carteMissionPartenaire({m,etat},conv,prefixe) {
     +'<h3>'+escapeHtml(intitule)+'</h3><p class="hc-pm-vehicule">'+escapeHtml(vehicule)+'</p>'+commentaire
     +'<dl class="hc-pm-metas">'+dateMetas+meta('Rémunération',montant!=null?montant.toLocaleString('fr-FR')+' €':'À vérifier','hc-pm-remun')+'</dl>'
     +(prochaine?'<div class="hc-pm-next">'+prochaine+'</div>':'')
+    +((propre&&!surPlace&&!prochaine.includes('data-doc-mode'))?'<div class="hc-pm-doc-direct"><button type="button" class="btn btn-outline" data-suivi-docs="'+escapeHtml(m.id)+'" data-doc-mode="lettre">📄 Lettre de voiture</button></div>':'')
     +(propre?'<details id="hc-pm-'+escapeHtml(prefixe+'-'+m.id)+'"><summary>'+(surPlace?'Voir les détails':'Détails et autres documents')+'</summary><div class="hc-pm-body">'+details+'<div class="hc-pm-documents">'+actions+'</div></div></details>':'')
     +'</article>';
 }

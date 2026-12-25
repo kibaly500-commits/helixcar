@@ -26,3 +26,19 @@
 /* Le dialogue natif est centré même avec le reset global des marges. */
 .hc-suivi{margin:auto;box-sizing:border-box}
 @media(max-width:768px){.hc-suivi{width:calc(100vw - 24px);max-height:calc(100dvh - 28px);padding:16px}.hc-suivi header{gap:10px;padding-bottom:12px}.hc-suivi header .btn{min-height:44px;padding:8px 14px}.hc-suivi .hc-doc-upload{margin:16px 0;gap:12px}.hc-suivi-content{padding-top:10px}}
+.hc-suivi [hidden],.hc-suivi-inline [hidden]{display:none!important}
+.hc-lettre-directe{padding:14px 0!important;margin-bottom:8px}
+.hc-lettre-directe h3{margin:0 0 8px;font-size:1rem}
+.hc-lettre-directe p{font-size:.85rem;line-height:1.45;margin:8px 0}
+.hc-lettre-attente,.hc-doc-version{color:#536b7d;font-size:.81rem}
+.hc-doc-partage{font-size:.8rem;margin:10px 0;color:#526373}
+.hc-doc-partage summary{cursor:pointer;padding:6px 0;color:#526373}
+.hc-doc-partage label{margin:10px 0}
+.hc-doc-revision-info{background:#e8f2fd;padding:12px;border-radius:8px}
+.hc-doc-revision-info strong{display:block;color:#1c4d78}
+.hc-doc-revision-info p{margin:8px 0!important}
+.hc-doc-correction-form{margin-top:14px;padding:12px;border:1px solid #e8d5bc;border-radius:10px;background:#fff9f0}
+.hc-doc-correction-form label{margin:0 0 10px}
+.hc-doc-correction-form textarea{display:block;margin-top:8px;min-height:84px;font:inherit}
+.hc-pm-doc-direct{margin:12px 0 4px}
+.hc-pm-doc-direct .btn{width:100%;min-height:44px}

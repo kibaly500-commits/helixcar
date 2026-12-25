@@ -9,6 +9,7 @@
     status=document.getElementById('hc-notifs-status'), more=document.getElementById('hc-notifs-more');
   const labels={
     bienvenue:['✦','Bienvenue chez HelixCar','Votre espace est prêt. Retrouvez toutes vos informations depuis votre profil.'],
+    document_a_corriger:['✎','Document à corriger','HelixCar vous demande de renvoyer une version corrigée.'],
     candidature_recue:['👤','Nouvelle candidature','Un professionnel a postulé à une mission.'],
     mission_attribuee:['🚗','Mission attribuée','Une mission vous a été attribuée. Retrouvez les détails dans votre espace.'],
     mission_planifiee:['📅','Mission planifiée','HelixCar a confirmé l’attribution de votre prestation.'],
@@ -69,7 +70,7 @@
     try{
       const base=()=>sbAuth.from('notifications_espaces').select('id',{count:'exact',head:true}).eq('espace',c.role).is('lu_le',null);
       const requests=[base()];
-      if(withList)requests.push(sbAuth.from('notifications_espaces').select('id,evenement,mission_id,devis_id,cree_le,lu_le').eq('espace',c.role).order('cree_le',{ascending:false}).order('id',{ascending:false}).range(0,limit-1));
+      if(withList)requests.push(sbAuth.from('notifications_espaces').select('id,evenement,mission_id,devis_id,piece_id,cree_le,lu_le').eq('espace',c.role).order('cree_le',{ascending:false}).order('id',{ascending:false}).range(0,limit-1));
       const [a,b]=await Promise.all(requests);
       if(!valid(c)||token!==refreshToken)return;
       if(a.error||(b&&b.error)||typeof a.count!=='number')throw Error('lecture');
@@ -140,6 +141,7 @@
         const rubrique=['a_venir','en_cours','historique'].find(r=>groupes[r].some(x=>x.m.id===id));
         if(!rubrique)return false;
         selectionMissionsPartenaire(rubrique);showPage('convoyeur-missions');await chargerMissionsAttribuees();
+        if(n.evenement==='document_a_corriger'&&n.piece_id&&valid(c)){await window.HCSuivi?.documents(id,null,null,{pieceId:n.piece_id});return true;}
         if(!valid(c))return false;
         const card=Array.from(document.querySelectorAll('[data-mission-partenaire]')).find(e=>e.dataset.missionPartenaire===id);
         if(card){card.classList.add('hc-notifs-highlight');card.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>card.classList.remove('hc-notifs-highlight'),3000);}

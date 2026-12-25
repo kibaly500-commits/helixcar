@@ -14,7 +14,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    currentRole='convoyeur';window._currentConvoyeur={id:'p1'};
    const ctx=[{mission_id:'m1',client_id:'c1',reference:'HC-TEST-01',type_mission:'convoyage'},{mission_id:'m2',client_id:'c2',reference:'HC-TEST-02',type_mission:'convoyage'},{mission_id:'m3',client_id:'c3',reference:'HC-TEST-03',type_mission:'nettoyage'}];
    const missions=[
-     {id:'m1',ville_depart:'Paris',ville_arrivee:'Noisy-le-Grand',marque_modele:'Peugeot 308',date_prise_en_charge:'2026-12-25T22:21:00',date_livraison:'2026-12-26T14:30:00'},
+     {id:'m1',ville_depart:'Paris',ville_arrivee:'Noisy-le-Grand',marque_modele:'Peugeot 308',date_prise_en_charge:'2026-12-25T22:21:00',date_livraison:'2026-12-26T14:30:00',statut:'fini'},
      {id:'m2',ville_depart:'Paris',ville_arrivee:'Lyon',marque_modele:'Renault Clio V',date_prise_en_charge:'2027-01-22T14:30:00'},
      {id:'m3',ville_intervention:'Créteil',prestation:'Nettoyage intérieur',date_intervention:'2026-12-28'}
    ];
@@ -32,7 +32,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    buildNav('convoyeur');document.querySelectorAll('.page').forEach(e=>e.classList.toggle('active',e.id==='page-convoyeur-dashboard'));
    document.getElementById('topbar-sub').textContent='Compte démonstration';
   });
-  await p.evaluate(()=>HCSuivi.documents('m1','c1'));
+  await p.evaluate(()=>HCSuivi.documents(null,null));
   const d=p.locator('dialog.hc-suivi');const select=d.locator('#hc-doc-context');const recap=d.locator('#hc-doc-context-recap');
   await p.waitForSelector('#hc-doc-context-recap strong');
   const choices=await select.locator('option').allTextContents();
