@@ -98,10 +98,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   await p.setViewportSize({width:390,height:844});
   await p.evaluate(async()=>{await qaRole('convoyeur','ZERO');});
   await bell.click();await p.waitForSelector('.hc-notifs-empty-card');
+  assert.equal(await p.locator('#hc-notifs-more').isVisible(),false);
   assert.match(await list.innerText(),/Vous êtes à jour/);assert.match(await list.innerText(),/mission vous sera attribuée/);
   assert.equal(await badge.isVisible(),false);
   await p.evaluate(()=>window.scrollTo(0,0));
   assert(await p.evaluate(()=>document.getElementById('hc-notifs-toggle').getBoundingClientRect().right<=innerWidth));
+  assert(await p.evaluate(()=>{const n=document.getElementById('hc-notifs-panel'),c=document.querySelector('.content');return n.classList.contains('hc-notifs-inline')&&c.getBoundingClientRect().top-n.getBoundingClientRect().bottom>=23;}),'marge réelle sous le panneau mobile');
   await p.screenshot({path:'/tmp/hc-notifs-proof/aucune-notification-mobile.png'});
   await list.locator('.hc-notifs-empty-action').click();assert.equal(await p.evaluate(()=>qaPage),'convoyeur-missions');
   // Un vrai événement d'accueil reçu du serveur se lit comme les autres.

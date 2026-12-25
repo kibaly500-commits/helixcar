@@ -81,11 +81,19 @@
   }
   function positionPanel(){
     if(!open())return;
-    if(window.innerWidth<=768){const pos=bell.getBoundingClientRect();panel.style.setProperty('--hc-notifs-top',Math.max(12,Math.min(pos.bottom+8,window.innerHeight-180))+'px');}
-    else panel.style.removeProperty('--hc-notifs-top');
+    const mobile=window.innerWidth<=768,bar=root.closest('.topbar');
+    if(mobile&&bar){
+      // Sur téléphone, le panneau occupe sa vraie place sous la barre,
+      // pour ne pas recouvrir ou toucher la rubrique suivante.
+      panel.classList.add('hc-notifs-inline');
+      if(panel.previousElementSibling!==bar)bar.insertAdjacentElement('afterend',panel);
+    }else{
+      panel.classList.remove('hc-notifs-inline');
+      if(panel.parentElement!==root)root.appendChild(panel);
+    }
   }
   function showPanel(){panel.hidden=false;bell.setAttribute('aria-expanded','true');positionPanel();}
-  function closePanel(){panel.hidden=true;bell.setAttribute('aria-expanded','false');}
+  function closePanel(){panel.hidden=true;bell.setAttribute('aria-expanded','false');panel.classList.remove('hc-notifs-inline');if(panel.parentElement!==root)root.appendChild(panel);}
   function reset(){
     generation++;refreshToken++;context=null;rows=[];limit=PAGE;busy=false;count=null;countKnown=false;listeChargee=false;error=false;
     clearTimeout(timer);timer=null;closePanel();statusText('');updateCount();render();
@@ -174,7 +182,7 @@
   window.addEventListener('resize',positionPanel);
   window.addEventListener('scroll',positionPanel,{passive:true});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open()){closePanel();bell.focus();}});
-  document.addEventListener('click',e=>{if(open()&&!root.contains(e.target))closePanel();});
+  document.addEventListener('click',e=>{if(open()&&!root.contains(e.target)&&!panel.contains(e.target))closePanel();});
   window.addEventListener('hc:role-ready',connect);
   window.addEventListener('hc-session-fermee',reset);
   window.addEventListener('hc:page',closePanel);

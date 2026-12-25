@@ -1,6 +1,6 @@
 /* Cloche commune aux trois espaces. Le panneau ne bloque pas la page. */
 .hc-notifs{position:relative;flex:0 0 auto}
-.hc-notifs [hidden]{display:none!important}
+.hc-notifs [hidden],.hc-notifs-panel[hidden],.hc-notifs-panel [hidden]{display:none!important}
 .hc-notifs-toggle{position:relative;box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;border:1px solid #dfe4eb;border-radius:12px;background:var(--white,#fff);color:#182b42;cursor:pointer}
 .hc-notifs-toggle svg{width:22px;height:22px}
 .hc-notifs-toggle:focus-visible,.hc-notifs-panel button:focus-visible{outline:2px solid #2563eb;outline-offset:3px}
@@ -29,7 +29,7 @@
 .hc-mode-sombre .hc-notifs-item[data-unread=true],.hc-mode-sombre .hc-notifs-item:hover{background:#294466}
 .hc-mode-sombre .hc-notifs-copy span,.hc-mode-sombre .hc-notifs-copy time,.hc-mode-sombre .hc-notifs-head p,.hc-mode-sombre .hc-notifs-empty,.hc-mode-sombre .hc-notifs-status{color:#c4d2e6}
 .hc-mode-sombre .hc-notifs-clear,.hc-mode-sombre .hc-notifs-more,.hc-mode-sombre .hc-notifs-retry{color:#a7d1ff}
-@media(max-width:768px){.hc-notifs-panel{position:fixed;top:var(--hc-notifs-top,120px);right:12px;left:12px;width:auto;z-index:1001}.hc-notifs-toggle{width:44px;height:44px}.topbar-actions{gap:7px}.hc-notifs-list{max-height:54vh}.hc-notifs-item{padding:15px 13px}.hc-notifs-head{padding:16px 13px}}
+@media(max-width:768px){.hc-notifs-panel.hc-notifs-inline{position:relative;inset:auto;flex:0 0 auto;align-self:stretch;width:auto;margin:8px 12px 24px;z-index:2;box-shadow:0 8px 24px #132a4b16}.hc-notifs-toggle{width:44px;height:44px}.topbar-actions{gap:7px}.hc-notifs-list{max-height:54vh}.hc-notifs-item{padding:15px 13px}.hc-notifs-head{padding:16px 13px}}
 
 .hc-notifs-head-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}.hc-notifs-close{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:inherit;font-size:23px;cursor:pointer}.hc-notifs-close:hover{background:#e8edf5}.hc-mode-sombre .hc-notifs-close:hover{background:#3a4b60}
 
