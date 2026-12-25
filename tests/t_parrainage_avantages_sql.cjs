@@ -21,15 +21,15 @@ async function states(ref){return (await x('select a.nature,a.etat,a.remise_pct 
  create function public.est_admin() returns boolean language sql stable as $$select coalesce(auth.uid()='${id(1)}'::uuid,false)$$;
  create table comptes_clients(auth_user_id uuid primary key references auth.users,numero text);
  create table clients(id uuid primary key,auth_user_id uuid references auth.users,parraine_par text,type_service text default 'convoyage');
- create table devis(id uuid primary key,client_id uuid references clients,reference text,prix numeric,statut text,paiement_statut text,paiement_confirme_le timestamptz,annule_le timestamptz,version int default 1,version_acceptee int default 1);
+ create table devis(id uuid primary key,client_id uuid references clients,reference text,prix numeric,statut text,paiement_statut text,paiement_confirme_le timestamptz,annule_le timestamptz,version int default 1,version_acceptee int default 1,date_generation timestamptz default now());
  create table missions(id uuid primary key,client_id uuid references clients,devis_source_id uuid references devis,statut text);
- create table parrainages(id uuid primary key,parrain_email text,filleul_email text,code_utilise text,points_credites boolean default false,reduction_appliquee boolean default false);
+ create table parrainages(id uuid primary key default gen_random_uuid(),parrain_prenom text,parrain_email text,parrain_num_client text,filleul_prenom text,filleul_nom text,filleul_email text,filleul_telephone text,code_utilise text,statut text,points_credites boolean default false,reduction_appliquee boolean default false);
  `);
  // Rejouer le moteur normal et appliquer le garde exact de la production
  // (la migration 20261027195656 l'avait renforcé par ces deux remplacements).
  let base=fs.readFileSync('migrations/109_fidelite_points.sql','utf8');
  base=base.replace("if d.paiement_statut is distinct from 'paye' then","if d.paiement_statut is distinct from 'paye' or d.statut is distinct from 'accepte' or d.annule_le is not null then").replace('and m.client_id = d.client_id','and m.client_id = d.client_id and (m.devis_source_id = d.id or m.devis_source_id is null)');
- await db.exec(base);await db.exec(fs.readFileSync(migration,'utf8'));
+ await db.exec(base);await db.exec(fs.readFileSync(migration,'utf8'));await db.exec(fs.readFileSync('supabase/migrations/20261225133903_parrainage_code_devis_integration.sql','utf8'));
  for(let n=1;n<=12;n++)await account(n);
  await demande(101,2);await demande(102,3,'HC-A');await referral(201,2,3,'HC-A');
  await uid(3);await assert.rejects(verify(201),/réservée/);await uid(1);assert.equal((await verify(201)).code,'VERIFIE');assert.equal((await verify(201)).code,'DEJA_VERIFIE');assert.deepEqual((await states(201)).map(z=>[z.nature,z.etat,z.remise_pct]),[['filleul','disponible',10],['parrain','en_attente',10]]);ok('administrateur seul, deux droits de 10 %, lien idempotent');
@@ -51,6 +51,15 @@ async function states(ref){return (await x('select a.nature,a.etat,a.remise_pct 
  await x('select ajuster_points_admin($1,1900,$2,null,$3)',[id(9),'solde fictif de départ','qa-parrain-1900']);await quote(308,111);await x("update devis set statut='genere' where id=$1",[id(308)]);assert.equal(Number((await remise(308,123.99)).prix_ttc),111.59);await x("update devis set statut='accepte' where id=$1",[id(308)]);await mission(407,111,308);await status(308,'paye');await finish(407);
  const total=async(a)=>Number((await one('select coalesce(sum(points),0) pts from fidelite_mouvements where auth_user_id=$1',[id(a)])).pts);
  assert.equal(await total(10),111);assert.equal(await total(9),2100);assert.equal((await one('select fidelite_prochain_palier(2100) r')).r.palier_courant,2000);await status(308,'rembourse');await status(308,'rembourse');assert.equal(await total(9),1900);assert.equal(await total(10),0);ok('nettoyage : 123,99 € → 111,59 €, 111 points normaux, parrain 1900 → 2100 → 1900 après remboursement');
+ const invite=async(a,b)=>(await one('select public.enregistrer_demande_parrainage($1,$2,$3,$4,$5,$6,$7,$8,$9) r',['Parrain','Test','0600000000','qa'+a+'@example.invalid',null,'Filleul','Test','qa'+b+'@example.invalid',null])).r;
+ await uid(null);const invitation=await invite(11,12);assert.equal(invitation.code,'ENREGISTREE');assert.match(invitation.code_parrainage,/^HC[0-9A-F]{12}$/);assert.equal((await invite(11,12)).code,'DEMANDE_EXISTANTE');assert.equal((await invite(12,12)).code,'INFORMATIONS_INVALIDES');ok('invitation publique : code serveur unique, doublon et auto-parrainage refusés');
+ await demande(112,11);await demande(113,12,invitation.code_parrainage);await uid(1);
+ const gen=async(c,ref,p)=>(await one('select public.generer_devis_parrainage($1,$2,$3) r',[id(c),ref,p])).r;
+ const g=await gen(113,'DEV-2026-0991',123.99);assert.equal(g.code,'GENERE');assert.equal(Number(g.devis.prix),111.59);assert.equal(Number(g.devis.prix_avant_remise_parrainage),123.99);assert.equal((await gen(113,'DEV-2026-0991',123.99)).devis.id,g.devis.id);ok('code saisi relié au devis admin automatiquement, remise de 10 % et rejeu idempotent');
+ await demande(116,12);await assert.rejects(gen(116,'DEV-2026-0994',90),/REMISE_DEJA_RESERVEE/);assert.equal((await one("select count(*) n from devis where reference='DEV-2026-0994'")).n,0);ok('une autre demande ne contourne pas une remise filleul déjà réservée');
+ const m=(await one('select public.modifier_devis_parrainage($1,200) r',[g.devis.id])).r;assert.equal(Number(m.devis.prix),180);assert.equal(Number(m.devis.prix_avant_remise_parrainage),200);ok('modification du prix : réduction recalculée sur le brut et non le montant déjà réduit');
+ await demande(114,10,'HCFAUX');const faux=await gen(114,'DEV-2026-0992',100);assert.equal(faux.code,'GENERE'); // compte déjà validé, pas de nouveau droit
+ await demande(115,4,'HCFAUX');const faux2=await gen(115,'DEV-2026-0993',100);assert.equal(faux2.code,'CODE_PARRAINAGE_A_CONTROLER');assert.equal((await one("select count(*) n from devis where reference='DEV-2026-0993'")).n,0);ok('code invalide sur nouveau compte : aucun devis partiel');
  await uid(3);await db.exec('set role authenticated');assert.equal((await x('select * from parrainage_liens_verifies')).rows.length,0);assert.ok((await x('select * from parrainage_avantages')).rows.every(z=>z.beneficiaire===id(3)));await assert.rejects(x("update parrainage_avantages set etat='disponible'"),/permission denied/);await db.exec('reset role');ok('droits RLS : privé par compte, aucun changement navigateur');
  console.log('=== '+count+' PASS / 0 FAIL ===');
 }finally{await db.close();}})().catch(e=>{console.error(e.message);process.exitCode=1;});

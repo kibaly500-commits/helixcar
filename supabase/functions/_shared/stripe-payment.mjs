@@ -28,7 +28,7 @@ export async function checkout(req, {sb, stripe, configured}) {
     const {data:auth,error:authError}=await sb.auth.getUser(jwt);
     if(authError||!auth?.user?.id) return fail('Reconnectez-vous à votre espace client.',401,headers);
     let body; try {body=await req.json();} catch {return fail('Demande invalide.',400,headers);}
-    let query=sb.from('devis').select('id,reference,client_id,prix,statut,paiement_statut,version,version_acceptee');
+    let query=sb.from('devis').select('id,reference,client_id,prix,statut,paiement_statut,version,version_acceptee,parrainage_avantage_id');
     if(uuid.test(body.devis_id||'')) query=query.eq('id',body.devis_id);
     else if(typeof body.token==='string' && body.token.length>=20 && body.token.length<=256) {
       const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body.token)))).map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -48,6 +48,10 @@ export async function checkout(req, {sb, stripe, configured}) {
       return fail('Paiement de test réservé au parcours QA.',403,headers);
     if(quote.statut!=='accepte'||quote.version_acceptee!==quote.version) return fail('Acceptez la version actuelle du devis avant de payer.',409,headers);
     if(quote.paiement_statut==='paye') return fail('Ce devis est déjà payé.',409,headers);
+    if(quote.parrainage_avantage_id){
+      const {data:avantage,error:ae}=await sb.from('parrainage_avantages').select('etat,consomme_devis_id').eq('id',quote.parrainage_avantage_id).maybeSingle();
+      if(ae||!avantage||avantage.etat!=='reserve'||avantage.consomme_devis_id!==quote.id) return fail('La remise de parrainage doit être vérifiée par HelixCar avant le paiement.',409,headers);
+    }
     const amount=Math.round(Number(quote.prix)*100);
     if(!Number.isSafeInteger(amount)||amount<=0) return fail('Montant invalide.',409,headers);
     const candidate={devis_id:quote.id,version:quote.version,montant_centimes:amount,email:client.email,reference:quote.reference,origine:origin};

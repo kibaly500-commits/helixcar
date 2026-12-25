@@ -17853,10 +17853,7 @@ async function _submitClientFormInterne() {
         : (_compteEtat === 'cree' ? '<p class="hc-succes-compte-note">Retrouvez votre numéro client dans votre espace après activation.</p>' : '');
       var html = htmlCompte + '<div class="hc-succes-numlabel">' + (missionReelle ? 'Votre numéro de demande' : 'Référence de votre inscription') + '</div>' +
         '<div class="hc-succes-num">' + _attr(_numeroReel) + '</div>';
-      if (parrCode) {
-        html += '<div class="hc-succes-parr">Code de parrainage : <b>' + _attr(parrCode) + '</b>' +
-          '<span>Votre filleul bénéficie de 10 % de réduction.</span></div>';
-      }
+      html += '<div class="hc-succes-parr">Vous pouvez parrainer un proche depuis le formulaire de parrainage.</div>';
       html += '<div class="hc-succes-filet"></div>';
 
       if (missionReelle) {
@@ -18038,8 +18035,7 @@ async function _submitClientFormInterne() {
             'Bienvenue chez HelixCar ! Votre compte vient d\'être créé avec succès.\n\n' +
             'Votre numero client : ' + clientNum + '\n' +
             'Conservez-le, il vous sera demandé à chaque mission.\n\n' +
-            'Votre code de parrainage : ' + parrCode + '\n' +
-            'Partagez-le : votre filleul bénéficie de 10% de réduction sur sa première prestation ; après validation de celle-ci par HelixCar, vous bénéficiez de 10% sur votre prochaine prestation.\n\n' +
+            'Vous pouvez parrainer un proche depuis le formulaire de parrainage HelixCar. Votre filleul bénéficie de 10% sur sa première prestation et vous pourrez bénéficier de 10% sur votre prochaine prestation après sa validation.\n\n' +
             'À bientôt,\nL\'équipe HelixCar';
           emailjs.send('service_jmckybp', 'template_n26gasf', {
             email: email_val,
@@ -20267,16 +20263,26 @@ function _hcErreurParrainage(message) {
   var note = _hcNote('parr-message', message, 'erreur');
   if (note && typeof note.scrollIntoView === 'function') note.scrollIntoView({block:'center',behavior:'auto'});
 }
+async function _hcParrainageEnregistrer(payload) {
+  if (!_sb || typeof _sb.rpc !== 'function') return {ok:false,code:'SERVICE_INDISPONIBLE'};
+  try { var r=await _sb.rpc('enregistrer_demande_parrainage',payload);
+    if (!r || r.error) return {ok:false,code:'SERVICE_INDISPONIBLE'};
+    return r.data || {ok:false,code:'SERVICE_INDISPONIBLE'};
+  } catch (_) { return {ok:false,code:'SERVICE_INDISPONIBLE'}; }
+}
 async function submitParrainage() {
   var form = document.getElementById('parrainage-form');
   var btn = document.getElementById('parrainage-submit');
   if (_hcParrainageEnCours || form.style.display === 'none') return;
   var prenom = document.getElementById('parr-prenom').value.trim();
+  var nom = document.getElementById('parr-nom').value.trim();
+  var telephone = document.getElementById('parr-tel').value.trim();
   var email = document.getElementById('parr-email').value.trim();
   var fPrenom = document.getElementById('parr-filleul-prenom').value.trim();
+  var fNom = document.getElementById('parr-filleul-nom').value.trim();
   var fEmail = document.getElementById('parr-filleul-email').value.trim();
   var numClient = document.getElementById('parr-num-client').value.trim().toUpperCase();
-  if (!prenom || !email || !fPrenom || !fEmail) {
+  if (!prenom || !nom || !telephone || !email || !fPrenom || !fNom || !fEmail) {
     _hcErreurParrainage('Renseignez tous les champs obligatoires (*).');
     return;
   }
@@ -20284,23 +20290,24 @@ async function submitParrainage() {
     _hcErreurParrainage('Vérifiez les deux adresses e-mail.');
     return;
   }
-  // Conserver le format métier existant ; l’unicité serveur reste à traiter.
-  var parrCode = numClient && numClient.startsWith('HC-') ? 'HC' + numClient.split('-').pop() : 'HC' + String(Math.floor(1000 + Math.random() * 9000));
+  // Aucun code fabriqué côté navigateur : seul le serveur peut l'émettre.
+  var parrCode;
   _hcParrainageEnCours = true;
   btn.disabled = true;
   _hcNote('parr-message', 'Enregistrement en cours…', 'info');
   var enregistre = false;
   try {
-    var result = await supabaseInsert('parrainages', {
-      parrain_prenom: prenom, parrain_email: email, parrain_num_client: numClient || null,
-      filleul_prenom: fPrenom, filleul_nom: document.getElementById('parr-filleul-nom').value.trim(),
-      filleul_email: fEmail, filleul_telephone: document.getElementById('parr-filleul-tel').value.trim(),
-      code_utilise: parrCode, statut: 'en_attente'
+    var result = await _hcParrainageEnregistrer({
+      p_prenom: prenom, p_nom: nom, p_telephone: telephone, p_email: email, p_numero: numClient || null,
+      p_filleul_prenom: fPrenom, p_filleul_nom: fNom,
+      p_filleul_email: fEmail, p_filleul_tel: document.getElementById('parr-filleul-tel').value.trim()
     });
-    if (!result || result.ok !== true) {
-      _hcErreurParrainage('L’enregistrement de votre parrainage n’a pas été confirmé. Vérifiez votre demande auprès de HelixCar avant de la renvoyer.');
+    if (!result || result.ok !== true || !/^HC[0-9A-F]{12}$/.test(result.code_parrainage || '')) {
+      var msg = result && result.code === 'DEMANDE_EXISTANTE' ? 'Une demande existe déjà. Contactez HelixCar si vous avez perdu votre code.' : result && result.code === 'INFORMATIONS_INVALIDES' ? 'Vérifiez les informations des deux personnes. Le parrain et le filleul doivent être distincts.' : 'L’enregistrement de votre parrainage n’a pas été confirmé. Vérifiez votre demande auprès de HelixCar avant de la renvoyer.';
+      _hcErreurParrainage(msg);
       return;
     }
+    parrCode = result.code_parrainage;
     enregistre = true;
     _hcNote('parr-message', '');
     // Le contenu dynamique passe uniquement par textContent.
@@ -20677,7 +20684,7 @@ document.addEventListener('DOMContentLoaded', () => { initAutocomplete(); });
         <div class="modal-form-group" style="margin-bottom:0">
           <label>Votre numéro client (si vous en avez un)</label>
           <input type="text" id="parr-num-client" placeholder="HC-2025-XXXX" style="text-transform:uppercase;letter-spacing:.04em">
-          <div style="font-size:.73rem;color:#999;margin-top:4px">Si vous êtes déjà client HelixCar, votre code parrainage sera généré automatiquement.</div>
+          <div style="font-size:.73rem;color:#999;margin-top:4px">Si vous êtes déjà client HelixCar, indiquez votre numéro de compte si vous le connaissez.</div>
         </div>
       </div>
 

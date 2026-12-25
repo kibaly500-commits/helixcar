@@ -194,6 +194,7 @@ function construireSnapshot(devis: any, client: any, vehicules: any[]) {
     version_snapshot: 1,
     reference: devis.reference,
     prix: devis.prix,
+    ...(devis.prix_avant_remise_parrainage != null && devis.remise_parrainage_ttc != null ? {prix_avant_remise_parrainage: devis.prix_avant_remise_parrainage, remise_parrainage_ttc: devis.remise_parrainage_ttc} : {}),
     date_snapshot: new Date().toISOString(),
     client: {
       numero_client: client.numero_client || null,
@@ -353,8 +354,14 @@ async function adminAuthentifie(sb: any, req: Request, cors: Record<string, stri
   return { uid: userData.user.id as string };
 }
 
+async function remiseParrainageValide(sb:any,devis:any):Promise<boolean>{
+  if(!devis.parrainage_avantage_id) return true;
+  const {data,error}=await sb.from('parrainage_avantages').select('etat,consomme_devis_id').eq('id',devis.parrainage_avantage_id).maybeSingle();
+  return !error && !!data && data.etat==='reserve' && data.consomme_devis_id===devis.id;
+}
+
 const CHAMPS_DEVIS =
-  "id, reference, prix, statut, client_id, date_generation, snapshot_devis, pdf_path, acceptation_token_hash, date_expiration_token, " +
+  "id, reference, prix, statut, client_id, date_generation, snapshot_devis, pdf_path, acceptation_token_hash, date_expiration_token, prix_avant_remise_parrainage, remise_parrainage_ttc, parrainage_avantage_id, " +
   "version, version_preparee, version_envoyee, version_acceptee, envoi_en_cours_depuis, paiement_statut, date_envoi, annule_le, expire_le";
 
 // ============================================================
@@ -370,6 +377,7 @@ export async function actionPrepare(sb: any, req: Request, corps: any, cors: Rec
   const { data: devisActuel, error: erreurLecture } = await sb
     .from("devis").select(CHAMPS_DEVIS).eq("id", devisId).maybeSingle();
   if (erreurLecture || !devisActuel) return erreur("NOT_FOUND", "Devis introuvable.", 404, cors);
+  if (!(await remiseParrainageValide(sb,devisActuel))) return erreur("REMISE_A_CONTROLER", "La remise de parrainage doit être vérifiée avant de préparer ou envoyer ce devis.", 409, cors);
 
   const { data: operationActive, error: operationError } = await sb.from("devis_envoi_operations")
     .select("id").eq("devis_id", devisId).in("etat", ["en_cours", "a_reconcilier"]).limit(1).maybeSingle();
@@ -539,6 +547,7 @@ export async function actionSendEmail(
     }, 200, cors);
   }
 
+  if (!(await remiseParrainageValide(sb,devisActuel))) return erreur("REMISE_A_CONTROLER", "La remise de parrainage doit être vérifiée avant de préparer ou envoyer ce devis.", 409, cors);
   const tokenHash = await hasherToken(tokenBrut);
   if (devisActuel.acceptation_token_hash !== tokenHash) {
     return erreur("TOKEN_MISMATCH", "Le lien préparé ne correspond plus à ce devis. Relancez l'envoi.", 409, cors);
@@ -625,12 +634,15 @@ export async function actionSendEmail(
     ? `Voici de nouveau votre devis HelixCar <strong>${referenceHtml}</strong>.`
     : `Votre devis HelixCar <strong>${referenceHtml}</strong> est disponible.`;
 
+  const snapRemise = devisActuel.snapshot_devis;
+  const infoRemise = snapRemise && snapRemise.remise_parrainage_ttc != null && snapRemise.prix_avant_remise_parrainage != null ? `Remise parrainage de 10 % : ${Number(snapRemise.remise_parrainage_ttc).toFixed(2).replace('.', ',')} € — total TTC : ${Number(snapRemise.prix).toFixed(2).replace('.', ',')} €.` : '';
   const htmlEmail = `<!DOCTYPE html><html><body style="font-family:-apple-system,Helvetica,Arial,sans-serif;background:#F7F3EC;padding:24px;margin:0">
 <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border-radius:3px;overflow:hidden">
   <div style="background:#14181D;padding:20px 24px"><span style="color:#FFFFFF;font-size:1.3rem;font-weight:800">HELI<span style="color:#E5484D">X</span>CAR</span></div>
   <div style="padding:28px 24px">
     <p>Bonjour ${nomClientHtml},</p>
     <p>${introduction}</p>
+    ${infoRemise ? `<p>${echapperHtmlServeur(infoRemise)}</p>` : ''}
     <p>Vous trouverez également votre devis au format PDF en pièce jointe.</p>
     <div style="text-align:center;margin:28px 0">
       <a href="${urlClient}" style="background:#14181D;color:#FFFFFF;text-decoration:none;padding:14px 26px;border-radius:2px;display:inline-block;font-weight:600">Consulter mon devis</a>
@@ -644,6 +656,7 @@ export async function actionSendEmail(
     `Bonjour ${nomClient},\n\n` +
     (renvoi ? `Voici de nouveau votre devis HelixCar ${devisActuel.reference}.\n\n`
             : `Votre devis HelixCar ${devisActuel.reference} est disponible.\n\n`) +
+    (infoRemise ? infoRemise + '\n\n' : '') +
     `Vous trouverez également votre devis au format PDF en pièce jointe.\n\n` +
     `Pour consulter et accepter votre devis : ${urlClient}\n\n` +
     `Ce lien sécurisé vous permet de consulter votre devis et de l'accepter ou de le refuser en ligne.\n\n` +
@@ -683,11 +696,12 @@ async function livrerOperation(sb: any, op: any, cors: Record<string,string>, en
   let fournisseurId = op.fournisseur_id;
   let dateAcceptee = op.acceptee_le;
   if (!fournisseurId) {
-    const {data:source,error:lectureSource}=await sb.from('devis').select('statut,annule_le,expire_le,version').eq('id',op.devis_id).maybeSingle();
+    const {data:source,error:lectureSource}=await sb.from('devis').select('id,statut,annule_le,expire_le,version,parrainage_avantage_id').eq('id',op.devis_id).maybeSingle();
     if(lectureSource || !source){await liberer();return erreur('INTERNAL_ERROR','Le dossier ne peut pas être relu.',500,cors);}
     if(source.annule_le || source.expire_le || !['genere','envoye'].includes(source.statut) || source.version!==op.version){
       await liberer();return erreur('ENVOI_A_RECONCILIER','Le dossier a changé. Vérifiez le résultat auprès du prestataire avant toute reprise.',409,cors);
     }
+    if(!(await remiseParrainageValide(sb,source))){await liberer();return erreur('REMISE_A_CONTROLER','La remise doit être vérifiée avant toute nouvelle tentative d’envoi.',409,cors);}
     if (Date.now() - Date.parse(op.created_at) >= 23 * 60 * 60 * 1000) {
       await liberer(); return erreur("ENVOI_A_RECONCILIER", "Le résultat de cet envoi doit être vérifié auprès du prestataire avant toute nouvelle tentative.", 409, cors);
     }
@@ -859,6 +873,7 @@ export async function actionGet(sb: any, corps: any, cors: Record<string, string
   // Le prix affiché est celui de la VERSION ENVOYÉE (snapshot), jamais
   // un prix modifié depuis dans le Dashboard.
   const prixEnvoye = devis.snapshot_devis && devis.snapshot_devis.prix != null ? devis.snapshot_devis.prix : devis.prix;
+  const remiseAControler = devis.paiement_statut!=="paye" && !(await remiseParrainageValide(sb,devis));
   return reponseJson({
     ok: true,
     devis: {
@@ -868,7 +883,7 @@ export async function actionGet(sb: any, corps: any, cors: Record<string, string
       prestation_depassee: echeance.data === true, lecture_seule: !!(devis.annule_le || devis.expire_le || ['annule','expire'].includes(devis.statut) || !Number.isFinite(Date.parse(devis.date_expiration_token)) || Date.parse(devis.date_expiration_token)<=Date.now()),
       pdf_disponible: !!pdfUrl, pdf_url: pdfUrl,
       version: version, version_envoyee: devis.version_envoyee, version_acceptee: devis.version_acceptee,
-      version_obsolete: versionObsolete, paiement_statut: devis.paiement_statut || "aucun",
+      remise_a_controler: remiseAControler, version_obsolete: versionObsolete, paiement_statut: devis.paiement_statut || "aucun",
     },
   }, 200, cors);
 }
@@ -884,6 +899,7 @@ async function traiterReponseDevis(sb: any, corps: any, cibleStatut: "accepte" |
   const autorisation = await devisDuClient(sb, corps, cors, req);
   if ("refus" in autorisation) return autorisation.refus;
   const { devis: etat, uid } = autorisation;
+  if(cibleStatut==="accepte" && etat.statut!=="accepte" && !(await remiseParrainageValide(sb,etat))) return erreur("REMISE_A_CONTROLER","La remise de parrainage doit être vérifiée par HelixCar avant acceptation.",409,cors);
   const echeance = await sb.rpc('etat_echeance_devis', {p_devis:etat.id});
   if(echeance.error) return erreur('INTERNAL_ERROR','Impossible de vérifier la date de prestation.',503,cors);
   if(echeance.data === true) return erreur('PRESTATION_DEPASSEE','La date prévue est dépassée. Veuillez effectuer une nouvelle demande.',409,cors);

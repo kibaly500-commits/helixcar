@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {checkout,webhook,PREVIEW} from '../supabase/functions/_shared/stripe-payment.mjs';
 const ID='11111111-1111-4111-8111-111111111111';
-function fixture(){
-  const q={id:ID,reference:'DEV-QA',client_id:'client',prix:1200,statut:'accepte',version:1,version_acceptee:1,paiement_statut:'en_attente'};
+function fixture(prix=1200){
+  const q={id:ID,reference:'DEV-QA',client_id:'client',prix,statut:'accepte',version:1,version_acceptee:1,paiement_statut:'en_attente'};
   const c={id:'client',auth_user_id:'user',prenom:'TEST-QA',nom:'PARCOURS-FINAL-01',email:'helixcarpro+qa-final01@gmail.com'};
   const user={id:'user',email:c.email};
-  let row=null,session=null,created=0,rpcs=0;const idempotent=new Map();
+  const avantage={id:'avantage',etat:'reserve',consomme_devis_id:ID};let row=null,session=null,created=0,rpcs=0;const idempotent=new Map();
   const sb={auth:{getUser:async token=>token==='valid'?{data:{user}}:{error:true}},from(table){
     let filters=[],op='read',payload;
     const builder={select(){return builder;},eq(k,v){filters.push([k,v]);return builder;},
@@ -15,20 +15,20 @@ function fixture(){
       maybeSingle:execute,single:execute};
     async function execute(){
       if(op==='upsert'){row ||= {id:'checkout-1',created_at:new Date().toISOString(),session_id:null,...payload};return {error:null};}
-      const value=table==='devis'?q:table==='clients'?c:row;
+      const value=table==='devis'?q:table==='clients'?c:table==='parrainage_avantages'?avantage:row;
       if(!value||!filters.every(([k,v])=>value[k]===v))return {data:null,error:null};
       if(op==='update')Object.assign(value,payload);
       return {data:{...value},error:null};
     }
     return builder;
-  },async rpc(name,args){rpcs++;assert.equal(name,'confirmer_stripe_checkout_test');assert.equal(args.p_montant_centimes,120000);q.paiement_statut='paye';return {data:{ok:true}};}};
+  },async rpc(name,args){rpcs++;assert.equal(name,'confirmer_stripe_checkout_test');assert.equal(args.p_montant_centimes,Math.round(prix*100));q.paiement_statut='paye';return {data:{ok:true}};}};
   const stripe={checkout:{sessions:{async create(params,opts){
     if(idempotent.has(opts.idempotencyKey))return idempotent.get(opts.idempotencyKey);
-    created++;assert.equal(params.line_items[0].price_data.unit_amount,120000);
-    session={id:'cs_test_1',livemode:false,status:'open',payment_status:'unpaid',mode:'payment',currency:'eur',amount_total:120000,metadata:params.metadata,url:'https://checkout.stripe.com/c/pay/test',payment_intent:'pi_test'};
+    created++;assert.equal(params.line_items[0].price_data.unit_amount,Math.round(prix*100));
+    session={id:'cs_test_1',livemode:false,status:'open',payment_status:'unpaid',mode:'payment',currency:'eur',amount_total:Math.round(prix*100),metadata:params.metadata,url:'https://checkout.stripe.com/c/pay/test',payment_intent:'pi_test'};
     idempotent.set(opts.idempotencyKey,session);return session;
   },async retrieve(){return session;}}},webhooks:{async constructEventAsync(body,sig){if(sig!=='valid')throw Error('invalid');return JSON.parse(body);}}};
-  return {sb,stripe,configured:true,secret:'test-only',q,c,user,get row(){return row;},get session(){return session;},get created(){return created;},get rpcs(){return rpcs;}};
+  return {sb,stripe,avantage,configured:true,secret:'test-only',q,c,user,get row(){return row;},get session(){return session;},get created(){return created;},get rpcs(){return rpcs;}};
 }
 function req(body={devis_id:ID},origin=PREVIEW,jwt='valid') {return new Request('https://example.invalid',{method:'POST',headers:{origin,authorization:'Bearer '+jwt},body:JSON.stringify(body)});}
 async function pay(f){const r=await checkout(req(),f);assert.equal(r.status,200);f.session.status='complete';f.session.payment_status='paid';}
@@ -94,3 +94,5 @@ test('DEV-2026-0096 : seul le couple dossier/devis du propriétaire est autoris�
  assert.equal((await checkout(req({devis_id:f.q.id}),f)).status,403);
  assert.equal(f.created,1);assert.equal(f.rpcs,0);
 });
+
+test('remise : checkout et webhook vérifient le montant net, retrait bloque un nouveau paiement',async()=>{const f=fixture(111.59);f.q.parrainage_avantage_id='avantage';await pay(f);assert.equal(f.session.amount_total,11159);assert.equal((await webhook(event(f),f)).status,200);assert.equal(f.rpcs,1);const g=fixture(111.59);g.q.parrainage_avantage_id='avantage';g.avantage.etat='a_controler';assert.equal((await checkout(req(),g)).status,409);assert.equal(g.created,0);});

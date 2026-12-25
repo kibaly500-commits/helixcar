@@ -653,6 +653,7 @@
       html+='</article>';
     });
     if(s.stockage)html+='<p><strong>Stockage</strong><br>'+e([s.stockage.date_debut,s.stockage.date_fin_prevue].filter(Boolean).join(' au '))+'</p>';
+    if(s.prix_avant_remise_parrainage!=null&&s.remise_parrainage_ttc!=null)html+='<p>Tarif avant remise : '+e(formaterMontant(s.prix_avant_remise_parrainage))+'<br>Remise parrainage 10 % : − '+e(formaterMontant(s.remise_parrainage_ttc))+'</p>';
     html+='<div class="resume-total"><span>Montant du devis</span><strong>'+e(Number(s.prix).toLocaleString('fr-FR',{style:'currency',currency:'EUR'}))+'</strong></div><p>Le document complet et ses conditions sont disponibles ci-dessous.</p></section>';
     return html;
   }
@@ -727,9 +728,10 @@
   }
 
   function blocPdf(devis) {
+    var s=devis.snapshot;var remiseVisible=s&&s.remise_parrainage_ttc!=null&&s.prix_avant_remise_parrainage!=null?'<div class="statut-final"><div><strong>Remise parrainage 10 %</strong><p>Tarif avant remise : '+echapperHtml(Number(s.prix_avant_remise_parrainage).toLocaleString('fr-FR',{style:'currency',currency:'EUR'}))+' · Remise : − '+echapperHtml(Number(s.remise_parrainage_ttc).toLocaleString('fr-FR',{style:'currency',currency:'EUR'}))+'</p><p>Total TTC : '+echapperHtml(Number(s.prix).toLocaleString('fr-FR',{style:'currency',currency:'EUR'}))+'</p></div></div>':'';
     var urlPdf = urlPdfValideOuNull(devis.pdf_url);
     if (!devis.pdf_disponible || !urlPdf) {
-      return '<div class="pdf-cadre"><p class="pdf-indispo">Le PDF de ce devis n\'est pas disponible pour le moment.</p></div>';
+      return remiseVisible+'<div class="pdf-cadre"><p class="pdf-indispo">Le PDF de ce devis n\'est pas disponible pour le moment.</p></div>';
     }
     // "#view=FitH" est un fragment d'URL : jamais transmis au serveur,
     // n'affecte ni la signature ni les paramètres de l'URL signée —
@@ -737,13 +739,14 @@
     // qu'il s'ajuste à la largeur disponible.
     var urlPdfAffichage = urlPdf + '#view=FitH';
     return (
-      resumeMobile(devis) + '<div class="pdf-cadre"><iframe src="' + echapperHtml(urlPdfAffichage) + '" title="Devis PDF HelixCar"></iframe>' +
+      remiseVisible + resumeMobile(devis) + '<div class="pdf-cadre"><iframe src="' + echapperHtml(urlPdfAffichage) + '" title="Devis PDF HelixCar"></iframe>' +
       '<div class="pdf-mobile-pages" aria-label="Pages du devis"></div></div>' +
       '<a class="bouton bouton-pdf" href="' + echapperHtml(urlPdf) + '" target="_blank" rel="noopener">Ouvrir / télécharger le PDF</a>'
     );
   }
 
   function blocActions(devis) {
+    if(devis.remise_a_controler) return '<div class="statut-final"><div><strong>Remise à vérifier</strong><p>HelixCar doit vérifier les conditions de votre remise avant de poursuivre.</p></div></div>';
     if(devis.prestation_depassee || devis.lecture_seule) return '<div class="statut-final"><div><strong>'+(devis.prestation_depassee?'Date de prestation dépassée':'Devis archivé')+'</strong><p>Ce devis reste consultable. Pour poursuivre, veuillez effectuer une nouvelle demande.</p>'+(devis.motif_refus?'<p>Motif du refus : '+echapperHtml(devis.motif_refus)+'</p>':'')+'</div></div>';
     // LOT Q01 — une version modifiée après envoi ne peut plus être
     // acceptée ni refusée : le client le lit, sans bouton trompeur.

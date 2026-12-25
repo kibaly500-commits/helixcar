@@ -2394,7 +2394,8 @@ function _construirePdfDevis(c, d, options) {
   // toucher aux cartes ni à la typographie afin de garder le tarif sur la page 1
   // quand il tient proprement. En multi, aucune compression : 2 pages propres
   // sont préférées à une page tassée.
-  var hauteurMontant = 18;
+  var avecRemiseParrainage = d.prix_avant_remise_parrainage != null && d.remise_parrainage_ttc != null && Number(d.remise_parrainage_ttc)>0;
+  var hauteurMontant = avecRemiseParrainage ? 30 : 18;
   var margeMontant = 2;
   var BAS_PAGE_MONTANT = 291; // seuil physique conservé
   // V50.27 — pagination tarif intelligente : avant de créer une page 2
@@ -2410,6 +2411,12 @@ function _construirePdfDevis(c, d, options) {
       doc.addPage();
       y = M;
     }
+  }
+  if(avecRemiseParrainage){
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(65,65,65);
+    T('Tarif avant remise',M+3,y+4.5);T(_formaterMontantEuros(d.prix_avant_remise_parrainage),L-3,y+4.5,{align:'right'});
+    T('Remise parrainage 10 %',M+3,y+9.5);T('- '+_formaterMontantEuros(d.remise_parrainage_ttc),L-3,y+9.5,{align:'right'});
+    y+=12;
   }
   doc.setFillColor(26, 26, 26);
   doc.roundedRect(M, y, LARGEUR, 18, 1.5, 1.5, 'F');

@@ -11199,6 +11199,7 @@ function _blocDevisHtml(c) {
     var version = d.version || 1;
     html += '<div style="font-size:.9rem;margin-bottom:6px"><b style="color:#1e8e4e">✓ Devis ' + _escapeHtml(d.reference) + ' généré</b>' +
       (version > 1 ? ' <span style="color:#666;font-weight:400">— version ' + version + '</span>' : '') + '</div>';
+    if(d.parrainage_avantage_id && d.prix_avant_remise_parrainage!=null && d.remise_parrainage_ttc!=null) html += '<div style="font-size:.8rem;margin-bottom:4px">Avant remise : '+_escapeHtml(Number(d.prix_avant_remise_parrainage).toLocaleString('fr-FR',{minimumFractionDigits:2}))+' € · Remise parrainage 10 % : − '+_escapeHtml(Number(d.remise_parrainage_ttc).toLocaleString('fr-FR',{minimumFractionDigits:2}))+' €</div>';
     html += '<div style="font-size:.85rem;margin-bottom:10px">Montant : <b>' + Number(d.prix).toLocaleString('fr-FR') + ' €</b> — ' + _statutDevisBadge(d.statut, d) + '</div>';
     if (d.statut === 'envoye' || d.statut === 'accepte' || d.statut === 'refuse') {
       if (d.date_envoi) {
@@ -11226,8 +11227,8 @@ function _blocDevisHtml(c) {
   } else {
     html += '<div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">' +
       '<div><label style="display:block;font-size:.78rem;color:#666;margin-bottom:4px">' +
-        _escapeHtml(_devisLibelleService(c).prix) + ' (€ TTC)</label>' +
-      '<input type="number" id="devis-prix-input" min="0" step="1" placeholder="Ex : 450" style="padding:9px 12px;border:1px solid #ddd;border-radius:6px;font-size:.9rem;width:160px"></div>' +
+        _escapeHtml(_devisLibelleService(c).prix) + ' avant remise éventuelle (€ TTC)</label>' +
+      '<input type="number" id="devis-prix-input" min="0" step="0.01" placeholder="Ex : 450" style="padding:9px 12px;border:1px solid #ddd;border-radius:6px;font-size:.9rem;width:160px"></div>' +
       '<button class="btn btn-secondary" ' + actionHtml('apercuDevis', [c.id]) + '>Aperçu du devis</button>' +
       '<button class="btn btn-primary" ' + actionHtml('genererDevis', [c.id]) + '>Générer le devis</button>' +
       '</div>' +
@@ -11835,6 +11836,21 @@ function _genererReferenceDevis() {
     });
 }
 
+// Les préversions antérieures à la migration conservent les devis ordinaires.
+// Aucun devis avec code parrainage n'est généré silencieusement sans moteur.
+async function _hcRpcDevisParrainage(nom,params) {
+  if (!sbAuth || typeof sbAuth.rpc !== 'function') return null;
+  var res=await sbAuth.rpc(nom,params);
+  if(res && res.error){
+    if(res.error.code==='PGRST202'||res.error.code==='42883') return null;
+    if(String(res.error.message||'').includes('REMISE_DEJA_RESERVEE')) throw new Error('La remise de première prestation est déjà réservée sur un autre devis. Vérifiez ce devis avant de continuer.');
+    throw new Error('La vérification du parrainage a échoué. Réessayez avant d’envoyer le devis.');
+  }
+  var r=res && res.data;
+  if(r && r.ok && r.devis && r.devis.id) return r.devis;
+  var messages={CODE_PARRAINAGE_A_CONTROLER:'Code de parrainage non vérifié. Contrôlez le code avec le client.',CODE_NON_CONFIRME_PAR_FILLEUL:'Le code n’a pas été confirmé par le filleul.',COMPTE_FILLEUL_NON_VERIFIE:'Le compte du filleul doit être activé.',COMPTES_NON_VERIFIES:'Les deux comptes doivent être vérifiés.',FILLEUL_DEJA_CLIENT_PAYANT:'La remise est réservée à la première prestation du filleul.',PLUSIEURS_PARRAINAGES_A_CONTROLER:'Plusieurs invitations correspondent : vérifiez le dossier.',AUTO_PARRAINAGE:'Un client ne peut pas se parrainer lui-même.',FILLEUL_DEJA_LIE:'Ce filleul est déjà lié à un parrain.',REMISE_A_CONTROLER:'La remise a changé : contrôle administratif requis.',DEVIS_NON_MODIFIABLE:'Ce devis ne peut plus être modifié.',PRIX_INVALIDE:'Saisissez un montant TTC valide au centime.',DEVIS_INVALIDE:'Saisissez un montant TTC et une référence valides.'};
+  throw new Error(messages[r && r.code]||'Parrainage non vérifié. Aucun devis incomplet ne doit être envoyé.');
+}
 function genererDevis(clientId) {
   var c = _demandesDevisListe.filter(function(x) { return String(x.id) === String(clientId); })[0];
   if (!c) return;
@@ -11842,7 +11858,10 @@ function genererDevis(clientId) {
   var prix = parseFloat((input || {}).value);
   if (!prix || prix <= 0) { alert('Merci de saisir un prix valide.'); return; }
 
-  _genererReferenceDevis().then(function(reference) {
+  _genererReferenceDevis().then(async function(reference) {
+    var avecParrainage=await _hcRpcDevisParrainage('generer_devis_parrainage',{p_client:c.id,p_reference:reference,p_prix_base:prix});
+    if(avecParrainage) return avecParrainage;
+    if(c.parraine_par) throw new Error('Le moteur de parrainage n’est pas encore actif : n’envoyez pas un devis sans avoir vérifié la remise.');
     return sbAuthInsertDevis({
       reference: reference,
       client_id: c.id,
@@ -11855,21 +11874,18 @@ function genererDevis(clientId) {
       // par la relation demande/référence — jamais un second devis.
       if (ligne && ligne.id) return ligne;
       return sbAuthDevisCanonique(c.id, reference);
-    }).then(function(ligne) {
-      _devisParClient[String(c.id)] = ligne || {
-        reference: reference, client_id: c.id, prix: prix,
-        statut: 'genere', date_generation: new Date().toISOString()
-      };
+    });
+  }).then(function(ligne) {
+      if(ligne && ligne.id) _devisParClient[String(c.id)] = ligne;
       _rendreTableDemandesDevis(_demandesDevisListe);
       ouvrirFicheDemande(c.id);
       if (!ligne || !ligne.id) {
         _hcNote('devis-erreur-envoi',
           'Le devis est enregistré mais son identifiant n\'a pas pu être relu. Rechargez la liste avant de l\'envoyer.', 'erreur');
       }
-    });
   }).catch(function(e) {
     console.error('Erreur genererDevis:', e);
-    alert('❌ Erreur lors de la génération du devis (voir la console). Le devis n\'a pas été enregistré.');
+    alert(e && e.message ? e.message : 'Le devis n’a pas pu être généré.');
   });
 }
 
@@ -11878,7 +11894,7 @@ function modifierPrixDevis(clientId) {
   if (!d) return;
   var cMod = _demandesDevisListe.filter(function (x) { return String(x.id) === String(clientId); })[0];
   var libPrix = cMod ? _devisLibelleService(cMod).prix : 'Prix de la prestation';
-  var saisie = prompt('Nouveau ' + libPrix.charAt(0).toLowerCase() + libPrix.slice(1) + ' (€ TTC) :', d.prix);
+  var saisie = prompt('Nouveau ' + libPrix.charAt(0).toLowerCase() + libPrix.slice(1) + (d.parrainage_avantage_id ? ' avant remise' : '') + ' (€ TTC) :', d.prix_avant_remise_parrainage ?? d.prix);
   if (saisie === null) return;
   var prix = parseFloat(saisie);
   if (!prix || prix <= 0) { alert('Prix invalide.'); return; }
@@ -11886,14 +11902,14 @@ function modifierPrixDevis(clientId) {
   // Un prix modifié fait une NOUVELLE VERSION (trigger, migration 106) :
   // le statut repasse à « genere » et le devis devra être renvoyé puis
   // accepté à nouveau. La ligne est relue pour afficher la version réelle.
-  sbAuthPatchDevis(d, { prix: prix, statut: 'genere' }).then(function(ligne) {
+  (async function(){var avecParrainage=await _hcRpcDevisParrainage('modifier_devis_parrainage',{p_devis:d.id,p_prix_base:prix});if(avecParrainage)return avecParrainage;if(d.parrainage_avantage_id)throw new Error('La remise doit être recalculée par le serveur.');return sbAuthPatchDevis(d,{prix:prix,statut:'genere'});})().then(function(ligne) {
     if (ligne && ligne.id) { _devisParClient[String(clientId)] = ligne; }
     else { d.prix = prix; d.statut = 'genere'; }
     _rendreTableDemandesDevis(_demandesDevisListe);
     ouvrirFicheDemande(clientId);
   }).catch(function(e) {
     console.error('Erreur modifierPrixDevis:', e);
-    alert('❌ Erreur lors de la mise à jour du prix.');
+    alert(e && e.message ? e.message : 'Erreur lors de la mise à jour du prix.');
   });
 }
 
@@ -14110,7 +14126,8 @@ function _construirePdfDevis(c, d, options) {
   // toucher aux cartes ni à la typographie afin de garder le tarif sur la page 1
   // quand il tient proprement. En multi, aucune compression : 2 pages propres
   // sont préférées à une page tassée.
-  var hauteurMontant = 18;
+  var avecRemiseParrainage = d.prix_avant_remise_parrainage != null && d.remise_parrainage_ttc != null && Number(d.remise_parrainage_ttc)>0;
+  var hauteurMontant = avecRemiseParrainage ? 30 : 18;
   var margeMontant = 2;
   var BAS_PAGE_MONTANT = 291; // seuil physique conservé
   // V50.27 — pagination tarif intelligente : avant de créer une page 2
@@ -14126,6 +14143,12 @@ function _construirePdfDevis(c, d, options) {
       doc.addPage();
       y = M;
     }
+  }
+  if(avecRemiseParrainage){
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(65,65,65);
+    T('Tarif avant remise',M+3,y+4.5);T(_formaterMontantEuros(d.prix_avant_remise_parrainage),L-3,y+4.5,{align:'right'});
+    T('Remise parrainage 10 %',M+3,y+9.5);T('- '+_formaterMontantEuros(d.remise_parrainage_ttc),L-3,y+9.5,{align:'right'});
+    y+=12;
   }
   doc.setFillColor(26, 26, 26);
   doc.roundedRect(M, y, LARGEUR, 18, 1.5, 1.5, 'F');
