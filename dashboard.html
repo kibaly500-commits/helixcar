@@ -7,6 +7,7 @@
 <script src="assets/documents-mission.js"></script>
 <script src="assets/mission-faits.js"></script>
 <script src="assets/missions-partenaire.js"></script>
+<link rel="stylesheet" href="assets/planning-personnel.css">
 <style id="hc-chargement-initial">
 /* Disponible avant les ressources externes et le premier affichage. */
 html, body { background:#f8f9fa; }
@@ -1164,6 +1165,9 @@ body.scroll-verrouille { overflow: hidden; }
   <button class="mbn-item" id="mbn-missions" onclick="mbnGo('missions',this)">
     <span class="mbn-icon">🚗</span>Missions
   </button>
+  <button class="mbn-item" id="mbn-planning" onclick="mbnGo('planning',this)" hidden>
+    <span class="mbn-icon">🗓</span>Planning
+  </button>
   <button class="mbn-item" id="mbn-history" onclick="mbnGo('history',this)">
     <span class="mbn-icon">📁</span>Historique
   </button>
@@ -1761,7 +1765,9 @@ body.scroll-verrouille { overflow: hidden; }
       </div>
 
       <!-- CONVOYEUR: Missions -->
+      <div class="page" id="page-convoyeur-planning"><div id="hc-planning-convoyeur"></div></div>
       <div class="page" id="page-convoyeur-missions">
+        <div class="hcp-quick"><button class="btn btn-outline" type="button" onclick="showPage('convoyeur-planning')">🗓 Voir mon planning</button></div>
         <div class="hc-pm-onglets" aria-label="État des missions">
           <button type="button" id="conv-missions-a_venir" class="hc-pm-onglet" data-hc-action="choisirPeriodeMissionsPartenaire" data-hc-a0="a_venir" aria-pressed="true">À venir <span class="hc-pm-nombre" id="conv-count-a_venir">—</span></button>
           <button type="button" id="conv-missions-en_cours" class="hc-pm-onglet" data-hc-action="choisirPeriodeMissionsPartenaire" data-hc-a0="en_cours" aria-pressed="false">En cours <span class="hc-pm-nombre" id="conv-count-en_cours">—</span></button>
@@ -1928,7 +1934,9 @@ body.scroll-verrouille { overflow: hidden; }
         </div>
       </div>
 
+      <div class="page" id="page-client-planning"><div id="hc-planning-client"></div></div>
       <div class="page" id="page-client-missions">
+        <div class="hcp-quick"><button class="btn btn-outline" type="button" onclick="showPage('client-planning')">🗓 Voir mon planning</button></div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
           <div></div>
           <button class="btn btn-primary" onclick="ouvrirNouvelleDemande()">+ Nouvelle demande</button>
@@ -2310,6 +2318,7 @@ const NAVS = {
   convoyeur: [
     { id: 'convoyeur-dashboard',   icon: '📊', label: 'Tableau de bord' },
     { id: 'convoyeur-missions',    icon: '🚗', label: 'Mes missions', badgeDynamique:true },
+    { id: 'convoyeur-planning', icon: '🗓️', label: 'Planning' },
     { id: 'convoyeur-facturation', icon: '🧾', label: 'Mes factures', badgeDynamique:true },
     { id: 'convoyeur-opportunites', icon: '📣', label: 'Offres de mission', badgeDynamique: true },
     { id: 'convoyeur-profil',      icon: '👤', label: 'Mon profil' },
@@ -2319,6 +2328,7 @@ const NAVS = {
   client: [
     { id: 'client-dashboard', icon: '📊', label: 'Tableau de bord' },
     { id: 'client-missions',  icon: '🚗', label: 'Mes prestations', badgeDynamique:true },
+    { id: 'client-planning', icon: '🗓️', label: 'Planning' },
     {id:'client-devis',icon:'📄',label:'Mes devis',badgeDynamique:true},
     { id: 'client-infos',     icon: '📝', label: 'Informations à compléter', badgeDynamique:true },
     { id: 'client-notation',  icon: '⭐', label: 'Évaluer', badgeDynamique: true },
@@ -5033,6 +5043,8 @@ function initApp(user) {
 }
 
 function buildNav(role) {
+  const mobilePlanning=document.getElementById('mbn-planning');
+  if(mobilePlanning)mobilePlanning.hidden=!['client','convoyeur'].includes(role);
   const nav = document.getElementById('sidebar-nav');
   nav.innerHTML = '';
   const sectionLabel = document.createElement('div');
@@ -5149,11 +5161,13 @@ const PAGE_TITLES = {
   'convoyeur-facturation': ['Mes factures', 'Générez vos factures et suivez vos paiements'],
   'convoyeur-opportunites': ['Offres de mission', 'Les besoins publiés par HelixCar pour lesquels vous pouvez postuler'],
   'convoyeur-dashboard':  ['Tableau de bord', 'Bienvenue'],
+  'convoyeur-planning': ['Planning', 'Retrouvez vos missions par jour'],
   'convoyeur-missions':   ['Mes missions', 'Vos prochaines actions et l’historique des prestations'],
   'convoyeur-historique': ['Historique', 'Vos missions passées'],
   'convoyeur-profil':     ['Mon profil', 'Vos informations'],
   'client-dashboard':    ['Tableau de bord', 'Bienvenue'],
   'client-nouvelle-demande': ['Nouvelle demande', 'Convoyage, stockage, nettoyage ou recherche d\'un professionnel'],
+  'client-planning': ['Planning', 'Retrouvez vos prestations par jour'],
   'client-missions':     ['Mes prestations', 'Historique et suivi'],
   'client-infos':        ['Informations à compléter', 'Ce qu\'il nous manque pour organiser vos prestations'],
   'client-notation':     ['Évaluer mes missions', 'Vos missions terminées à évaluer, et vos évaluations envoyées'],
@@ -5273,6 +5287,10 @@ function showPage(id, options) {
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   const page = document.getElementById('page-' + id);
   if (page) page.classList.add('active');
+  if (id==='client-planning'||id==='convoyeur-planning'||(['client-missions','convoyeur-missions'].includes(id)&&document.getElementById('mbn-planning')?.classList.contains('active'))) {
+    document.querySelectorAll('.mbn-item').forEach(b=>b.classList.remove('active'));
+    document.getElementById(id.endsWith('-planning')?'mbn-planning':'mbn-missions')?.classList.add('active');
+  }
   const navBtn = document.getElementById('nav-' + id);
   if (navBtn) navBtn.classList.add('active');
   const t = PAGE_TITLES[id] || ['', ''];
@@ -5294,6 +5312,8 @@ function showPage(id, options) {
   if (id === 'client-fidelite') { loadFideliteClient(); }
   if (id === 'client-infos') { loadInfosClient(); }
   if (id === 'client-missions') { loadMissionsClient(); }
+  if (id === 'client-planning') { window.chargerPlanningClient?.(); }
+  if (id === 'convoyeur-planning') { window.chargerPlanningConvoyeur?.(); }
   if (id === 'client-notation') { loadEvaluationsClient(); }
   if (id === 'client-profil') { loadProfilClient(); }
   if (id === 'admin-recontact') { loadRecontacts(); }
@@ -10017,8 +10037,8 @@ function mbnGo(type, btn) {
   const role = currentRole;
   const pageMap = {
     admin: { home:'admin-dashboard', missions:'admin-missions', history:'admin-clients', profil:'admin-parametres' },
-    convoyeur: { home:'convoyeur-dashboard', missions:'convoyeur-missions', history:'convoyeur-opportunites', profil:'convoyeur-profil' },
-    client: { home:'client-dashboard', missions:'client-missions', history:'client-missions', profil:'client-profil' },
+    convoyeur: { home:'convoyeur-dashboard', missions:'convoyeur-missions', planning:'convoyeur-planning', history:'convoyeur-opportunites', profil:'convoyeur-profil' },
+    client: { home:'client-dashboard', missions:'client-missions', planning:'client-planning', history:'client-missions', profil:'client-profil' },
   };
   const page = pageMap[role] && pageMap[role][type];
   if (page) showPage(page);
@@ -15560,6 +15580,7 @@ function declencherChampFichier(id) {
 .hc-actualiser-infos{display:block;margin-top:5px;border:0;background:transparent;color:#6c3540;font:inherit;font-size:11px;text-decoration:underline;cursor:pointer}
 </style>
 <script src="assets/admin-demandes-informations.js"></script>
+<script src="assets/planning-personnel.js"></script>
 <script src="assets/synchronisation-espaces.js"></script>
 <script src="assets/admin-demandes.js"></script>
 <script src="assets/parcours-comptes.js"></script>

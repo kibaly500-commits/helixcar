@@ -44,7 +44,7 @@ html,body{font-family:'DM Sans',sans-serif;background:var(--gl);color:var(--bk);
 .pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:5px}
 .pslot{position:relative;border-radius:10px;overflow:hidden;border:2px dashed #ccc;background:#ffffff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;transition:all var(--t);min-height:150px}
 .pslot:hover{border-color:var(--y)}.pslot.done{border:2px solid var(--gn)}.pslot.hasdmg{border:2px solid var(--rd)}
-.slot-ill{width:100%;flex:1;object-fit:contain;padding:8px 8px 0}
+.slot-ill{width:100%;flex:1;object-fit:contain;padding:8px 8px 0}.slot-ill[src$=".webp"]{aspect-ratio:1/1;min-height:0;border-radius:12px;object-fit:contain}
 .slot-lbl{font-size:.68rem;font-weight:700;color:#444;text-align:center;padding:3px 5px 1px;line-height:1.25}
 .slot-req{font-size:.6rem;color:var(--rd);font-weight:600;margin-bottom:5px}
 .slot-prev{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
@@ -188,6 +188,7 @@ canvas.sc{display:block;width:100%;height:130px;cursor:crosshair;touch-action:no
   <div class="card">
     <div class="ct">📸 Photos extérieures</div>
     <div class="cs">Prenez chaque angle. Touchez la photo ensuite pour signaler un dégât.</div>
+    <p class="photo-guide">Exemples illustratifs : utilisez uniquement vos propres photos du véhicule réel.</p>
     <div class="pctr"><span>Extérieur</span><span><strong id="ext-c">0</strong>/8</span></div>
 
     <div class="stl">🔑 Numéro de châssis (VIN) — obligatoire</div>
@@ -207,7 +208,7 @@ canvas.sc{display:block;width:100%;height:130px;cursor:crosshair;touch-action:no
 
       <!-- FACE AVANT : vraie berline vue de face -->
       <div class="pslot" id="sl-avant" onclick="triggerPhoto('avant')">
-<img class="slot-ill" src="assets/edl-exemples/avant.svg" alt="Vue de face — avant"><span class="angle-guide">Placez-vous face au véhicule. Cadrez toute la largeur, les feux et le pare-chocs, sans couper les coins.</span>
+<img class="slot-ill" src="assets/edl-exemples/avant.webp" alt="Vue de face — avant"><span class="angle-guide">Placez-vous face au véhicule. Cadrez toute la largeur, les feux et le pare-chocs, sans couper les coins.</span>
         <span class="slot-lbl">Face avant</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-avant"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('avant')">↺</button>
@@ -215,7 +216,7 @@ canvas.sc{display:block;width:100%;height:130px;cursor:crosshair;touch-action:no
 
       <!-- FACE ARRIÈRE -->
       <div class="pslot" id="sl-arriere" onclick="triggerPhoto('arriere')">
-<img class="slot-ill" src="assets/edl-exemples/arriere.svg" alt="Vue de face — arrière"><span class="angle-guide">Placez-vous face au véhicule. Cadrez toute la largeur, les feux et le pare-chocs, sans couper les coins.</span>
+<img class="slot-ill" src="assets/edl-exemples/arriere.webp" alt="Vue de face — arrière"><span class="angle-guide">Placez-vous face au véhicule. Cadrez toute la largeur, les feux et le pare-chocs, sans couper les coins.</span>
         <span class="slot-lbl">Face arrière</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-arriere"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('arriere')">↺</button>
@@ -227,7 +228,7 @@ canvas.sc{display:block;width:100%;height:130px;cursor:crosshair;touch-action:no
 
       <!-- CÔTÉ GAUCHE : vraie berline de profil -->
       <div class="pslot" id="sl-gauche" onclick="triggerPhoto('gauche')">
-        <img class="slot-ill" src="assets/edl-exemples/gauche.svg" alt="Profil gauche"><span class="angle-guide">Photographiez le côté gauche en entier, de profil : les deux roues, les portes et les deux extrémités doivent être visibles.</span>
+        <img class="slot-ill" src="assets/edl-exemples/gauche.webp" alt="Profil gauche"><span class="angle-guide">Photographiez le côté gauche en entier, de profil : les deux roues, les portes et les deux extrémités doivent être visibles.</span>
         <span class="slot-lbl">Côté gauche</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-gauche"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('gauche')">↺</button>
@@ -235,76 +236,36 @@ canvas.sc{display:block;width:100%;height:130px;cursor:crosshair;touch-action:no
 
       <!-- CÔTÉ DROIT : miroir du gauche -->
       <div class="pslot" id="sl-droit" onclick="triggerPhoto('droit')">
-        <img class="slot-ill" src="assets/edl-exemples/droit.svg" alt="Profil droit"><span class="angle-guide">Photographiez le côté droit en entier, de profil : les deux roues, les portes et les deux extrémités doivent être visibles.</span>
+        <img class="slot-ill" src="assets/edl-exemples/droit.webp" alt="Profil droit"><span class="angle-guide">Photographiez le côté droit en entier, de profil : les deux roues, les portes et les deux extrémités doivent être visibles.</span>
         <span class="slot-lbl">Côté droit</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-droit"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('droit')">↺</button>
       </div>
     </div>
 
-    <div class="stl">Photos en trois quarts — les quatre angles</div><a href="guide-photos-edl.html" target="_blank" rel="noopener" style="color:var(--bl);font-size:.8rem">Voir le guide des angles photo ↗</a><p class="photo-guide">Gauche et droite s’entendent assis au volant, en regardant vers l’avant. Placez-vous à environ 45° du coin indiqué, à quelques pas du véhicule : photographiez les deux faces et les roues, avec la voiture entière dans le cadre. Le schéma indique votre position, pas une photo à prendre du dessus.</p>
+    <div class="stl">Photos en trois quarts — les quatre angles</div><a href="guide-photos-edl.html" target="_blank" rel="noopener" style="color:var(--bl);font-size:.8rem">Voir le guide des angles photo ↗</a><p class="photo-guide">Gauche et droite s’entendent assis au volant, en regardant vers l’avant. Placez-vous à environ 45° du coin indiqué, à quelques pas du véhicule : photographiez les deux faces et les roues, avec la voiture entière dans le cadre. Les modèles illustrent uniquement le cadrage : photographiez toujours le véhicule réel. Le guide indique aussi où vous placer.</p>
     <div class="pgrid">
       <!-- VUE DE DESSUS : berline transparente avec toit, 4 roues, 2 portières -->
       <div class="pslot" id="sl-avg" onclick="triggerPhoto('avg')">
-        <svg class="slot-ill" viewBox="0 0 200 300" role="img" aria-label="Position du photographe : avant gauche" xmlns="http://www.w3.org/2000/svg">
- <text x="100" y="18" text-anchor="middle" font-size="12" fill="#182126">AVANT</text>
- <rect x="64" y="52" width="72" height="190" rx="28" fill="#edf0f2" stroke="#182126" stroke-width="2"/>
- <path d="M72 91 Q100 76 128 91 L124 113 H76Z M76 184 H124 L128 204 Q100 218 72 204Z" fill="#71818c"/>
- <rect x="77" y="122" width="46" height="53" rx="9" fill="#fff" stroke="#a8b1b8"/>
- <path d="M60 90v29m80-29v29M60 192v29m80-29v29" stroke="#182126" stroke-width="6"/>
- <text x="100" y="281" text-anchor="middle" font-size="12" fill="#182126">ARRIÈRE</text>
- <path d="M32 42 L100 150" stroke="#B32637" stroke-width="2" stroke-dasharray="5 4"/>
- <circle cx="32" cy="42" r="22" fill="#B32637"/>
- <rect x="20" y="34" width="24" height="17" rx="3" fill="white"/><circle cx="32" cy="42" r="5" fill="#B32637"/>
- </svg><span class="angle-guide">Placez-vous au coin avant gauche. Cadrez l’avant et le côté gauche.</span>
+        <img class="slot-ill" src="assets/edl-exemples/avg.webp" alt="Exemple de cadrage : avant gauche"><span class="angle-guide">Placez-vous au coin avant gauche. Cadrez l’avant et le côté gauche.</span>
         <span class="slot-lbl">Angle avant-gauche</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-avg"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('avg')">↺</button>
       </div>
       <div class="pslot" id="sl-avd" onclick="triggerPhoto('avd')">
-        <svg class="slot-ill" viewBox="0 0 200 300" role="img" aria-label="Position du photographe : avant droit" xmlns="http://www.w3.org/2000/svg">
- <text x="100" y="18" text-anchor="middle" font-size="12" fill="#182126">AVANT</text>
- <rect x="64" y="52" width="72" height="190" rx="28" fill="#edf0f2" stroke="#182126" stroke-width="2"/>
- <path d="M72 91 Q100 76 128 91 L124 113 H76Z M76 184 H124 L128 204 Q100 218 72 204Z" fill="#71818c"/>
- <rect x="77" y="122" width="46" height="53" rx="9" fill="#fff" stroke="#a8b1b8"/>
- <path d="M60 90v29m80-29v29M60 192v29m80-29v29" stroke="#182126" stroke-width="6"/>
- <text x="100" y="281" text-anchor="middle" font-size="12" fill="#182126">ARRIÈRE</text>
- <path d="M168 42 L100 150" stroke="#B32637" stroke-width="2" stroke-dasharray="5 4"/>
- <circle cx="168" cy="42" r="22" fill="#B32637"/>
- <rect x="156" y="34" width="24" height="17" rx="3" fill="white"/><circle cx="168" cy="42" r="5" fill="#B32637"/>
- </svg><span class="angle-guide">Placez-vous au coin avant droit. Cadrez l’avant et le côté droit.</span>
+        <img class="slot-ill" src="assets/edl-exemples/avd.webp" alt="Exemple de cadrage : avant droit"><span class="angle-guide">Placez-vous au coin avant droit. Cadrez l’avant et le côté droit.</span>
         <span class="slot-lbl">Angle avant-droit</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-avd"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('avd')">↺</button>
       </div>
       <div class="pslot" id="sl-arg" onclick="triggerPhoto('arg')">
-        <svg class="slot-ill" viewBox="0 0 200 300" role="img" aria-label="Position du photographe : arrière gauche" xmlns="http://www.w3.org/2000/svg">
- <text x="100" y="18" text-anchor="middle" font-size="12" fill="#182126">AVANT</text>
- <rect x="64" y="52" width="72" height="190" rx="28" fill="#edf0f2" stroke="#182126" stroke-width="2"/>
- <path d="M72 91 Q100 76 128 91 L124 113 H76Z M76 184 H124 L128 204 Q100 218 72 204Z" fill="#71818c"/>
- <rect x="77" y="122" width="46" height="53" rx="9" fill="#fff" stroke="#a8b1b8"/>
- <path d="M60 90v29m80-29v29M60 192v29m80-29v29" stroke="#182126" stroke-width="6"/>
- <text x="100" y="281" text-anchor="middle" font-size="12" fill="#182126">ARRIÈRE</text>
- <path d="M32 258 L100 150" stroke="#B32637" stroke-width="2" stroke-dasharray="5 4"/>
- <circle cx="32" cy="258" r="22" fill="#B32637"/>
- <rect x="20" y="250" width="24" height="17" rx="3" fill="white"/><circle cx="32" cy="258" r="5" fill="#B32637"/>
- </svg><span class="angle-guide">Placez-vous au coin arrière gauche. Cadrez l’arrière et le côté gauche.</span>
+        <img class="slot-ill" src="assets/edl-exemples/arg.webp" alt="Exemple de cadrage : arrière gauche"><span class="angle-guide">Placez-vous au coin arrière gauche. Cadrez l’arrière et le côté gauche.</span>
         <span class="slot-lbl">Angle arrière-gauche</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-arg"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('arg')">↺</button>
       </div>
       <div class="pslot" id="sl-ard" onclick="triggerPhoto('ard')">
-        <svg class="slot-ill" viewBox="0 0 200 300" role="img" aria-label="Position du photographe : arrière droit" xmlns="http://www.w3.org/2000/svg">
- <text x="100" y="18" text-anchor="middle" font-size="12" fill="#182126">AVANT</text>
- <rect x="64" y="52" width="72" height="190" rx="28" fill="#edf0f2" stroke="#182126" stroke-width="2"/>
- <path d="M72 91 Q100 76 128 91 L124 113 H76Z M76 184 H124 L128 204 Q100 218 72 204Z" fill="#71818c"/>
- <rect x="77" y="122" width="46" height="53" rx="9" fill="#fff" stroke="#a8b1b8"/>
- <path d="M60 90v29m80-29v29M60 192v29m80-29v29" stroke="#182126" stroke-width="6"/>
- <text x="100" y="281" text-anchor="middle" font-size="12" fill="#182126">ARRIÈRE</text>
- <path d="M168 258 L100 150" stroke="#B32637" stroke-width="2" stroke-dasharray="5 4"/>
- <circle cx="168" cy="258" r="22" fill="#B32637"/>
- <rect x="156" y="250" width="24" height="17" rx="3" fill="white"/><circle cx="168" cy="258" r="5" fill="#B32637"/>
- </svg><span class="angle-guide">Placez-vous au coin arrière droit. Cadrez l’arrière et le côté droit.</span>
+        <img class="slot-ill" src="assets/edl-exemples/ard.webp" alt="Exemple de cadrage : arrière droit"><span class="angle-guide">Placez-vous au coin arrière droit. Cadrez l’arrière et le côté droit.</span>
         <span class="slot-lbl">Angle arrière-droit</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-ard"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('ard')">↺</button>
@@ -321,25 +282,25 @@ canvas.sc{display:block;width:100%;height:130px;cursor:crosshair;touch-action:no
     <div class="pctr"><span>Roues</span><span><strong id="pneu-c">0</strong>/4</span></div>
     <div class="pgrid">
       <div class="pslot" id="sl-pag" onclick="triggerPhoto('pag')">
-        <img class="slot-ill" src="assets/edl-exemples/pag.svg" alt="Gros plan roue avant gauche"><span class="angle-guide">Roue avant gauche : placez-vous face à la jante. Cadrez la jante et le pneu entiers ; ajoutez une photo rapprochée de chaque dégât.</span>
+        <img class="slot-ill" src="assets/edl-exemples/roue.webp" alt="Gros plan roue avant gauche"><span class="angle-guide">Roue avant gauche : placez-vous face à la jante. Cadrez la jante et le pneu entiers ; ajoutez une photo rapprochée de chaque dégât.</span>
         <span class="slot-lbl">Roue avant-gauche</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-pag"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('pag')">↺</button>
       </div>
       <div class="pslot" id="sl-pad" onclick="triggerPhoto('pad')">
-        <img class="slot-ill" src="assets/edl-exemples/pad.svg" alt="Gros plan roue avant droite"><span class="angle-guide">Roue avant droite : placez-vous face à la jante. Cadrez la jante et le pneu entiers ; ajoutez une photo rapprochée de chaque dégât.</span>
+        <img class="slot-ill" src="assets/edl-exemples/roue.webp" alt="Gros plan roue avant droite"><span class="angle-guide">Roue avant droite : placez-vous face à la jante. Cadrez la jante et le pneu entiers ; ajoutez une photo rapprochée de chaque dégât.</span>
         <span class="slot-lbl">Roue avant-droite</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-pad"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('pad')">↺</button>
       </div>
       <div class="pslot" id="sl-prg" onclick="triggerPhoto('prg')">
-        <img class="slot-ill" src="assets/edl-exemples/prg.svg" alt="Gros plan roue arrière gauche"><span class="angle-guide">Roue arrière gauche : placez-vous face à la jante. Cadrez la jante et le pneu entiers ; ajoutez une photo rapprochée de chaque dégât.</span>
+        <img class="slot-ill" src="assets/edl-exemples/roue.webp" alt="Gros plan roue arrière gauche"><span class="angle-guide">Roue arrière gauche : placez-vous face à la jante. Cadrez la jante et le pneu entiers ; ajoutez une photo rapprochée de chaque dégât.</span>
         <span class="slot-lbl">Roue arrière-gauche</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-prg"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('prg')">↺</button>
       </div>
       <div class="pslot" id="sl-prd" onclick="triggerPhoto('prd')">
-        <img class="slot-ill" src="assets/edl-exemples/prd.svg" alt="Gros plan roue arrière droite"><span class="angle-guide">Roue arrière droite : placez-vous face à la jante. Cadrez la jante et le pneu entiers ; ajoutez une photo rapprochée de chaque dégât.</span>
+        <img class="slot-ill" src="assets/edl-exemples/roue.webp" alt="Gros plan roue arrière droite"><span class="angle-guide">Roue arrière droite : placez-vous face à la jante. Cadrez la jante et le pneu entiers ; ajoutez une photo rapprochée de chaque dégât.</span>
         <span class="slot-lbl">Roue arrière-droite</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-prd"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('prd')">↺</button>
@@ -358,7 +319,7 @@ canvas.sc{display:block;width:100%;height:130px;cursor:crosshair;touch-action:no
     </div>
     <div class="pgrid" style="grid-template-columns:1fr">
       <div class="pslot" id="sl-tenue" onclick="triggerPhoto('tenue')" style="min-height:200px">
-        <img class="slot-ill" src="assets/edl-exemples/tenue.svg" alt="Tenue noire, de la tête aux pieds"><span class="angle-guide">Photo de face, de la tête aux chaussures. Portez la tenue noire demandée ; faites-vous photographier ou utilisez le retardateur.</span>
+        <img class="slot-ill" src="assets/edl-exemples/tenue.webp" alt="Tenue noire, de la tête aux pieds"><span class="angle-guide">Photo de face, de la tête aux chaussures. Portez la tenue noire demandée ; faites-vous photographier ou utilisez le retardateur.</span>
         <span class="slot-lbl">Photo tenue complète — de face, corps entier</span><span class="slot-req">Obligatoire avant toute mission</span>
         <img class="slot-prev" id="pv-tenue"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Non conforme</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('tenue')">↺</button>
@@ -371,33 +332,33 @@ canvas.sc{display:block;width:100%;height:130px;cursor:crosshair;touch-action:no
     <div class="pctr"><span>Photos</span><span><strong id="int-c">0</strong>/5</span></div>
     <div class="pgrid">
       <div class="pslot" id="sl-parebrise" onclick="triggerPhoto('parebrise')">
-        <img class="slot-ill" src="assets/edl-exemples/parebrise.svg" alt="Pare-brise entier depuis l’extérieur"><span class="angle-guide">Depuis l’extérieur, photographiez tout le pare-brise, ses quatre coins et les essuie-glaces. Évitez les reflets.</span>
+        <img class="slot-ill" src="assets/edl-exemples/parebrise.webp" alt="Pare-brise entier depuis l’extérieur"><span class="angle-guide">Depuis l’extérieur, photographiez tout le pare-brise, ses quatre coins et les essuie-glaces. Évitez les reflets.</span>
         <span class="slot-lbl">Pare-brise (extérieur)</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-parebrise"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('parebrise')">↺</button>
       </div>
       <div class="pslot" id="sl-hab-av" onclick="triggerPhoto('hab-av')">
-        <img class="slot-ill" src="assets/edl-exemples/hab-av.svg" alt="Habitacle avant depuis une porte ouverte"><span class="angle-guide">Ouvrez une porte avant. Reculez pour cadrer les deux sièges, le tableau de bord et les espaces aux pieds.</span>
+        <img class="slot-ill" src="assets/edl-exemples/hab-av.webp" alt="Habitacle avant depuis une porte ouverte"><span class="angle-guide">Ouvrez une porte avant. Reculez pour cadrer les deux sièges, le tableau de bord et les espaces aux pieds.</span>
         <span class="slot-lbl">Habitacle avant</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-hab-av"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('hab-av')">↺</button>
       </div>
       <div class="pslot" id="sl-hab-ar" onclick="triggerPhoto('hab-ar')">
-        <img class="slot-ill" src="assets/edl-exemples/hab-ar.svg" alt="Banquette arrière depuis une porte ouverte"><span class="angle-guide">Depuis une porte arrière ouverte, cadrez toute la banquette, les dossiers et le plancher. Les trois places doivent être visibles.</span>
+        <img class="slot-ill" src="assets/edl-exemples/hab-ar.webp" alt="Banquette arrière depuis une porte ouverte"><span class="angle-guide">Depuis une porte arrière ouverte, cadrez toute la banquette, les dossiers et le plancher. Les trois places doivent être visibles.</span>
         <span class="slot-lbl">Habitacle arrière</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-hab-ar"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('hab-ar')">↺</button>
       </div>
       <!-- Tableau de bord kilométrage -->
       <div class="pslot" id="sl-tableau" onclick="triggerPhoto('tableau')">
-        <img class="slot-ill" src="assets/edl-exemples/tableau.svg" alt="Compteur allumé et kilométrage net"><span class="angle-guide">Mettez le contact, véhicule à l’arrêt. Cadrez le compteur sans reflet : le kilométrage total doit être parfaitement lisible.</span>
+        <img class="slot-ill" src="assets/edl-exemples/tableau.webp" alt="Compteur allumé et kilométrage net"><span class="angle-guide">Mettez le contact, véhicule à l’arrêt. Cadrez le compteur sans reflet : le kilométrage total doit être parfaitement lisible.</span>
         <span class="slot-lbl">Tableau de bord allumé — kilométrage visible</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-tableau"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('tableau')">↺</button>
       </div>
       <!-- Coffre -->
       <div class="pslot" id="sl-coffre" onclick="triggerPhoto('coffre')">
-        <img class="slot-ill" src="assets/edl-exemples/coffre.svg" alt="Coffre ouvert vu depuis l’arrière"><span class="angle-guide">Ouvrez le coffre et placez-vous derrière le véhicule. Cadrez tout le volume, le plancher et le seuil de chargement.</span>
+        <img class="slot-ill" src="assets/edl-exemples/coffre.webp" alt="Coffre ouvert vu depuis l’arrière"><span class="angle-guide">Ouvrez le coffre et placez-vous derrière le véhicule. Cadrez tout le volume, le plancher et le seuil de chargement.</span>
         <span class="slot-lbl">Coffre ouvert</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-coffre"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" onclick="event.stopPropagation();triggerPhoto('coffre')">↺</button>
