@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'), fs=require('node:fs');
+const {masquerBrouillonDossier}=require('../assets/missions-admin');
+const m={statut:'en_attente',client_id:'client',convoyeur_id:null},o={statut:'brouillon',publiee_le:null};
+assert.equal(masquerBrouillonDossier(m,o,true),true);
+assert.equal(masquerBrouillonDossier({...m,statut:'brouillon'},undefined,true),true);
+assert.equal(masquerBrouillonDossier(m,{statut:'a_pourvoir',publiee_le:'2026-10-20'},true),false);
+assert.equal(masquerBrouillonDossier({...m,convoyeur_id:'partner'},o,true),false);
+assert.equal(masquerBrouillonDossier({...m,statut:'terminee'},o,true),false);
+assert.equal(masquerBrouillonDossier(m,o,false),false);
+assert.equal(masquerBrouillonDossier({...m,devis_source_id:'quote'},o,false),true);
+// Teste les fonctions réellement chargées dans la fiche, et non une copie.
+const d=fs.readFileSync('dashboard.html','utf8');
+const read=(name)=>{const a=d.indexOf('function '+name+'(');return d.slice(a,d.indexOf('\n}',a)+2);};
+const fixture={id:'client'}, map={client:{...m,reference:'HC-QA-0007',_opportunite:o}};
+const render=new Function('_missionsParDemande','referenceMission','LIB_STATUT_MISSION','escapeHtml',read('_missionNettoyageDe')+'\n'+read('_missionNettoyageEngagee')+'\n'+read('_missionNettoyageTexte')+'\n'+read('_blocMissionNettoyageHtml')+'\nreturn {_missionNettoyageTexte,_blocMissionNettoyageHtml};')(map,m=>m.reference,{en_attente:'En attente d’un partenaire'},String);
+assert.match(render._missionNettoyageTexte(fixture),/Non publiée/);
+assert.match(render._blocMissionNettoyageHtml(fixture),/Aucune mission publiée/);
+assert.doesNotMatch(render._blocMissionNettoyageHtml(fixture),/En attente d.un partenaire|créée/);
+map.client._opportunite={statut:'a_pourvoir',publiee_le:'2026-12-25'};
+assert.match(render._missionNettoyageTexte(fixture),/En attente d’un partenaire/);
+assert.match(render._blocMissionNettoyageHtml(fixture),/HC-QA-0007/);
+console.log('OK: ancien brouillon masqué; vraie publication, historique et partenaire conservés; fiche fidèle.');

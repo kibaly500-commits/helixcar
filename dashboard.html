@@ -8844,11 +8844,15 @@ function loadMissions() {
   _hcSyncTasks.push(Promise.all([
     sbFetchToutePage('missions?order=created_at.desc'),
     sbFetchToutePage('convoyeurs?select=id,prenom,nom'),
-    sbFetchToutePage('clients?select=id,prenom,nom')
+    sbFetchToutePage('clients?select=id,prenom,nom'),
+    sbAuthListeDevisTriee(),
+    sbFetchToutePage('v_opportunites_admin?select=mission_id,statut,publiee_le')
   ]).then(function(results) {
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
 
-    const missions = filtrerMissionsAdmin(results[0] || []);
+    const dossiersAvecDevis=new Set((results[3]||[]).map(d=>d.client_id));
+    const offres=new Map((results[4]||[]).map(o=>[o.mission_id,o]));
+    const missions = filtrerMissionsAdmin((results[0]||[]).filter(m=>!window.HCMissions?.masquerBrouillonDossier(m,offres.get(m.id),dossiersAvecDevis.has(m.client_id))));
     const interventions = [];
     document.getElementById('interventions-table').innerHTML = '';
     document.getElementById('interventions-table-carte').style.display = '';
@@ -11019,9 +11023,15 @@ function _missionNettoyageDe(c) {
   return _missionsParDemande[String(c && c.id)] || null;
 }
 
+function _missionNettoyageEngagee(m) {
+  // Un ancien brouillon ne signifie ni publication ni recherche de partenaire.
+  return !!m && (!!m.convoyeur_id || !!m._opportunite?.publiee_le ||
+    ['proposee','acceptee','en_cours','fini','terminee','annulee'].includes(m.statut));
+}
+
 function _missionNettoyageTexte(c) {
   var m = _missionNettoyageDe(c);
-  if (!m) return 'Pas encore';
+  if (!_missionNettoyageEngagee(m)) return 'Non publiée · validation et préparation distinctes';
   return referenceMission(m) + ' — ' + (LIB_STATUT_MISSION[m.statut] || m.statut);
 }
 
@@ -11039,12 +11049,13 @@ var LIB_STATUT_MISSION = {
 // ne jamais proposer deux fois la création de la même mission.
 function chargerMissionsParDemande() {
   const preparations=sbFetchToutePage('preparations_missions?select=client_id,cle,mission_id,plan').then(rows=>{_preparationsParDemande={};rows.forEach(r=>(_preparationsParDemande[r.client_id]||= []).push(r));}).catch(()=>{_preparationsParDemande={};});
-  return preparations.then(()=> sbFetchToutePage('missions?select=id,reference_courte,reference,statut,client_id,type_mission,convoyeur_id'
-                          + '&type_mission=eq.nettoyage'))
-    .then(function (rows) {
+  return preparations.then(()=>Promise.all([sbFetchToutePage('missions?select=id,reference_courte,reference,statut,client_id,type_mission,convoyeur_id&order=created_at.desc&type_mission=eq.nettoyage'),sbFetchToutePage('v_opportunites_admin?select=mission_id,statut,publiee_le')]))
+    .then(function ([rows,opps]) {
+      const publications=new Map(opps.map(o=>[o.mission_id,o]));
       _missionsParDemande = {};
       (rows || []).forEach(function (m) {
-        if (m.client_id) _missionsParDemande[String(m.client_id)] = m;
+        m._opportunite=publications.get(m.id);
+        if(m.client_id&&(!_missionsParDemande[String(m.client_id)]||(!_missionNettoyageEngagee(_missionsParDemande[String(m.client_id)])&&_missionNettoyageEngagee(m))))_missionsParDemande[String(m.client_id)]=m;
       });
       return _missionsParDemande;
     })
@@ -11056,15 +11067,16 @@ function _blocMissionNettoyageHtml(c) {
   var html = '<div style="margin-top:16px;padding:16px;background:#F7FAF8;border:1px solid #DCE7E0;border-radius:8px">';
   html += '<div style="font-weight:700;font-size:.9rem;margin-bottom:10px">Mission de nettoyage</div>';
 
-  if (m) {
-    html += '<div style="font-size:.9rem;margin-bottom:6px"><b style="color:#1F7A4D">✓ Mission '
-      + escapeHtml(referenceMission(m)) + ' créée</b></div>';
+  if (_missionNettoyageEngagee(m)) {
+    html += '<div style="font-size:.9rem;margin-bottom:6px"><b style="color:#1F7A4D">Mission '
+      + escapeHtml(referenceMission(m)) + '</b></div>';
     html += '<div style="font-size:.85rem;margin-bottom:10px">État : '
       + escapeHtml(LIB_STATUT_MISSION[m.statut] || m.statut) + '</div>';
     html += '<button class="btn btn-sm btn-secondary" onclick="showPage(\'admin-missions\')">'
       + 'Voir dans les missions →</button>';
   } else {
-    html += '<p style="font-size:.82rem">La préparation et l’attribution passent par le dossier payé et validé dans Missions. Aucune création automatique.</p>';
+    html += '<p style="font-size:.82rem"><b>Aucune mission publiée.</b> Après validation du dossier, préparez la prestation dans Missions. La publication reste manuelle.</p>';
+    if(m)html += '<p style="font-size:.8rem;color:#666">Ancien brouillon interne conservé, sans mise en relation avec un partenaire.</p>';
   }
   html += '</div>';
   return html;
@@ -11382,7 +11394,7 @@ function _rendreFicheDemande(c) {
       // endroit : elle n'est pas recopiée d'un exemple.
       L('Rémunération du partenaire',
         prixNett ? _formaterMontantEuros(Math.round(prixNett * 0.50)) : '—') +
-      L('Mission créée', _missionNettoyageTexte(c)));
+      L('Publication de la mission', _missionNettoyageTexte(c)));
 
     html += S('Suivi',
       L('Statut de la demande', LIB_STATUT_INSCRIPTION[c.statut] || c.statut) +

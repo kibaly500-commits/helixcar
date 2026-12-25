@@ -11,6 +11,14 @@
   if(o?.publiee_le&&o.statut==='a_pourvoir'||m.statut==='proposee')return 'attribuer';
   return 'preparer';
  }
+ // Un ancien enregistrement sans partenaire ni offre publiée reste un
+ // brouillon interne, même quand sa date est dépassée ou son devis payé.
+ function brouillonInterne(m,o){
+  return !!m&&['brouillon','en_attente'].includes(m.statut)&&!m.convoyeur_id&&(!o||(!o.publiee_le&&o.statut==='brouillon'));
+ }
+ function masquerBrouillonDossier(m,o,aDevis){
+  return brouillonInterne(m,o)&&!!(aDevis||m.devis_source_id||m.preparation_id);
+ }
  function datesCiviles(m,fin){const copy={...m};for(const k of ['date_livraison','date_restitution_depart','date_restitution_arrivee','heure_intervention','heure_debut_intervention','heure_fin_intervention'])if(typeof copy[k]==='string')copy[k]=copy[k].replace(/(\d{2}:\d{2}:\d{2})\.\d+/g,'$1');if(!copy.date_livraison&&fin)copy.date_livraison=fin;return copy;}
  function typePrestation(m,c={}) {
   if(['convoyage','nettoyage','professionnel','stockage'].includes(m.type_mission))return m.type_mission;
@@ -36,7 +44,7 @@
   if(m.statut==='fini')return 'Réalisation déclarée · validation en attente · '+partner;
   return 'Date dépassée · '+partner+' · réalisation non validée';
  }
- const api={etape,datesCiviles,typePrestation,libelleType,debutDepasse,motifHistorique};
+ const api={etape,brouillonInterne,masquerBrouillonDossier,datesCiviles,typePrestation,libelleType,debutDepasse,motifHistorique};
  if(typeof module==='object'&&module.exports){module.exports=api;return;}
  const esc=v=>escapeHtml(String(v??'')),el=id=>document.getElementById(id);
  const needsReview=m=>!!m.convoyeur_id&&!m.validee_paiement&&['edl_termine','fini','terminee'].includes(m.statut);
@@ -77,12 +85,12 @@
    if(!valid())return;
    const cm=new Map(customers.map(c=>[c.id,c])),pm=new Map(partners.map(p=>[p.id,p])),om=new Map();
    for(const o of opps)if(!om.has(o.mission_id))om.set(o.mission_id,o);
-   const result=missions.map(m=>{
+   const latest=new Map();for(const d of quotes)if(!latest.has(d.client_id)||String(d.date_generation)>String(latest.get(d.client_id).date_generation))latest.set(d.client_id,d);
+   const result=missions.filter(m=>!masquerBrouillonDossier(m,om.get(m.id),latest.has(m.client_id))).map(m=>{
     const o=om.get(m.id),c=cm.get(m.client_id),type=typePrestation(m,c),p=pm.get(m.convoyeur_id);
     m={...m,type_mission:type};
     return {key:m.id,m,opp:o,step:etape(m,o,debutDepasse(m)||missionArchivee(datesCiviles(m))),type,clientId:m.client_id,ref:referenceMission(m),vehicle:[m.marque_modele,m.immatriculation].filter(Boolean).join(' · '),label:libelleType(type),title:missionSurPlace(m)?m.prestation||m.ville_intervention||'Intervention':[m.ville_depart,m.ville_arrivee].filter(Boolean).join(' → '),when:date(m),end:m.date_fin_intervention||m.date_livraison,customer:name(c)+(c?.type_service?' · Demande : '+libelleType(c.type_service):''),partner:p?name(p):'',amount:m.remuneration_prevue,search:[referenceMission(m),c?.numero_client,name(c),name(p),m.marque_modele,m.immatriculation,m.ville_depart,m.ville_arrivee].join(' ').toLocaleLowerCase('fr')};
    });
-   const latest=new Map();for(const d of quotes)if(!latest.has(d.client_id)||String(d.date_generation)>String(latest.get(d.client_id).date_generation))latest.set(d.client_id,d);
    const paid=customers.filter(c=>HCDossiersPayes.estPaye(latest.get(c.id)));
    const nextSources=new Map(),nextValidation=new Map();let unavailable=0;
    for(let i=0;i<paid.length;i+=4){
@@ -96,7 +104,7 @@
      const source=r.data,saved=source.brouillons||[],exceptions={};saved.forEach(s=>{if(s.plan?.organisation)exceptions[s.plan.vehicule_id||'principal']=s.plan.organisation;});
      const plans=HCPreparation.preservePublished(HCPreparation.build(source.client,source.vehicules,source.point_remise,exceptions),saved);
      // Les anciens dossiers déjà transformés sans plan conservent leurs missions.
-     const legacy=missions.some(m=>m.client_id===c.id&&!m.preparation_id);
+     const legacy=result.some(x=>x.clientId===c.id&&!x.m.preparation_id);
      nextSources.set(c.id,{source,plans});
      if(legacy)return;
      if(!plans.length&&source.client.type_service==='stockage'){
