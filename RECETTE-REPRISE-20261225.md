@@ -1,0 +1,28 @@
+# HelixCar — reprise du 25 décembre 2026
+
+Référence de départ : PR 6, révision `07e2b37`. Le développement conserve la branche PR 6 et la préversion Vercel. Pas de fusion ni déploiement en production pour cette recette. Le dernier rapport complet du 18 novembre recensait 5 258 contrôles réussis et 97 échecs (19 suites) ; il faut distinguer tests obsolètes et défauts réellement reproductibles.
+
+## Lots et critères de recette
+
+| Lot | État observé au départ | Résultat attendu / vérification |
+|---|---|---|
+| Parrainage | Formulaire et insertion existants ; confirmation affichée avant réponse serveur ; EmailJS ancien. | Sauvegarde confirmée avant succès, absence de doublon, code et avantages contrôlés côté serveur, échecs d’envoi explicites, historique admin, règles commerciales validées. |
+| Notifications dans les espaces | Badge des nouvelles demandes admin et notifications partielles ; pas de centre commun identifié dans le code examiné. | Cloche avec compteur, toutes/non lues, tout marquer lu, chronologie et lien vers le bon dossier. Événements et visibilité distincts pour admin, client et convoyeur. Pas de doublon ; état lu conservé après actualisation. |
+| E-mails / OVH / Resend | Plusieurs fonctions Resend existent ; d’autres envois utilisent EmailJS. La réception réelle et la délivrabilité ne sont pas établies. | Vérifier les réglages DNS d’envoi (SPF, DKIM, DMARC), domaine expéditeur et événements prestataire. Recette sur boîte autorisée : envoi, réception, spam, refus et journal. Ne pas annoncer les spams résolus sans preuve. |
+| États des lieux et lettre de voiture | Écrans, contrôles et documents privés existants ; tests locaux disponibles. | Vérifier déclenchement de l’e-mail au bon stade, bon destinataire, document correct, lien à accès contrôlé, échec traité et absence de doublon. |
+| Calendrier et rappels | Planning HelixCar existant ; pas de rappel à H-1 identifié. | Agenda fusionnant toutes les missions HelixCar et HelixDrive, dates/heures et statuts distincts, affichage clair des collectes, réceptions et sorties de stockage. Rappel H-1 recalculé en cas de déplacement/annulation, fuseau Europe/Paris, aucun envoi en double. Canal à confirmer. |
+| HelixDrive | Aucun module portant ce nom identifié dans la révision examinée. | Une page de demande simple ; devis dans la liste admin actuelle avec label HelixDrive ; client accepte, administrateur appelle et confirme date/heure, mission entre au planning. Paiement espèces exclusivement, pas de débit en ligne, sous réserve de confirmation du parcours. |
+| Notations selon le poste | Barème unique côté interface et serveur (dont état du véhicule pour toutes les prestations). | Critères pertinents au poste, note sur 20 recalculée côté serveur, pas de critère véhicule pour un poste sans conduite, historique et statistiques conservés. Ne pas modifier le barème historique sans décision. |
+| Sécurité session / Face ID | Aucun dispositif WebAuthn/passkey ni expiration d’inactivité de 15 minutes identifié dans le code examiné. | Authentification biométrique compatible appareil/navigateur pour le propriétaire, méthode de récupération ; expiration réelle après 15 minutes inactives, y compris arrière-plan, verrouillage des requêtes et reconnexion. Préciser périmètre client/admin et appareils. |
+| Contrats client et candidat | Documents HTML existants pour CGV et contrat convoyeur. | Modèles fournis/validés par l’utilisateur, version associée au bon dossier, statut envoyé/consulté/signé si requis, preuve et historique, destinataires exacts ; aucune transmission réelle sans accord. |
+| Virement Qonto | Aucun module Qonto identifié ; aucun virement réel vérifié. | Vérifier API et compte, préparation du bénéficiaire, montant exact, prévention des doublons, statut final et rapprochement ; le propriétaire confirme le virement dans le flux sécurisé de la banque. Pas de test avec argent réel. Préciser le sens du flux (règlement des partenaires ou autre). |
+| QR carte de visite | Destination non définie. | QR vers le lien d’avis validé (ex. fiche publique de l’entreprise) ; scan testé sur iPhone/Android ; visuel imprimable et URL de secours. |
+
+## Ordre conseillé
+1. Corriger la fiabilité du parrainage et définir les événements du centre de notifications.
+2. Vérifier les e-mails et les documents, puis agenda/rappels (le centre de notifications fournit les événements).
+3. Ajouter HelixDrive, son circuit de devis espèces et son agenda ; traiter les notations par métier.
+4. Authentification/session et contrats : définir modèles et périmètre, vérifier fonctionnalité et sécurité en isolation.
+5. Qonto et QR : valider intégration/destination. Aucune action bancaire finale automatisée.
+
+Pour chaque lot : test local de refus et succès, interface mobile/ordinateur, cohérence des trois rôles, preuve de réception si e-mail, pas de données réelles ni paiement réel. Une préversion Vercel n'est pas isolée de la base tant que la configuration Supabase n'a pas été vérifiée et séparée.
