@@ -20263,6 +20263,10 @@ async function submitConvoyeurForm() {
 // Le parrainage distingue la sauvegarde, l’acceptation des e-mails et leur réception.
 // Aucune confirmation d’envoi n’est affichée avant réponse du prestataire.
 var _hcParrainageEnCours = false;
+function _hcErreurParrainage(message) {
+  var note = _hcNote('parr-message', message, 'erreur');
+  if (note && typeof note.scrollIntoView === 'function') note.scrollIntoView({block:'center',behavior:'auto'});
+}
 async function submitParrainage() {
   var form = document.getElementById('parrainage-form');
   var btn = document.getElementById('parrainage-submit');
@@ -20273,11 +20277,11 @@ async function submitParrainage() {
   var fEmail = document.getElementById('parr-filleul-email').value.trim();
   var numClient = document.getElementById('parr-num-client').value.trim().toUpperCase();
   if (!prenom || !email || !fPrenom || !fEmail) {
-    _hcNote('parr-message', 'Renseignez tous les champs obligatoires (*).', 'erreur');
+    _hcErreurParrainage('Renseignez tous les champs obligatoires (*).');
     return;
   }
   if (!document.getElementById('parr-email').validity.valid || !document.getElementById('parr-filleul-email').validity.valid) {
-    _hcNote('parr-message', 'Vérifiez les deux adresses e-mail.', 'erreur');
+    _hcErreurParrainage('Vérifiez les deux adresses e-mail.');
     return;
   }
   // Conserver le format métier existant ; l’unicité serveur reste à traiter.
@@ -20294,7 +20298,7 @@ async function submitParrainage() {
       code_utilise: parrCode, statut: 'en_attente'
     });
     if (!result || result.ok !== true) {
-      _hcNote('parr-message', 'L’enregistrement de votre parrainage n’a pas été confirmé. Vérifiez votre demande auprès de HelixCar avant de la renvoyer.', 'erreur');
+      _hcErreurParrainage('L’enregistrement de votre parrainage n’a pas été confirmé. Vérifiez votre demande auprès de HelixCar avant de la renvoyer.');
       return;
     }
     enregistre = true;
@@ -20305,7 +20309,7 @@ async function submitParrainage() {
       '<div style="background:linear-gradient(135deg,#A8464D,#8F383F);border-radius:14px;padding:22px 24px;margin-bottom:16px;text-align:center;color:#fff">' +
       '<div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.1em">Code parrainage</div><div id="parr-code-affiche" style="font-size:1.8rem;font-weight:900;letter-spacing:.1em"></div></div>' +
       '<p><strong>Votre demande de parrainage est enregistrée.</strong></p><p id="parr-mail-resultat" role="status">Envoi des e-mails en cours…</p>' +
-      '<p>Vous pouvez transmettre ce code à votre filleul. Les conditions de réduction restent inchangées.</p></div>';
+      '<p>Les conditions de réduction restent inchangées.</p></div>';
     document.getElementById('parr-code-affiche').textContent = parrCode;
     form.style.display = 'none';
     document.getElementById('parrainage-success').style.display = 'block';
@@ -20336,7 +20340,7 @@ async function submitParrainage() {
       btn.disabled = true;
       return;
     }
-    _hcNote('parr-message', 'L’enregistrement de votre parrainage n’a pas été confirmé. Vérifiez votre demande auprès de HelixCar avant de la renvoyer.', 'erreur');
+    _hcErreurParrainage('L’enregistrement de votre parrainage n’a pas été confirmé. Vérifiez votre demande auprès de HelixCar avant de la renvoyer.');
   } finally {
     _hcParrainageEnCours = false;
     btn.disabled = enregistre;
@@ -20647,7 +20651,6 @@ document.addEventListener('DOMContentLoaded', () => { initAutocomplete(); });
 
     <div id="parrainage-form">
       <h2>Parrainer un proche</h2>
-      <div id="parr-message" class="hc-note" role="alert"></div>
       <p>Votre filleul et vous bénéficiez chacun de <strong>10% de réduction</strong> sur votre prochaine prestation, dès sa 1ère mission réalisée.</p>
 
       <!-- Parrain -->
@@ -20703,11 +20706,12 @@ document.addEventListener('DOMContentLoaded', () => { initAutocomplete(); });
 
       <!-- Récapitulatif -->
       <div class="hc-parr-recap">
-        Un <strong>code parrainage unique</strong> sera généré et envoyé par email à votre filleul.
+        Un <strong>code parrainage</strong> sera généré et transmis par e-mail après confirmation de l’enregistrement.
         Votre filleul et vous bénéficiez chacun de <strong>10% de réduction</strong> sur votre prochaine prestation.
         Vous recevrez vos <strong>points fidélité bonus</strong> dès validation de sa livraison.
       </div>
 
+      <div id="parr-message" class="hc-note" role="alert"></div>
       <button id="parrainage-submit" type="button" class="btn btn-primary" style="width:100%;justify-content:center" onclick="submitParrainage()">Envoyer la demande de parrainage →</button>
     </div>
 

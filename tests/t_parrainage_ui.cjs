@@ -13,6 +13,7 @@ const {lancerNavigateur,urlFichier}=require('./env');
   for(const [id,value] of Object.entries({'parr-prenom':'Parrain test','parr-email':'parrain@example.invalid','parr-nom':'Fictif','parr-tel':'0600000000','parr-filleul-prenom':'Filleul test','parr-filleul-nom':'Fictif','parr-filleul-email':'filleul@example.invalid','parr-num-client':'HC-2026-1234'}))await page.locator('#'+id).fill(value);
   await page.locator('#parrainage-submit').click();
   await page.waitForFunction(()=>document.getElementById('parr-message').textContent.includes('n’a pas été confirmé'));
+  assert.equal(await page.locator('#parr-message').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight;}),true);
   assert.equal(await page.locator('#parrainage-form').isVisible(),true);assert.equal(await page.locator('#parrainage-success').isVisible(),false);assert.equal(await page.evaluate(()=>__parrMails.length),0);
   if(process.env.HC_PARR_SCREENSHOTS)await page.screenshot({path:process.env.HC_PARR_SCREENSHOTS+'/parrainage-refuse-'+width+'.png'});
   await page.evaluate(()=>__parrRefuse=false);
