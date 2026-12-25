@@ -9829,15 +9829,20 @@ function _completerEtatBouton() {
     if(barre)barre.value=remplis;
   }
   var guide=document.getElementById('completer-guide');
-  if(guide)guide.textContent=!_completerRubriques.length?'':manquantes.length ? (incomplets.length ? 'À compléter ou corriger : '+manquantes.map(function(l){return String(l.libelle || l.cle).replace(/ manquante$/, '');}).join(' ; ')+'. Vérifiez les indications sous les champs.' : 'Terminez ou annulez les modifications en cours dans les informations déjà reçues avant de valider.') : 'Tous les blocs sont complets. Cliquez sur « Valider mes informations » pour transmettre l’ensemble à notre équipe.';
+  if(guide)guide.textContent=!_completerRubriques.length?'':manquantes.length ? (incomplets.length ? 'À compléter ou corriger : '+groupes.filter(function(g){return g.lignes.some(function(l){return manquantes.includes(l);});}).map(function(g){return g.titre+' : '+g.lignes.filter(function(l){return manquantes.includes(l);}).map(function(l){return String(l.libelle || l.cle).replace(/ manquante$/, '');}).join(', ');}).join(' ; ')+'. Vérifiez les indications sous les champs.' : 'Terminez ou annulez les modifications en cours dans les informations déjà reçues avant de valider.') : 'Tous les blocs sont complets. Cliquez sur « Valider mes informations » pour transmettre l’ensemble à notre équipe.';
 }
 function _completerConserverSaisies() {
+  // Un changement de focus pendant la réouverture peut déclencher « change »
+  // après la remise à zéro du formulaire : ne jamais écraser le brouillon.
+  if (!_completerDemandeId || !_completerRubriques.length) return;
   var brouillon = {};
   _completerRubriques.forEach(function(l) {
     var el = document.getElementById(_completerChampId(l.cle));
     if (el) brouillon[l.cle] = { base: l.valeur || '', valeur: el.value };
   });
-  try { sessionStorage.setItem(_completerBrouillonCle(), JSON.stringify(brouillon)); } catch(e) {}
+  if (Object.keys(brouillon).length) {
+    try { sessionStorage.setItem(_completerBrouillonCle(), JSON.stringify(brouillon)); } catch(e) {}
+  }
   _completerEtatBouton();
 }
 function _completerRendre(lignes) {
@@ -10042,6 +10047,7 @@ function _hcFermerCompletion() {
 }
 
 async function ouvrirCompleterInformations(demandeId) {
+  if (_completerDemandeId && _completerRubriques.length) _completerConserverSaisies();
   var generation = ++_completerGeneration;
   _completerDemandeId = demandeId;
   _completerVerrouillee=true;_completerEditions=new Set();
