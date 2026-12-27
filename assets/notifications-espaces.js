@@ -11,6 +11,9 @@
     bienvenue:['✦','Bienvenue chez HelixCar','Votre espace est prêt. Retrouvez toutes vos informations depuis votre profil.'],
     document_a_corriger:['✎','Document à corriger','HelixCar vous demande de renvoyer une version corrigée.'],
     document_a_signer:['📄','Document à compléter','Un document à remplir ou signer a été ajouté à votre mission.'],
+    signalement_mission:['!','Signalement de mission','Un partenaire demande votre attention.'],
+    signalement_reponse:['✓','Réponse au signalement','HelixCar a répondu à votre signalement.'],
+    piece_obligatoire_recue:['📄','Pièce obligatoire reçue','Un document de fin de mission est disponible pour vérification.'],
     document_signe_recu:['✓','Document signé reçu','Un partenaire a renvoyé un document à vérifier.'],
     document_signe_a_corriger:['✎','Document signé à corriger','HelixCar vous demande de corriger un document personnalisé.'],
     candidature_recue:['👤','Nouvelle candidature','Un professionnel a postulé à une mission.'],
@@ -73,7 +76,7 @@
     try{
       const base=()=>sbAuth.from('notifications_espaces').select('id',{count:'exact',head:true}).eq('espace',c.role).is('lu_le',null);
       const requests=[base()];
-      if(withList)requests.push(sbAuth.from('notifications_espaces').select('id,evenement,mission_id,devis_id,piece_id,cree_le,lu_le').eq('espace',c.role).order('cree_le',{ascending:false}).order('id',{ascending:false}).range(0,limit-1));
+      if(withList)requests.push(sbAuth.from('notifications_espaces').select('id,evenement,mission_id,devis_id,piece_id,cle,cree_le,lu_le').eq('espace',c.role).order('cree_le',{ascending:false}).order('id',{ascending:false}).range(0,limit-1));
       const [a,b]=await Promise.all(requests);
       if(!valid(c)||token!==refreshToken)return;
       if(a.error||(b&&b.error)||typeof a.count!=='number')throw Error('lecture');
@@ -126,11 +129,22 @@
     if(n.evenement==='bienvenue'&&['client','convoyeur'].includes(c.role)){showPage(c.role+'-profil');return true;}
     if(n.mission_id){
       const id=n.mission_id;
+      if(['signalement_mission','signalement_reponse'].includes(n.evenement)&&window.HCSignalements&&['admin','convoyeur'].includes(c.role)){await HCSignalements.open(id);return true;}
       if(['document_a_signer','document_signe_recu','document_signe_a_corriger'].includes(n.evenement)&&window.HCDocsSignes&&['admin','convoyeur'].includes(c.role)){await HCDocsSignes.open({missionId:id});return true;}
       if(c.role==='admin'){
         const r=await sbAuth.from('missions').select('id').eq('id',id).maybeSingle();
         if(!valid(c)||r.error||!r.data)return false;
-        showPage('admin-operations');await window.HCMissions?.openMission(id);return true;
+        showPage('admin-operations');
+        if(n.evenement==='piece_obligatoire_recue'&&window.HCSuivi?.documents){
+          const piece=/^piece-recue:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(n.cle||'')?.[1];
+          if(piece){
+            // Vérifier l'appartenance de la pièce à cette mission avant de l'ouvrir.
+            const doc=await sbAuth.from('pieces_mission').select('id').eq('id',piece).eq('mission_id',id).maybeSingle();
+            if(!valid(c))return false;
+            if(!doc.error&&doc.data){await window.HCSuivi.documents(id,null,null,{pieceId:piece});return true;}
+          }
+        }
+        await window.HCMissions?.openMission(id);return true;
       }
       if(c.role==='client'){
         const r=await sbAuth.from('v_mes_missions').select('id').eq('id',id).maybeSingle();

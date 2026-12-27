@@ -95,7 +95,8 @@
  }
  async function openDocuments(mid,cid,mount=null,options={}){
   const roleAuDepart=currentRole,lettreDirecte=!!options.lettre&&roleAuDepart==='convoyeur',attestationDirecte=!!options.attestation&&roleAuDepart==='convoyeur';
-  const d=create(lettreDirecte?'Lettre de voiture':attestationDirecte?'Attestation de prestation':currentRole==='client'?'Documents de ma demande / prestation':'Documents de la mission',mount),body=d.querySelector('.hc-suivi-content');
+  const d=create(lettreDirecte?'Lettre de voiture':attestationDirecte?'Attestation de prestation':roleAuDepart==='client'&&!mid?'Mes documents':'Documents de la mission',mount),body=d.querySelector('.hc-suivi-content');
+  if(roleAuDepart==='client'){d.classList.add('hc-suivi-client');d.setAttribute('aria-label',mid?'Documents de la mission':'Mes documents');}
   try{
    let contexts=await rpc('contextes_documents');if(!d.open)return;
    const filtreDirect=!!mid&&roleAuDepart!=='admin';
@@ -139,6 +140,25 @@
      }
      const projection=c.apercu&&c.mission_id&&roleAuDepart!=='client'&&window.HCFinMission?HCFinMission.classer({...c.apercu,type_mission:c.type_mission,convoyeur_id:c.apercu.convoyeur_id,documents_fin_actifs:c.documents_fin_actifs},docs,HCPartenaireMissions.classement):null;
      zone.innerHTML=(roleAuDepart==='admin'&&c.mission_id?button('Retour au suivi','data-back-control'):'')+(projection?HCFinMission.html(projection,roleAuDepart,esc):'')+blocLettre+(controls[0]?.decision==='a_corriger'?'<p class="hc-correction"><strong>Correction demandée par HelixCar</strong><br>'+esc(controls[0].commentaire)+'</p>':'')+'<p>PDF, JPG, PNG ou WebP · 10 Mo maximum. Chaque envoi conserve son auteur et sa date.</p><form class="hc-doc-upload" '+(direct&&(!fin||!missing.length)?'hidden':'')+'><div class="hc-doc-revision-info" data-revision-info hidden></div>'+controlesTypeDocument(c,fin,missing,direct)+'<label>Ajouter un document<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required></label>'+(roleAuDepart==='admin'?'<details class="hc-doc-partage"><summary>Options de partage (facultatif)</summary><label><input type="checkbox" name="partner"> Partager avec le partenaire affecté à cette mission</label><label><input type="checkbox" name="client"> Partager avec le client</label><label><input type="checkbox" name="required"> Document à contrôler avant validation finale</label></details>':'<p>Le document sera transmis à HelixCar lorsque vous appuierez sur Envoyer.</p>')+'<button class="btn btn-primary" type="submit">Envoyer</button><p role="status"></p></form><div class="hc-doc-list">'+(docs.length?docs.map(carte).join(''):'<p>Aucun document ajouté.</p>')+'</div>';
+     if(roleAuDepart==='client'){
+      // Même liste et formulaire autorisés, présentation uniquement.
+      const liste=zone.querySelector('.hc-doc-list'),formulaire=zone.querySelector('.hc-doc-upload');
+      const disponibles=document.createElement('section');disponibles.className='hc-client-doc-section hc-client-doc-available';
+      disponibles.innerHTML='<div class="hc-client-doc-heading"><h3>Documents disponibles</h3><span>'+docs.length+'</span></div><p>Vos documents et ceux partagés par HelixCar.</p>';
+      disponibles.append(liste);if(!docs.length)liste.innerHTML='<div class="hc-client-doc-empty">Aucun document disponible pour le moment.</div>';
+      const transmettre=document.createElement('section');transmettre.className='hc-client-doc-section hc-client-doc-send';
+      transmettre.innerHTML='<h3>Transmettre un document</h3><p>Envoyez un PDF ou une image à HelixCar · 10 Mo maximum.</p>';
+      transmettre.append(formulaire);
+      const fichier=formulaire.querySelector('input[type=file]'),label=fichier.closest('label');
+      label.className='hc-client-file-picker';label.replaceChildren();
+      const boutonFichier=document.createElement('span');boutonFichier.className='hc-client-file-button';boutonFichier.textContent='Choisir un fichier';
+      const nomFichier=document.createElement('span');nomFichier.className='hc-client-file-name';nomFichier.setAttribute('aria-live','polite');nomFichier.textContent='Aucun fichier sélectionné';
+      fichier.setAttribute('aria-label','Choisir un fichier');label.append(boutonFichier,nomFichier,fichier);
+      fichier.addEventListener('change',()=>{nomFichier.textContent=fichier.files[0]?.name||'Aucun fichier sélectionné';});
+      // La note d'envoi est déjà au-dessus du formulaire. Supprimer le doublon, conserver l'état d'envoi.
+      formulaire.querySelector('p:not([role=status])')?.remove();
+      zone.replaceChildren(disponibles,transmettre);
+     }
      zone.querySelector('[data-back-control]')?.addEventListener('click',()=>control(c.mission_id,mount));
      zone.querySelectorAll('[data-imprimer-fin]').forEach(b=>b.onclick=()=>b.dataset.imprimerFin==='attestation_prestation'?window.HCAuthSession.openDocument('attestation-prestation.html?mission='+encodeURIComponent(c.reference),sbAuth):ouvrirLettreVoiture(c.reference,b.dataset.imprimerFin==='lettre_restitution'?'restitution':'aller'));
      const form=zone.querySelector('form'),type=form.elements.category,libelle=form.elements.libelle,champ=form.querySelector('[data-hc-libelle-doc]'),info=form.querySelector('[data-revision-info]');
