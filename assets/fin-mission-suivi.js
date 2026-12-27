@@ -29,6 +29,7 @@
    });
    for(const p of courantes)if(p.obligatoire&&p.etat==='a_corriger'&&!lignes.some(l=>l.cat===p.categorie))
      lignes.push({cat:p.categorie,label:'Document obligatoire',etat:'a_corriger'});
+   for(const d of (m._includeCustomFin?m._docsPerso||[]:[]).filter(d=>d.etat!=='annule'&&d.obligatoire)){lignes.push({cat:'personnalise-'+d.id,label:d.titre,etat:d.etat});}
    const cle=lignes.some(l=>l.etat==='a_corriger')?'corriger':lignes.some(l=>l.etat==='manquant')?'attente':'controler';
    return {cle,lignes};
  }

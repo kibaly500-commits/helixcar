@@ -10,6 +10,9 @@
   const labels={
     bienvenue:['✦','Bienvenue chez HelixCar','Votre espace est prêt. Retrouvez toutes vos informations depuis votre profil.'],
     document_a_corriger:['✎','Document à corriger','HelixCar vous demande de renvoyer une version corrigée.'],
+    document_a_signer:['📄','Document à compléter','Un document à remplir ou signer a été ajouté à votre mission.'],
+    document_signe_recu:['✓','Document signé reçu','Un partenaire a renvoyé un document à vérifier.'],
+    document_signe_a_corriger:['✎','Document signé à corriger','HelixCar vous demande de corriger un document personnalisé.'],
     candidature_recue:['👤','Nouvelle candidature','Un professionnel a postulé à une mission.'],
     mission_attribuee:['🚗','Mission attribuée','Une mission vous a été attribuée. Retrouvez les détails dans votre espace.'],
     mission_planifiee:['📅','Mission planifiée','HelixCar a confirmé l’attribution de votre prestation.'],
@@ -123,6 +126,7 @@
     if(n.evenement==='bienvenue'&&['client','convoyeur'].includes(c.role)){showPage(c.role+'-profil');return true;}
     if(n.mission_id){
       const id=n.mission_id;
+      if(['document_a_signer','document_signe_recu','document_signe_a_corriger'].includes(n.evenement)&&window.HCDocsSignes&&['admin','convoyeur'].includes(c.role)){await HCDocsSignes.open({missionId:id});return true;}
       if(c.role==='admin'){
         const r=await sbAuth.from('missions').select('id').eq('id',id).maybeSingle();
         if(!valid(c)||r.error||!r.data)return false;

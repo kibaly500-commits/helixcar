@@ -9,6 +9,7 @@
 <script src="assets/missions-partenaire.js"></script>
 <script src="assets/fin-mission-suivi.js"></script>
 <link rel="stylesheet" href="assets/fin-mission-suivi.css">
+<link rel="stylesheet" href="assets/demandes-docs.css">
 <link rel="stylesheet" href="assets/planning-personnel.css">
 <style id="hc-chargement-initial">
 /* Disponible avant les ressources externes et le premier affichage. */
@@ -1159,6 +1160,47 @@ body.scroll-verrouille { overflow: hidden; }
 <link rel="stylesheet" href="assets/planning-helixcar.css">
 <link rel="stylesheet" href="assets/admin-demandes.css">
 <link rel="stylesheet" href="assets/notifications-espaces.css">
+<style id="hc-partner-layout-v15">
+/* Accueil et missions partenaire seulement — aucune modification du workflow. */
+.hc-pm-logout svg,.hc-pm-refresh svg{display:none}
+#conv-dashboard-documents[hidden]{display:none!important}
+.hc-pm-home-docs .hc-pm-intro{margin-bottom:4px}
+.hc-pm-doc-summary{padding:14px 0;border-top:1px solid var(--gray-light);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:start}
+.hc-pm-doc-identity{min-width:0;overflow-wrap:anywhere}
+.hc-pm-doc-summary h3{margin:4px 0 0;font-size:1rem;line-height:1.3}
+.hc-pm-doc-summary .hc-pm-ref{font-size:.72rem}
+.hc-pm-doc-status{font-size:.75rem;font-weight:650;border-radius:20px;padding:5px 9px;background:#e8eef4;color:#34516c;max-width:145px;line-height:1.2}
+.hc-pm-doc-summary[data-etat=attente] .hc-pm-doc-status{background:#f9edda;color:#80501b}
+.hc-pm-doc-summary[data-etat=corriger] .hc-pm-doc-status{background:#f8e5e3;color:#9f333a}
+.hc-pm-doc-summary small{grid-column:1/-1;color:var(--gray);font-size:.78rem}
+.hc-pm-doc-action{grid-column:1/-1}
+.hc-pm-doc-action .btn{min-height:44px;width:100%;margin:0;white-space:normal;justify-content:center;text-align:center}
+.hc-pm-doc-more{width:100%;margin:8px 0 0;min-height:44px}
+#page-convoyeur-missions:has(.hc-pm-tools)>.hc-doc-entry{display:none}
+.hc-pm-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.hc-pm-tools button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:0;font-size:.86rem;white-space:normal}
+.hc-pm-tools svg{width:19px;height:19px;flex-shrink:0;color:var(--red)}
+.hc-mode-sombre .hc-pm-doc-status{background:#344150;color:#d7e1ed}
+.hc-mode-sombre .hc-pm-doc-summary[data-etat=attente] .hc-pm-doc-status{background:#4b3b26;color:#f6d69d}
+.hc-mode-sombre .hc-pm-doc-summary[data-etat=corriger] .hc-pm-doc-status{background:#603638;color:#ffd2d4}
+@media(max-width:600px){
+.main[data-hc-page^="convoyeur-"] .topbar{padding:16px 14px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:start;gap:10px;background:var(--white)}
+.main[data-hc-page^="convoyeur-"] .topbar>div:first-child{min-width:0}
+.main[data-hc-page^="convoyeur-"] .topbar-title{font-size:1.35rem;line-height:1.12;letter-spacing:-.02em}
+.main[data-hc-page^="convoyeur-"] .topbar-sub{font-size:.78rem;line-height:1.35;margin-top:5px;color:var(--gray)}
+.main[data-hc-page^="convoyeur-"] .topbar-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;align-items:center;max-width:150px}
+.main[data-hc-page^="convoyeur-"] .topbar-actions .hc-pm-logout,
+.main[data-hc-page^="convoyeur-"] .topbar-actions .hc-pm-refresh,
+.main[data-hc-page^="convoyeur-"] .topbar-actions .hc-notifs-toggle{width:44px;height:44px;min-width:44px;padding:0;display:grid;place-items:center;margin:0;border:1px solid var(--gray-light);border-radius:11px;background:var(--white);color:var(--black,#141a20)}
+.main[data-hc-page^="convoyeur-"] .hc-pm-logout svg,.main[data-hc-page^="convoyeur-"] .hc-pm-refresh svg{display:block;width:21px;height:21px}
+.main[data-hc-page^="convoyeur-"] .hc-pm-logout span,.main[data-hc-page^="convoyeur-"] .hc-pm-refresh span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.main[data-hc-page^="convoyeur-"] .topbar-actions #hc-passkey-register{max-width:150px;white-space:normal;font-size:.7rem;min-height:44px}
+.main[data-hc-page^="convoyeur-"] .hc-notifs-panel{position:fixed;left:8px;right:8px;top:80px;width:auto;max-width:none;z-index:1001}
+.hc-pm-doc-summary{gap:7px 8px;padding:12px 0}
+.hc-pm-doc-status{max-width:128px}
+.hc-pm-tools button{font-size:.8rem;padding:10px 6px}
+}
+</style>
 </head>
 <body>
 
@@ -1316,7 +1358,7 @@ body.scroll-verrouille { overflow: hidden; }
           </section>
         </div>
         <button id="hc-passkey-register" type="button" class="btn btn-outline btn-sm" style="display:none" onclick="configurerCleAcces(this)">Configurer Face ID / clé d’accès</button>
-        <button class="btn btn-outline btn-sm" onclick="doLogout()">Déconnexion</button>
+        <button type="button" class="btn btn-outline btn-sm hc-pm-logout" onclick="doLogout()" aria-label="Déconnexion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m10-9h6a2 2 0 012 2v14a2 2 0 01-2 2h-6"/></svg><span>Déconnexion</span></button>
       </div>
     </div>
 
@@ -1766,9 +1808,13 @@ body.scroll-verrouille { overflow: hidden; }
           <button type="button" class="hc-pm-repere" data-hc-action="ouvrirRubriqueMissionsPartenaire" data-hc-a0="historique"><small>À régulariser</small><strong id="conv-stat-regul">—</strong><small>Voir l’historique</small></button>
         </div>
 
+        <div class="card hc-pm-home-docs" id="conv-dashboard-documents" hidden>
+          <div class="hc-pm-intro"><div><h2>Documents de mission</h2><p>À transmettre ou en attente de validation.</p></div></div>
+          <div id="conv-dashboard-missions-documents"></div>
+        </div>
         <div class="card">
           <div class="hc-pm-intro">
-            <div><h2>À suivre</h2><p>Vos prochaines actions, dans l’ordre des rendez-vous.</p></div>
+            <div><h2>Prochaines missions</h2><p>Vos rendez-vous et missions en cours.</p></div>
           </div>
           <div id="conv-dashboard-missions-preview"><div class="hc-pm-vide">Chargement…</div></div>
         </div>
@@ -1785,7 +1831,10 @@ body.scroll-verrouille { overflow: hidden; }
       <!-- CONVOYEUR: Missions -->
       <div class="page" id="page-convoyeur-planning"><div id="hc-planning-convoyeur"></div></div>
       <div class="page" id="page-convoyeur-missions">
-        <div class="hcp-quick"><button class="btn btn-outline" type="button" onclick="showPage('convoyeur-planning')">🗓 Voir mon planning</button></div>
+        <div class="hc-pm-tools" aria-label="Accès rapides">
+          <button type="button" class="btn btn-outline" data-suivi-docs=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 3h7l5 5v13H5V3h2Z"/><path d="M14 3v6h6M8 13h8M8 17h8"/></svg>Mes documents</button>
+          <button type="button" class="btn btn-outline" onclick="showPage('convoyeur-planning')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Mon planning</button>
+        </div>
         <div class="hc-pm-onglets" aria-label="État des missions">
           <button type="button" id="conv-missions-a_venir" class="hc-pm-onglet" data-hc-action="choisirPeriodeMissionsPartenaire" data-hc-a0="a_venir" aria-pressed="true">À venir <span class="hc-pm-nombre" id="conv-count-a_venir">—</span></button>
           <button type="button" id="conv-missions-en_cours" class="hc-pm-onglet" data-hc-action="choisirPeriodeMissionsPartenaire" data-hc-a0="en_cours" aria-pressed="false">En cours <span class="hc-pm-nombre" id="conv-count-en_cours">—</span></button>
@@ -5314,6 +5363,7 @@ function showPage(id, options) {
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   const page = document.getElementById('page-' + id);
   if (page) page.classList.add('active');
+  document.querySelector('.main')?.setAttribute('data-hc-page',id);
   if (id==='client-planning'||id==='convoyeur-planning'||(['client-missions','convoyeur-missions'].includes(id)&&document.getElementById('mbn-planning')?.classList.contains('active'))) {
     document.querySelectorAll('.mbn-item').forEach(b=>b.classList.remove('active'));
     document.getElementById(id.endsWith('-planning')?'mbn-planning':'mbn-missions')?.classList.add('active');
@@ -9159,7 +9209,7 @@ let missionsPartenaireLecture=null;
 async function lireMissionsPartenaire(conv) {
   if(!conv)return [];
   if(missionsPartenaireLecture?.conv===conv)return missionsPartenaireLecture.promesse;
-  const lecture={conv,promesse:sbAuth.rpc('missions_du_partenaire').then(async r=>{if(r.error)throw Error(r.error.message);const rows=r.data||[];if(window.HCFinMission)await HCFinMission.charger(rows.filter(m=>m.convoyeur_id===conv.id),sbFetchToutePage,HCPartenaireMissions.classement);return rows;})};
+  const lecture={conv,promesse:sbAuth.rpc('missions_du_partenaire').then(async r=>{if(r.error)throw Error(r.error.message);const rows=r.data||[];if(window.HCDocsSignes)await HCDocsSignes.charger(rows.filter(m=>m.convoyeur_id===conv.id));if(window.HCFinMission)await HCFinMission.charger(rows.filter(m=>m.convoyeur_id===conv.id),sbFetchToutePage,HCPartenaireMissions.classement);return rows;})};
   missionsPartenaireLecture=lecture;
   try{return await lecture.promesse;}finally{if(missionsPartenaireLecture===lecture)missionsPartenaireLecture=null;}
 }
@@ -9203,8 +9253,16 @@ async function loadDashboardMissionsPreview() {
     compteursMissionsPartenaire(groupes);activiteMissionsPartenaire(groupes,conv);
     const bloc=(rubrique,titre)=>groupes[rubrique].length?'<section class="hc-pm-section"><div class="hc-pm-intro"><h3>'+titre+'</h3><button class="btn btn-sm btn-outline"'+actionHtml('ouvrirRubriqueMissionsPartenaire',[rubrique])+'>Voir '+(groupes[rubrique].length===1?'la mission':'les '+groupes[rubrique].length)+'</button></div><div class="hc-pm-liste">'+groupes[rubrique].slice(0,2).map(x=>carteMissionPartenaire(x,conv,'accueil')).join('')+'</div></section>':'';
     const fin=groupes.historique.filter(x=>x.etat.documentsFin||['attente','corriger','controler'].includes(x.m._suiviFin?.cle));
-    const finBloc=fin.length?'<section class="hc-pm-section"><div class="hc-pm-intro"><h3>Documents de fin de mission</h3><button class="btn btn-sm btn-outline"'+actionHtml('ouvrirRubriqueMissionsPartenaire',['historique'])+'>Voir l’historique</button></div><div class="hc-pm-liste">'+fin.slice(0,2).map(x=>carteMissionPartenaire(x,conv,'accueil-fin')).join('')+'</div></section>':'';
-    const html=finBloc+bloc('en_cours','En cours')+bloc('a_venir','À venir')||'<div class="hc-pm-vide">Aucune mission actuelle. Les nouvelles annonces sont dans Offres de mission.</div>';
+    const docs=document.getElementById('conv-dashboard-documents');
+    const docZone=document.getElementById('conv-dashboard-missions-documents');
+    if(docs&&docZone){
+      const custom=rows.filter(m=>m.convoyeur_id===conv.id&&(m._docsPerso||[]).some(d=>HCDocsSignes.action(d)));
+      docs.hidden=!fin.length&&!custom.length;
+      const ordre={corriger:0,attente:1,indisponible:2,controler:3};
+      const tries=fin.slice().sort((a,b)=>(ordre[a.m._suiviFin?.cle]??2)-(ordre[b.m._suiviFin?.cle]??2));
+      peindreMissionsPartenaire(docZone,custom.slice(0,3).map(m=>HCDocsSignes.cardAction(m)).join('')+tries.slice(0,3).map(x=>carteDocumentAccueilPartenaire(x,conv)).join('')+(tries.length>3?'<button class="btn btn-outline hc-pm-doc-more"'+actionHtml('ouvrirRubriqueMissionsPartenaire',['historique'])+'>Voir les '+tries.length+' missions concernées</button>':''));
+    }
+    const html=bloc('en_cours','En cours')+bloc('a_venir','À venir')||'<div class="hc-pm-vide">Aucune mission actuelle. Les nouvelles annonces sont dans Offres de mission.</div>';
     peindreMissionsPartenaire(el,html);if(window.HCRetards)await window.HCRetards.mount(el);
   }catch(e){if(!cycle&&window._currentConvoyeur?.id===conv.id)peindreMissionsPartenaire(el,'<div class="hc-pm-vide" role="status">Impossible de charger les missions. Utilisez Actualiser pour reprendre.</div>');}
 }
@@ -9314,6 +9372,7 @@ const CONV_MISSION_ACTIONS = {
   edl_termine: function(id,reference,m) { return '<button class="btn btn-primary" data-suivi-docs="'+escapeHtml(id)+'" data-doc-mode="lettre">'+(m.restitution&&m.documents_fin_actifs!==false?'Envoyer les deux lettres signées':'Envoyer la lettre signée')+'</button>'; }
 };
 
+function carteDocumentAccueilPartenaire(x,conv){return carteMissionPartenaire(x,conv,"accueil-fin");}
 function carteMissionPartenaire({m,etat},conv,prefixe) {
   const surPlace=missionSurPlace(m),propre=m.convoyeur_id===conv.id,reference=referenceMission(m)||'Mission attribuée';
   const intitule=surPlace?(m.prestation||(m.type_mission==='nettoyage'?'Nettoyage automobile':'Intervention professionnelle')):
@@ -9361,12 +9420,19 @@ function carteMissionPartenaire({m,etat},conv,prefixe) {
   if(suivi&&['attente','corriger','controler','indisponible'].includes(suivi.cle)){ const l=suivi.cle==='attente'?(surPlace?'Envoyer l’attestation':'Envoyer les documents attendus'):suivi.cle==='corriger'?'Renvoyer le document corrigé':'Consulter les documents';prochaine='<button class="btn btn-'+(['attente','corriger'].includes(suivi.cle)?'primary':'outline')+'" data-suivi-docs="'+escapeHtml(m.id)+'" data-doc-mode="'+(surPlace?'attestation':'lettre')+'" '+(suivi.cle==='corriger'?'data-correction-direct':'')+'>'+l+'</button>'; }
   const statut=suivi?(suivi.cle==='valide'?'Terminée':surPlace&&m.statut!=='fini'?'Fin de créneau':'Suivi final'):etat.documentsFin?(surPlace?'Fin de prestation':'Mission effectuée'):etat.regul?'À régulariser':etat.texte;
   const commentaire=!suivi&&etat.regul?'<p class="hc-pm-precisions">'+escapeHtml(etat.documentsFin?etat.texte:'Échéance passée · '+(m.statut==='acceptee'&&!surPlace?'Non commencée':etat.texte))+'</p>':'';
+  if(prefixe==='accueil-fin'){
+    const cle=suivi?.cle||'indisponible';
+    const lib=window.HCFinMission?.libelle(suivi,'convoyeur')||'Suivi à actualiser';
+    const envoi=suivi?.lignes?.filter(l=>['manquant','a_corriger'].includes(l.etat)).map(l=>l.label).join(' · ');
+    const action=suivi?.cle?prochaine:docPrincipale;
+    return '<article class="hc-pm-doc-summary" data-etat="'+escapeHtml(cle)+'" data-mission-partenaire="'+escapeHtml(m.id)+'"><div class="hc-pm-doc-identity"><span class="hc-pm-ref">'+escapeHtml(reference)+' · '+escapeHtml(type)+'</span><h3>'+escapeHtml(intitule)+'</h3></div><div class="hc-pm-doc-status">'+escapeHtml(lib)+'</div>'+(envoi?'<small>'+escapeHtml(envoi)+'</small>':'')+'<div class="hc-pm-doc-action">'+action+'</div></article>';
+  }
   return '<article class="hc-pm-card" data-mission-partenaire="'+escapeHtml(m.id)+'" data-retard="'+etat.regul+'">'
     +'<div class="hc-pm-top"><span class="hc-pm-ref">'+escapeHtml(reference)+' · '+escapeHtml(type)+'</span>'
     +'<span class="hc-pm-badge" data-state="'+etat.rubrique+'" data-regul="'+etat.regul+'">'+escapeHtml(statut)+'</span></div>'
     +'<h3>'+escapeHtml(intitule)+'</h3><p class="hc-pm-vehicule">'+escapeHtml(vehicule)+'</p>'+commentaire
     +'<dl class="hc-pm-metas">'+dateMetas+meta('Rémunération',montant!=null?montant.toLocaleString('fr-FR')+' €':'À vérifier','hc-pm-remun')+'</dl>'
-    +(suiviHtml||'')+(prochaine?'<div class="hc-pm-next">'+prochaine+'</div>':'')
+    +(suiviHtml||'')+(propre&&window.HCDocsSignes?HCDocsSignes.compact(m,'convoyeur'):'')+(prochaine?'<div class="hc-pm-next">'+prochaine+'</div>':'')
     +((propre&&(!surPlace||m.documents_fin_actifs!==false)&&!prochaine.includes('data-doc-mode'))?'<div class="hc-pm-doc-direct"><button type="button" class="btn btn-outline" data-suivi-docs="'+escapeHtml(m.id)+'" data-doc-mode="'+(surPlace?'attestation':'lettre')+'">📄 '+(surPlace?(['fini','terminee'].includes(m.statut)?'Attestation de prestation':'Imprimer l’attestation de prestation'):(['fini','terminee'].includes(m.statut)?'Lettre(s) de voiture':'Imprimer '+(m.restitution&&m.documents_fin_actifs!==false?'les lettres de voiture':'la lettre de voiture')))+'</button></div>':'')
     +(propre?'<details id="hc-pm-'+escapeHtml(prefixe+'-'+m.id)+'"><summary>'+(surPlace?'Voir les détails':'Détails et autres documents')+'</summary><div class="hc-pm-body">'+details+'<div class="hc-pm-documents">'+actions+'</div></div></details>':'')
     +'</article>';
@@ -9651,7 +9717,8 @@ const RUBRIQUES_MISSIONS_PARTENAIRE={
 };
 window.addEventListener('hc-session-fermee',()=>{
   periodeMissionsPartenaire='a_venir';missionsPartenaireLecture=null;
-  for(const id of ['conv-missions-table','conv-dashboard-missions-preview']){
+  document.getElementById('conv-dashboard-documents').hidden=true;
+  for(const id of ['conv-missions-table','conv-dashboard-missions-preview','conv-dashboard-missions-documents']){
     const el=document.getElementById(id);if(el){delete el.dataset.contenu;el.innerHTML='<div class="hc-pm-vide">Chargement…</div>';}
   }
   for(const id of ['conv-stat-avenir','conv-stat-encours','conv-stat-regul','conv-stat-mois','conv-stat-km','conv-stat-gains','conv-count-a_venir','conv-count-en_cours','conv-count-historique']){
@@ -15697,6 +15764,15 @@ function declencherChampFichier(id) {
 <script src="assets/admin-demandes-informations.js"></script>
 <script src="assets/planning-personnel.js"></script>
 <script src="assets/synchronisation-espaces.js"></script>
+<script>
+(function(){
+  const refresh=[...document.querySelectorAll('.topbar-actions button')].find(b=>b.textContent.trim()==='Actualiser');
+  if(!refresh)return;
+  refresh.classList.add('hc-pm-refresh');
+  refresh.setAttribute('aria-label','Actualiser');
+  refresh.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v6h-6M4 19v-6h6"/><path d="M5 10a7 7 0 0112-5l3 6M19 14a7 7 0 01-12 5l-3-6"/></svg><span>Actualiser</span>';
+})();
+</script>
 <script src="assets/admin-demandes.js"></script>
 <script src="assets/parcours-comptes.js"></script>
 <link rel="stylesheet" href="assets/missions-admin.css">
@@ -15704,6 +15780,7 @@ function declencherChampFichier(id) {
 <link rel="stylesheet" href="assets/dossiers-payes.css">
 <script src="assets/dossiers-payes.js"></script>
 <script src="assets/missions-admin.js"></script>
+<script src="assets/demandes-docs.js"></script>
 <script src="assets/suivi-final.js"></script>
 <script src="assets/notifications-espaces.js"></script>
 <link rel="stylesheet" href="assets/parcours-comptes.css">

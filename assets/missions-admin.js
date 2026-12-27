@@ -118,7 +118,8 @@
    ]);
    if(!valid())return;
    const flags=new Map((docContexts||[]).filter(c=>c.mission_id).map(c=>[c.mission_id,c.documents_fin_actifs]));
-   for(const m of missions)m.documents_fin_actifs=flags.get(m.id);
+   for(const m of missions){m.documents_fin_actifs=flags.get(m.id);m._includeCustomFin=true;}
+   if(window.HCDocsSignes)await window.HCDocsSignes.charger(missions);
    if(window.HCFinMission&&window.HCPartenaireMissions)await window.HCFinMission.charger(missions,sbFetchToutePage,HCPartenaireMissions.classement);
    if(!valid())return;
    const cm=new Map(customers.map(c=>[c.id,c])),pm=new Map(partners.map(p=>[p.id,p])),om=new Map(),pr=new Map(preparations.map(p=>[p.id,p]));
@@ -179,10 +180,11 @@
  function detailResume(x){
   const m=x.m||{},p=x.partnerData||{},q=x.quote,fee=x.plan?.calcul_interne?.referenceFees??x.plan?.calcul_interne?.fees;
   const deliver=x.type==='convoyage', active=!['terminee','annulee','annule'].includes(m.statut);
+  const custom=(!x.virtual&&['convoyage','nettoyage','professionnel'].includes(x.type))?'<div class="hm-detail-section"><h3>Documents personnalisés</h3>'+(window.HCDocsSignes?.compact(m,'admin')||'<button class="btn btn-outline" data-hc-doc-mission="'+esc(m.id)+'">Documents à faire compléter</button>')+'</div>':'';
   const partner=x.partner?'<strong>'+esc(x.partner)+'</strong><div class="hm-muted">'+esc(x.partnerData?[p.numero_partenaire,p.nb_missions!=null?p.nb_missions+' missions terminées':'',libelleAvis(x.avis)].filter(Boolean).join(' · '):'Consulter les candidats retenus')+'</div>':'<strong>Pas encore attribué</strong>';
   return '<div class="hm-hero"><div><span class="hm-chip">'+esc(x.label)+'</span><h2>'+esc(x.title)+'</h2><p>'+esc(x.vehicle||'')+'</p></div><span class="'+paymentClass(q)+'">'+esc(paymentLabel(q,x))+'</span></div>'+(window.HCFinMission?.html(x.m._suiviFin,'admin',esc)||'<p class="hm-state">'+esc(etatClair(x))+'</p>')+
    '<div class="hm-money-grid"><div><span>'+esc(quoteTitle(x))+'</span><strong>'+esc(money(q?.prix))+'</strong><small>'+esc(q?.reference||(x.quoteExact?'Rattachement à vérifier':'Aucun devis lié'))+'</small></div><div><span>Rémunération partenaire</span><strong>'+esc(money(x.amount))+'</strong><small>'+esc(fee==null?'Montant prévu pour cette mission':'Dont frais estimés : '+money(fee))+'</small></div></div>'+
-   '<div class="hm-detail-section"><h3>Organisation</h3><dl class="hm-facts">'+fact('Quand',dates(x))+fact('Client',x.customer)+(deliver?fact('Distance',m.distance_km!=null?m.distance_km+' km':'À préciser')+fact('Transport',m.plateau?'Sur plateau':'Par la route')+fact('Restitution',m.restitution?'Prévue':'Non prévue'):fact('Lieu d’intervention',m.ville_intervention||'À préciser')+fact('Horaires',typeof horairesIntervention==='function'?horairesIntervention(m):'À préciser'))+'</dl><div class="hm-partner"><div class="hm-muted">Partenaire</div>'+partner+'</div></div>'+
+   '<div class="hm-detail-section"><h3>Organisation</h3><dl class="hm-facts">'+fact('Quand',dates(x))+fact('Client',x.customer)+(deliver?fact('Distance',m.distance_km!=null?m.distance_km+' km':'À préciser')+fact('Transport',m.plateau?'Sur plateau':'Par la route')+fact('Restitution',m.restitution?'Prévue':'Non prévue'):fact('Lieu d’intervention',m.ville_intervention||'À préciser')+fact('Horaires',typeof horairesIntervention==='function'?horairesIntervention(m):'À préciser'))+'</dl><div class="hm-partner"><div class="hm-muted">Partenaire</div>'+partner+'</div></div>'+custom+
    '<details class="hm-extra"><summary>Coordonnées et informations complémentaires</summary><dl class="hm-facts">'+(deliver?fact('Adresse de départ',m.adresse_depart)+fact('Contact départ',[m.contact_depart_nom,m.contact_depart_tel].filter(Boolean).join(' · '))+fact('Adresse de livraison',m.adresse_arrivee)+fact('Contact livraison',[m.contact_arrivee_nom,m.contact_arrivee_tel].filter(Boolean).join(' · '))+fact('VIN',m.vin)+fact('Motorisation',m.motorisation):fact('Adresse',m.adresse_intervention)+fact('Contact',[m.contact_nom,m.contact_tel].filter(Boolean).join(' · ')))+fact('Consignes',m.consignes)+'</dl><div class="hm-extra-actions"><button class="btn btn-outline" data-hm-detail-action="dossier">Consulter le dossier client</button>'+(active?'<button class="btn btn-outline hm-danger" data-hm-detail-action="annuler">Annuler la mission</button>':'')+'</div></details>';
  }
  function renderDetailNav(){
