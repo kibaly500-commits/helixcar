@@ -793,7 +793,7 @@ function actualiserSignatureEdl(){
  const incomplete=STEPS.slice(0,4).map(s=>({id:s.id,label:s.l,count:nombreManquantsEdl(s.id),error:erreurEtapeEdl(s.id)})).filter(s=>s.count||s.error);
  const box=document.getElementById('edl-missing'),list=document.getElementById('edl-missing-list');
  box.hidden=!incomplete.length;document.getElementById('edl-signature-card').hidden=!!incomplete.length;
- list.replaceChildren();for(const step of incomplete){const item=document.createElement('button');item.type='button';item.innerHTML='<span>'+edlHtml(step.label)+'<br><small>'+edlHtml(step.count>1?step.count+' éléments à compléter.':step.error||'À compléter')+'</small></span><b>'+Math.max(1,step.count)+'</b>';item.onclick=()=>allerEtapeEdl(step.id);list.append(item);}
+ list.replaceChildren();for(const step of incomplete){const item=document.createElement('button');item.type='button';item.innerHTML='<span>'+edlHtml(step.label)+'<br><small>'+edlHtml(step.count>1?step.count+' éléments à compléter.':'1 élément à compléter.')+'</small></span><b>'+Math.max(1,step.count)+'</b>';item.onclick=()=>allerEtapeEdl(step.id);list.append(item);}
  btn.disabled=!!incomplete.length||!sigHas;btn.textContent=incomplete.length?'Éléments manquants':sigHas?'✅ Valider et signer':'Signature requise';
 }
 function updProg(){
@@ -1163,10 +1163,11 @@ let edlSubmissionId=crypto.randomUUID(),edlSaveTimer=null,edlRestoring=false,edl
 let edlMessageTimer=null;
 function messageBrouillonEdl(message){
  clearTimeout(edlMessageTimer);
+ if(/^(Brouillon sauvegardé|Brouillon restauré|Sauvegarde automatique activée|Connexion rétablie)/.test(message)){document.getElementById('edl-brouillon-status')?.remove();return;}
  let el=document.getElementById('edl-brouillon-status');
  if(!el){el=document.createElement('p');el.id='edl-brouillon-status';el.setAttribute('role','status');el.style.cssText='padding:8px 16px;font-size:.8rem;color:#555';document.querySelector('.hdr').after(el);}
  el.textContent=message;
- if(/^(Brouillon sauvegardé|Brouillon restauré|Sauvegarde automatique activée|Connexion rétablie)/.test(message))edlMessageTimer=setTimeout(()=>el.remove(),2300);
+
 }
 async function baseBrouillonEdl(){
  return new Promise((resolve,reject)=>{const r=indexedDB.open('helixcar-edl-brouillons',1);r.onupgradeneeded=()=>r.result.createObjectStore('brouillons');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
