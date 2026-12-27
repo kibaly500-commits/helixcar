@@ -75,19 +75,19 @@
  const api={etape,brouillonInterne,masquerBrouillonDossier,datesCiviles,typePrestation,libelleType,debutDepasse,motifHistorique,avisPartenaire,libelleAvis,etatClair,devisLie};
  if(typeof module==='object'&&module.exports){module.exports=api;return;}
  const esc=v=>escapeHtml(String(v??'')),el=id=>document.getElementById(id);
- const needsReview=m=>!!m.convoyeur_id&&!m.validee_paiement&&['edl_termine','fini','terminee'].includes(m.statut);
+ const needsReview=m=>!!m.convoyeur_id&&!m.validee_paiement&&(['edl_termine','fini','terminee'].includes(m.statut)||!!m._suiviFin);
  const steps=[['preparer','À préparer'],['attribuer','À attribuer'],['avenir','À venir'],['encours','En cours'],['valider','À valider'],['historique','Historique']];
- let items=[],sources=new Map(),validations=new Map(),generation=0,step='preparer',client=null,reading=null,readingPage=null,detailItem=null,detailPanel='resume',detailGeneration=0;
+ let items=[],sources=new Map(),validations=new Map(),generation=0,step='preparer',finFiltre='tous',client=null,reading=null,readingPage=null,detailItem=null,detailPanel='resume',detailGeneration=0;
  const page=document.createElement('div');page.id='page-admin-operations';page.className='page';
- page.innerHTML='<div class="hm-intro"><div><h2>Vos missions, étape par étape</h2><p>Préparez, publiez et suivez chaque prestation au même endroit.</p></div><button class="btn btn-outline" data-hm-create>Nouvelle demande</button></div><div class="hm-tabs" role="tablist" aria-label="Étapes des missions"></div><div class="hm-filters"><label>Prestation<select id="hm-type"><option value="">Toutes les prestations</option><option value="convoyage">Convoyage</option><option value="nettoyage">Nettoyage</option><option value="professionnel">Renfort professionnel</option><option value="stockage">Stockage</option></select></label><label>Rechercher<input type="search" id="hm-search" placeholder="Référence, client, partenaire…"></label><label id="hm-diffusion-label" hidden>Diffusion<select id="hm-diffusion"><option value="">Toutes</option><option value="publiee">Publiées</option><option value="directe">Propositions existantes</option></select></label><button class="btn btn-outline" id="hm-clear" hidden>Tout afficher</button></div><p id="hm-status" role="status"></p><div id="hm-list"></div>';
+ page.innerHTML='<div class="hm-intro"><div><h2>Vos missions, étape par étape</h2><p>Préparez, publiez et suivez chaque prestation au même endroit.</p></div><button class="btn btn-outline" data-hm-create>Nouvelle demande</button></div><div class="hm-tabs" role="tablist" aria-label="Étapes des missions"></div><div class="hm-filters"><label>Prestation<select id="hm-type"><option value="">Toutes les prestations</option><option value="convoyage">Convoyage</option><option value="nettoyage">Nettoyage</option><option value="professionnel">Renfort professionnel</option><option value="stockage">Stockage</option></select></label><label>Rechercher<input type="search" id="hm-search" placeholder="Référence, client, partenaire…"></label><label id="hm-diffusion-label" hidden>Diffusion<select id="hm-diffusion"><option value="">Toutes</option><option value="publiee">Publiées</option><option value="directe">Propositions existantes</option></select></label><button class="btn btn-outline" id="hm-clear" hidden>Tout afficher</button></div><p id="hm-status" role="status"></p><div id="hm-fin-filters" class="hm-fin-filters" hidden></div><div id="hm-list"></div>';
  el('page-admin-missions').before(page);
  const detail=document.createElement('div');detail.id='modal-mission-gestion';detail.className='modal-overlay';detail.innerHTML='<div class="modal hm-modal"><div class="hm-intro"><h3 id="hm-detail-title">Mission</h3><button class="btn btn-outline" data-hm-close>Fermer</button></div><div id="hm-detail"></div></div>';document.body.append(detail);
  detail.querySelector('[data-hm-close]').onclick=()=>{detailGeneration++;detailItem=null;closeModal('mission-gestion');chargerMissionsUnifiees();};
  const name=c=>[c?.prenom,c?.nom].filter(Boolean).join(' ')||c?.societe||'—';
  const date=m=>m.date_prise_en_charge||m.date_intervention||'';
  const money=v=>v==null||String(v).trim()===''||!Number.isFinite(Number(v))?'Non renseigné':Number(v).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
- const paymentLabel=d=>d?HCDossiersPayes.estPaye(d)?'Paiement confirmé':({paye:'Paiement à vérifier',rembourse:'Remboursé',annule:'Annulé',en_attente:'Paiement en attente'})[d.paiement_statut]||'Paiement non confirmé':'Devis non retrouvé';
- const quoteTitle=x=>x.quoteExact?'Total du devis TTC':'Devis de la mission non rattaché';
+ const paymentLabel=(d,x)=>d?HCDossiersPayes.estPaye(d)?'Paiement confirmé':({paye:'Paiement à vérifier',rembourse:'Remboursé',annule:'Annulé',en_attente:'Paiement en attente'})[d.paiement_statut]||'Paiement non confirmé':x?.quoteExact?'Devis introuvable · à vérifier':'Mission sans devis rattaché';
+ const quoteTitle=x=>x.quoteExact?'Total du devis TTC':'Montant client';
  const paymentClass=d=>'hm-payment'+(HCDossiersPayes.estPaye(d)?'':' hm-payment-pending');
  const dates=x=>x.when?_dvHoraireMission(x.when)+(x.end&&String(x.end)!==String(x.when)?' → '+_dvHoraireMission(x.end):''):'À préciser';
  function render(){
@@ -96,12 +96,13 @@
   page.querySelector('.hm-tabs').innerHTML=steps.map(([k,t])=>'<button type="button" role="tab" aria-selected="'+(step===k)+'" data-hm-step="'+k+'" class="hm-tab hm-'+k+'">'+t+' <span>'+base.filter(x=>k==='valider'?needsReview(x.m):x.step===k).length+'</span></button>').join('');
   el('hm-diffusion-label').hidden=step!=='attribuer';el('hm-clear').hidden=!client;
   const diffusion=el('hm-diffusion').value;
-  const selected=base.filter(x=>(step==='valider'?needsReview(x.m):x.step===step)&&(step!=='attribuer'||!diffusion||(diffusion==='publiee'?!!x.opp?.publiee_le:!x.opp?.publiee_le)));
+  const finBox=el('hm-fin-filters'),review=base.filter(x=>needsReview(x.m));finBox.hidden=step!=='valider';if(step==='valider')finBox.innerHTML=[['tous','Toutes'],['attente','Documents attendus'],['controler','À contrôler'],['corriger','À corriger'],['indisponible','À vérifier']].map(([k,t])=>'<button type="button" class="btn btn-sm btn-outline" data-hm-fin="'+k+'" aria-pressed="'+(finFiltre===k)+'">'+t+' '+review.filter(x=>k==='tous'||(x.m._suiviFin?.cle||'indisponible')===k).length+'</button>').join('');
+  const selected=base.filter(x=>(step==='valider'?needsReview(x.m)&&(finFiltre==='tous'||(x.m._suiviFin?.cle||'indisponible')===finFiltre):x.step===step)&&(step!=='attribuer'||!diffusion||(diffusion==='publiee'?!!x.opp?.publiee_le:!x.opp?.publiee_le)));
   el('hm-list').innerHTML=selected.length?'<div class="hm-grid">'+selected.map(x=>{
-   const state=etatClair(x),action=x.virtual?(x.step==='historique'||x.stockage?'Consulter le dossier':'Préparer la mission'):'Ouvrir la mission';
+   const state=etatClair(x),final=window.HCFinMission?.html(x.m._suiviFin,'admin',esc)||'',action=step==='valider'?'Suivre les documents':x.virtual?(x.step==='historique'||x.stockage?'Consulter le dossier':'Préparer la mission'):'Ouvrir la mission';
    const clientPrice=x.quote?money(x.quote.prix):'Non renseigné',partnerPrice=money(x.amount);
    const edl=!x.virtual&&x.type==='convoyage'&&(!!x.m.convoyeur_id||x.step==='historique')?'<button type="button" class="btn btn-outline" data-hm-edl="'+esc(x.key)+'">États des lieux</button>':'';
-   return '<article class="hm-card hm-'+x.step+'"><div class="hm-card-head"><strong>'+esc(x.ref)+'</strong><span class="hm-chip">'+esc(x.label)+'</span></div><h3>'+esc(x.title)+'</h3>'+(x.vehicle?'<p class="hm-vehicle">'+esc(x.vehicle)+'</p>':'')+'<p class="hm-state">'+esc(state)+'</p><dl><div><dt>Quand</dt><dd>'+esc(dates(x))+'</dd></div><div><dt>Client</dt><dd>'+esc(x.customer)+'</dd></div><div><dt>Partenaire</dt><dd>'+esc(x.partner||(x.step==='historique'?'Sans partenaire':'À attribuer'))+'</dd></div><div><dt>Rémunération partenaire</dt><dd>'+esc(partnerPrice)+'</dd></div></dl><div class="hm-card-finance"><span>'+esc(quoteTitle(x))+' <strong>'+esc(clientPrice)+'</strong></span><span class="'+paymentClass(x.quote)+'">'+esc(paymentLabel(x.quote))+'</span></div><div class="hm-card-actions"><button class="btn btn-primary" data-hm-open="'+esc(x.key)+'">'+action+'</button>'+edl+'</div></article>';
+   return '<article class="hm-card hm-'+x.step+'"><div class="hm-card-head"><strong>'+esc(x.ref)+'</strong><span class="hm-chip">'+esc(x.label)+'</span></div><h3>'+esc(x.title)+'</h3>'+(x.vehicle?'<p class="hm-vehicle">'+esc(x.vehicle)+'</p>':'')+(final||'<p class="hm-state">'+esc(state)+'</p>')+'<dl><div><dt>Quand</dt><dd>'+esc(dates(x))+'</dd></div><div><dt>Client</dt><dd>'+esc(x.customer)+'</dd></div><div><dt>Partenaire</dt><dd>'+esc(x.partner||(x.step==='historique'?'Sans partenaire':'À attribuer'))+'</dd></div><div><dt>Rémunération partenaire</dt><dd>'+esc(partnerPrice)+'</dd></div></dl><div class="hm-card-finance"><span>'+esc(quoteTitle(x))+' <strong>'+esc(clientPrice)+'</strong></span><span class="'+paymentClass(x.quote)+'">'+esc(paymentLabel(x.quote,x))+'</span></div><div class="hm-card-actions"><button class="btn btn-primary" data-hm-open="'+esc(x.key)+'">'+action+'</button>'+edl+'</div></article>';
 
   }).join('')+'</div>':'<div class="hm-empty">Aucune mission dans cette rubrique'+(q||type||client?' avec ces filtres':'')+'.</div>';
  }
@@ -112,9 +113,13 @@
   el('hm-status').textContent='Actualisation du suivi…';
   const valid=()=>ticket===generation&&currentRole==='admin'&&(!cycle||window.HCSync.safe(cycle));
   try{
-   const [missions,opps,customers,partners,quotes,preparations,evaluations]=await Promise.all([
-    sbFetchToutePage('missions?order=created_at.desc'),sbFetchToutePage('v_opportunites_admin?order=created_at.desc'),sbFetchToutePage('clients?order=created_at.desc'),sbFetchToutePage('convoyeurs?select=id,prenom,nom,numero_partenaire,nb_missions,note'),sbAuthListeDevisTriee(),sbFetchToutePage('preparations_missions?select=id,devis_id,plan').catch(()=>[]),sbFetchToutePage('evaluations?select=convoyeur_id,note_totale').catch(()=>null)
+   const [missions,opps,customers,partners,quotes,preparations,evaluations,docContexts]=await Promise.all([
+    sbFetchToutePage('missions?order=created_at.desc'),sbFetchToutePage('v_opportunites_admin?order=created_at.desc'),sbFetchToutePage('clients?order=created_at.desc'),sbFetchToutePage('convoyeurs?select=id,prenom,nom,numero_partenaire,nb_missions,note'),sbAuthListeDevisTriee(),sbFetchToutePage('preparations_missions?select=id,devis_id,plan').catch(()=>[]),sbFetchToutePage('evaluations?select=convoyeur_id,note_totale').catch(()=>null),sbAuth.rpc('contextes_documents').then(r=>r.error?null:r.data).catch(()=>null)
    ]);
+   if(!valid())return;
+   const flags=new Map((docContexts||[]).filter(c=>c.mission_id).map(c=>[c.mission_id,c.documents_fin_actifs]));
+   for(const m of missions)m.documents_fin_actifs=flags.get(m.id);
+   if(window.HCFinMission&&window.HCPartenaireMissions)await window.HCFinMission.charger(missions,sbFetchToutePage,HCPartenaireMissions.classement);
    if(!valid())return;
    const cm=new Map(customers.map(c=>[c.id,c])),pm=new Map(partners.map(p=>[p.id,p])),om=new Map(),pr=new Map(preparations.map(p=>[p.id,p]));
    for(const o of opps)if(!om.has(o.mission_id))om.set(o.mission_id,o);
@@ -175,8 +180,8 @@
   const m=x.m||{},p=x.partnerData||{},q=x.quote,fee=x.plan?.calcul_interne?.referenceFees??x.plan?.calcul_interne?.fees;
   const deliver=x.type==='convoyage', active=!['terminee','annulee','annule'].includes(m.statut);
   const partner=x.partner?'<strong>'+esc(x.partner)+'</strong><div class="hm-muted">'+esc(x.partnerData?[p.numero_partenaire,p.nb_missions!=null?p.nb_missions+' missions terminées':'',libelleAvis(x.avis)].filter(Boolean).join(' · '):'Consulter les candidats retenus')+'</div>':'<strong>Pas encore attribué</strong>';
-  return '<div class="hm-hero"><div><span class="hm-chip">'+esc(x.label)+'</span><h2>'+esc(x.title)+'</h2><p>'+esc(x.vehicle||'')+'</p></div><span class="'+paymentClass(q)+'">'+esc(paymentLabel(q))+'</span></div><p class="hm-state">'+esc(etatClair(x))+'</p>'+
-   '<div class="hm-money-grid"><div><span>'+esc(quoteTitle(x))+'</span><strong>'+esc(money(q?.prix))+'</strong><small>'+esc(q?.reference||'Devis non retrouvé')+'</small></div><div><span>Rémunération partenaire</span><strong>'+esc(money(x.amount))+'</strong><small>'+esc(fee==null?'Montant prévu pour cette mission':'Dont frais estimés : '+money(fee))+'</small></div></div>'+
+  return '<div class="hm-hero"><div><span class="hm-chip">'+esc(x.label)+'</span><h2>'+esc(x.title)+'</h2><p>'+esc(x.vehicle||'')+'</p></div><span class="'+paymentClass(q)+'">'+esc(paymentLabel(q,x))+'</span></div>'+(window.HCFinMission?.html(x.m._suiviFin,'admin',esc)||'<p class="hm-state">'+esc(etatClair(x))+'</p>')+
+   '<div class="hm-money-grid"><div><span>'+esc(quoteTitle(x))+'</span><strong>'+esc(money(q?.prix))+'</strong><small>'+esc(q?.reference||(x.quoteExact?'Rattachement à vérifier':'Aucun devis lié'))+'</small></div><div><span>Rémunération partenaire</span><strong>'+esc(money(x.amount))+'</strong><small>'+esc(fee==null?'Montant prévu pour cette mission':'Dont frais estimés : '+money(fee))+'</small></div></div>'+
    '<div class="hm-detail-section"><h3>Organisation</h3><dl class="hm-facts">'+fact('Quand',dates(x))+fact('Client',x.customer)+(deliver?fact('Distance',m.distance_km!=null?m.distance_km+' km':'À préciser')+fact('Transport',m.plateau?'Sur plateau':'Par la route')+fact('Restitution',m.restitution?'Prévue':'Non prévue'):fact('Lieu d’intervention',m.ville_intervention||'À préciser')+fact('Horaires',typeof horairesIntervention==='function'?horairesIntervention(m):'À préciser'))+'</dl><div class="hm-partner"><div class="hm-muted">Partenaire</div>'+partner+'</div></div>'+
    '<details class="hm-extra"><summary>Coordonnées et informations complémentaires</summary><dl class="hm-facts">'+(deliver?fact('Adresse de départ',m.adresse_depart)+fact('Contact départ',[m.contact_depart_nom,m.contact_depart_tel].filter(Boolean).join(' · '))+fact('Adresse de livraison',m.adresse_arrivee)+fact('Contact livraison',[m.contact_arrivee_nom,m.contact_arrivee_tel].filter(Boolean).join(' · '))+fact('VIN',m.vin)+fact('Motorisation',m.motorisation):fact('Adresse',m.adresse_intervention)+fact('Contact',[m.contact_nom,m.contact_tel].filter(Boolean).join(' · ')))+fact('Consignes',m.consignes)+'</dl><div class="hm-extra-actions"><button class="btn btn-outline" data-hm-detail-action="dossier">Consulter le dossier client</button>'+(active?'<button class="btn btn-outline hm-danger" data-hm-detail-action="annuler">Annuler la mission</button>':'')+'</div></details>';
  }
@@ -212,17 +217,18 @@
  });
  page.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.hmStep){step=b.dataset.hmStep;render();return;}
+  if(b.dataset.hmStep){step=b.dataset.hmStep;finFiltre='tous';render();return;}
+  if(b.dataset.hmFin){finFiltre=b.dataset.hmFin;render();return;}
   if(b.hasAttribute('data-hm-create')){openNewMission();return;}
   if(b.dataset.hmEdl){const x=items.find(x=>x.key===b.dataset.hmEdl);if(currentRole==='admin'&&x&&!x.virtual&&x.type==='convoyage')await voirEtatsDesLieuxTest(x.m.id);return;}
   if(b.id==='hm-clear'){client=null;render();return;}
   if(b.dataset.hmDossier){await dossier(b.dataset.hmDossier);return;}
   const x=items.find(x=>x.key===b.dataset.hmOpen);if(!x)return;
   if(x.virtual){if(x.step==='historique'||x.stockage)await dossier(x.clientId);else await ouvrirPreparationDemande(x.clientId);}
-  else await manage(x);
+  else await manage(x,step==='valider'?'suivi':null);
  });
  ['hm-type','hm-diffusion'].forEach(id=>el(id).addEventListener('change',render));el('hm-search').addEventListener('input',render);
- document.addEventListener('click',e=>{const b=e.target.closest('[data-hm-priority]');if(b){step=b.dataset.hmPriority;client=null;showPage('admin-operations');}});
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-hm-priority]');if(b){step=b.dataset.hmPriority;finFiltre='tous';client=null;showPage('admin-operations');}});
  window.HCMissions={...api,async refreshCandidatures(id,message,ok){if(!detail.classList.contains('open')||detailPanel!=='partenaires'||detailItem?.opp?.id!==id)return false;const key=detailItem.key;await chargerMissionsUnifiees();if(!detail.classList.contains('open')||detailItem?.key!==key)return false;detailItem=items.find(x=>x.key===key)||detailItem;await afficherDetailPanel('partenaires');const zone=el('hm-candidature-message');if(zone){zone.textContent=message;zone.className=ok?'hm-success':'hm-error';}return true;},async openMission(id){await chargerMissionsUnifiees();if(currentRole!=='admin')return;const x=items.find(x=>x.m.id===id);if(x)await manage(x);},validationStatus(id){return validations.get(String(id))||'CHARGEMENT';},link(id){return sources.has(String(id))||items.some(x=>x.clientId===String(id)&&(x.virtual||x.opp?.publiee_le||x.m.convoyeur_id||!['brouillon','en_attente'].includes(x.m.statut)));},open(id){client=id||null;step='preparer';el('hm-search').value='';el('hm-type').value='';el('hm-diffusion').value='';showPage('admin-operations');},badge(id){return this.link(id)?'<span class="hm-transfer">Transmis aux missions</span><button class="btn btn-sm btn-outline" '+actionHtml('voirMissionsDemande',[id])+'>Voir les missions</button>':'';}};
  HC_ACTIONS.voirMissionsDemande=id=>window.HCMissions.open(id);
  window.addEventListener('hc-session-fermee',()=>{generation++;detailGeneration++;detailItem=null;items=[];sources.clear();validations.clear();client=null;step='preparer';el('hm-list').replaceChildren();el('hm-detail').replaceChildren();el('hm-priorites')?.remove();});

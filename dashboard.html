@@ -7,6 +7,8 @@
 <script src="assets/documents-mission.js"></script>
 <script src="assets/mission-faits.js"></script>
 <script src="assets/missions-partenaire.js"></script>
+<script src="assets/fin-mission-suivi.js"></script>
+<link rel="stylesheet" href="assets/fin-mission-suivi.css">
 <link rel="stylesheet" href="assets/planning-personnel.css">
 <style id="hc-chargement-initial">
 /* Disponible avant les ressources externes et le premier affichage. */
@@ -9157,7 +9159,7 @@ let missionsPartenaireLecture=null;
 async function lireMissionsPartenaire(conv) {
   if(!conv)return [];
   if(missionsPartenaireLecture?.conv===conv)return missionsPartenaireLecture.promesse;
-  const lecture={conv,promesse:sbAuth.rpc('missions_du_partenaire').then(r=>{if(r.error)throw Error(r.error.message);return r.data||[];})};
+  const lecture={conv,promesse:sbAuth.rpc('missions_du_partenaire').then(async r=>{if(r.error)throw Error(r.error.message);const rows=r.data||[];if(window.HCFinMission)await HCFinMission.charger(rows.filter(m=>m.convoyeur_id===conv.id),sbFetchToutePage,HCPartenaireMissions.classement);return rows;})};
   missionsPartenaireLecture=lecture;
   try{return await lecture.promesse;}finally{if(missionsPartenaireLecture===lecture)missionsPartenaireLecture=null;}
 }
@@ -9200,7 +9202,7 @@ async function loadDashboardMissionsPreview() {
     const groupes=HCPartenaireMissions.partition(rows,conv.id);
     compteursMissionsPartenaire(groupes);activiteMissionsPartenaire(groupes,conv);
     const bloc=(rubrique,titre)=>groupes[rubrique].length?'<section class="hc-pm-section"><div class="hc-pm-intro"><h3>'+titre+'</h3><button class="btn btn-sm btn-outline"'+actionHtml('ouvrirRubriqueMissionsPartenaire',[rubrique])+'>Voir '+(groupes[rubrique].length===1?'la mission':'les '+groupes[rubrique].length)+'</button></div><div class="hc-pm-liste">'+groupes[rubrique].slice(0,2).map(x=>carteMissionPartenaire(x,conv,'accueil')).join('')+'</div></section>':'';
-    const fin=groupes.historique.filter(x=>x.etat.documentsFin);
+    const fin=groupes.historique.filter(x=>x.etat.documentsFin||['attente','corriger','controler'].includes(x.m._suiviFin?.cle));
     const finBloc=fin.length?'<section class="hc-pm-section"><div class="hc-pm-intro"><h3>Documents de fin de mission</h3><button class="btn btn-sm btn-outline"'+actionHtml('ouvrirRubriqueMissionsPartenaire',['historique'])+'>Voir l’historique</button></div><div class="hc-pm-liste">'+fin.slice(0,2).map(x=>carteMissionPartenaire(x,conv,'accueil-fin')).join('')+'</div></section>':'';
     const html=finBloc+bloc('en_cours','En cours')+bloc('a_venir','À venir')||'<div class="hc-pm-vide">Aucune mission actuelle. Les nouvelles annonces sont dans Offres de mission.</div>';
     peindreMissionsPartenaire(el,html);if(window.HCRetards)await window.HCRetards.mount(el);
@@ -9354,14 +9356,17 @@ function carteMissionPartenaire({m,etat},conv,prefixe) {
     meta('Période',periodeIntervention(m))+meta('Horaires',horairesIntervention(m)):
     meta('Prise en charge',fmt(m.date_prise_en_charge))+meta('Livraison',fmt(m.date_livraison))+
       (m.restitution?meta('Restitution',fmt(m.date_restitution_arrivee||m.date_restitution_depart)):'');
-  const statut=etat.documentsFin?(surPlace?'Fin de prestation':'Mission effectuée'):etat.regul?'À régulariser':etat.texte;
-  const commentaire=etat.regul?'<p class="hc-pm-precisions">'+escapeHtml(etat.documentsFin?etat.texte:'Échéance passée · '+(m.statut==='acceptee'&&!surPlace?'Non commencée':etat.texte))+'</p>':'';
+  const suivi=propre?m._suiviFin:null;
+  const suiviHtml=window.HCFinMission?.html(suivi,'convoyeur',escapeHtml)||'';
+  if(suivi&&['attente','corriger','controler','indisponible'].includes(suivi.cle)){ const l=suivi.cle==='attente'?(surPlace?'Envoyer l’attestation':'Envoyer les documents attendus'):suivi.cle==='corriger'?'Renvoyer le document corrigé':'Consulter les documents';prochaine='<button class="btn btn-'+(['attente','corriger'].includes(suivi.cle)?'primary':'outline')+'" data-suivi-docs="'+escapeHtml(m.id)+'" data-doc-mode="'+(surPlace?'attestation':'lettre')+'" '+(suivi.cle==='corriger'?'data-correction-direct':'')+'>'+l+'</button>'; }
+  const statut=suivi?(suivi.cle==='valide'?'Terminée':surPlace&&m.statut!=='fini'?'Fin de créneau':'Suivi final'):etat.documentsFin?(surPlace?'Fin de prestation':'Mission effectuée'):etat.regul?'À régulariser':etat.texte;
+  const commentaire=!suivi&&etat.regul?'<p class="hc-pm-precisions">'+escapeHtml(etat.documentsFin?etat.texte:'Échéance passée · '+(m.statut==='acceptee'&&!surPlace?'Non commencée':etat.texte))+'</p>':'';
   return '<article class="hc-pm-card" data-mission-partenaire="'+escapeHtml(m.id)+'" data-retard="'+etat.regul+'">'
     +'<div class="hc-pm-top"><span class="hc-pm-ref">'+escapeHtml(reference)+' · '+escapeHtml(type)+'</span>'
     +'<span class="hc-pm-badge" data-state="'+etat.rubrique+'" data-regul="'+etat.regul+'">'+escapeHtml(statut)+'</span></div>'
     +'<h3>'+escapeHtml(intitule)+'</h3><p class="hc-pm-vehicule">'+escapeHtml(vehicule)+'</p>'+commentaire
     +'<dl class="hc-pm-metas">'+dateMetas+meta('Rémunération',montant!=null?montant.toLocaleString('fr-FR')+' €':'À vérifier','hc-pm-remun')+'</dl>'
-    +(prochaine?'<div class="hc-pm-next">'+prochaine+'</div>':'')
+    +(suiviHtml||'')+(prochaine?'<div class="hc-pm-next">'+prochaine+'</div>':'')
     +((propre&&(!surPlace||m.documents_fin_actifs!==false)&&!prochaine.includes('data-doc-mode'))?'<div class="hc-pm-doc-direct"><button type="button" class="btn btn-outline" data-suivi-docs="'+escapeHtml(m.id)+'" data-doc-mode="'+(surPlace?'attestation':'lettre')+'">📄 '+(surPlace?(['fini','terminee'].includes(m.statut)?'Attestation de prestation':'Imprimer l’attestation de prestation'):(['fini','terminee'].includes(m.statut)?'Lettre(s) de voiture':'Imprimer '+(m.restitution&&m.documents_fin_actifs!==false?'les lettres de voiture':'la lettre de voiture')))+'</button></div>':'')
     +(propre?'<details id="hc-pm-'+escapeHtml(prefixe+'-'+m.id)+'"><summary>'+(surPlace?'Voir les détails':'Détails et autres documents')+'</summary><div class="hc-pm-body">'+details+'<div class="hc-pm-documents">'+actions+'</div></div></details>':'')
     +'</article>';

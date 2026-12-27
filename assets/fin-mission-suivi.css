@@ -1,0 +1,12 @@
+.hc-fin-suivi{padding:12px 14px;margin:12px 0;border-radius:10px;border:1px solid #e6dfce;background:#f8f5ed;color:#6b5229;display:grid;gap:8px;font-size:.86rem}
+.hc-fin-suivi[data-etat="controler"]{background:#edf3f7;border-color:#dbe5ed;color:#34546c}
+.hc-fin-suivi[data-etat="corriger"]{background:#fff3f2;border-color:#efcfcc;color:#98413e}
+.hc-fin-suivi[data-etat="valide"]{background:#eff7f0;border-color:#d7e8d9;color:#32724e}
+.hc-fin-suivi[data-etat="indisponible"]{background:#f5f5f4;border-color:#dededb;color:#666}
+.hc-fin-suivi ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.hc-fin-suivi li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px}
+.hc-fin-suivi li b{font-weight:600}
+.hc-fin-suivi small{color:inherit;line-height:1.4}
+.hm-fin-filters{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
+.hm-fin-filters button[aria-pressed="true"]{border-color:#a44646;background:#f9eeee;color:#a44646}
+.hm-fin-filters[hidden]{display:none}
