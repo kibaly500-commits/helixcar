@@ -1,6 +1,6 @@
 -- Le visage est une preuve d'identité à consulter MANUELLEMENT par HelixCar.
 -- Ne jamais inclure son chemin dans le JSON photos du rapport accessible au client.
--- Déployer l'interface compatible et appliquer cette migration ensemble en recette isolée.
+-- Recette uniquement : référence TEST-M-EDL-IPHONE-...-V3, sans changer les constats existants.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('edl-identite','edl-identite',false,5242880,array['image/jpeg','image/png','image/webp'])
 on conflict(id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
@@ -24,6 +24,7 @@ returns boolean language sql stable security definer set search_path='' as $$
  and public.partenaire_actif()
  and exists(select 1 from public.missions m join public.convoyeurs c on c.id=m.convoyeur_id
  where m.id::text=split_part(p_path,'/',1) and c.auth_user_id=auth.uid()
+ and m.reference like 'TEST-M-EDL-IPHONE-%-V3%' and m.devis_source_id is null and m.client_id is null
  and coalesce(m.type_mission,'convoyage')='convoyage'
  and (case split_part(p_path,'/',2) when 'depart' then m.statut='acceptee' and m.date_prise_en_charge is not null and m.date_prise_en_charge<=(now() at time zone 'Europe/Paris')
  when 'arrivee' then m.statut='en_cours'
@@ -42,9 +43,18 @@ $$;
 revoke all on function public.edl_identite_depose(text) from public,anon;
 grant execute on function public.edl_identite_depose(text) to authenticated;
 create or replace function public.edl_identite_active()
-returns boolean language sql stable set search_path='' as $$select auth.uid() is not null$$;
+returns boolean language sql stable set search_path='' as $$select false$$;
 revoke all on function public.edl_identite_active() from public,anon;
 grant execute on function public.edl_identite_active() to authenticated;
+create or replace function public.edl_identite_active(p_mission_id uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+ select auth.uid() is not null and public.partenaire_actif() and exists(
+ select 1 from public.missions m join public.convoyeurs c on c.id=m.convoyeur_id
+ where m.id=p_mission_id and c.auth_user_id=auth.uid() and m.reference like 'TEST-M-EDL-IPHONE-%-V3%'
+ and m.devis_source_id is null and m.client_id is null and m.type_mission='convoyage')
+$$;
+revoke all on function public.edl_identite_active(uuid) from public,anon;
+grant execute on function public.edl_identite_active(uuid) to authenticated;
 
 drop policy if exists edl_identite_lecture on storage.objects;
 create policy edl_identite_lecture on storage.objects for select to authenticated
@@ -76,18 +86,28 @@ declare def text;
   point_avant constant text := 'ancien:=current_setting(''hc.validation_edl_test'',true);';
   point_apres constant text := 'update public.missions set statut=cible where id=m.id;';
   verif constant text := $s$
+ if m.reference like 'TEST-M-EDL-IPHONE-%-V3%' and m.devis_source_id is null and m.client_id is null then
+ if nullif(p_payload->'photos'->>'cles','') is null or coalesce(p_payload->>'nombre_cles','') not in ('1','2','3','4') then
+   return jsonb_build_object('ok',false,'code','CLES_MANQUANTES');
+ end if;
  if nullif(p_payload->>'selfie_url','') is null then
    return jsonb_build_object('ok',false,'code','SELFIE_MANQUANT');
  end if;
  if not starts_with(p_payload->>'selfie_url','edl-identite/'||prefixe)
  or not public.edl_identite_depose(substring(p_payload->>'selfie_url' from length('edl-identite/')+1))
  then return jsonb_build_object('ok',false,'code','SELFIE_NON_ENREGISTRE');end if;
+ end if;
  $s$;
-  insertion constant text := $s$insert into public.edl_identite(edl_id,chemin)
- values(eid,substring(p_payload->>'selfie_url' from length('edl-identite/')+1));$s$;
+  insertion constant text := $s$if m.reference like 'TEST-M-EDL-IPHONE-%-V3%' and m.devis_source_id is null and m.client_id is null then
+ insert into public.edl_identite(edl_id,chemin)
+ values(eid,substring(p_payload->>'selfie_url' from length('edl-identite/')+1));
+ end if;$s$;
 begin
  select pg_get_functiondef('private.enregistrer_edl_mission(uuid,text,uuid,jsonb)'::regprocedure) into def;
- if position('SELFIE_MANQUANT' in def)>0 and position('insert into public.edl_identite' in def)>0 then return;end if;
+ if position('SELFIE_MANQUANT' in def)>0 and position('insert into public.edl_identite' in def)>0 then
+ if position('TEST-M-EDL-IPHONE-%-V3%' in def)>0 and position('CLES_MANQUANTES' in def)>0 then return;end if;
+ raise exception 'Contrôle identité déjà présent dans une version inattendue : migration interrompue.';
+ end if;
  if (length(def)-length(replace(def,point_avant,'')))/length(point_avant)<>1
  or (length(def)-length(replace(def,point_apres,'')))/length(point_apres)<>1
  then raise exception 'Validation EDL inattendue : migration interrompue';end if;

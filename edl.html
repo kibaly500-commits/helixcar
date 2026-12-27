@@ -134,6 +134,10 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
 .fg label{font-size:.74rem;letter-spacing:.035em}.fg input,.fg select,.fg textarea{font-size:16px;min-height:46px}.eb{font-size:.78rem;color:#141A20}.eb .ei{font-size:.95rem}
 .equip-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #ECE8DC;padding:10px 0;font-size:.88rem}.equip-row select{font:inherit;max-width:48%;min-width:120px;min-height:44px;background:white;border:1px solid #D9D5C9;border-radius:8px;padding:6px;color:#141A20}.equip-row:last-of-type{margin-bottom:14px}.rrow{gap:16px;align-items:flex-start}.rrow span:last-child{text-align:right;overflow-wrap:anywhere;max-width:65%}
 #edl-brouillon-status{background:#F5F2EA;color:#3A4149}
+
+.edl-wide{grid-template-columns:1fr!important}.edl-wide .slot-ill{max-height:200px}.orientation-label{display:block;color:#3A4149;font-size:.73rem;margin-bottom:3px}
+.energy-box{background:#F5F2EA;border-radius:12px;padding:14px;margin:16px 0 10px}.energy-box .photo-guide{margin:0}.energy-box [hidden]{display:none}
+.equip-details{margin-top:22px}.inv-card,.energy-recap{margin-top:18px;border:1px solid #ECE8DC;border-radius:14px;padding:14px;background:#fff}.inv-card h3,.energy-recap h3{font-family:Fraunces,Georgia,serif;font-size:1.04rem;margin-bottom:10px}.inv-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #ECE8DC;padding:10px 0;font-size:.84rem}.inv-row:last-child{border-bottom:0}.inv-pill{flex-shrink:0;font-size:.73rem;font-weight:700;padding:5px 9px;border-radius:999px}.inv-pill.present{background:#EAF4EF;color:#1F7A4D}.inv-pill.absent{background:#F9ECEC;color:#9B3941}.inv-pill.neutral{background:#F5F2EA;color:#626B75}.inv-details{padding:10px 0 0;font-size:.83rem}.energy-recap strong{font-size:1.15rem;color:#141A20}.energy-recap p{font-size:.78rem;color:#626B75;margin-top:8px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -188,12 +192,22 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
         </div>
       </div>
     </section>
-    <p id="edl-identite-info" class="photo-guide" hidden>Le selfie sera activé après installation du stockage privé en environnement de recette.</p>
+    <p id="edl-identite-info" class="photo-guide" hidden></p>
   </div>
   </div><div id="step-2">
   <div class="card">
-    <div class="ct">Informations du véhicule</div>
-    <div class="cs">Vérifiez et complétez avant de commencer.</div>
+    <div class="ct">Tableau de bord et informations</div>
+    <div class="cs">Commencez côté conducteur, véhicule à l’arrêt.</div><div class="fg"><label for="v-carb">Motorisation *</label><select id="v-carb" required><option value="">À vérifier — choisir</option><option>Diesel</option><option>Essence</option><option>Hybride</option><option>Hybride rechargeable</option><option>Électrique</option><option>GPL</option><option>Autre</option></select></div><div class="pgrid edl-wide"><div class="pslot" id="sl-tableau" onclick="triggerPhoto('tableau')">
+        <img class="slot-ill" src="assets/edl-exemples/tableau.webp" alt="Compteur allumé et kilométrage net"><span class="angle-guide"><b class="orientation-label">Format horizontal</b> Contact mis, véhicule à l’arrêt. Compteur et niveau lisibles.</span>
+        <span class="slot-lbl">Tableau de bord allumé — kilométrage visible</span><span class="slot-req">Obligatoire</span>
+        <img class="slot-prev" id="pv-tableau"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
+        <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('tableau')">↺</button>
+      </div></div><div class="energy-box"><div class="fg" id="energy-fuel"><label for="v-niveau-carburant">Niveau de carburant *</label><select id="v-niveau-carburant"><option value="">Choisir le niveau</option><option>Vide / réserve</option><option>1/4</option><option>1/2</option><option>3/4</option><option>Plein</option></select></div><div class="fg" id="energy-charge"><label for="v-niveau-charge">Charge de batterie (%) *</label><input id="v-niveau-charge" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="Ex. : 72"></div><p class="photo-guide">Notez le niveau visible au compteur.</p></div><h3 class="stl">Habitacle avant · côté conducteur</h3><div class="pgrid edl-wide"><div class="pslot" id="sl-hab-av" onclick="triggerPhoto('hab-av')">
+        <img class="slot-ill" src="assets/edl-exemples/hab-av.webp" alt="Habitacle avant depuis la portière conducteur"><span class="angle-guide">Depuis la portière conducteur : sièges, volant et pédales.</span>
+        <span class="slot-lbl">Habitacle avant</span><span class="slot-req">Obligatoire</span>
+        <img class="slot-prev" id="pv-hab-av"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
+        <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('hab-av')">↺</button>
+      </div></div><h3 class="stl">Informations véhicule</h3>
     <div class="fr">
       <div class="fg"><label>Marque</label><input id="v-marque" value=""></div>
       <div class="fg"><label>Modèle</label><input id="v-modele" value=""></div>
@@ -208,7 +222,7 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
         <div id="km-precedent" style="display:none;font-size:.74rem;color:#888;margin-bottom:4px">Au départ : <strong id="km-precedent-val"></strong> km</div>
         <input type="number" id="v-km" placeholder="48 250" required>
       </div>
-      <div class="fg"><label for="v-carb">Motorisation *</label><select id="v-carb" required><option value="">À vérifier — choisir</option><option>Diesel</option><option>Essence</option><option>Hybride</option><option>Hybride rechargeable</option><option>Électrique</option><option>GPL</option><option>Autre</option></select></div>
+      
     </div>
     <div class="fr">
       <div class="fg"><label for="v-couleur">Couleur</label><input id="v-couleur" value="" maxlength="120"></div>
@@ -228,31 +242,26 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
   </div>
 </div>
 
-<div id="step-3"><div class="card"><div class="ct">Faites le tour du véhicule</div><div class="cs">Prenez les vues extérieures en tenant le téléphone à l’horizontale. Suivez les zones dans l’ordre.</div><div class="pctr"><span>Extérieur <b id="ext-c">0</b>/9</span><span>Roues <b id="pneu-c">0</b>/4</span></div><h3 class="stl">01 · Face avant</h3><div class="pgrid"><div class="pslot" id="sl-avant" onclick="triggerPhoto('avant')">
-<img class="slot-ill" src="assets/edl-exemples/avant.webp" alt="Vue de face — avant"><span class="angle-guide">Voiture entière, feux et pare-chocs.</span>
-        <span class="slot-lbl">Face avant</span><span class="slot-req">Obligatoire</span>
-        <img class="slot-prev" id="pv-avant"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
-        <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('avant')">↺</button>
-      </div><div class="pslot" id="sl-parebrise" onclick="triggerPhoto('parebrise')">
-        <img class="slot-ill" src="assets/edl-exemples/parebrise.webp" alt="Pare-brise entier depuis l’extérieur"><span class="angle-guide">Depuis l’extérieur, les quatre coins visibles.</span>
-        <span class="slot-lbl">Pare-brise (extérieur)</span><span class="slot-req">Obligatoire</span>
-        <img class="slot-prev" id="pv-parebrise"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
-        <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('parebrise')">↺</button>
-      </div></div><h3 class="stl">02 · Côté gauche</h3><div class="pgrid"><div class="pslot" id="sl-avg" onclick="triggerPhoto('avg')">
-        <img class="slot-ill" src="assets/edl-exemples/avg.webp" alt="Exemple de cadrage : avant gauche"><span class="angle-guide">En trois quarts : avant et côté gauche.</span>
-        <span class="slot-lbl">Angle avant-gauche</span><span class="slot-req">Obligatoire</span>
-        <img class="slot-prev" id="pv-avg"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
-        <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('avg')">↺</button>
-      </div><div class="pslot" id="sl-pag" onclick="triggerPhoto('pag')">
+<div id="step-3"><div class="card"><div class="ct">Tour du véhicule</div><div class="cs">Suivez le parcours sans revenir en arrière. Seules les photos marquées « Format horizontal » nécessitent ce cadrage.</div><div class="pctr"><span>Extérieur <b id="ext-c">0</b>/9</span><span>Roues <b id="pneu-c">0</b>/4</span></div><h3 class="stl">01 · Avant gauche et flanc gauche</h3><div class="pgrid"><div class="pslot" id="sl-pag" onclick="triggerPhoto('pag')">
         <img class="slot-ill" src="assets/edl-exemples/roue.webp" alt="Gros plan roue avant gauche"><span class="angle-guide">Jante et pneu entiers, de face.</span>
         <span class="slot-lbl">Roue avant-gauche</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-pag"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('pag')">↺</button>
+      </div><div class="pslot" id="sl-avg" onclick="triggerPhoto('avg')">
+        <img class="slot-ill" src="assets/edl-exemples/avg.webp" alt="Exemple de cadrage : avant gauche"><span class="angle-guide">En trois quarts : avant et côté gauche.</span>
+        <span class="slot-lbl">Angle avant-gauche</span><span class="slot-req">Obligatoire</span>
+        <img class="slot-prev" id="pv-avg"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
+        <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('avg')">↺</button>
       </div><div class="pslot" id="sl-gauche" onclick="triggerPhoto('gauche')">
-        <img class="slot-ill" src="assets/edl-exemples/gauche.webp" alt="Profil gauche"><span class="angle-guide">Profil entier, les deux roues visibles.</span>
+        <img class="slot-ill" src="assets/edl-exemples/gauche.webp" alt="Profil gauche"><span class="angle-guide"><b class="orientation-label">Format horizontal</b> Profil entier, les deux roues visibles.</span>
         <span class="slot-lbl">Côté gauche</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-gauche"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('gauche')">↺</button>
+      </div></div><h3 class="stl">02 · Arrière gauche et habitacle arrière</h3><div class="pgrid"><div class="pslot" id="sl-hab-ar" onclick="triggerPhoto('hab-ar')">
+        <img class="slot-ill" src="assets/edl-exemples/hab-ar.webp" alt="Banquette arrière depuis une porte ouverte"><span class="angle-guide">Banquette et plancher, porte ouverte.</span>
+        <span class="slot-lbl">Habitacle arrière</span><span class="slot-req">Obligatoire</span>
+        <img class="slot-prev" id="pv-hab-ar"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
+        <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('hab-ar')">↺</button>
       </div><div class="pslot" id="sl-prg" onclick="triggerPhoto('prg')">
         <img class="slot-ill" src="assets/edl-exemples/roue.webp" alt="Gros plan roue arrière gauche"><span class="angle-guide">Jante et pneu entiers, de face.</span>
         <span class="slot-lbl">Roue arrière-gauche</span><span class="slot-req">Obligatoire</span>
@@ -263,12 +272,17 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
         <span class="slot-lbl">Angle arrière-gauche</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-arg"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('arg')">↺</button>
-      </div></div><h3 class="stl">03 · Face arrière</h3><div class="pgrid"><div class="pslot" id="sl-arriere" onclick="triggerPhoto('arriere')">
+      </div></div><h3 class="stl">03 · Face arrière et coffre</h3><div class="pgrid"><div class="pslot" id="sl-arriere" onclick="triggerPhoto('arriere')">
 <img class="slot-ill" src="assets/edl-exemples/arriere.webp" alt="Vue de face — arrière"><span class="angle-guide">Voiture entière, feux et pare-chocs.</span>
         <span class="slot-lbl">Face arrière</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-arriere"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('arriere')">↺</button>
-      </div></div><h3 class="stl">04 · Côté droit</h3><div class="pgrid"><div class="pslot" id="sl-ard" onclick="triggerPhoto('ard')">
+      </div><div class="pslot" id="sl-coffre" onclick="triggerPhoto('coffre')">
+        <img class="slot-ill" src="assets/edl-exemples/coffre.webp" alt="Coffre ouvert vu depuis l’arrière"><span class="angle-guide">Coffre entier et seuil de chargement.</span>
+        <span class="slot-lbl">Coffre ouvert</span><span class="slot-req">Obligatoire</span>
+        <img class="slot-prev" id="pv-coffre"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
+        <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('coffre')">↺</button>
+      </div></div><h3 class="stl">04 · Arrière droit jusqu’à l’avant</h3><div class="pgrid"><div class="pslot" id="sl-ard" onclick="triggerPhoto('ard')">
         <img class="slot-ill" src="assets/edl-exemples/ard.webp" alt="Exemple de cadrage : arrière droit"><span class="angle-guide">En trois quarts : arrière et côté droit.</span>
         <span class="slot-lbl">Angle arrière-droit</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-ard"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
@@ -279,7 +293,7 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
         <img class="slot-prev" id="pv-prd"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('prd')">↺</button>
       </div><div class="pslot" id="sl-droit" onclick="triggerPhoto('droit')">
-        <img class="slot-ill" src="assets/edl-exemples/droit.webp" alt="Profil droit"><span class="angle-guide">Profil entier, les deux roues visibles.</span>
+        <img class="slot-ill" src="assets/edl-exemples/droit.webp" alt="Profil droit"><span class="angle-guide"><b class="orientation-label">Format horizontal</b> Profil entier, les deux roues visibles.</span>
         <span class="slot-lbl">Côté droit</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-droit"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('droit')">↺</button>
@@ -293,32 +307,22 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
         <span class="slot-lbl">Angle avant-droit</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-avd"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('avd')">↺</button>
-      </div></div></div></div><div id="step-4"><div class="card"><div class="ct">Habitacle et coffre</div><div class="cs">Commencez par le tableau de bord côté conducteur.</div><div class="pctr"><span>Vues intérieures</span><span><strong id="int-c">0</strong>/4</span></div><div class="pgrid"><div class="pslot" id="sl-tableau" onclick="triggerPhoto('tableau')">
-        <img class="slot-ill" src="assets/edl-exemples/tableau.webp" alt="Compteur allumé et kilométrage net"><span class="angle-guide">Contact mis, véhicule à l’arrêt. Compteur et niveau lisibles.</span>
-        <span class="slot-lbl">Tableau de bord allumé — kilométrage visible</span><span class="slot-req">Obligatoire</span>
-        <img class="slot-prev" id="pv-tableau"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
-        <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('tableau')">↺</button>
-      </div><div class="pslot" id="sl-hab-av" onclick="triggerPhoto('hab-av')">
-        <img class="slot-ill" src="assets/edl-exemples/hab-av.webp" alt="Habitacle avant depuis la portière conducteur"><span class="angle-guide">Depuis la portière conducteur : sièges, volant et pédales.</span>
-        <span class="slot-lbl">Habitacle avant</span><span class="slot-req">Obligatoire</span>
-        <img class="slot-prev" id="pv-hab-av"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
-        <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('hab-av')">↺</button>
-      </div><div class="pslot" id="sl-hab-ar" onclick="triggerPhoto('hab-ar')">
-        <img class="slot-ill" src="assets/edl-exemples/hab-ar.webp" alt="Banquette arrière depuis une porte ouverte"><span class="angle-guide">Banquette et plancher, porte ouverte.</span>
-        <span class="slot-lbl">Habitacle arrière</span><span class="slot-req">Obligatoire</span>
-        <img class="slot-prev" id="pv-hab-ar"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
-        <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('hab-ar')">↺</button>
-      </div><div class="pslot" id="sl-coffre" onclick="triggerPhoto('coffre')">
-        <img class="slot-ill" src="assets/edl-exemples/coffre.webp" alt="Coffre ouvert vu depuis l’arrière"><span class="angle-guide">Coffre entier et seuil de chargement.</span>
-        <span class="slot-lbl">Coffre ouvert</span><span class="slot-req">Obligatoire</span>
-        <img class="slot-prev" id="pv-coffre"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
-        <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('coffre')">↺</button>
-      </div></div></div><div class="card"><div class="ct">Équipements et accessoires</div><div class="cs">Vérifiez chaque élément. Indiquez les équipements réellement présents, même s’ils ne sont pas de série.</div><div class="equip-row"><label for="v-equip-cle">Clés / double de clé</label><select id="v-equip-cle" data-label="Clés / double de clé"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-documents">Documents de bord</label><select id="v-equip-documents" data-label="Documents de bord"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-gilet">Gilet et triangle</label><select id="v-equip-gilet" data-label="Gilet et triangle"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-roue">Roue de secours / kit anticrevaison</label><select id="v-equip-roue" data-label="Roue de secours / kit anticrevaison"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-cric">Cric et outillage</label><select id="v-equip-cric" data-label="Cric et outillage"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-tapis">Tapis et accessoires amovibles</label><select id="v-equip-tapis" data-label="Tapis et accessoires amovibles"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-cable">Câble de recharge</label><select id="v-equip-cable" data-label="Câble de recharge"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-adaptateur">Adaptateur / chargeur mobile</label><select id="v-equip-adaptateur" data-label="Adaptateur / chargeur mobile"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-autres">Autres équipements</label><select id="v-equip-autres" data-label="Autres équipements"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="fg"><label for="v-equip-detail">Précisions / quantités</label><textarea id="v-equip-detail" maxlength="1200" placeholder="Ex. : 2 clés, câble Type 2, coffre de toit…"></textarea></div><div class="fg"><label for="v-niveau-energie">Niveau de carburant / charge constaté</label><input id="v-niveau-energie" maxlength="100" placeholder="Ex. : 1/2 plein, 72 %"></div></div><div class="card"><div class="ct">Numéro de châssis (VIN)</div><div class="cs">Dernière photo du véhicule. Retrouvez le numéro sur la plaque ou au bas du pare-brise.</div><div class="pgrid" style="grid-template-columns:1fr"><div class="pslot" id="sl-vin" onclick="triggerPhotoNoDmg('vin')" style="min-height:110px">
-        <img class="slot-ill" src="assets/edl-exemples/vin.svg" alt="Numéro de châssis lisible"><span class="angle-guide">Gros plan net du numéro de châssis.</span>
+      </div></div><h3 class="stl">05 · Face avant et pare-brise</h3><div class="pgrid"><div class="pslot" id="sl-avant" onclick="triggerPhoto('avant')">
+<img class="slot-ill" src="assets/edl-exemples/avant.webp" alt="Vue de face — avant"><span class="angle-guide">Voiture entière, feux et pare-chocs.</span>
+        <span class="slot-lbl">Face avant</span><span class="slot-req">Obligatoire</span>
+        <img class="slot-prev" id="pv-avant"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
+        <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('avant')">↺</button>
+      </div><div class="pslot" id="sl-parebrise" onclick="triggerPhoto('parebrise')">
+        <img class="slot-ill" src="assets/edl-exemples/parebrise.webp" alt="Pare-brise entier depuis l’extérieur"><span class="angle-guide">Depuis l’extérieur, les quatre coins visibles.</span>
+        <span class="slot-lbl">Pare-brise (extérieur)</span><span class="slot-req">Obligatoire</span>
+        <img class="slot-prev" id="pv-parebrise"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
+        <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhoto('parebrise')">↺</button>
+      </div></div><h3 class="stl">06 · Numéro de châssis (VIN)</h3><p class="photo-guide">Dernière photo du véhicule. Photographiez le VIN lisible en entier.</p><div class="pgrid edl-wide"><div class="pslot" id="sl-vin" onclick="triggerPhotoNoDmg('vin')" style="min-height:110px">
+        <img class="slot-ill" src="assets/edl-exemples/vin.svg" alt="Numéro de châssis lisible"><span class="angle-guide"><b class="orientation-label">Format horizontal</b> Gros plan net du numéro de châssis.</span>
         <span class="slot-req" style="margin-bottom:6px">Obligatoire</span>
         <img class="slot-prev" id="pv-vin"><div class="slot-ck">✓</div>
         <button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhotoNoDmg('vin')">↺</button>
-      </div></div></div></div><!-- STEP 5 : SIGNATURE -->
+      </div></div></div></div><div id="step-4"><div class="card"><div class="ct">Clés du véhicule</div><div class="cs">Indiquez le nombre et photographiez toutes les clés remises.</div><div class="fg"><label for="v-nb-cles">Nombre de clés *</label><select id="v-nb-cles"><option value="">Sélectionnez</option><option value="1">1 clé</option><option value="2">2 clés</option><option value="3">3 clés</option><option value="4">4 clés ou plus</option></select></div><div class="pgrid edl-wide"><div class="pslot" id="sl-cles" onclick="triggerPhotoNoDmg('cles')"><svg class="slot-ill" viewBox="0 0 240 130" role="img" aria-label="Clés ou cartes du véhicule"><rect x="1" y="1" width="238" height="128" rx="12" fill="#F5F2EA"/><g transform="translate(52 25) rotate(-17 30 35)" fill="none" stroke="#3A4149" stroke-width="5"><rect x="4" y="4" width="58" height="44" rx="14" fill="#E0DDD4"/><circle cx="18" cy="14" r="5"/><path d="M30 48v35h12v-8h8v-9H40V48"/></g><g transform="translate(145 24) rotate(15 19 40)" fill="#D9D5C9" stroke="#3A4149" stroke-width="4"><rect width="43" height="82" rx="9"/><rect x="11" y="12" width="21" height="18" rx="5" fill="#fff"/><path d="M12 43h19M12 55h19" fill="none"/></g></svg><span class="angle-guide">Photographiez toutes les clés, cartes ou télécommandes remises.</span><span class="slot-lbl">Clés du véhicule</span><span class="slot-req">Obligatoire</span><img class="slot-prev" id="pv-cles"><div class="slot-ck">✓</div><button class="slot-rt" aria-label="Reprendre la photo" onclick="event.stopPropagation();triggerPhotoNoDmg('cles')">↺</button></div></div></div><div class="card"><div class="ct">Équipements et accessoires</div><div class="cs">Vérifiez chaque élément. Indiquez les équipements réellement présents, même s’ils ne sont pas de série.</div><div class="equip-row"><label for="v-equip-documents">Documents de bord</label><select id="v-equip-documents" data-label="Documents de bord"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-gilet">Gilet et triangle</label><select id="v-equip-gilet" data-label="Gilet et triangle"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-roue">Roue de secours / kit anticrevaison</label><select id="v-equip-roue" data-label="Roue de secours / kit anticrevaison"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-cric">Cric et outillage</label><select id="v-equip-cric" data-label="Cric et outillage"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-tapis">Tapis et accessoires amovibles</label><select id="v-equip-tapis" data-label="Tapis et accessoires amovibles"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-cable">Câble de recharge</label><select id="v-equip-cable" data-label="Câble de recharge"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-adaptateur">Adaptateur / chargeur mobile</label><select id="v-equip-adaptateur" data-label="Adaptateur / chargeur mobile"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-autres">Autres équipements</label><select id="v-equip-autres" data-label="Autres équipements"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="fg equip-details"><label for="v-equip-detail">Précisions / quantités</label><textarea id="v-equip-detail" maxlength="1200" placeholder="Ex. : 2 clés, câble Type 2, coffre de toit…"></textarea></div></div></div><!-- STEP 5 : SIGNATURE -->
 <div id="step-5">
   <div class="alert ai recap-notice">Vérifiez le récapitulatif avant de faire signer le client.</div>
   <div class="card"><div class="ct">Récapitulatif</div><div id="recap-content"></div></div>
@@ -548,21 +552,25 @@ function envoyerEmailClientEdl(mission, phase) {
 let missionCode = '';
 let currentMission = null;
 let kilometrageDepart = null;
-let selfieEdlActif=false,selfieEdlData=null;
+let selfieEdlActif=false,selfieEdlData=null,selfieEdlMini=null,identiteErreur=false;
 async function activerSelfieEdl(){
-  selfieEdlActif=false;selfieEdlData=null;
-  try{const r=await sbAuth.rpc('edl_identite_active');selfieEdlActif=!r.error&&r.data===true;}catch{}
+  selfieEdlActif=false;identiteErreur=false;
+  const attendu=/^TEST-M-EDL-IPHONE-.*-V3/.test(currentMission?.reference||'');
+  if(attendu)try{const r=await sbAuth.rpc('edl_identite_active',{p_mission_id:currentMission.id});selfieEdlActif=!r.error&&r.data===true;identiteErreur=!selfieEdlActif;}catch{identiteErreur=true;}
   document.getElementById('edl-identite').hidden=!selfieEdlActif;
-  document.getElementById('edl-identite-info').hidden=selfieEdlActif;
+  const aide=document.getElementById('edl-identite-info');aide.hidden=!identiteErreur;
+  if(identiteErreur){aide.textContent='Contrôle d’identité indisponible. Réessayez.';const b=document.createElement('button');b.type='button';b.className='btn btn-ol';b.textContent='Réessayer';b.onclick=activerSelfieEdl;aide.append(b);}
 }
 function triggerSelfieEdl(){
  if(!selfieEdlActif)return;
  confirmerRemplacementEdl(selfieEdlData,false,()=>{const e=document.getElementById('file-input-selfie');e.value='';e.click();});
 }
-function handleSelfieEdl(e){
- const file=e.target.files[0];if(!selfieEdlActif||!file)return;
- if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880){alert('Choisissez une photo JPEG, PNG ou WebP de moins de 5 Mo.');return;}
- const reader=new FileReader();reader.onload=ev=>{selfieEdlData=ev.target.result;document.getElementById('pv-visage').src=selfieEdlData;document.getElementById('sl-visage').classList.add('done');};reader.readAsDataURL(file);
+async function handleSelfieEdl(e){
+ const file=e.target.files[0];if(!selfieEdlActif||!file||photoEnCours)return;
+ photoEnCours=true;
+ try{const img=await imageEdlCompact(file,1600);selfieEdlData=img.data;selfieEdlMini=img.mini;document.getElementById('pv-visage').src=img.mini;document.getElementById('sl-visage').classList.add('done');await sauvegarderBrouillonEdl();}
+ catch{alert('Photo illisible. Reprenez la photo du visage.');}
+ finally{photoEnCours=false;}
 }
 async function uploadSelfieEdl(folder){
  if(!selfieEdlActif||!selfieEdlData)throw Error('Selfie obligatoire.');
@@ -660,7 +668,7 @@ async function validateMissionCode() {
       `<span id="edl-mission-code" style="font-size:.72rem;background:rgba(179,38,55,.2);color:var(--y);padding:3px 10px;border-radius:100px;font-weight:700;margin-left:8px">${edlHtml(HCDocumentsMission.code(currentMission.reference_courte || missionCode, PHASE))}</span>`
     );
     if (PHASE === 'arrivee' || PHASE === 'restitution_arrivee') await chargerPhotosPrecedentesPourComparaison();
-    await restaurerBrouillonEdl();
+    await restaurerBrouillonEdl();actualiserEnergieEdl();
     updProg();
   } catch (e) {
     console.error(e);
@@ -696,8 +704,8 @@ let PHASE=edlParams.get('phase')||'depart';
 try{PHASE=HCDocumentsMission.lireCode(edlParams.get('code')||edlParams.get('mission')||document.getElementById('mission-code-input').placeholder,edlParams.get('phase')).phase;}catch{/* La validation affiche l’erreur sans ouvrir le formulaire. */}
 const IS_ARR=PHASE==='arrivee'||PHASE==='restitution_arrivee';
 const IS_RESTIT=PHASE==='restitution_depart'||PHASE==='restitution_arrivee';
-const STEPS=[{id:1,l:'Tenue et identité'},{id:2,l:'Informations véhicule'},{id:3,l:'Tour du véhicule'},{id:4,l:'Intérieur et équipements'},{id:5,l:'Récapitulatif et signature'}];
-let cur=1,photos={},dmgPhotos={},dmgTypes={},dmgPins={},dmgReviewed={},etat=null,sigHas=false,curSlot=null,dmgStep=0;
+const STEPS=[{id:1,l:'Tenue et identité'},{id:2,l:'Tableau de bord et informations'},{id:3,l:'Tour du véhicule'},{id:4,l:'Clés et équipements'},{id:5,l:'Récapitulatif et signature'}];
+let cur=1,photos={},miniatures={},dmgPhotos={},dmgTypes={},dmgPins={},dmgReviewed={},etat=null,sigHas=false,curSlot=null,dmgStep=0;
 const PHASE_LABELS={depart:'Départ',arrivee:'Arrivée',restitution_depart:'Restitution — départ',restitution_arrivee:'Restitution — arrivée'};
 document.getElementById('phase-badge').textContent=PHASE_LABELS[PHASE]||'Départ';
 document.getElementById('phase-badge').className='pb '+(IS_ARR?'pa':'pd');
@@ -722,6 +730,7 @@ sc.addEventListener('touchmove',e=>{e.preventDefault();if(!sd)return;const p=gp(
 sc.addEventListener('touchend',()=>{sd=false;planifierSauvegardeEdl();});
 function clearSig(){sx.clearRect(0,0,sc.width,sc.height);sigHas=false;planifierSauvegardeEdl();}
 function nextStep(){
+  if(photoEnCours)return;
   if(!validate(cur))return;
   if(cur===STEPS.length){submit();return;}
   document.getElementById('step-'+cur).style.display='none';
@@ -742,17 +751,30 @@ function updProg(){
   STEPS.forEach((s,i)=>{const e=document.getElementById('psi-'+s.id);if(i+1<cur)e.className='psi done';else if(i+1===cur)e.className='psi active';else e.className='psi';});
   document.getElementById('pl').textContent=`Étape ${cur} / ${STEPS.length} · ${STEPS[cur-1].l}`;
 }
+function actualiserEnergieEdl(){
+ const mode=document.getElementById('v-carb').value;
+ const charge=mode==='Électrique'||mode==='Hybride rechargeable';
+ document.getElementById('energy-charge').hidden=!charge;
+ document.getElementById('energy-fuel').hidden=mode==='Électrique';
+}
+document.getElementById('v-carb').addEventListener('change',actualiserEnergieEdl);
+function energieEdl(){
+ const parts=[],fuel=document.getElementById('v-niveau-carburant').value,charge=document.getElementById('v-niveau-charge').value;
+ if(!document.getElementById('energy-fuel').hidden&&fuel)parts.push('Carburant : '+fuel);
+ if(!document.getElementById('energy-charge').hidden&&charge!=='')parts.push('Charge : '+charge+' %');
+ return parts.join(' · ');
+}
 function validate(s){
- if(s===1){if(!photos.tenue){alert('La photo de votre tenue est obligatoire.');return false;}if(selfieEdlActif&&!selfieEdlData){alert('Le selfie est obligatoire.');return false;}return true;}
-  if(s===2){if(!/^\d+$/.test(document.getElementById('v-km').value)){alert('⚠️ Kilométrage obligatoire.');return false;}if((PHASE==='arrivee'||PHASE==='restitution_arrivee') && kilometrageDepart != null && Number(document.getElementById('v-km').value)<kilometrageDepart){alert('Le kilométrage d’arrivée ne peut pas être inférieur à celui du départ ('+kilometrageDepart.toLocaleString('fr-FR')+' km).');return false;}if(!document.getElementById('v-carb').value){alert('⚠️ Choisissez la motorisation du véhicule.');return false;}if(!etat){alert('⚠️ État général obligatoire.');return false;}return true;}
- if(s===3){if([...new Set([...Object.keys(dmgPins),...Object.keys(dmgPhotos),...Object.keys(dmgTypes)])].some(k=>(dmgPins[k]||[]).length!==(dmgTypes[k]||[]).length||(dmgPhotos[k]||[]).length!==(dmgTypes[k]||[]).length)){alert('Un constat de dégât est incomplet. Reprenez la photo concernée avant de continuer.');return false;}const missing=['avant','arriere','gauche','droit','avg','avd','arg','ard','pag','pad','prg','prd','parebrise'].filter(k=>!photos[k]);if(missing.length){alert(missing.length+' photo(s) du tour du véhicule manquante(s).');return false;}if(['avant','arriere','gauche','droit','avg','avd','arg','ard','pag','pad','prg','prd','parebrise'].some(k=>!dmgReviewed[k])){alert('Vérifiez le constat des photos indiquées « Vérifier le constat ».');return false;}return true;}
- if(s===4){const missing=['hab-av','hab-ar','tableau','coffre','vin'].filter(k=>!photos[k]);if(missing.length){alert(missing.length+' photo(s) intérieure(s) ou VIN manquante(s).');return false;}if(['hab-av','hab-ar','tableau','coffre'].some(k=>!dmgReviewed[k])){alert('Vérifiez le constat des photos intérieures.');return false;}if([...document.querySelectorAll('select[id^="v-equip-"]')].some(el=>!el.value)){alert('Vérifiez chaque équipement : présent, absent ou non concerné.');return false;}return true;}
+ if(s===1){if(identiteErreur){alert('Réessayez le contrôle d’identité avant de continuer.');return false;}if(!photos.tenue){alert('La photo de votre tenue est obligatoire.');return false;}if(selfieEdlActif&&!selfieEdlData){alert('Le selfie est obligatoire.');return false;}return true;}
+  if(s===2){if(!/^\d+$/.test(document.getElementById('v-km').value)){alert('⚠️ Kilométrage obligatoire.');return false;}if((PHASE==='arrivee'||PHASE==='restitution_arrivee') && kilometrageDepart != null && Number(document.getElementById('v-km').value)<kilometrageDepart){alert('Le kilométrage d’arrivée ne peut pas être inférieur à celui du départ ('+kilometrageDepart.toLocaleString('fr-FR')+' km).');return false;}if(!document.getElementById('v-carb').value){alert('⚠️ Choisissez la motorisation du véhicule.');return false;}if(!etat){alert('⚠️ État général obligatoire.');return false;}actualiserEnergieEdl();if(!photos.tableau||!photos['hab-av']||!dmgReviewed.tableau||!dmgReviewed['hab-av']){alert('Prenez et vérifiez les photos du tableau de bord et de l’habitacle avant.');return false;}if(!document.getElementById('energy-fuel').hidden&&!document.getElementById('v-niveau-carburant').value){alert('Indiquez le niveau de carburant.');return false;}if(!document.getElementById('energy-charge').hidden){const v=document.getElementById('v-niveau-charge').value;if(!/^\d+$/.test(v)||Number(v)>100){alert('Indiquez le niveau de charge entre 0 et 100 %.');return false;}}return true;}
+ if(s===3){if([...new Set([...Object.keys(dmgPins),...Object.keys(dmgPhotos),...Object.keys(dmgTypes)])].some(k=>(dmgPins[k]||[]).length!==(dmgTypes[k]||[]).length||(dmgPhotos[k]||[]).length!==(dmgTypes[k]||[]).length)){alert('Un constat de dégât est incomplet. Reprenez la photo concernée avant de continuer.');return false;}const missing=['avant','arriere','gauche','droit','avg','avd','arg','ard','pag','pad','prg','prd','parebrise','hab-ar','coffre','vin'].filter(k=>!photos[k]);if(missing.length){alert(missing.length+' photo(s) du tour du véhicule manquante(s).');return false;}if(['avant','arriere','gauche','droit','avg','avd','arg','ard','pag','pad','prg','prd','parebrise','hab-ar','coffre'].some(k=>!dmgReviewed[k])){alert('Vérifiez le constat des photos indiquées « Vérifier le constat ».');return false;}return true;}
+ if(s===4){if(!photos.cles||!document.getElementById('v-nb-cles').value){alert('Indiquez le nombre de clés et prenez leur photo.');return false;}if([...document.querySelectorAll('select[id^="v-equip-"]')].some(el=>!el.value)){alert('Vérifiez chaque équipement.');return false;}if(document.getElementById('v-equip-autres').value==='Présent'&&!document.getElementById('v-equip-detail').value.trim()){alert('Précisez les autres équipements présents.');return false;}return true;}
  if(s===5){if(!sigHas){alert('Signature obligatoire.');return false;}return true;}
  return true;
 }
 function setEtat(v,b){etat=v;document.querySelectorAll('.eb').forEach(x=>x.className='eb');const m={mauvais:'sm',acceptable:'sa',bon:'sb',excellent:'se'};b.classList.add(m[v]);planifierSauvegardeEdl();}
-const sansDegatEdl=new Set(['vin','tenue']);
-const vuesHorizontalesEdl=new Set(['avant','arriere','gauche','droit','avg','avd','arg','ard','parebrise']);
+const sansDegatEdl=new Set(['vin','tenue','cles']);
+const vuesHorizontalesEdl=new Set(['gauche','droit','tableau','vin']);
 function confirmerRemplacementEdl(existe,avecDegat,ouvrir){
  if(!existe){ouvrir();return;}
  const texte=avecDegat?'Si vous prenez une nouvelle photo, l’ancienne photo et tous les dégâts associés seront remplacés. Si vous annulez, rien ne sera perdu.':'Si vous prenez une nouvelle photo, l’ancienne sera remplacée. Si vous annulez, elle sera conservée.';
@@ -776,20 +798,30 @@ function resetDegatsEdl(slot){
  delete dmgPhotos[slot];delete dmgTypes[slot];delete dmgPins[slot];delete dmgReviewed[slot];
  document.getElementById('sl-'+slot)?.classList.remove('hasdmg');
 }
-function lirePhotoEdl(e,noDamage){
- const f=e.target.files[0],slot=e.target.dataset.slot||curSlot;if(!f||!slot)return;
- if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>15*1024*1024){alert('Choisissez une image JPEG, PNG ou WebP de moins de 15 Mo. Votre ancienne photo reste conservée.');return;}
- const r=new FileReader();r.onerror=()=>alert('Photo illisible. Votre ancienne photo reste conservée.');
- r.onload=ev=>{
-  const img=new Image();img.onerror=()=>alert('Photo illisible. Votre ancienne photo reste conservée.');
-  img.onload=()=>{
-   if(vuesHorizontalesEdl.has(slot)&&img.naturalWidth<=img.naturalHeight&&!confirm('Cette photo est verticale ou carrée. Préférez une vue horizontale du véhicule entier. Garder cette photo quand même ?'))return;
-   resetDegatsEdl(slot);photos[slot]=ev.target.result;
-   const sl=document.getElementById('sl-'+slot),pv=document.getElementById('pv-'+slot);
-   if(sl)sl.classList.add('done');if(pv)pv.src=ev.target.result;
-   updCtr();if(!noDamage&&!sansDegatEdl.has(slot))openDoi(slot,ev.target.result);
-  };img.src=ev.target.result;
- };r.readAsDataURL(f);
+async function imageEdlCompact(file,max=2400){
+ if(!file||file.size>32*1024*1024)throw Error('Image trop volumineuse.');
+ const url=URL.createObjectURL(file);let img=new Image();
+ try{
+  await new Promise((ok,ko)=>{img.onload=ok;img.onerror=()=>ko(Error('Format non lisible.'));img.src=url;});
+  const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)throw Error('Image illisible.');
+  function encode(limit,quality){const ratio=Math.min(1,limit/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*ratio));c.height=Math.max(1,Math.round(h*ratio));const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);const data=c.toDataURL('image/jpeg',quality);c.width=c.height=1;if(!data.startsWith('data:image/jpeg'))throw Error('Conversion indisponible.');return data;}
+  return {data:encode(max,.88),mini:encode(560,.78),w,h};
+ }finally{img.src='';URL.revokeObjectURL(url);img=null;}
+}
+let photoEnCours=false;
+async function lirePhotoEdl(e,noDamage){
+ const f=e.target.files[0],slot=e.target.dataset.slot||curSlot;if(!f||!slot||photoEnCours)return;
+ photoEnCours=true;
+ try{
+  const {data,mini,w,h}=await imageEdlCompact(f);
+  if(vuesHorizontalesEdl.has(slot)&&w<=h&&!confirm('Prenez cette photo à l’horizontale. Conserver cette image malgré son format ?'))return;
+  resetDegatsEdl(slot);photos[slot]=data;miniatures[slot]=mini;
+  const sl=document.getElementById('sl-'+slot),pv=document.getElementById('pv-'+slot);
+  if(sl)sl.classList.add('done');if(pv)pv.src=mini;
+  updCtr();if(!noDamage&&!sansDegatEdl.has(slot))openDoi(slot,data);
+  await sauvegarderBrouillonEdl();
+ }catch(err){alert('Impossible de lire cette image. Choisissez une photo JPEG ou compatible iPhone. Votre ancienne photo reste conservée.');}
+ finally{photoEnCours=false;}
 }
 function handlePhotoNoDmg(e){lirePhotoEdl(e,true);}
 function handlePhoto(e){lirePhotoEdl(e,false);}
@@ -839,16 +871,13 @@ document.getElementById('doi-iw').addEventListener('click',function(e){
   document.getElementById('doi-skip').style.display='none';
 });
 function triggerDmgPhoto(){document.getElementById('dmg-input').value='';document.getElementById('dmg-input').click();}
-function handleDmgPhoto(e){
-  const f=e.target.files[0];if(!f)return;
-  const r=new FileReader();
-  r.onload=ev=>{
-    dmgPhotos[curSlot].push(ev.target.result);planifierSauvegardeEdl();dmgStep=2;
-    document.getElementById('doi-photo').style.display='none';
-    document.getElementById('doi-type').style.display='block';
-    // Pas de bouton skip non plus ici - doit choisir le type
-    document.getElementById('doi-skip').style.display='none';
-  };r.readAsDataURL(f);
+async function handleDmgPhoto(e){
+ const f=e.target.files[0],slot=curSlot;if(!f||photoEnCours)return;
+ photoEnCours=true;
+ try{const img=await imageEdlCompact(f);dmgPhotos[slot].push(img.data);dmgStep=2;
+ document.getElementById('doi-photo').style.display='none';document.getElementById('doi-type').style.display='block';document.getElementById('doi-skip').style.display='none';}
+ catch{alert('Photo du dégât illisible. Reprenez-la.');}
+ finally{photoEnCours=false;}
 }
 function pickDmg(t){
   if(!t.trim())return;
@@ -862,11 +891,11 @@ function ajouterAutreDegat(){
   document.getElementById('doi-done-actions').style.display='none';
   dmgStep=0;
 }
-function closeDoi(confirme=false){const n=(dmgTypes[curSlot]||[]).length;if(dmgPins[curSlot])dmgPins[curSlot]=dmgPins[curSlot].slice(0,n);if(dmgPhotos[curSlot])dmgPhotos[curSlot]=dmgPhotos[curSlot].slice(0,n);if(confirme)dmgReviewed[curSlot]=true;refreshReviewEdl();planifierSauvegardeEdl();document.getElementById('doi').classList.remove('open');document.getElementById('doi-done-actions').style.display='none';}
+function closeDoi(confirme=false){const n=(dmgTypes[curSlot]||[]).length;if(dmgPins[curSlot])dmgPins[curSlot]=dmgPins[curSlot].slice(0,n);if(dmgPhotos[curSlot])dmgPhotos[curSlot]=dmgPhotos[curSlot].slice(0,n);if(confirme)dmgReviewed[curSlot]=true;refreshReviewEdl();planifierSauvegardeEdl();document.getElementById('doi').classList.remove('open');document.getElementById('doi-img').removeAttribute('src');document.getElementById('doi-done-actions').style.display='none';}
 const EL={mauvais:'🔴 Mauvais état',acceptable:'🟠 État correct',bon:'🔵 Bon état',excellent:'🟢 Excellent état'};
 function inventaireEdl(){
  const lignes=[...document.querySelectorAll('select[id^="v-equip-"]')].map(el=>el.dataset.label+' : '+(el.value||'Non vérifié'));
- const detail=document.getElementById('v-equip-detail').value.trim(),niveau=document.getElementById('v-niveau-energie').value.trim();
+ const detail=document.getElementById('v-equip-detail').value.trim(),niveau=energieEdl();lignes.unshift('Nombre de clés : '+document.getElementById('v-nb-cles').value);
  if(detail)lignes.push('Précisions : '+detail);
  if(niveau)lignes.push('Niveau constaté : '+niveau);
  return 'Inventaire des équipements et accessoires\n'+lignes.join('\n');
@@ -875,6 +904,12 @@ function rappelEnergieEdl(){
  const energie=document.getElementById('v-carb').value==='Électrique'?'charge de la batterie':document.getElementById('v-carb').value==='Hybride rechargeable'?'carburant et charge de la batterie':'carburant';
  const trajet=IS_RESTIT?'trajet de restitution': 'livraison au destinataire';
  return 'Pour ce trajet ('+trajet+'), vérifiez le niveau de '+energie+' à la prise en charge et à la remise. Respectez les consignes convenues pour cette mission.';
+}
+function recapInventaireEdl(){
+ const lignes=[['Nombre de clés',document.getElementById('v-nb-cles').value+' clé(s)'],...Array.from(document.querySelectorAll('select[id^="v-equip-"]'),el=>[el.dataset.label,el.value||'Non vérifié'])];
+ const rows=lignes.map(([label,value])=>'<div class="inv-row"><span>'+edlHtml(label)+'</span><span class="inv-pill '+(value==='Présent'?'present':value==='Absent'?'absent':'neutral')+'">'+edlHtml(value)+'</span></div>').join('');
+ const details=document.getElementById('v-equip-detail').value.trim();
+ return '<section class="inv-card"><h3>Équipements et accessoires</h3>'+rows+(details?'<p class="inv-details"><strong>Précisions</strong><br>'+edlHtml(details)+'</p>':'')+'</section>';
 }
 function buildRecap(){
   const pd=Object.keys(dmgTypes).flatMap(s => (dmgTypes[s]||[]).map((t,i) => s+' #'+(i+1)+': '+t));
@@ -895,13 +930,13 @@ function buildRecap(){
     <div class="rrow"><span>État général</span><span>${EL[etat]||'—'}</span></div>
     <div class="rrow"><span>Photos</span><span style="color:var(--gn)">${Object.keys(photos).length+(selfieEdlActif&&selfieEdlData?1:0)} photos ✅</span></div>
     <div class="rrow"><span>Phase</span><span>${PHASE_LABELS[PHASE]||'Départ'}</span></div>
-    <div style="margin-top:5px">${dh}</div><div style="white-space:pre-line;font-size:.83rem;margin-top:14px">${edlHtml(inventaireEdl())}</div>
-    <div style="margin-top:8px;padding:8px 10px;background:rgba(179,38,55,.06);border-radius:7px;border:1px solid rgba(179,38,55,.2);font-size:.78rem;color:var(--bl)"><strong>Niveau de carburant ou de charge :</strong> ${edlHtml(rappelEnergieEdl())}</div>
+    <div style="margin-top:5px">${dh}</div>${recapInventaireEdl()}
+    <section class="energy-recap"><h3>Niveau constaté</h3><strong>${edlHtml(energieEdl())}</strong><p>${edlHtml(rappelEnergieEdl())}</p></section>
     ${document.getElementById('v-obs').value?`<div style="margin-top:5px;padding:7px;background:rgba(249,115,22,.06);border-radius:7px;border:1px solid rgba(249,115,22,.2)"><span style="font-size:.72rem;color:var(--or);font-weight:600">📝 Observations : </span><span style="font-size:.78rem">${edlHtml(document.getElementById('v-obs').value)}</span></div>`:''}
   </div>`;
 }
 async function submit(){
-  if(document.getElementById('next-btn').disabled)return;
+  if(document.getElementById('next-btn').disabled||photoEnCours)return;
   if(!currentMission)return;
   for(let step=1;step<=5;step++)if(!validate(step))return;
   const btn = document.getElementById('next-btn');
@@ -936,13 +971,13 @@ async function submit(){
     {
       const payload={km:Number(document.getElementById('v-km').value),carburant:document.getElementById('v-carb').value,couleur:document.getElementById('v-couleur').value.trim()||null,etat_general:etat,
         observations:[inventaireEdl(),document.getElementById('v-obs').value.trim()].filter(Boolean).join('\n\n').slice(0,10000),dommages:dommagesTxt,signature_url:signatureUrl,photos:Object.assign({},photoUrls,dmgPhotoUrls)};
-      if(selfieEdlActif)payload.selfie_url=await uploadSelfieEdl(folder);
+      payload.nombre_cles=Number(document.getElementById('v-nb-cles').value);if(selfieEdlActif)payload.selfie_url=await uploadSelfieEdl(folder);
       const {data,error}=await sbAuth.rpc('enregistrer_edl_test',{p_mission_id:currentMission.id,p_phase:PHASE,p_submission_id:edlSubmissionId,p_payload:payload});
       if(error||!data?.ok){
-        const labels={SELFIE_MANQUANT:'Le selfie du convoyeur est obligatoire. Actualisez le formulaire si nécessaire.',SELFIE_NON_ENREGISTRE:'Le selfie privé n’a pas été enregistré. Réessayez.',DEPART_TROP_TOT:'Le départ n’est pas encore autorisé. '+HCDocumentsMission.verrouDepart(data?.date_prise_en_charge||currentMission.date_prise_en_charge).message,DATE_DEPART_MANQUANTE:'Date de prise en charge à préciser par HelixCar.',KILOMETRAGE_INCOHERENT:'Le kilométrage est inférieur à celui du départ.',PHOTOS_MANQUANTES:'Des photos obligatoires sont manquantes.',FICHIER_NON_ENREGISTRE:'Une photo ou la signature doit être envoyée à nouveau.',PHASE_DEJA_VALIDEE:'Cette phase a déjà été validée.',ORDRE_INVALIDE:'La mission a changé de phase. Rechargez votre espace.'};
+        const labels={CLES_MANQUANTES:'Renseignez le nombre de clés et leur photo.',SELFIE_MANQUANT:'Le selfie du convoyeur est obligatoire. Actualisez le formulaire si nécessaire.',SELFIE_NON_ENREGISTRE:'Le selfie privé n’a pas été enregistré. Réessayez.',DEPART_TROP_TOT:'Le départ n’est pas encore autorisé. '+HCDocumentsMission.verrouDepart(data?.date_prise_en_charge||currentMission.date_prise_en_charge).message,DATE_DEPART_MANQUANTE:'Date de prise en charge à préciser par HelixCar.',KILOMETRAGE_INCOHERENT:'Le kilométrage est inférieur à celui du départ.',PHOTOS_MANQUANTES:'Des photos obligatoires sont manquantes.',FICHIER_NON_ENREGISTRE:'Une photo ou la signature doit être envoyée à nouveau.',PHASE_DEJA_VALIDEE:'Cette phase a déjà été validée.',ORDRE_INVALIDE:'La mission a changé de phase. Rechargez votre espace.'};
         throw new Error(labels[data?.code]||'État des lieux non enregistré. Vos saisies sont conservées.');
       }
-      selfieEdlData=null;document.getElementById('pv-visage').removeAttribute('src');
+      selfieEdlData=null;selfieEdlMini=null;document.getElementById('pv-visage').removeAttribute('src');
       await supprimerBrouillonEdl();
       if(currentMission.devis_source_id)try{
         const session=(await sbAuth.auth.getSession()).data.session;
@@ -982,7 +1017,7 @@ async function submit(){
   }
 }
 // Brouillon local séparé par compte, véhicule/mission et phase. Aucun succès simulé.
-let edlSubmissionId=crypto.randomUUID(),edlSaveTimer=null,edlRestoring=false,edlFinished=false;
+let edlSubmissionId=crypto.randomUUID(),edlSaveTimer=null,edlRestoring=false,edlFinished=false,edlSaveQueue=Promise.resolve();
 function messageBrouillonEdl(message){
  let el=document.getElementById('edl-brouillon-status');
  if(!el){el=document.createElement('p');el.id='edl-brouillon-status';el.setAttribute('role','status');el.style.cssText='padding:8px 16px;font-size:.8rem;color:#555';document.querySelector('.hdr').after(el);}
@@ -1008,12 +1043,13 @@ function planifierSauvegardeEdl(){
  if(edlRestoring||edlFinished||!currentMission?.id)return;
  clearTimeout(edlSaveTimer);edlSaveTimer=setTimeout(sauvegarderBrouillonEdl,400);
 }
-async function sauvegarderBrouillonEdl(){
+function sauvegarderBrouillonEdl(){edlSaveQueue=edlSaveQueue.then(ecrireBrouillonEdl,ecrireBrouillonEdl);return edlSaveQueue;}
+async function ecrireBrouillonEdl(){
  if(edlRestoring||edlFinished||!currentMission?.id)return;
  try{
   const fields={};document.querySelectorAll('input[id^="v-"],textarea[id^="v-"],select[id^="v-"]').forEach(el=>fields[el.id]=el.value);
-  await operationBrouillonEdl('readwrite',(store,key)=>store.put({fields,photos,dmgPhotos,dmgTypes,dmgPins,dmgReviewed,etat,sigHas,signature:sigHas?sc.toDataURL('image/png'):null,submissionId:edlSubmissionId,savedAt:new Date().toISOString()},key));
-  messageBrouillonEdl('Brouillon sauvegardé sur cet appareil. Le selfie est à reprendre après fermeture.');
+  await operationBrouillonEdl('readwrite',(store,key)=>store.put({fields,photos,miniatures,selfie:selfieEdlActif?selfieEdlData:null,selfieMini:selfieEdlActif?selfieEdlMini:null,dmgPhotos,dmgTypes,dmgPins,dmgReviewed,etat,sigHas,signature:sigHas?sc.toDataURL('image/png'):null,submissionId:edlSubmissionId,savedAt:new Date().toISOString()},key));
+  messageBrouillonEdl('Brouillon sauvegardé.');
  }catch(e){messageBrouillonEdl(e.message==='SESSION_EDL_ABSENTE'?'Session expirée : brouillon non sauvegardé. Gardez cette page ouverte avant de vous reconnecter.':'La sauvegarde locale a échoué. Gardez cette page ouverte et libérez de l’espace sur cet appareil.');}
 }
 async function restaurerBrouillonEdl(){
@@ -1021,20 +1057,20 @@ async function restaurerBrouillonEdl(){
  edlRestoring=true;
  try{
   const saved=await operationBrouillonEdl('readonly',(store,key)=>store.get(key));
-  if(!saved){messageBrouillonEdl('Vos saisies et photos sont sauvegardées ici (hors selfie).');return;}
+  if(!saved){messageBrouillonEdl('Sauvegarde automatique activée.');return;}
   for(const [id,value] of Object.entries(saved.fields||{})){const el=document.getElementById(id);if(el&&id.startsWith('v-'))el.value=value;}
-  photos=saved.photos||{};dmgPhotos=saved.dmgPhotos||{};dmgTypes=saved.dmgTypes||{};dmgPins=saved.dmgPins||{};dmgReviewed=saved.dmgReviewed||{};
+  photos=saved.photos||{};miniatures=saved.miniatures||{};if(selfieEdlActif&&saved.selfie){selfieEdlData=saved.selfie;selfieEdlMini=saved.selfieMini||null;document.getElementById("pv-visage").src=(saved.selfieMini||selfieEdlData);document.getElementById("sl-visage").classList.add("done");}dmgPhotos=saved.dmgPhotos||{};dmgTypes=saved.dmgTypes||{};dmgPins=saved.dmgPins||{};dmgReviewed=saved.dmgReviewed||{};
   resetDegatsEdl('tenue');resetDegatsEdl('vin');
   etat=saved.etat;sigHas=!!saved.sigHas;edlSubmissionId=saved.submissionId||edlSubmissionId;
-  for(const [slot,src] of Object.entries(photos)){const el=document.getElementById('sl-'+slot),img=document.getElementById('pv-'+slot);if(el){el.classList.add('done');if(!sansDegatEdl.has(slot)&&(dmgTypes[slot]||[]).length)el.classList.add('hasdmg');}if(img)img.src=src;}
+  for(const [slot,src] of Object.entries(photos)){const el=document.getElementById('sl-'+slot),img=document.getElementById('pv-'+slot);if(el){el.classList.add('done');if(!sansDegatEdl.has(slot)&&(dmgTypes[slot]||[]).length)el.classList.add('hasdmg');}if(img){if(!miniatures[slot]){try{miniatures[slot]=(await imageEdlCompact(await (await fetch(src)).blob(),560)).mini;}catch{/* Keep evidence untouched if preview cannot be decoded. */}}if(miniatures[slot])img.src=miniatures[slot];}}
   if(['mauvais','acceptable','bon','excellent'].includes(etat)){const b=document.querySelector('.eb[onclick*="'+etat+'"]');if(b)setEtat(etat,b);}
   if(sigHas&&saved.signature){await new Promise(resolve=>{const img=new Image();img.onload=()=>{sx.drawImage(img,0,0,sc.width,sc.height);resolve();};img.onerror=()=>{sigHas=false;resolve();};img.src=saved.signature;});}
-  updCtr();messageBrouillonEdl('Brouillon restauré : vérifiez les informations. Reprenez le selfie si demandé.');
+  updCtr();messageBrouillonEdl('Brouillon restauré.');
  }catch{messageBrouillonEdl('Impossible de restaurer le brouillon local.');}
  finally{edlRestoring=false;}
 }
 async function supprimerBrouillonEdl(){
- edlFinished=true;clearTimeout(edlSaveTimer);
+ edlFinished=true;clearTimeout(edlSaveTimer);await edlSaveQueue;
  try{await operationBrouillonEdl('readwrite',(store,key)=>store.delete(key));}catch{messageBrouillonEdl('Rapport enregistré. Le brouillon local n’a pas pu être supprimé.');}
 }
 document.addEventListener('input',planifierSauvegardeEdl);document.addEventListener('change',planifierSauvegardeEdl);
