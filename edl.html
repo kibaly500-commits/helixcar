@@ -605,7 +605,7 @@ function reprendreSelfieEdl(){
 async function handleSelfieEdl(e){
  const file=e.target.files[0];if(!selfieEdlActif||!file||photoEnCours)return;
  photoEnCours=true;
- try{const img=await imageEdlCompact(file,1600);invaliderSignatureEdl();selfieEdlData=img.data;selfieEdlMini=img.mini;document.getElementById('pv-visage').src=img.mini;document.getElementById('sl-visage').classList.add('done');await sauvegarderBrouillonEdl();}
+ try{const img=await imageEdlCompact(file,1600);edlDirtyVersion++;invaliderSignatureEdl();selfieEdlData=img.data;selfieEdlMini=img.mini;document.getElementById('pv-visage').src=img.mini;document.getElementById('sl-visage').classList.add('done');await sauvegarderBrouillonEdl();}
  catch{alert('Photo illisible. Reprenez la photo du visage.');}
  finally{photoEnCours=false;}
 }
@@ -701,15 +701,16 @@ async function validateMissionCode() {
     document.getElementById('screen-code').style.display = 'none';
     document.getElementById('step-1').style.display = 'block';
     document.getElementById('sticky').style.display = 'block';
+    document.querySelector('.main').inert=true;document.getElementById('next-btn').disabled=true;
     document.querySelector('.hdr .logo').insertAdjacentHTML('afterend',
       `<span id="edl-mission-code" style="font-size:.72rem;background:rgba(179,38,55,.2);color:var(--y);padding:3px 10px;border-radius:100px;font-weight:700;margin-left:8px">${edlHtml(HCDocumentsMission.code(currentMission.reference_courte || missionCode, PHASE))}</span>`
     );
     if (PHASE === 'arrivee' || PHASE === 'restitution_arrivee') await chargerPhotosPrecedentesPourComparaison();
     await restaurerBrouillonEdl();actualiserEnergieEdl();
-    updProg();
+    document.querySelector('.main').inert=false;updProg();
   } catch (e) {
     console.error(e);
-    errorEl.textContent = e?.message || 'Connexion impossible. Réessayez.';
+    document.querySelector('.main').inert=false;errorEl.textContent = e?.message || 'Connexion impossible. Réessayez.';
     errorEl.style.display = 'block';
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Valider →'; }
@@ -1043,6 +1044,15 @@ function rappelEnergieEdl(){
  const trajet=IS_RESTIT?'trajet de restitution': 'livraison au destinataire';
  return 'Pour ce trajet ('+trajet+'), vérifiez le niveau de '+energie+' à la prise en charge et à la remise. Respectez les consignes convenues pour cette mission.';
 }
+function constatDetailEdl(){
+ actualiserEnergieEdl();
+ const val=id=>document.getElementById(id).value;
+ const charge=document.getElementById('energy-charge').hidden?null:Number(val('v-niveau-charge'));
+ const carburant=document.getElementById('energy-fuel').hidden?null:val('v-niveau-carburant');
+ const equipements=Object.fromEntries([...document.querySelectorAll('select[id^="v-equip-"]')].map(el=>[el.id.slice(8),el.value]));
+ const constats=clesRapportEdl().filter(k=>!sansDegatEdl.has(k)).flatMap(slot=>(dmgTypes[slot]||[]).map((type,i)=>({slot,type,x:Number(dmgPins[slot][i].x),y:Number(dmgPins[slot][i].y),photo_key:slot+'_degat_'+(i+1)})));
+ return {vehicule:{marque:val('v-marque').trim(),modele:val('v-modele').trim(),immatriculation:val('v-immat').trim(),lieu:val('v-lieu').trim()},niveau_carburant:carburant,charge_batterie:charge,nombre_cles:Number(val('v-nb-cles')),equipements,precisions:val('v-equip-detail').trim(),constats};
+}
 function recapInventaireEdl(){
  const lignes=[['Nombre de clés',document.getElementById('v-nb-cles').value+' clé(s)'],...Array.from(document.querySelectorAll('select[id^="v-equip-"]'),el=>[el.dataset.label,el.value||'Non vérifié'])];
  const rows=lignes.map(([label,value])=>'<div class="inv-row"><span>'+edlHtml(label)+'</span><span class="inv-pill '+(value==='Présent'?'present':value==='Absent'?'absent':'neutral')+'">'+edlHtml(value)+'</span></div>').join('');
@@ -1079,9 +1089,10 @@ async function submit(){
   for(let step=1;step<=5;step++)if(erreurEtapeEdl(step)){allerEtapeEdl(step);validate(step);return;}
   const btn = document.getElementById('next-btn');
   const originalText = btn.textContent;let confirmeServeur=false;
-  edlSubmitting=true;btn.disabled = true; btn.textContent = 'Enregistrement…';
+  edlSubmitting=true;btn.disabled = true; btn.textContent = 'Enregistrement…';document.querySelector('.main').inert=true;
 
   try {
+    clearTimeout(edlSaveTimer);if(!await sauvegarderBrouillonEdl())throw new Error('Impossible de sauvegarder la version en cours. Vérifiez le message affiché avant de signer.');
     const pd=Object.keys(dmgTypes).filter(k=>clesRapportEdl().includes(k)).flatMap(s => (dmgTypes[s]||[]).map((t,i) => s+' #'+(i+1)+': '+t));
     const dommagesTxt = [...pd].filter(Boolean).join(' · ') || null;
 
@@ -1109,13 +1120,19 @@ async function submit(){
     {
       const payload={km:Number(document.getElementById('v-km').value),carburant:document.getElementById('v-carb').value,couleur:document.getElementById('v-couleur').value.trim()||null,etat_general:etat,
         observations:[inventaireEdl(),document.getElementById('v-obs').value.trim()].filter(Boolean).join('\n\n').slice(0,10000),dommages:dommagesTxt,signature_url:signatureUrl,photos:Object.assign({},photoUrls,dmgPhotoUrls)};
-      if(demiProfilsEdl)payload.edl_schema='demi-profils-v1';payload.nombre_cles=Number(document.getElementById('v-nb-cles').value);if(selfieEdlActif)payload.selfie_url=await uploadSelfieEdl(folder);
+      if(demiProfilsEdl){payload.edl_schema='demi-profils-v1';payload.edl_detail_version='1';payload.constat_detail=constatDetailEdl();}
+      if(Number.isFinite(window._edlLat)&&Number.isFinite(window._edlLng)){payload.latitude=window._edlLat;payload.longitude=window._edlLng;}
+      payload.nombre_cles=Number(document.getElementById('v-nb-cles').value);if(selfieEdlActif)payload.selfie_url=await uploadSelfieEdl(folder);
+      const courant=await operationBrouillonEdl('readonly',(store,key)=>store.get(key));
+      if(revisionBrouillonEdl(courant)!==edlDraftRevision)throw new Error('Cet état des lieux a changé dans une autre fenêtre. Ouvrez la version récente avant de signer.');
       let data,error;
       try{({data,error}=await sbAuth.rpc('enregistrer_edl_test',{p_mission_id:currentMission.id,p_phase:PHASE,p_submission_id:edlSubmissionId,p_payload:payload}));}catch(e){error=e||new Error('Réponse indisponible');}
-      if(error||!data?.ok){try{const rows=await sbFetch('etats_des_lieux?select=signature_url&mission_id=eq.'+currentMission.id+'&phase=eq.'+PHASE+'&limit=1');if(rows?.[0]?.signature_url===signatureUrl){data={ok:true};error=null;}}catch{/* Réessai idempotent depuis le brouillon. */}}
+      if(error||!data?.ok||data?.code==='DEJA_ENREGISTRE'){try{const rows=await sbFetch('etats_des_lieux?select=signature_url,photos,submission_id&mission_id=eq.'+currentMission.id+'&phase=eq.'+PHASE+'&limit=1');const rec=rows?.[0];const match=rec?.submission_id===edlSubmissionId&&rec.signature_url===signatureUrl&&Object.keys(rec.photos||{}).length===Object.keys(payload.photos).length&&Object.entries(payload.photos).every(([k,v])=>rec.photos?.[k]===v);
+       if(match){data={ok:true};error=null;}else if(data?.code==='DEJA_ENREGISTRE'){data={ok:false,code:'PHASE_DEJA_VALIDEE'};}
+      }catch{if(data?.code==='DEJA_ENREGISTRE')data={ok:false,code:'PHASE_DEJA_VALIDEE'};}}
       if(error||!data?.ok){
         if(data?.code==='SELFIE_MANQUANT'){await activerSelfieEdl();edlSubmitting=false;allerEtapeEdl(1);}
-        const labels={CLES_MANQUANTES:'Renseignez le nombre de clés et leur photo.',SELFIE_MANQUANT:'Le selfie du convoyeur est obligatoire. Actualisez le formulaire si nécessaire.',SELFIE_NON_ENREGISTRE:'Le selfie privé n’a pas été enregistré. Réessayez.',DEPART_TROP_TOT:'Le départ n’est pas encore autorisé. '+HCDocumentsMission.verrouDepart(data?.date_prise_en_charge||currentMission.date_prise_en_charge).message,DATE_DEPART_MANQUANTE:'Date de prise en charge à préciser par HelixCar.',KILOMETRAGE_INCOHERENT:'Le kilométrage est inférieur à celui du départ.',PHOTOS_MANQUANTES:'Des photos obligatoires sont manquantes.',FICHIER_NON_ENREGISTRE:'Une photo ou la signature doit être envoyée à nouveau.',PHASE_DEJA_VALIDEE:'Cette phase a déjà été validée.',ORDRE_INVALIDE:'La mission a changé de phase. Rechargez votre espace.'};
+        const labels={DONNEES_INVALIDES:'Les données du véhicule sont invalides. Vérifiez le kilométrage et la motorisation.',ENERGIE_INVALIDE:'Vérifiez le niveau de carburant ou de batterie.',INVENTAIRE_INVALIDE:'Complétez les équipements et accessoires.',PHOTOS_FORMAT_INVALIDE:'Les photos attendues ne sont pas toutes présentes.',PHOTOS_DUPLIQUEES:'Deux éléments sont associés au même fichier. Reprenez les photos indiquées.',CONSTATS_INVALIDES:'Vérifiez les constats et les photos rapprochées.',DETAIL_EDL_MANQUANT:'Actualisez le formulaire avant de signer.',CLES_MANQUANTES:'Renseignez le nombre de clés et leur photo.',SELFIE_MANQUANT:'Le selfie du convoyeur est obligatoire. Actualisez le formulaire si nécessaire.',SELFIE_NON_ENREGISTRE:'Le selfie privé n’a pas été enregistré. Réessayez.',DEPART_TROP_TOT:'Le départ n’est pas encore autorisé. '+HCDocumentsMission.verrouDepart(data?.date_prise_en_charge||currentMission.date_prise_en_charge).message,DATE_DEPART_MANQUANTE:'Date de prise en charge à préciser par HelixCar.',KILOMETRAGE_INCOHERENT:'Le kilométrage est inférieur à celui du départ.',PHOTOS_MANQUANTES:'Des photos obligatoires sont manquantes.',FICHIER_NON_ENREGISTRE:'Une photo ou la signature doit être envoyée à nouveau.',PHASE_DEJA_VALIDEE:'Cette phase a déjà été validée.',ORDRE_INVALIDE:'La mission a changé de phase. Rechargez votre espace.'};
         throw new Error(labels[data?.code]||'État des lieux non enregistré. Vos saisies sont conservées.');
       }
       confirmeServeur=true;edlFinished=true;clearTimeout(edlSaveTimer);
@@ -1130,7 +1147,7 @@ async function submit(){
     }
     document.getElementById('step-5').style.display='none';
     document.getElementById('sticky').style.display='none';
-    document.getElementById('success-screen').style.display='block';document.getElementById('edl-pause').hidden=true;
+    document.querySelector('.main').inert=false;document.getElementById('success-screen').style.display='block';document.getElementById('edl-pause').hidden=true;
     document.getElementById('edl-brouillon-status')?.remove();
     const rappel=document.getElementById('letter-reminder-text');
     if(PHASE==='arrivee'&&!currentMission.restitution)rappel.textContent='Votre lettre de voiture signée doit être transmise depuis cette mission pour validation par HelixCar.';
@@ -1158,14 +1175,15 @@ async function submit(){
     window.scrollTo({top:0,behavior:'smooth'});
   } catch (e) {
     console.error(e);
-    if(confirmeServeur){document.getElementById('step-5').style.display='none';document.getElementById('sticky').style.display='none';document.getElementById('success-screen').style.display='block';document.getElementById('edl-pause').hidden=true;return;}
+    if(confirmeServeur){document.getElementById('step-5').style.display='none';document.getElementById('sticky').style.display='none';document.querySelector('.main').inert=false;document.getElementById('success-screen').style.display='block';document.getElementById('edl-pause').hidden=true;return;}
     try{await sauvegarderBrouillonEdl();}catch{}
     alert(e?.message||'Échec de l’enregistrement. Vos saisies sont conservées sur cet appareil.');
-    edlSubmitting=false;btn.disabled = false; btn.textContent = originalText;updProg();
+    edlSubmitting=false;document.querySelector('.main').inert=false;btn.disabled = false; btn.textContent = originalText;updProg();
   }
 }
 // Brouillon local séparé par compte, véhicule/mission et phase. Aucun succès simulé.
-let edlSubmissionId=crypto.randomUUID(),edlSaveTimer=null,edlRestoring=false,edlFinished=false,edlSaveQueue=Promise.resolve();
+let edlSubmissionId=crypto.randomUUID(),edlSaveTimer=null,edlRestoring=false,edlFinished=false,edlSaveQueue=Promise.resolve(),edlDraftRevision='',edlDirtyVersion=0,edlSavedVersion=0;
+function revisionBrouillonEdl(value){return value?.revision||value?.savedAt||'';}
 let edlMessageTimer=null;
 function messageBrouillonEdl(message){
  clearTimeout(edlMessageTimer);
@@ -1191,24 +1209,39 @@ async function operationBrouillonEdl(mode,action){
   tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
  });}finally{db.close();}
 }
+async function ecrireBrouillonVersionneEdl(snapshot,revisionAttendue){
+ const key=await cleBrouillonEdl();if(!key)throw Error('SESSION_EDL_ABSENTE');
+ const db=await baseBrouillonEdl();
+ try{return await new Promise((resolve,reject)=>{
+  const tx=db.transaction('brouillons','readwrite'),store=tx.objectStore('brouillons');let conflict=false;
+  const req=store.get(key);
+  req.onsuccess=()=>{if(revisionBrouillonEdl(req.result)!==revisionAttendue){conflict=true;tx.abort();return;}store.put(snapshot,key);};
+  tx.oncomplete=()=>resolve(snapshot.revision);
+  tx.onerror=()=>reject(tx.error||Error('SAUVEGARDE_EDL_ECHEC'));
+  tx.onabort=()=>reject(conflict?Error('REVISION_EDL_CONFLIT'):tx.error||Error('SAUVEGARDE_EDL_ECHEC'));
+ });}finally{db.close();}
+}
 function planifierSauvegardeEdl(){
  if(edlRestoring||edlFinished||edlPausing||!currentMission?.id)return;
- updProg();clearTimeout(edlSaveTimer);edlSaveTimer=setTimeout(sauvegarderBrouillonEdl,400);
+ edlDirtyVersion++;updProg();clearTimeout(edlSaveTimer);edlSaveTimer=setTimeout(sauvegarderBrouillonEdl,400);
 }
-function sauvegarderBrouillonEdl(){edlSaveQueue=edlSaveQueue.then(ecrireBrouillonEdl,ecrireBrouillonEdl);return edlSaveQueue;}
+function sauvegarderBrouillonEdl(){clearTimeout(edlSaveTimer);edlSaveTimer=null;edlSaveQueue=edlSaveQueue.then(ecrireBrouillonEdl,ecrireBrouillonEdl);return edlSaveQueue;}
 async function ecrireBrouillonEdl(){
  if(edlRestoring||edlFinished||!currentMission?.id)return false;
  try{
   const fields={};document.querySelectorAll('input[id^="v-"],textarea[id^="v-"],select[id^="v-"]').forEach(el=>fields[el.id]=el.value);
-  await operationBrouillonEdl('readwrite',(store,key)=>store.put({fields,...snapshotBrouillonEdl(),selfie:selfieEdlActif?selfieEdlData:null,selfieMini:selfieEdlActif?selfieEdlMini:null,etat,sigHas,signature:sigHas?sc.toDataURL('image/png'):null,etape:cur,position:Math.max(0,window.scrollY||0),submissionId:edlSubmissionId,savedAt:new Date().toISOString()},key));
+  const version=edlDirtyVersion,revision=crypto.randomUUID();
+  const snapshot={fields,...snapshotBrouillonEdl(),selfie:selfieEdlActif?selfieEdlData:null,selfieMini:selfieEdlActif?selfieEdlMini:null,etat,sigHas,signature:sigHas?sc.toDataURL('image/png'):null,etape:cur,position:Math.max(0,window.scrollY||0),submissionId:edlSubmissionId,savedAt:new Date().toISOString(),revision};
+  edlDraftRevision=await ecrireBrouillonVersionneEdl(snapshot,edlDraftRevision);edlSavedVersion=version;
   if(navigator.onLine!==false)messageBrouillonEdl('Brouillon sauvegardé.');return true;
- }catch(e){messageBrouillonEdl(e?.message==='SESSION_EDL_ABSENTE'?'Session expirée : brouillon non sauvegardé. Gardez cette page ouverte avant de vous reconnecter.':'La sauvegarde locale a échoué. Gardez cette page ouverte et libérez de l’espace sur cet appareil.');return false;}
+ }catch(e){messageBrouillonEdl(e?.message==='REVISION_EDL_CONFLIT'?'Cet état des lieux a été modifié dans une autre fenêtre. La version récente est conservée. Gardez cette page ouverte si vous avez des modifications non sauvegardées.':e?.message==='SESSION_EDL_ABSENTE'?'Session expirée : brouillon non sauvegardé. Gardez cette page ouverte avant de vous reconnecter.':'La sauvegarde locale a échoué. Gardez cette page ouverte et libérez de l’espace sur cet appareil.');return false;}
 }
 async function restaurerBrouillonEdl(){
  if(!currentMission?.id)return;
  edlRestoring=true;
  try{
   const saved=await operationBrouillonEdl('readonly',(store,key)=>store.get(key));
+  edlDraftRevision=revisionBrouillonEdl(saved);edlSavedVersion=edlDirtyVersion;
   if(!saved){messageBrouillonEdl('Sauvegarde automatique activée.');return;}
   for(const [id,value] of Object.entries(saved.fields||{})){const el=document.getElementById(id);if(el&&id.startsWith('v-'))el.value=value;}
   const ancienNiveau=String(saved.fields?.['v-niveau-energie']||'').trim();
@@ -1244,12 +1277,16 @@ async function mettreEnPauseEdl(){
   location.href='dashboard.html';
  }finally{edlPausing=false;bouton.disabled=false;bouton.textContent='Reprendre plus tard';contenu.inert=false;retour.disabled=false;updProg();}
 }
+async function supprimerVersionBrouillonEdl(revision){
+ const key=await cleBrouillonEdl();if(!key)return;
+ const db=await baseBrouillonEdl();try{await new Promise((resolve,reject)=>{const tx=db.transaction('brouillons','readwrite'),store=tx.objectStore('brouillons'),req=store.get(key);req.onsuccess=()=>{if(revisionBrouillonEdl(req.result)===revision)store.delete(key);};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('NETTOYAGE_EDL_ECHEC'));tx.onabort=()=>reject(tx.error||Error('NETTOYAGE_EDL_ECHEC'));});}finally{db.close();}
+}
 async function supprimerBrouillonEdl(){
  edlFinished=true;clearTimeout(edlSaveTimer);await edlSaveQueue;
- try{await operationBrouillonEdl('readwrite',(store,key)=>store.delete(key));}catch{messageBrouillonEdl('Rapport enregistré. Le brouillon local n’a pas pu être supprimé.');}
+ try{await supprimerVersionBrouillonEdl(edlDraftRevision);}catch{messageBrouillonEdl('Rapport enregistré. Le brouillon local n’a pas pu être supprimé.');}
 }
 document.addEventListener('input',e=>{if(e.target.id?.startsWith('v-'))invaliderSignatureEdl();planifierSauvegardeEdl();});document.addEventListener('change',e=>{if(e.target.id?.startsWith('v-'))invaliderSignatureEdl();planifierSauvegardeEdl();});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')sauvegarderBrouillonEdl();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&edlDirtyVersion!==edlSavedVersion)sauvegarderBrouillonEdl();});
 window.addEventListener('offline',()=>messageBrouillonEdl('Connexion coupée. Continuez la saisie ; l’envoi nécessitera le retour du réseau.'));
 window.addEventListener('online',()=>messageBrouillonEdl('Connexion rétablie. Vous pouvez valider et envoyer votre état des lieux.'));
 

@@ -8727,6 +8727,14 @@ async function notifierMissionTest(id){
   const d=await r.json();if(!r.ok||!d.ok)throw Error();
  }catch{alert('La décision est enregistrée. Les notifications restent à envoyer ; utilisez « Relancer les notifications ».');}
 }
+const LIBELLES_EDL_ADMIN={tenue:'Tenue du convoyeur',tableau:'Tableau de bord',vin:'Numéro de châssis (VIN)','hab-av':'Habitacle avant','hab-ar':'Habitacle arrière',parebrise:'Pare-brise extérieur',avant:'Face avant',avg:'Angle avant-gauche',gauche_av:'Côté gauche avant',gauche:'Côté gauche entier (ancien format)',pag:'Roue avant-gauche',gauche_ar:'Côté gauche arrière',arg:'Angle arrière-gauche',prg:'Roue arrière-gauche',arriere:'Face arrière',coffre:'Coffre ouvert',ard:'Angle arrière-droit',droit_ar:'Côté droit arrière',droit:'Côté droit entier (ancien format)',prd:'Roue arrière-droite',droit_av:'Côté droit avant',avd:'Angle avant-droit',pad:'Roue avant-droite',cles:'Clés du véhicule',signature:'Signature du client'};
+function ordrePhotosEdlAdmin(photos){
+ const ordre=Object.keys(LIBELLES_EDL_ADMIN).filter(k=>k!=='signature'),keys=Object.keys(photos||{}).filter(k=>k!=='visage'&&k!=='selfie');
+ const base=k=>k.replace(/_degat_\d+$/,'');return keys.sort((a,b)=>{const ia=ordre.indexOf(base(a)),ib=ordre.indexOf(base(b));return (ia<0?999:ia)-(ib<0?999:ib)||(a===base(a)?0:Number(a.match(/_degat_(\d+)$/)?.[1]||0))-(b===base(b)?0:Number(b.match(/_degat_(\d+)$/)?.[1]||0));});
+}
+function libellePhotoEdlAdmin(k){
+ const m=k.match(/^(.*?)_degat_(\d+)$/);return m?(LIBELLES_EDL_ADMIN[m[1]]||m[1])+' · gros plan '+m[2]:LIBELLES_EDL_ADMIN[k]||'Photo complémentaire';
+}
 async function voirEtatsDesLieuxTest(id){
  const dialog=document.createElement('dialog');dialog.style.cssText='width:min(960px,94vw);max-height:90vh;overflow:auto;border:0;border-radius:16px;padding:24px';
  const close=document.createElement('button');close.className='btn btn-outline';close.textContent='Fermer';close.onclick=()=>dialog.close();
@@ -8749,19 +8757,44 @@ async function voirEtatsDesLieuxTest(id){
   for(const report of data){
     const section=document.createElement('section');section.style.cssText='border-top:1px solid #ddd;margin-top:18px;padding-top:18px';
     const title=document.createElement('h2');title.textContent=({depart:'Départ',arrivee:'Arrivée',restitution_depart:'Restitution — départ',restitution_arrivee:'Restitution — arrivée'}[report.phase]||report.phase)+' · '+new Date(report.created_at).toLocaleString('fr-FR');
-    const details=document.createElement('p');details.style.whiteSpace='pre-line';details.textContent='Kilométrage : '+report.km+' km\nMotorisation : '+report.carburant+'\nCouleur : '+(report.couleur||'Non renseignée')+'\nÉtat : '+report.etat_general+'\nDommages : '+(report.dommages||'Aucun signalé')+'\nObservations : '+(report.observations||'Aucune');
+    const details=document.createElement('p');details.style.whiteSpace='pre-line';const detail=report.constat_detail||{};
+    const veh=detail.vehicule||{},energie=[detail.niveau_carburant?'Carburant : '+detail.niveau_carburant:'',detail.charge_batterie!=null?'Charge : '+detail.charge_batterie+' %':''].filter(Boolean).join(' · ');
+    const dommages=(report.dommages||'Aucun signalé').replace(/([a-z_-]+) #([0-9]+):/gi,(m,k,i)=>(LIBELLES_EDL_ADMIN[k]||k)+' · constat '+i+' :');
+    details.textContent=[veh.marque||veh.modele?'Véhicule constaté : '+[veh.marque,veh.modele,veh.immatriculation].filter(Boolean).join(' · '):'', 'Kilométrage : '+report.km+' km','Motorisation : '+report.carburant,'Couleur : '+(report.couleur||'Non renseignée'),energie,'État : '+report.etat_general,'Dommages : '+dommages,report.latitude!=null&&report.longitude!=null?'Localisation : '+report.latitude+', '+report.longitude:'','Observations : '+(report.observations||'Aucune')].filter(Boolean).join('\n');
     section.append(title,details);
     if(selfies[report.id]&&currentRole==='admin'){
       const identity=document.createElement('figure');identity.style.cssText='max-width:230px;margin:12px 0;padding:10px;border:1px solid #dcb0b6;border-radius:8px';
       const img=document.createElement('img');img.src=selfies[report.id];img.alt='Selfie du convoyeur pour contrôle manuel';img.style.cssText='width:100%;max-height:210px;object-fit:contain';img.loading='lazy';
       const caption=document.createElement('figcaption');caption.textContent='Contrôle identité privé · HelixCar uniquement';identity.append(img,caption);section.append(identity);
     }
-    const gallery=document.createElement('div');gallery.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px';
-    for(const [label,path] of Object.entries({...report.photos,signature:report.signature_url})){
-      const url=urls[path]||urlSure(path);if(!url)continue;
-      const figure=document.createElement('figure');figure.style.margin='0';const img=document.createElement('img');img.src=url;img.alt=label;img.loading='lazy';img.style.cssText='width:100%;height:150px;object-fit:contain;background:#f5f5f5;border-radius:8px';
-      const caption=document.createElement('figcaption');caption.textContent=label;figure.append(img,caption);gallery.append(figure);
+    const gallery=document.createElement('div');gallery.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;align-items:start';
+    const previousPhase=report.phase==='arrivee'?'depart':report.phase==='restitution_arrivee'?'restitution_depart':null;
+    const previousReport=previousPhase?data.find(r=>r.phase===previousPhase):null;
+    const baseFigures=new Map();
+    function ajouterImage(parent,path,label,markers=[]){
+      const url=urls[path]||urlSure(path);
+      if(!url){const missing=document.createElement('p');missing.textContent='Photo indisponible';parent.append(missing);return;}
+      const wrap=document.createElement('div');wrap.style.cssText='position:relative;background:#f5f5f5;border-radius:8px;overflow:hidden';
+      const img=document.createElement('img');img.src=url;img.alt=label;img.loading='lazy';img.style.cssText='width:100%;height:auto;display:block';wrap.append(img);
+      for(const [i,p] of markers.entries()){if(!Number.isFinite(Number(p.x))||!Number.isFinite(Number(p.y))||p.x<0||p.x>100||p.y<0||p.y>100)continue;const pin=document.createElement('span');pin.style.cssText='position:absolute;transform:translate(-50%,-50%);border:2px solid white;background:#B5444B;color:white;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-size:12px;left:'+Number(p.x)+'%;top:'+Number(p.y)+'%';pin.textContent=String(i+1);pin.title=p.type||'Constat';wrap.append(pin);}
+      parent.append(wrap);
     }
+    function ajouterFigure(key,path){
+      const label=libellePhotoEdlAdmin(key),m=key.match(/^(.*?)_degat_(\d+)$/);
+      const figure=document.createElement('figure');figure.style.cssText='margin:0;border:1px solid #e6e2d9;padding:8px;border-radius:9px;min-width:0';figure.dataset.edlVue=key;
+      const markers=(Array.isArray(detail.constats)?detail.constats:[]).filter(p=>p?.slot===key);
+      ajouterImage(figure,path,label,markers);
+      const caption=document.createElement('figcaption');caption.style.cssText='font-size:13px;font-weight:650;margin-top:8px';caption.textContent=label;figure.append(caption);
+      if(markers.length){const list=document.createElement('ol');list.style.cssText='padding-left:20px;font-size:12px';for(const mark of markers){const li=document.createElement('li');li.textContent=mark.type||'Constat';list.append(li);}figure.append(list);}
+      if(!m&&previousReport?.photos?.[key]){
+        const ref=document.createElement('details');const sum=document.createElement('summary');sum.textContent='Comparer au départ';sum.style.cssText='font-size:12px;cursor:pointer;margin:8px 0';ref.append(sum);
+        ref.addEventListener('toggle',()=>{if(ref.open){if(ref.childElementCount===1)ajouterImage(ref,previousReport.photos[key],'Même vue au départ',(Array.isArray(previousReport.constat_detail?.constats)?previousReport.constat_detail.constats:[]).filter(p=>p?.slot===key));}else while(ref.childElementCount>1)ref.lastChild.remove();});
+        figure.append(ref);
+      }
+      if(m&&baseFigures.has(m[1]))baseFigures.get(m[1]).append(figure);else{gallery.append(figure);if(!m)baseFigures.set(key,figure);}
+    }
+    for(const key of ordrePhotosEdlAdmin(report.photos))ajouterFigure(key,report.photos[key]);
+    if(report.signature_url)ajouterFigure('signature',report.signature_url);
     section.append(gallery);content.append(section);
   }
  }catch{content.textContent='Les rapports sont momentanément indisponibles. Fermez puis rouvrez cette fenêtre.';}
