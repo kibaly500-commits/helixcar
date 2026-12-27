@@ -8738,7 +8738,7 @@ async function voirEtatsDesLieuxTest(id){
   for(const report of data){
     const section=document.createElement('section');section.style.cssText='border-top:1px solid #ddd;margin-top:18px;padding-top:18px';
     const title=document.createElement('h2');title.textContent=({depart:'Départ',arrivee:'Arrivée',restitution_depart:'Restitution — départ',restitution_arrivee:'Restitution — arrivée'}[report.phase]||report.phase)+' · '+new Date(report.created_at).toLocaleString('fr-FR');
-    const details=document.createElement('p');details.style.whiteSpace='pre-line';details.textContent='Kilométrage : '+report.km+' km\nCarburant / charge : '+report.carburant+'\nCouleur : '+(report.couleur||'Non renseignée')+'\nÉtat : '+report.etat_general+'\nDommages : '+(report.dommages||'Aucun signalé')+'\nObservations : '+(report.observations||'Aucune');
+    const details=document.createElement('p');details.style.whiteSpace='pre-line';details.textContent='Kilométrage : '+report.km+' km\nMotorisation : '+report.carburant+'\nCouleur : '+(report.couleur||'Non renseignée')+'\nÉtat : '+report.etat_general+'\nDommages : '+(report.dommages||'Aucun signalé')+'\nObservations : '+(report.observations||'Aucune');
     section.append(title,details);
     if(selfies[report.id]&&currentRole==='admin'){
       const identity=document.createElement('figure');identity.style.cssText='max-width:230px;margin:12px 0;padding:10px;border:1px solid #dcb0b6;border-radius:8px';
