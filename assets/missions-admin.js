@@ -100,7 +100,8 @@
   el('hm-list').innerHTML=selected.length?'<div class="hm-grid">'+selected.map(x=>{
    const state=etatClair(x),action=x.virtual?(x.step==='historique'||x.stockage?'Consulter le dossier':'Préparer la mission'):'Ouvrir la mission';
    const clientPrice=x.quote?money(x.quote.prix):'Non renseigné',partnerPrice=money(x.amount);
-   return '<article class="hm-card hm-'+x.step+'"><div class="hm-card-head"><strong>'+esc(x.ref)+'</strong><span class="hm-chip">'+esc(x.label)+'</span></div><h3>'+esc(x.title)+'</h3>'+(x.vehicle?'<p class="hm-vehicle">'+esc(x.vehicle)+'</p>':'')+'<p class="hm-state">'+esc(state)+'</p><dl><div><dt>Quand</dt><dd>'+esc(dates(x))+'</dd></div><div><dt>Client</dt><dd>'+esc(x.customer)+'</dd></div><div><dt>Partenaire</dt><dd>'+esc(x.partner||(x.step==='historique'?'Sans partenaire':'À attribuer'))+'</dd></div><div><dt>Rémunération partenaire</dt><dd>'+esc(partnerPrice)+'</dd></div></dl><div class="hm-card-finance"><span>'+esc(quoteTitle(x))+' <strong>'+esc(clientPrice)+'</strong></span><span class="'+paymentClass(x.quote)+'">'+esc(paymentLabel(x.quote))+'</span></div><div class="hm-card-actions"><button class="btn btn-primary" data-hm-open="'+esc(x.key)+'">'+action+'</button></div></article>';
+   const edl=!x.virtual&&x.type==='convoyage'&&(!!x.m.convoyeur_id||x.step==='historique')?'<button type="button" class="btn btn-outline" data-hm-edl="'+esc(x.key)+'">États des lieux</button>':'';
+   return '<article class="hm-card hm-'+x.step+'"><div class="hm-card-head"><strong>'+esc(x.ref)+'</strong><span class="hm-chip">'+esc(x.label)+'</span></div><h3>'+esc(x.title)+'</h3>'+(x.vehicle?'<p class="hm-vehicle">'+esc(x.vehicle)+'</p>':'')+'<p class="hm-state">'+esc(state)+'</p><dl><div><dt>Quand</dt><dd>'+esc(dates(x))+'</dd></div><div><dt>Client</dt><dd>'+esc(x.customer)+'</dd></div><div><dt>Partenaire</dt><dd>'+esc(x.partner||(x.step==='historique'?'Sans partenaire':'À attribuer'))+'</dd></div><div><dt>Rémunération partenaire</dt><dd>'+esc(partnerPrice)+'</dd></div></dl><div class="hm-card-finance"><span>'+esc(quoteTitle(x))+' <strong>'+esc(clientPrice)+'</strong></span><span class="'+paymentClass(x.quote)+'">'+esc(paymentLabel(x.quote))+'</span></div><div class="hm-card-actions"><button class="btn btn-primary" data-hm-open="'+esc(x.key)+'">'+action+'</button>'+edl+'</div></article>';
 
   }).join('')+'</div>':'<div class="hm-empty">Aucune mission dans cette rubrique'+(q||type||client?' avec ces filtres':'')+'.</div>';
  }
@@ -213,6 +214,7 @@
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.hmStep){step=b.dataset.hmStep;render();return;}
   if(b.hasAttribute('data-hm-create')){openNewMission();return;}
+  if(b.dataset.hmEdl){const x=items.find(x=>x.key===b.dataset.hmEdl);if(currentRole==='admin'&&x&&!x.virtual&&x.type==='convoyage')await voirEtatsDesLieuxTest(x.m.id);return;}
   if(b.id==='hm-clear'){client=null;render();return;}
   if(b.dataset.hmDossier){await dossier(b.dataset.hmDossier);return;}
   const x=items.find(x=>x.key===b.dataset.hmOpen);if(!x)return;

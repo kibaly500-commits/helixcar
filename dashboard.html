@@ -61,6 +61,7 @@ html, body { background:#f8f9fa; }
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="assets/dossier-sinistre.js"></script>
 <script>
   // Init EmailJS
   (function(){ try { emailjs.init({ publicKey: "8LNUJ1IVKWDZKv6VH" }); } catch(e){ console.error("EmailJS init error", e); } })();
@@ -8735,10 +8736,44 @@ function ordrePhotosEdlAdmin(photos){
 function libellePhotoEdlAdmin(k){
  const m=k.match(/^(.*?)_degat_(\d+)$/);return m?(LIBELLES_EDL_ADMIN[m[1]]||m[1])+' · gros plan '+m[2]:LIBELLES_EDL_ADMIN[k]||'Photo complémentaire';
 }
+async function lireFichierSinistre(path){
+ if(typeof path!=='string'||path.length>2048)throw Error('Chemin invalide');
+ for(const bucket of ['edl-test','pieces-missions','edl']){
+  if(path.startsWith(bucket+'/')){
+   const relative=path.slice(bucket.length+1);if(!relative||relative.split('/').some(p=>!p||p==='..'||p==='.'||p.includes('\\')))throw Error('Chemin invalide');
+   const r=await sbAuth.storage.from(bucket).download(relative);if(r.error||!r.data)throw Error('Fichier indisponible');return r.data;
+  }
+ }
+ // Ancienne URL publique : seulement notre stockage historique, jamais un serveur tiers ni une URL arbitraire.
+ const u=new URL(path);if(u.origin!==new URL(SUPABASE_URL).origin||!u.pathname.startsWith('/storage/v1/object/public/edl/'))throw Error('Origine non autorisée');
+ const r=await fetch(u.href,{redirect:'error',credentials:'omit'});if(!r.ok)throw Error('Fichier indisponible');return r.blob();
+}
+async function telechargerDossierSinistre(id,bouton,message){
+ if(currentRole!=='admin'||bouton.disabled)return;
+ bouton.disabled=true;const original=bouton.textContent;message.textContent='Préparation du dossier…';
+ try{
+  if(!window.HCDossierSinistre||!window.JSZip||!window.jspdf?.jsPDF)throw Error('Le générateur de dossiers n’est pas chargé. Réessayez.');
+  const session=(await sbAuth.auth.getSession()).data.session;if(!session)throw Error('Reconnectez-vous à votre espace administrateur.');
+  const [m,edl,pieces]=await Promise.all([
+   sbAuth.from('missions').select('id,reference,reference_courte,statut,ville_depart,ville_arrivee,marque_modele,immatriculation,restitution,lettre_voiture_signee_url').eq('id',id).single(),
+   sbAuth.from('etats_des_lieux').select('*').eq('mission_id',id).order('created_at'),
+   sbAuth.from('pieces_mission').select('id,mission_id,categorie,etat,chemin,remplace_piece_id').eq('mission_id',id).in('categorie',['lettre_signee','lettre_restitution']).order('created_at')
+  ]);
+  if(m.error||edl.error||pieces.error||!m.data||m.data.id!==id)throw Error('Le dossier de cette mission est indisponible. Réessayez.');
+  const result=await HCDossierSinistre.construire({mission:m.data,reports:edl.data||[],pieces:pieces.data||[],JSZip:window.JSZip,PDF:window.jspdf.jsPDF,fetchFile:lireFichierSinistre,ordre:ordrePhotosEdlAdmin,libelle:libellePhotoEdlAdmin,onProgress:(done,total)=>{message.textContent='Récupération des preuves : '+done+' fichier(s) sur '+total+'…';}});
+  if(currentRole!=='admin')throw Error('Accès administrateur requis.');
+  telechargerBlobZip(result.blob,result.filename);message.textContent=result.missing.length?'Dossier partiel téléchargé. '+result.missing.length+' élément(s) manquant(s) : voir LIRE-MOI.txt.':'Dossier téléchargé : '+result.reports+' rapport(s) et '+result.files.length+' fichier(s) original(aux).';
+ }catch(e){message.textContent=e?.message||'Impossible de télécharger le dossier. Réessayez.';}
+ finally{bouton.disabled=false;bouton.textContent=original;}
+}
 async function voirEtatsDesLieuxTest(id){
  const dialog=document.createElement('dialog');dialog.style.cssText='width:min(960px,94vw);max-height:90vh;overflow:auto;border:0;border-radius:16px;padding:24px';
  const close=document.createElement('button');close.className='btn btn-outline';close.textContent='Fermer';close.onclick=()=>dialog.close();
- const content=document.createElement('div');content.textContent='Chargement des états des lieux…';dialog.append(close,content);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();
+ const content=document.createElement('div');content.textContent='Chargement des états des lieux…';
+ const toolbar=document.createElement('div');toolbar.style.cssText='position:sticky;top:-24px;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;background:#fff;border-bottom:1px solid #ECE8DC';toolbar.append(close);
+ const exportStatus=document.createElement('p');exportStatus.setAttribute('role','status');exportStatus.style.cssText='flex-basis:100%;font-size:13px;color:#626B75;line-height:1.4';
+ if(currentRole==='admin'){const b=document.createElement('button');b.type='button';b.className='btn btn-primary';b.textContent='Télécharger le dossier du sinistre';b.onclick=()=>telechargerDossierSinistre(id,b,exportStatus);toolbar.append(b,exportStatus);}
+ dialog.append(toolbar,content);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();
  try{
   const {data,error}=await sbAuth.from('etats_des_lieux').select('*').eq('mission_id',id).order('created_at');if(error)throw error;
   content.replaceChildren();
@@ -9027,10 +9062,10 @@ function loadMissions() {
         actions='<button class="btn btn-sm btn-outline" '+actionHtml('ouvrirFicheDemande',[m.client_id])+'>Contrôler le dossier</button> <button class="btn btn-sm btn-outline" '+actionHtml('reglerTarifBrouillon',[m.id])+'>Tarif convoyeur'+(m.remuneration_prevue==null?' à définir':' : '+escapeHtml(String(m.remuneration_prevue))+' €')+'</button>';
         if(m.devis_source_id) actions+=' <button class="btn btn-sm btn-outline" '+actionHtml('ouvrirDocumentPaiementTest',[m.devis_source_id,true])+'>Document de paiement TEST</button>';
       }
-      if(m.devis_source_id && !estSurPlace){
+      if(!estSurPlace&&(m.statut!=='brouillon'||['depart','arrivee','restitution_depart','restitution_arrivee'].some(p=>constats.has(m.id+'/'+p)))){
         actions='<button class="btn btn-sm btn-outline" '+actionHtml('voirEtatsDesLieuxTest',[m.id])+'>États des lieux</button> '+actions;
-        if(m.convoyeur_id)actions+=' <button class="btn btn-sm btn-outline" '+actionHtml('notifierMissionTest',[m.id])+'>Relancer les notifications</button>';
       }
+      if(m.devis_source_id && !estSurPlace && m.convoyeur_id)actions+=' <button class="btn btn-sm btn-outline" '+actionHtml('notifierMissionTest',[m.id])+'>Relancer les notifications</button>';
       // LOT O01 — chaque mission non annulée peut être proposée aux
       // partenaires : le bouton ouvre (ou crée) le brouillon d'opportunité.
       if (m.statut !== 'annulee') {
