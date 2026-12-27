@@ -675,7 +675,7 @@ async function validateMissionCode() {
       errorEl.style.display = 'block';
       return;
     }
-    currentMission = mission;configurerProfilsEdl();
+    currentMission = mission;configurerProfilsEdl();demanderLocalisationEdl();
     missionCode = mission.reference;
     if(typeof activerSelfieEdl==='function')await activerSelfieEdl();
     // Préremplissage des infos véhicule à partir de la vraie mission (véhicule de restitution si la phase concerne la restitution)
@@ -755,7 +755,11 @@ STEPS.forEach((s,i)=>{const d=document.createElement('button');d.type='button';d
 document.getElementById('screen-code').style.display = 'block';
 // step-1 stays hidden until code validated
 updateBack();
-if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{document.getElementById('geo-label').textContent=p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5);document.getElementById('geo-row').hidden=false;window._edlLat=p.coords.latitude;window._edlLng=p.coords.longitude;},()=>{document.getElementById('geo-row').hidden=true;});
+function demanderLocalisationEdl(){
+ // Une simulation fictive ne collecte pas la position personnelle du testeur.
+ if(demiProfilsEdl||!navigator.geolocation)return;
+ navigator.geolocation.getCurrentPosition(p=>{document.getElementById('geo-label').textContent=p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5);document.getElementById('geo-row').hidden=false;window._edlLat=p.coords.latitude;window._edlLng=p.coords.longitude;},()=>{document.getElementById('geo-row').hidden=true;});
+}
 const sc=document.getElementById('sig-canvas'),sx=sc.getContext('2d');
 sx.strokeStyle='#111';sx.lineWidth=2.5;sx.lineCap='round';sx.lineJoin='round';
 let sd=false;

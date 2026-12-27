@@ -10,7 +10,9 @@ declare
   valeurs_nouvelles constant text := $b$v_km,p_payload->>'carburant',nullif(left(btrim(p_payload->>'couleur'),120),''),p_payload->>'etat_general'$b$;
 begin
  select pg_get_functiondef('private.enregistrer_edl_mission(uuid,text,uuid,jsonb)'::regprocedure) into def;
- if position(colonnes_nouvelles in def)>0 and position(valeurs_nouvelles in def)>0 then return; end if;
+ -- La migration ciblée recette V10 a pu être appliquée en premier sur la base de test.
+ if position(colonnes_nouvelles in def)>0 and (position(valeurs_nouvelles in def)>0
+ or (position('DETAIL_EDL_MANQUANT' in def)>0 and position($q$case when strict_edl then nullif(left(btrim(p_payload->>'couleur'),120),'') else null end$q$ in def)>0)) then return; end if;
  if (length(def)-length(replace(def,colonnes_anciennes,'')))/length(colonnes_anciennes)<>1
  or (length(def)-length(replace(def,valeurs_anciennes,'')))/length(valeurs_anciennes)<>1 then
   raise exception 'Insertion EDL inattendue : migration interrompue.';
