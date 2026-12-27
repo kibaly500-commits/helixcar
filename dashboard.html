@@ -5052,7 +5052,7 @@ function initApp(user) {
   if (badgesIdentite) { badgesIdentite.hidden = user.role !== 'convoyeur'; badgesIdentite.innerHTML = ''; }
 
   buildNav(user.role);
-  showPage(user.role + '-dashboard');
+  showPage(user.role==='convoyeur'&&new URLSearchParams(location.search).get('mes_missions')==='1'?'convoyeur-missions':user.role + '-dashboard');
 
   // Surveillance des nouvelles demandes de devis (admin uniquement)
   if (user.role === 'admin') demarrerSurveillanceDemandes();

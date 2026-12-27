@@ -164,6 +164,7 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
 #ps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.psi{height:auto;min-height:44px;background:#F5F2EA;border:1px solid #E5E1D6;border-radius:8px;color:#626B75;font-size:.68rem;position:relative;padding:6px 2px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;cursor:pointer}.psi.done{background:#EAF4EF;color:#1F7A4D}.psi.active{background:#fff;border:2px solid #B5444B;color:#141A20}.psi .step-number{font-weight:700;font-size:.85rem}.psi .step-alert{position:absolute;right:2px;top:-7px;background:#B5444B;color:white;border:2px solid white;padding:1px 5px;border-radius:999px;font-size:.65rem;line-height:1.2}.psi .step-alert[hidden]{display:none}.psi:disabled{opacity:.55;cursor:default}
 .edl-top{position:sticky;top:0;z-index:60;background:white}.edl-top .hdr{position:static}.pslot,.equip-row,.inv-card,#sig-canvas{scroll-margin-top:160px;scroll-margin-bottom:90px}#edl-brouillon-status{position:fixed;z-index:61;bottom:80px;right:12px;border-radius:8px;box-shadow:0 2px 8px #141A2022;text-align:center;max-width:90vw;width:max-content;pointer-events:none}
 #edl-missing[hidden],#edl-signature-card[hidden]{display:none}#edl-missing{border-color:#e4b7b9;background:#fff9f9}#edl-missing h3{font-size:1.04rem;color:#9b3941;margin-bottom:8px}#edl-missing p{font-size:.84rem;line-height:1.45;color:#626B75;margin-bottom:10px}#edl-missing-list{display:grid;gap:7px}#edl-missing-list button{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;width:100%;background:#fff;border:1px solid #E5E1D6;color:#141A20;border-radius:9px;padding:10px;min-height:44px;font:inherit;font-size:.81rem}#edl-missing-list b{background:#B5444B;color:#fff;border-radius:99px;padding:3px 8px;white-space:nowrap}#next-btn:disabled{opacity:.55;cursor:not-allowed}.edl-step-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.edl-step-row .pl{margin-top:0;flex:1;min-width:0;line-height:1.35}.edl-step-row #edl-pause{width:auto;flex-shrink:0;min-height:44px;font-size:.73rem;padding:8px 10px;line-height:1.2;color:#626B75;box-shadow:none;background:#fff}.edl-step-row #edl-pause[hidden]{display:none}
+#edl-step-nav[hidden],#edl-code-field[hidden],#edl-reconnect[hidden],#edl-code-validate[hidden]{display:none!important}.edl-access-icon{display:inline-grid;place-items:center;background:#B5444B;color:#fff;border-radius:12px;font-weight:800;letter-spacing:.03em;width:50px;height:50px;margin-bottom:16px;font-family:Instrument Sans,system-ui,sans-serif}.edl-back-missions{text-decoration:none;display:flex;align-items:center;justify-content:center;margin-top:10px;width:100%}#screen-code .card{text-align:center}.edl-back-missions:focus-visible{outline:2px solid #B5444B;outline-offset:3px}
 </style>
 </head>
 <body>
@@ -172,7 +173,7 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
   <div class="logo"><div class="lb">HC</div>État des lieux</div>
   <span class="pb" id="phase-badge">Départ</span>
 </div>
-<div class="pw"><div class="ps" id="ps"></div><div class="edl-step-row"><div class="pl" id="pl">Étape 1 / 5</div><button id="edl-pause" type="button" class="btn btn-ol" onclick="mettreEnPauseEdl()" hidden>Reprendre plus tard</button></div></div></div>
+<div class="pw" id="edl-step-nav" hidden><div class="ps" id="ps"></div><div class="edl-step-row"><div class="pl" id="pl">Étape 1 / 5</div><button id="edl-pause" type="button" class="btn btn-ol" onclick="mettreEnPauseEdl()" hidden>Reprendre plus tard</button></div></div></div>
 
 <div class="main">
 
@@ -180,18 +181,19 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
 <!-- MISSION CODE SCREEN -->
 <div id="screen-code" style="max-width:480px;margin:40px auto;text-align:center;padding:0 16px">
   <div class="card" style="padding:32px">
-    <div style="font-size:2.5rem;margin-bottom:12px">🔑</div>
-    <div style="font-family:'Instrument Sans',system-ui,sans-serif;font-weight:800;font-size:1.2rem;margin-bottom:8px">Code de l’état des lieux</div>
-    <p style="font-size:.85rem;color:var(--gr);margin-bottom:24px;line-height:1.6">Ouvrez cette étape depuis « Mes missions » ou saisissez son code. Connectez-vous avec le compte partenaire affecté à la mission.</p>
-    <div class="fg" style="margin-bottom:16px">
+    <div class="edl-access-icon" aria-hidden="true">HC</div>
+    <div id="edl-access-title" style="font-family:'Instrument Sans',system-ui,sans-serif;font-weight:800;font-size:1.2rem;margin-bottom:8px">Accéder à l’état des lieux</div>
+    <p id="edl-access-help" style="font-size:.85rem;color:var(--gr);margin-bottom:20px;line-height:1.6">Ouvrez cette étape depuis « Mes missions » ou saisissez le code de votre état des lieux.</p>
+    <div class="fg" id="edl-code-field" style="margin-bottom:16px">
       <label for="mission-code-input">Code de l’état des lieux</label>
       <input type="text" id="mission-code-input" placeholder="HC-2026-0019/DEP" style="text-transform:uppercase;font-weight:700;letter-spacing:.1em;font-size:1rem;text-align:center" >
     </div>
     <div id="code-error" style="display:none;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:8px;padding:10px;font-size:.8rem;color:var(--rd);margin-bottom:12px">
       ⚠️ Code invalide. Vérifiez votre email de confirmation HelixCar.
     </div>
-    <button class="btn btn-y" onclick="validateMissionCode()">Accéder à l'état des lieux →</button>
-    <p style="font-size:.75rem;color:var(--gr);margin-top:16px">Chaque étape possède son code : DEP, ARR, RDEP ou RARR.</p>
+    <button class="btn btn-y" id="edl-code-validate" onclick="validateMissionCode()">Accéder à l'état des lieux</button>
+    <button class="btn btn-y" type="button" id="edl-reconnect" onclick="ouvrirConnexionEdl()" hidden>Se reconnecter</button>
+    <a class="btn btn-ol edl-back-missions" href="index.html?connexion=1&amp;mes_missions=1">Retour à mes missions</a>
   </div>
 </div>
 
@@ -539,7 +541,7 @@ async function chargerPhotosPrecedentesPourComparaison() {
 }
 
 // Récupère la session convoyeur active (même mécanisme que dashboard.html)
-window._currentConvoyeur = null;
+window._currentConvoyeur = null;let convoyeurSessionErreur=null;
 const convoyeurSessionReady = (async function() {
   try {
     const { data: { session } } = await sbAuth.auth.getSession();
@@ -547,7 +549,7 @@ const convoyeurSessionReady = (async function() {
       const rows = await sbFetch('convoyeurs?auth_user_id=eq.' + encodeURIComponent(session.user.id) + '&order=created_at.desc&limit=1');
       window._currentConvoyeur = (rows || [])[0] || null;
     }
-  } catch (e) { console.error('Session convoyeur EDL : erreur', e); }
+  } catch (e) { convoyeurSessionErreur=e||Error('Vérification du compte indisponible'); console.error('Session convoyeur EDL : erreur', e); }
 })();
 
 function envoyerEmailClientEdl(mission, phase) {
@@ -621,11 +623,27 @@ async function uploadSelfieEdl(folder){
 }
 
 
+let edlChangerCompte=false;
+function edlLienConnexion(){
+ const params=new URLSearchParams({connexion:'1'});
+ try{const saisie=HCDocumentsMission.lireCode(document.getElementById('mission-code-input').value,new URLSearchParams(location.search).get('phase'));params.set('edl',HCDocumentsMission.code(saisie.reference,saisie.phase));}
+ catch{params.set('mes_missions','1');}
+ if(edlChangerCompte)params.set('changer','1');return 'index.html?'+params.toString();
+}
+function ouvrirConnexionEdl(){location.href=edlLienConnexion();}
+function edlEcranConnexion(texte,changer=false){
+ edlChangerCompte=changer;
+ const error=document.getElementById('code-error');error.textContent=texte;error.style.display=changer?'block':'none';
+ document.getElementById('edl-access-title').textContent=changer?'Compte partenaire requis':'Connectez-vous pour continuer';
+ document.getElementById('edl-access-help').textContent='Connectez-vous à votre espace partenaire. Vous retrouverez automatiquement votre état des lieux.';
+ document.getElementById('edl-code-validate').hidden=true;
+ const bouton=document.getElementById('edl-reconnect');bouton.hidden=false;bouton.textContent=changer?'Changer de compte':'Se reconnecter';
+}
 async function validateMissionCode() {
   const input = document.getElementById('mission-code-input').value.trim();
   const errorEl = document.getElementById('code-error');
-  const btn = document.querySelector('#screen-code button');
-  errorEl.style.display = 'none';
+  const btn = document.getElementById('edl-code-validate');
+  errorEl.style.display = 'none';document.getElementById('edl-reconnect').hidden=true;btn.hidden=false;
   if (btn) { btn.disabled = true; btn.textContent = 'Vérification…'; }
   try {
     const saisie = HCDocumentsMission.lireCode(input, new URLSearchParams(location.search).get('phase'));
@@ -634,15 +652,26 @@ async function validateMissionCode() {
       return;
     }
     await convoyeurSessionReady;
+    const session=(await sbAuth.auth.getSession()).data.session;
+    if(!session){edlEcranConnexion('Connectez-vous avec votre compte partenaire pour reprendre votre mission.');return;}
+    if(!window._currentConvoyeur){
+      if(convoyeurSessionErreur){
+        if(/Supabase 401|JWT expired|invalid JWT|reconnectez-vous/i.test(convoyeurSessionErreur?.message||'')){edlEcranConnexion('Votre session doit être renouvelée.',true);document.getElementById('edl-reconnect').textContent='Se reconnecter';return;}
+        // Ne pas confondre un réseau indisponible avec un mauvais compte ; réessayer la lecture.
+        const rows=await sbFetch('convoyeurs?auth_user_id=eq.'+encodeURIComponent(session.user.id)+'&order=created_at.desc&limit=1');window._currentConvoyeur=(rows||[])[0]||null;convoyeurSessionErreur=null;
+      }
+      if(!window._currentConvoyeur){edlEcranConnexion('Connectez-vous avec le compte partenaire affecté à cette mission.',true);return;}
+    }
     const mission = await HCDocumentsMission.chercher(sbFetch, input, PHASE);
     if (!mission) {
-      errorEl.textContent = "Aucune mission trouvée avec ce code.";
+      errorEl.textContent = "Cette mission n’est pas accessible avec ce compte. Vérifiez votre espace partenaire.";
       errorEl.style.display = 'block';
       document.getElementById('mission-code-input').style.borderColor = 'var(--rd)';
-      return;
+      const changer=document.getElementById('edl-reconnect');edlChangerCompte=true;changer.textContent='Changer de compte';changer.hidden=false;return;
     }
     const conv = window._currentConvoyeur;
     if (!conv || !mission.convoyeur_id || mission.convoyeur_id !== conv.id) {
+      edlChangerCompte=true;const changer=document.getElementById('edl-reconnect');changer.hidden=false;changer.textContent='Changer de compte';
       errorEl.textContent = "Cette mission ne vous est pas attribuée.";
       errorEl.style.display = 'block';
       return;
@@ -698,7 +727,7 @@ async function validateMissionCode() {
     document.getElementById('v-lieu').value = lieuValue;
     if (conv) document.getElementById('v-conv').value = (conv.prenom || '') + ' ' + (conv.nom || '');
 
-    document.getElementById('screen-code').style.display = 'none';
+    document.getElementById('screen-code').style.display = 'none';document.getElementById('edl-step-nav').hidden=false;
     document.getElementById('step-1').style.display = 'block';
     document.getElementById('sticky').style.display = 'block';
     document.querySelector('.main').inert=true;document.getElementById('next-btn').disabled=true;
@@ -710,7 +739,8 @@ async function validateMissionCode() {
     document.querySelector('.main').inert=false;updProg();
   } catch (e) {
     console.error(e);
-    document.querySelector('.main').inert=false;errorEl.textContent = e?.message || 'Connexion impossible. Réessayez.';
+    document.querySelector('.main').inert=false;if(/session expirée|reconnectez-vous|Supabase 401|JWT expired|invalid JWT/i.test(e?.message||'')){edlEcranConnexion('Votre session doit être renouvelée.',true);document.getElementById('edl-reconnect').textContent='Se reconnecter';return;}
+    errorEl.textContent = e?.message || 'Connexion impossible. Réessayez.';
     errorEl.style.display = 'block';
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Valider →'; }
@@ -724,6 +754,9 @@ async function validateMissionCode() {
   if (refFromUrl) {
     document.addEventListener('DOMContentLoaded', function() {
       document.getElementById('mission-code-input').value = refFromUrl;
+      document.getElementById('edl-code-field').hidden=true;
+      document.getElementById('edl-access-help').textContent='Nous ouvrons automatiquement l’état des lieux lié à votre mission.';
+      document.getElementById('edl-code-validate').textContent='Réessayer';
     });
     window.addEventListener('load', function() {
       convoyeurSessionReady.then(function() {
