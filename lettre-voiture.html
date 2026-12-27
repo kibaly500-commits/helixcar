@@ -338,6 +338,7 @@ function dateDocument(value){if(!value)return null;const d=new Date(value);retur
    sbFetch('convoyeurs?auth_user_id=eq.'+encodeURIComponent(session.user.id)+'&select=id,prenom,nom')
   ]);
   if(!admins.length&&!partners.some(p=>p.id===m.convoyeur_id))throw new Error('Cette mission ne vous est pas attribuée.');
+ if(!admins.length&&(m.validee_paiement===true||['terminee','annule','annulee'].includes(m.statut)))throw Error('Mission clôturée : consultez les documents signés depuis Mes missions. Aucun document vierge à imprimer.');
   const conv=partners.find(p=>p.id===m.convoyeur_id)||(await sbFetch('convoyeurs?id=eq.'+encodeURIComponent(m.convoyeur_id)+'&select=id,prenom,nom'))[0];
   const restitution=params.get('trajet')==='restitution';
   if(restitution&&!m.restitution)throw new Error('Cette mission ne comporte pas de trajet de restitution.');

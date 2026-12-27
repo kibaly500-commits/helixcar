@@ -9,6 +9,9 @@
     status=document.getElementById('hc-notifs-status'), more=document.getElementById('hc-notifs-more');
   const labels={
     bienvenue:['✦','Bienvenue chez HelixCar','Votre espace est prêt. Retrouvez toutes vos informations depuis votre profil.'],
+    document_client_recu:['📄','Document reçu du client','Un document est disponible pour vérification et transmission.'],
+    document_client_transmis:['📄','Nouveau document de mission','HelixCar vous a transmis un document.'],
+    mission_en_retard:['!','Mission en attente de démarrage','Le créneau prévu est dépassé sans démarrage confirmé.'],
     document_a_corriger:['✎','Document à corriger','HelixCar vous demande de renvoyer une version corrigée.'],
     document_a_signer:['📄','Document à compléter','Un document à remplir ou signer a été ajouté à votre mission.'],
     signalement_mission:['!','Signalement de mission','Un partenaire demande votre attention.'],
@@ -63,6 +66,8 @@
       const b=el('button','hc-notifs-item');b.type='button';b.dataset.notificationId=n.id;b.dataset.unread=String(!n.lu_le);b.disabled=busy;
       b.setAttribute('aria-label',l[1]+(!n.lu_le?' — non lue':' — lue'));const icon=el('span','hc-notifs-icon',l[0]);icon.setAttribute('aria-hidden','true');
       const copy=el('span','hc-notifs-copy');copy.append(el('strong','',l[1]),el('span','',n.evenement==='bienvenue'?(espaces[role()]?.bienvenue||l[2]):l[2]));
+      if(n.libelle_document)copy.append(el('span','',n.libelle_document));
+      if(n.reference_mission)copy.append(el('span','',n.reference_mission));
       const time=el('time','',formatDate(n.cree_le));time.dateTime=n.cree_le;copy.append(time);b.append(icon,copy);
       if(!n.lu_le){const dot=el('span','hc-notifs-unread');dot.setAttribute('aria-hidden','true');b.append(dot);}
       b.addEventListener('click',()=>selectNotification(n));list.append(b);
@@ -74,9 +79,21 @@
     const c=context;if(!valid(c))return;
     const token=++refreshToken;
     try{
+      // V17 fonctionne tant que la migration de recette n'est pas activée.
+      if(c.lifecycleReady===undefined){
+        try{const p=await sbAuth.from('notifications_espaces').select('id,reference_mission').eq('espace',c.role).limit(1);
+          if(!valid(c)||token!==refreshToken)return;
+          c.lifecycleReady=!p.error;
+        }catch(_){if(!valid(c)||token!==refreshToken)return;c.lifecycleReady=false;}
+      }
+      if(c.role==='admin'&&c.lifecycleReady&&Date.now()-(c.lastRetardCheck||0)>60000){
+        c.lastRetardCheck=Date.now();
+        try{await sbAuth.rpc('hc_actualiser_retards');}catch(_){}
+        if(!valid(c)||token!==refreshToken)return;
+      }
       const base=()=>sbAuth.from('notifications_espaces').select('id',{count:'exact',head:true}).eq('espace',c.role).is('lu_le',null);
       const requests=[base()];
-      if(withList)requests.push(sbAuth.from('notifications_espaces').select('id,evenement,mission_id,devis_id,piece_id,cle,cree_le,lu_le').eq('espace',c.role).order('cree_le',{ascending:false}).order('id',{ascending:false}).range(0,limit-1));
+      if(withList)requests.push(sbAuth.from('notifications_espaces').select('id,evenement,mission_id,devis_id,piece_id,cle,cree_le,lu_le'+(c.lifecycleReady?',libelle_document,reference_mission':'')).eq('espace',c.role).order('cree_le',{ascending:false}).order('id',{ascending:false}).range(0,limit-1));
       const [a,b]=await Promise.all(requests);
       if(!valid(c)||token!==refreshToken)return;
       if(a.error||(b&&b.error)||typeof a.count!=='number')throw Error('lecture');
@@ -135,8 +152,8 @@
         const r=await sbAuth.from('missions').select('id').eq('id',id).maybeSingle();
         if(!valid(c)||r.error||!r.data)return false;
         showPage('admin-operations');
-        if(n.evenement==='piece_obligatoire_recue'&&window.HCSuivi?.documents){
-          const piece=/^piece-recue:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(n.cle||'')?.[1];
+        if(['piece_obligatoire_recue','document_client_recu'].includes(n.evenement)&&window.HCSuivi?.documents){
+          const piece=n.evenement==='document_client_recu'?n.piece_id:/^piece-recue:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(n.cle||'')?.[1];
           if(piece){
             // Vérifier l'appartenance de la pièce à cette mission avant de l'ouvrir.
             const doc=await sbAuth.from('pieces_mission').select('id').eq('id',piece).eq('mission_id',id).maybeSingle();
@@ -159,7 +176,11 @@
         const rubrique=['a_venir','en_cours','historique'].find(r=>groupes[r].some(x=>x.m.id===id));
         if(!rubrique)return false;
         selectionMissionsPartenaire(rubrique);showPage('convoyeur-missions');await chargerMissionsAttribuees();
-        if(n.evenement==='document_a_corriger'&&n.piece_id&&valid(c)){await window.HCSuivi?.documents(id,null,null,{pieceId:n.piece_id});return true;}
+        if(['document_a_corriger','document_client_transmis'].includes(n.evenement)&&n.piece_id&&valid(c)){
+          const doc=await sbAuth.from('pieces_mission').select('id').eq('id',n.piece_id).eq('mission_id',id).maybeSingle();
+          if(!valid(c))return false;
+          if(!doc.error&&doc.data&&window.HCSuivi?.documents){await window.HCSuivi.documents(id,null,null,{pieceId:n.piece_id});return true;}
+        }
         if(!valid(c))return false;
         const card=Array.from(document.querySelectorAll('[data-mission-partenaire]')).find(e=>e.dataset.missionPartenaire===id);
         if(card){card.classList.add('hc-notifs-highlight');card.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>card.classList.remove('hc-notifs-highlight'),3000);}
@@ -218,3 +239,4 @@
   closePanel();
   if(visible())connect();
 })();
+

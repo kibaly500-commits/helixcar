@@ -1257,6 +1257,25 @@ body.scroll-verrouille { overflow: hidden; }
  #client-missions-table td:last-child .btn{min-height:44px;width:100%;margin:0;text-align:center;justify-content:center;white-space:normal}
  #modal-recap-mission-client .modal{overflow-wrap:anywhere}
 }
+
+/* Client : recherche limitée au dossier existant et délais confirmés par état réel. */
+.hc-client-onsite-summary .hc-client-leg-progress{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hc-client-etapes li[data-etat=a-confirmer] .hc-client-etape-num{background:#fbefd8;color:#8b581e}
+.hc-client-etapes li[data-etat=a-confirmer] b{color:#8b581e}
+.hc-client-etapes .hc-client-completion-note{margin-top:12px;line-height:1.45}
+#page-client-missions .hc-client-ref-search{display:grid;gap:6px;max-width:320px;margin:9px 0 0;color:#5f6669;font-size:.81rem;font-weight:650}
+#page-client-missions .hc-client-ref-search input{width:100%;min-width:0;min-height:44px;border:1px solid #d6cec5;border-radius:8px;padding:10px 12px;font:inherit;font-size:16px;background:#fff;color:#171c22}
+</style>
+<style id="hc-pm-search-v17">
+.hc-pm-search{margin:0 0 14px;padding:12px;border:1px solid var(--gray-light);border-radius:11px;background:var(--white)}
+.hc-pm-search label{font-size:.82rem;font-weight:650;display:block;margin-bottom:6px;color:inherit}
+.hc-pm-search>div{display:flex;gap:7px;align-items:center}
+.hc-pm-search input{font:inherit;min-width:0;flex:1;min-height:44px;padding:9px 10px;border:1px solid var(--gray-light);border-radius:8px;color:inherit;background:var(--white)}
+.hc-pm-search button{min-height:44px;margin:0;font-size:.8rem}
+.hc-pm-search small{display:block;color:var(--gray);margin-top:5px;font-size:.72rem}
+#conv-missions-onglets[hidden],#conv-missions-search-clear[hidden]{display:none!important}
+.hc-pm-search-group{grid-column:1/-1}
+.hc-pm-search-group h3{margin:0 0 9px;font-size:.9rem}
 </style>
 </head>
 <body>
@@ -1892,7 +1911,8 @@ body.scroll-verrouille { overflow: hidden; }
           <button type="button" class="btn btn-outline" data-suivi-docs=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 3h7l5 5v13H5V3h2Z"/><path d="M14 3v6h6M8 13h8M8 17h8"/></svg>Mes documents</button>
           <button type="button" class="btn btn-outline" onclick="showPage('convoyeur-planning')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Mon planning</button>
         </div>
-        <div class="hc-pm-onglets" aria-label="État des missions">
+        <div class="hc-pm-search"><label for="conv-missions-search">Rechercher une mission</label><div><input id="conv-missions-search" type="search" placeholder="Référence, ex. HC-2026-0039" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-outline" id="conv-missions-search-clear" hidden>Effacer</button></div><small>La recherche couvre tous les onglets.</small></div>
+        <div class="hc-pm-onglets" id="conv-missions-onglets" aria-label="État des missions">
           <button type="button" id="conv-missions-a_venir" class="hc-pm-onglet" data-hc-action="choisirPeriodeMissionsPartenaire" data-hc-a0="a_venir" aria-pressed="true">À venir <span class="hc-pm-nombre" id="conv-count-a_venir">—</span></button>
           <button type="button" id="conv-missions-en_cours" class="hc-pm-onglet" data-hc-action="choisirPeriodeMissionsPartenaire" data-hc-a0="en_cours" aria-pressed="false">En cours <span class="hc-pm-nombre" id="conv-count-en_cours">—</span></button>
           <button type="button" id="conv-missions-historique" class="hc-pm-onglet" data-hc-action="choisirPeriodeMissionsPartenaire" data-hc-a0="historique" aria-pressed="false">Historique <span class="hc-pm-nombre" id="conv-count-historique">—</span></button>
@@ -2065,7 +2085,7 @@ body.scroll-verrouille { overflow: hidden; }
           <button class="btn btn-primary" type="button" onclick="ouvrirNouvelleDemande()">+ Nouvelle demande</button>
         </div>
         <div class="card">
-          <div class="hc-client-list-heading"><div class="card-sub" id="client-missions-sub" aria-live="polite"></div></div>
+          <div class="hc-client-list-heading"><div class="card-sub" id="client-missions-sub" aria-live="polite"></div><label class="hc-client-ref-search" for="client-missions-recherche">Rechercher une référence<input type="search" id="client-missions-recherche" placeholder="Ex. HC-2026-0038" autocomplete="off" autocapitalize="characters"></label></div>
           <div class="table-wrap hc-client-missions-wrap">
             <table class="hc-client-missions-grid">
               <thead><tr><th>Référence</th><th>Prestation</th><th>Lieu</th><th>Date</th><th>Statut</th><th>Actions</th></tr></thead>
@@ -3493,18 +3513,20 @@ async function chargerMissionsClient() {
   if (error) throw new Error(error.message);
   return data || [];
 }
+function _estTransportClient(m) { return !m.type_mission || m.type_mission==='convoyage'; }
 function _missionLieuClient(m) {
-  if (['nettoyage','professionnel'].includes(m.type_mission)) return m.ville_intervention || 'Lieu à préciser';
+  if (!_estTransportClient(m)) return m.ville_intervention || m.ville_depart || 'Lieu à préciser';
   return (m.ville_depart || '—') + ' → ' + (m.ville_arrivee || '—');
 }
 function _missionDateClient(m) {
-  const v = ['nettoyage','professionnel'].includes(m.type_mission) ? m.date_intervention : m.date_prise_en_charge;
+  const v = !_estTransportClient(m) ? (m.date_intervention || m.date_prise_en_charge) : m.date_prise_en_charge;
   return v ? _dvDate(v) : '—';
 }
 function _missionPrestationClient(m) {
   if (m.type_mission === 'professionnel') return m.prestation || 'Professionnel automobile';
   if (m.type_mission === 'nettoyage') return m.prestation || 'Nettoyage';
-  return 'Convoyage';
+  if (m.type_mission === 'stockage') return 'Stockage';
+  return _estTransportClient(m)?'Convoyage':(m.prestation||'Prestation');
 }
 function _missionStatutClient(m) {
   if (m.statut === 'brouillon') return 'En préparation';
@@ -3521,19 +3543,53 @@ async function chargerMissionsSuiviClient() {
   });
 }
 // Suivi opérationnel client : le statut serveur fait foi ; les dates sont prévues, jamais des constats privés.
-function _suiviMissionClient(m) {
-  const surPlace=missionSurPlace(m);
-  const retour=!surPlace&&(m.restitution===true||['restitution_requise','restitution_en_cours'].includes(m.statut));
-  const result=(texte,groupe,accomplies,courante=null)=>({texte,groupe,retour,accomplies,courante});
-  const total=retour?4:2;
+// Une échéance ne constitue pas un démarrage constaté. Le retard ne se calcule
+// que sur une heure réellement renseignée, en heure civile de Paris.
+function _demarragePrevuDepasse(m, maintenant=new Date()) {
+  const h=window.HCPartenaireMissions;if(!h?.heureCivil||!h?.paris)return false;
+  if(!['acceptee','restitution_requise'].includes(m.statut))return false;
+  // Source explicite de la vue serveur. Un null signifie heure inconnue,
+  // créneau flexible ou trajet ambigu : ne surtout pas inférer de retard.
+  const champ=m.statut==='restitution_requise'?'reprise_prevue_retard':'debut_prevu_retard';
+  let value='';
+  if(Object.prototype.hasOwnProperty.call(m,champ))value=m[champ]||'';
+  else if(m.statut==='acceptee'&&missionSurPlace(m)){
+    const date=String(m.date_intervention||'').slice(0,10);
+    const heure=String(m.heure_debut_intervention||String(m.heure_intervention||'').match(/\d{2}:\d{2}/)?.[0]||'');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}/.test(heure))return false;
+    value=date+'T'+heure.slice(0,5);
+  }
+  // Sans le nouveau champ, la vue historique peut remplacer l'heure réelle du
+  // convoyage par une livraison après stockage : aucun fallback transport.
+  if(!/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(String(value)))return false;
+  const debut=h.heureCivil(value);return !!debut&&debut<h.paris(maintenant);
+}
+function _suiviMissionClient(m, maintenant=new Date()) {
+  const surPlace=missionSurPlace(m),transport=_estTransportClient(m);
+  const retour=transport&&(m.restitution===true||['restitution_requise','restitution_en_cours'].includes(m.statut));
+  const total=surPlace?3:transport?(retour?4:2):0;
+  const retard=_demarragePrevuDepasse(m,maintenant);
+  const result=(texte,groupe,accomplies,courante=null)=>({texte,groupe,retour,accomplies,courante,total,retard});
   if(['annule','annulee'].includes(m.statut))return result('Annulée','annulee',0);
   if(m.statut==='terminee')return result('Terminée','terminee',total);
+  if(m.statut==='acceptee'&&retard)return result('Retard · démarrage non confirmé','retard',0);
+  if(surPlace){
+    if(m.statut==='fini')return result('Prestation effectuée · vérification HelixCar','finalisation',3);
+    if(m.statut==='en_cours')return result('Prestation en cours','en-cours',1,1);
+    if(m.statut==='acceptee')return result('Planifiée','planifiee',0);
+    return result('En préparation','preparation',0);
+  }
+  if(!transport){
+    if(m.statut==='fini')return result('Prestation effectuée · vérification HelixCar','finalisation',0);
+    if(m.statut==='en_cours')return result('En cours','en-cours',0);
+    if(m.statut==='acceptee')return result('Planifiée','planifiee',0);
+    return result('En préparation','preparation',0);
+  }
   if(m.statut==='edl_termine')return result(retour?'Restituée · documents en cours':'Livrée · documents en cours','finalisation',total);
   if(m.statut==='fini')return result('En cours de vérification','finalisation',total);
-  if(m.statut==='restitution_requise')return result('Livrée · restitution à venir','restitution-a-venir',2);
+  if(m.statut==='restitution_requise')return result(retard?'Retard · reprise non confirmée':'Livrée · restitution à venir','restitution-a-venir',2);
   if(m.statut==='restitution_en_cours')return result('Restitution en cours','restitution-en-cours',3,3);
-  if(m.statut==='en_cours')return result(surPlace?'En cours':'Livraison en cours','en-cours',1,1);
-  if(surPlace&&m.statut==='acceptee'&&['En cours','À confirmer'].includes(statutIntervention(Object.assign({},m,{convoyeur_id:true})).texte))return result('En cours','en-cours',0);
+  if(m.statut==='en_cours')return result('Livraison en cours','en-cours',1,1);
   if(m.statut==='acceptee')return result('Planifiée','planifiee',0);
   return result('En préparation','preparation',0);
 }
@@ -3544,23 +3600,31 @@ function _datePrevueMissionClient(value) {
   return window.HCPartenaireMissions?.format(value)||_dvDate(value);
 }
 function _etapesMissionClient(m){
-  if(missionSurPlace(m))return '';
-  const suivi=_suiviMissionClient(m);
+  const suivi=_suiviMissionClient(m),surPlace=missionSurPlace(m);
+  if(!suivi.total)return '';
   if(suivi.groupe==='annulee')return '<p class="hc-client-etapes-annulee">Mission annulée.</p>';
-  const etapes=[
+  const etapes=surPlace?[['Début de prestation',null],['Prestation en cours',null],['Fin de prestation',null]]:[
     ['Prise en charge',m.date_prise_en_charge],
     ['Livraison',m.date_livraison],
     ...(suivi.retour?[['Reprise du véhicule',m.date_restitution_depart],['Restitution',m.date_restitution_arrivee]]:[])
   ];
-  return '<section class="hc-client-etapes" aria-label="Suivi de la mission"><h3>Parcours de la mission</h3><p>Horaires prévus · heure de Paris</p><ol>'+etapes.map(([titre,date],i)=>{
-    const state=i<suivi.accomplies?'effectuee':suivi.courante===i?'en-cours':'a-venir';
-    const texte=state==='effectuee'?'Effectuée':state==='en-cours'?'En cours':'À venir';
-    return '<li data-etat="'+state+'"><span class="hc-client-etape-num" aria-hidden="true">'+(state==='effectuee'?'✓':i+1)+'</span><div><strong>'+escapeHtml(titre)+'</strong><small>'+escapeHtml(_datePrevueMissionClient(date))+'</small></div><b>'+texte+'</b></li>';
-  }).join('')+'</ol></section>';
+  return '<section class="hc-client-etapes" aria-label="Suivi de la mission"><h3>'+(surPlace?'Suivi de la prestation':'Parcours de la mission')+'</h3><p>'+(surPlace?'Confirmations du dossier · horaires réels non enregistrés':'Horaires prévus · heure de Paris')+'</p><ol>'+etapes.map(([titre,date],i)=>{
+    let state=i<suivi.accomplies?'effectuee':suivi.courante===i?'en-cours':'a-venir';
+    let texte=state==='effectuee'?'Effectuée':state==='en-cours'?'En cours':'À venir';
+    if(suivi.retard&&i===(suivi.groupe==='restitution-a-venir'?2:0)){state='a-confirmer';texte='Non confirmé';}
+    if(surPlace&&suivi.accomplies===3){state='effectuee';texte=i===0?'Effectué*':'Effectuée';}
+    else if(surPlace&&i===0&&suivi.accomplies===1)texte='Confirmé';
+    return '<li data-etat="'+state+'"><span class="hc-client-etape-num" aria-hidden="true">'+(state==='effectuee'?'✓':i+1)+'</span><div><strong>'+escapeHtml(titre)+'</strong>'+(surPlace?'':'<small>'+escapeHtml(_datePrevueMissionClient(date))+'</small>')+'</div><b>'+texte+'</b></li>';
+  }).join('')+'</ol>'+(surPlace&&suivi.accomplies===3?'<p class="hc-client-completion-note">* La réalisation est confirmée, sans heure réelle de début enregistrée. '+(suivi.groupe==='terminee'?'Prestation validée par HelixCar.':'Vérification HelixCar en attente.')+'</p>':'')+'</section>';
 }
 function _resumeEtapesMissionClient(m){
   const s=_suiviMissionClient(m);
-  if(!s.retour||s.groupe==='annulee')return '';
+  if(s.groupe==='annulee')return '';
+  if(missionSurPlace(m)){
+    const texte=s.retard?'Début non confirmé':s.accomplies===3?(s.groupe==='terminee'?'Validée par HelixCar':'Fin déclarée · vérification HelixCar'):s.courante===1?'Début confirmé · prestation en cours':'Début prévu';
+    return '<div class="hc-client-leg-summary hc-client-onsite-summary"><div class="hc-client-leg-progress" aria-label="'+s.accomplies+' étapes effectuées sur 3">'+Array.from({length:3},(_,i)=>'<span data-complete="'+(i<s.accomplies)+'"></span>').join('')+'</div><small>'+escapeHtml(texte)+'</small></div>';
+  }
+  if(!s.retour)return '';
   const dates=[m.date_restitution_depart,m.date_restitution_arrivee];
   const prochain=s.groupe==='restitution-en-cours'?dates[1]:dates[0];
   return '<div class="hc-client-leg-summary"><div class="hc-client-leg-progress" aria-label="'+s.accomplies+' étapes effectuées sur 4">'+Array.from({length:4},(_,i)=>'<span data-complete="'+(i<s.accomplies)+'"></span>').join('')+'</div><small>'+s.accomplies+'/4 étapes effectuées'+(s.accomplies>=4?'':' · '+escapeHtml(s.groupe==='restitution-en-cours'?'Restitution prévue : '+_datePrevueMissionClient(prochain):s.groupe==='restitution-a-venir'?'Reprise prévue : '+_datePrevueMissionClient(prochain):'Livraison + restitution'))+'</small></div>';
@@ -3578,9 +3642,10 @@ async function ouvrirRecapMissionClient(id) {
     const champs=[['Référence',referenceMission(m)],['Prestation',_suiviMissionClient(m).retour?'Livraison et restitution':_missionPrestationClient(m)],['Statut',_phaseMissionClient(m)]];
     if(surPlace){
       champs.push(['Lieu',[m.adresse_intervention,m.ville_intervention].filter(Boolean).join(', ')],['Période',[_dvDate(m.date_intervention),m.date_fin_intervention?_dvDate(m.date_fin_intervention):''].filter(Boolean).join(' au ')],['Horaires',m.heure_intervention||[m.heure_debut_intervention,m.heure_fin_intervention].filter(Boolean).join(' – ')],['Nombre de véhicules',m.nb_vehicules]);
-    }else{
+    }else if(_estTransportClient(m)){
       champs.push(['Véhicule',[m.marque_modele,m.immatriculation].filter(Boolean).join(' · ')],['Départ',[m.adresse_depart,m.ville_depart].filter(Boolean).join(', ')],['Arrivée',[m.adresse_arrivee,m.ville_arrivee].filter(Boolean).join(', ')]);
     }
+    else {champs.push(['Lieu',_missionLieuClient(m)],['Date prévue',_missionDateClient(m)]);}
     if(!surPlace&&_suiviMissionClient(m).retour){
       champs.push(['Adresse de restitution',m.adresse_restitution]);
       const autreVehicule=[m.restit_marque_modele,m.restit_immatriculation].filter(Boolean).join(' · ');
@@ -3612,13 +3677,18 @@ async function loadMissionsClient() {
     tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--red);padding:20px">Le suivi de vos missions est momentanément indisponible. Utilisez Actualiser pour reprendre.</td></tr>';
     return;
   }
-  if (sub) sub.textContent = missions.length + ' prestation' + (missions.length===1?'':'s');
+  const search=document.getElementById('client-missions-recherche');
+  const normaliser=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
+  const render=()=>{
+  const q=normaliser(search?.value),resultats=q?missions.filter(m=>[m.reference,m.reference_courte,referenceMission(m)].some(v=>normaliser(v).includes(q))):missions;
+  if(sub)sub.textContent=q?resultats.length+' résultat'+(resultats.length===1?'':'s')+' sur '+missions.length:missions.length+' prestation'+(missions.length===1?'':'s');
+  if(!resultats.length&&q){tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:20px">Aucune prestation ne correspond à cette référence.</td></tr>';return;}
   if (!missions.length) {
     tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#888;padding:20px">'
       + 'Aucune mission pour le moment. Vos missions apparaîtront ici dès que leur préparation sera finalisée.</td></tr>';
     return;
   }
-  tbody.innerHTML = missions.map(function (m) {
+  tbody.innerHTML = resultats.map(function (m) {
     let evaluation = '';
     if (m.evaluee) evaluation = '<span class="badge badge-done">' + escapeHtml(String(m.evaluation_note)) + '/20</span>';
     else if (m.statut === 'terminee') evaluation = '<button class="btn btn-sm btn-outline" onclick="showPage(\'client-notation\')">À évaluer</button>';
@@ -3627,10 +3697,11 @@ async function loadMissionsClient() {
       + '<td class="hc-client-kind" data-label="Prestation">' + escapeHtml(_suiviMissionClient(m).retour?'Livraison et restitution':_missionPrestationClient(m)) + '</td>'
       + '<td class="hc-client-route" data-label="Lieu">' + escapeHtml(_missionLieuClient(m)) + '</td>'
       + '<td class="hc-client-date" data-label="Date"><span class="hc-client-date-content">' + escapeHtml(_missionDateClient(m)) + '</span></td>'
-      + '<td class="hc-client-phase" data-label="Statut"><div><span class="badge badge-progress">' + escapeHtml(_phaseMissionClient(m)) + '</span>'+_resumeEtapesMissionClient(m)+'</div></td>'
-      + '<td class="hc-client-actions" data-label="Actions"><button class="btn btn-sm btn-outline" '+actionHtml('ouvrirRecapMissionClient',[m.id])+'>Voir le récapitulatif</button> <button type="button" class="btn btn-sm btn-outline" data-client-doc-count data-suivi-docs="'+escapeHtml(m.id)+'">Ajouter un document</button> '+evaluation+'</td></tr>';
+      + '<td class="hc-client-phase" data-label="Statut"><div><span class="badge '+(_suiviMissionClient(m).retard?'badge-refused':'badge-progress')+'">' + escapeHtml(_phaseMissionClient(m)) + '</span>'+_resumeEtapesMissionClient(m)+'</div></td>'
+      + '<td class="hc-client-actions" data-label="Actions"><button class="btn btn-sm btn-outline" '+actionHtml('ouvrirRecapMissionClient',[m.id])+'>Voir le récapitulatif</button> <button type="button" class="btn btn-sm btn-outline" data-client-doc-count '+(m.statut==='terminee'||m.validee_paiement===true?'data-client-doc-closed ':'')+'data-suivi-docs="'+escapeHtml(m.id)+'">'+(m.statut==='terminee'||m.validee_paiement===true?'Consulter les documents':'Documents')+'</button> '+evaluation+'</td></tr>';
   }).join('');
   window.HCSuivi?.refreshCounts();
+  };if(search)search.oninput=render;render();
 }
 
 // Résumé réel sur le tableau de bord : compteurs calculés sur les lignes
@@ -3673,19 +3744,19 @@ async function loadMissionsResumeClient() {
   const parPhase=missions.map(_suiviMissionClient);
   const comptePhase=g=>parPhase.filter(s=>s.groupe===g).length;
   const planifiees=comptePhase('planifiee'), verificationPrestations=comptePhase('finalisation'),enCours=comptePhase('en-cours'),terminees=comptePhase('terminee');
-  const restitutionAVenir=comptePhase('restitution-a-venir'), restitutionEnCours=comptePhase('restitution-en-cours');
+  const restitutionAVenir=comptePhase('restitution-a-venir'), restitutionEnCours=comptePhase('restitution-en-cours'), retards=parPhase.filter(p=>p.retard).length, retardDepart=comptePhase('retard');
   const aEvaluer = missions.filter(m => m.statut === 'terminee' && !m.evaluee).length;
   // L'étape réellement en cours est prioritaire. Sinon, le rendez-vous
   // planifié le plus proche. Aucun horaire ni trajet n'est inventé.
   const dateEtape = m => {
-    if (m.statut === 'restitution_requise') return m.date_restitution_depart || m.date_restitution_arrivee;
-    if (m.statut === 'restitution_en_cours') return m.date_restitution_arrivee || m.date_restitution_depart;
-    if (m.statut === 'en_cours' && !missionSurPlace(m)) return m.date_livraison || m.date_prise_en_charge;
-    return missionSurPlace(m) ? m.date_intervention : m.date_prise_en_charge;
+    if (_estTransportClient(m)&&m.statut === 'restitution_requise') return m.date_restitution_depart || m.date_restitution_arrivee;
+    if (_estTransportClient(m)&&m.statut === 'restitution_en_cours') return m.date_restitution_arrivee || m.date_restitution_depart;
+    if (m.statut === 'en_cours' && _estTransportClient(m)) return m.date_livraison || m.date_prise_en_charge;
+    return !_estTransportClient(m) ? (m.date_intervention||m.date_prise_en_charge) : m.date_prise_en_charge;
   };
   const horodatage = m => {const t=Date.parse(dateEtape(m)||'');return Number.isFinite(t)?t:Infinity;};
-  const prochain = missions.filter(m=>['planifiee','en-cours','restitution-a-venir','restitution-en-cours'].includes(_suiviMissionClient(m).groupe)).sort((a,b)=>{
-    const rang=m=>_suiviMissionClient(m).groupe==='planifiee'?1:0;
+  const prochain = missions.filter(m=>['planifiee','en-cours','restitution-a-venir','restitution-en-cours','retard'].includes(_suiviMissionClient(m).groupe)).sort((a,b)=>{
+    const rang=m=>_suiviMissionClient(m).retard?-1:_suiviMissionClient(m).groupe==='planifiee'?1:0;
     return rang(a)-rang(b) || (horodatage(a)<horodatage(b)?-1:horodatage(a)>horodatage(b)?1:0);
   })[0];
   const suivi = prochain ? (()=>{
@@ -3693,14 +3764,14 @@ async function loadMissionsResumeClient() {
     const label=phase;
     const date=dateEtape(prochain);
     const dateLisible=date?_dvHoraireMission(date)+(missionSurPlace(prochain)&&prochain.heure_debut_intervention?' à '+String(prochain.heure_debut_intervention).slice(0,5):''):'';
-    const lib=prochain.statut==='restitution_en_cours'?'Retour prévu':prochain.statut==='restitution_requise'?'Restitution prévue':actif&&!missionSurPlace(prochain)?'Livraison prévue':'Rendez-vous';
+    const lib=prochain.statut==='restitution_en_cours'?'Retour prévu':prochain.statut==='restitution_requise'?'Restitution prévue':actif&&_estTransportClient(prochain)&&!suivi.retard?'Livraison prévue':'Rendez-vous';
     const lieu=_missionLieuClient(prochain);
-    return '<article class="hc-client-next"><div><div class="hc-client-next-kicker">'+(actif?'À suivre maintenant':'Prochaine prestation')+'</div><span class="hc-client-next-status">'+escapeHtml(label)+'</span><h3>'+escapeHtml(suivi.retour?'Livraison et restitution':_missionPrestationClient(prochain))+' · '+escapeHtml(lieu)+'</h3>'+(dateLisible?'<p>'+lib+' : '+escapeHtml(dateLisible)+'</p>':'')+'<p>'+escapeHtml(referenceMission(prochain)||'')+'</p></div><button type="button" class="btn btn-outline" '+actionHtml('ouvrirRecapMissionClient',[prochain.id])+'>Voir le suivi →</button></article>';
+    return '<article class="hc-client-next"><div><div class="hc-client-next-kicker">'+(suivi.retard?'Démarrage à vérifier':actif?'À suivre maintenant':'Prochaine prestation')+'</div><span class="hc-client-next-status">'+escapeHtml(label)+'</span><h3>'+escapeHtml(suivi.retour?'Livraison et restitution':_missionPrestationClient(prochain))+' · '+escapeHtml(lieu)+'</h3>'+(dateLisible?'<p>'+lib+' : '+escapeHtml(dateLisible)+'</p>':'')+'<p>'+escapeHtml(referenceMission(prochain)||'')+'</p></div><button type="button" class="btn btn-outline" '+actionHtml('ouvrirRecapMissionClient',[prochain.id])+'>Voir le suivi →</button></article>';
   })() : '<div class="hc-client-empty">Aucune prestation en cours ou planifiée pour le moment. Retrouvez vos demandes et prestations ci-dessous.</div>';
   const tuile=(titre,n,id)=>'<div class="hc-client-stat'+(n===0?' is-zero':'')+'"><strong id="'+id+'">'+n+'</strong><span>'+titre+'</span></div>';
   const detail=(titre,n,id)=>'<div class="hc-client-status-line"><span>'+titre+'</span><strong id="'+id+'">'+n+'</strong></div>';
   zone.innerHTML=suivi+'<div class="hc-client-overview" aria-label="Situation de vos prestations">'
-    +tuile('À venir',planifiees+restitutionAVenir,'client-resume-a-venir-total')
+    +tuile('À démarrer',planifiees+restitutionAVenir+retardDepart,'client-resume-a-venir-total')
     +tuile('En cours',enCours+restitutionEnCours,'client-resume-en-cours-total')
     +tuile('En finalisation',verificationPrestations,'client-resume-verification-prestations')
     +tuile('Terminées',terminees,'client-resume-terminees')+'</div>'
@@ -3708,6 +3779,7 @@ async function loadMissionsResumeClient() {
     +detail('En préparation',enPreparation,'client-resume-preparation')
     +detail('Dossiers en vérification',enVerification,'client-resume-verification')
     +detail('Planifiées',planifiees,'client-resume-planifiees')
+    +(retards?detail('Retard · démarrage non confirmé',retards,'client-resume-retards'):'')
     +detail('Livraison / prestation en cours',enCours,'client-resume-en-cours')
     +detail('Restitution à venir',restitutionAVenir,'client-resume-restitution-a-venir')
     +detail('Restitution en cours',restitutionEnCours,'client-resume-restitution-en-cours')+'</details>'
@@ -4045,6 +4117,7 @@ async function loadOpportunitesAdmin() {
 async function ouvrirOpportuniteMission(missionId) {
   if (!_sbAuthPret()) return;
   try {
+    if(!missionAttributionModifiable(await lireMissionAttribution(missionId))){alert('La prestation est commencée ou clôturée : l’attribution n’est plus modifiable. Consultez le suivi de la mission.');return;}
     const res = await sbAuth.rpc('creer_brouillon_opportunite', { p_mission_id: missionId });
     if (res && res.error) throw new Error(res.error.message);
     const r = (res && res.data) || {};
@@ -4070,7 +4143,8 @@ async function _oppChargerDetail(id) {
   if (!o) throw new Error('INTROUVABLE');
   const convoyeurs = {};
   (r[2] || []).forEach(function (c) { convoyeurs[c.id] = c; });
-  return { o: o, candidatures: r[1].data || [], convoyeurs: convoyeurs, evaluations:r[3] };
+  const mission=await lireMissionAttribution(o.mission_id).catch(()=>null);
+  return { o: o, mission, candidatures: r[1].data || [], convoyeurs: convoyeurs, evaluations:r[3] };
 }
 
 function _oppFormulaireHtml(o) {
@@ -4104,9 +4178,9 @@ function _oppFormulaireHtml(o) {
 function _oppCandidaturesHtml(detail) {
   const o = detail.o;
   const etats = ['a_etudier', 'preselectionne', 'retenu', 'non_retenu'];
-  const cloturee = o.statut === 'pourvue';
+  const cloturee = o.statut === 'pourvue',modifiable=missionAttributionModifiable(detail.mission);
   let html = '<div style="margin-top:18px"><div style="font-weight:700;font-size:.9rem;margin-bottom:8px">Candidatures — '
-    + escapeHtml(_oppCompteur(o)) + (cloturee ? ' · <span class="badge badge-done">Pourvue / clôturée</span>' : ' · <span class="badge badge-progress">À pourvoir</span>') + '</div>';
+    + escapeHtml(_oppCompteur(o)) + (cloturee ? ' · <span class="badge badge-done">Pourvue / clôturée</span>' : ' · <span class="badge badge-progress">À pourvoir</span>') + '</div>'+(modifiable?'':'<p class="hm-muted" role="status">Attribution en lecture seule : prestation commencée, clôturée ou état indisponible.</p>');
   if (!detail.candidatures.length) {
     return html + '<div class="fid-note" id="opp-candidatures-vide">Aucune candidature pour le moment.</div></div>';
   }
@@ -4124,7 +4198,8 @@ function _oppCandidaturesHtml(detail) {
         return '<button type="button" class="btn btn-sm ' + (cls || 'btn-outline') + '" style="margin-left:6px" '
           + actionHtml('deciderCandidature', [c.id, etatCible]) + '>' + libelle + '</button>';
       };
-      if (etat === 'a_etudier') boutons = bt('preselectionne', 'Présélectionner') + bt('retenu', 'Retenir', 'btn-primary') + bt('non_retenu', 'Ne pas retenir');
+      if (!modifiable) boutons='';
+      else if (etat === 'a_etudier') boutons = bt('preselectionne', 'Présélectionner') + bt('retenu', 'Retenir', 'btn-primary') + bt('non_retenu', 'Ne pas retenir');
       else if (etat === 'preselectionne') boutons = bt('retenu', 'Retenir', 'btn-primary') + bt('non_retenu', 'Ne pas retenir');
       else if (etat === 'retenu') boutons = bt('non_retenu', 'Annuler la sélection');
       else boutons = bt('a_etudier', 'Réétudier');
@@ -4198,6 +4273,7 @@ async function enregistrerOpportunite(id) {
   const champs = _oppLireFormulaire();
   _hcNote('opportunite-message', '');
   try {
+    if(_oppCourante?.o?.id!==id||!missionAttributionModifiable(await lireMissionAttribution(_oppCourante.o.mission_id))){_hcNote('opportunite-message','Attribution en lecture seule : prestation commencée ou clôturée.','erreur');return null;}
     const res = await sbAuth.rpc('modifier_opportunite', { p_id: id, p_champs: champs });
     if (res && res.error) throw new Error(res.error.message);
     const r = (res && res.data) || {};
@@ -4222,6 +4298,14 @@ async function deciderCandidature(candidatureId, etat) {
   if (!_sbAuthPret() || !_oppCourante) return;
   if (etat === 'retenu' && !confirm('Retenir définitivement ce partenaire ? La place lui est attribuée immédiatement.')) return;
   try {
+    // Relire au clic : la prestation a pu commencer depuis l’ouverture de la fiche.
+    const courante=_oppCourante,mission=await lireMissionAttribution(courante.o.mission_id);
+    if(_oppCourante!==courante||!missionAttributionModifiable(mission)){
+      const message='Attribution verrouillée : prestation commencée ou clôturée. Actualisez le suivi.';
+      const zone=document.getElementById('hm-candidature-message');if(zone&&document.getElementById('modal-mission-gestion')?.classList.contains('open'))zone.textContent=message;
+      else _hcNote('opportunite-message',message,'erreur');
+      return;
+    }
     const res = await sbAuth.rpc('decider_candidature', { p_candidature_id: candidatureId, p_etat: etat });
     if (res && res.error) throw new Error(res.error.message);
     const r = (res && res.data) || {};
@@ -9257,14 +9341,14 @@ function loadMissions() {
       if(m.devis_source_id && !estSurPlace && m.convoyeur_id)actions+=' <button class="btn btn-sm btn-outline" '+actionHtml('notifierMissionTest',[m.id])+'>Relancer les notifications</button>';
       // LOT O01 — chaque mission non annulée peut être proposée aux
       // partenaires : le bouton ouvre (ou crée) le brouillon d'opportunité.
-      if (m.statut !== 'annulee') {
+      if (missionAttributionModifiable(m)) {
         actions = '<button class="btn btn-sm btn-outline" style="margin-right:4px" '
           + actionHtml('ouvrirOpportuniteMission', [m.id]) + '>📣 Opportunité</button>' + (actions === '—' ? '' : actions);
       }
       if (estSurPlace) {
         if (m.convoyeur_id && ['acceptee','en_cours','fini'].includes(m.statut)) {
           actions='<button class="btn btn-sm btn-primary" '+actionHtml('confirmerMissionTerminee',[m.id])+'>Confirmer la réalisation</button> <button class="btn btn-sm btn-outline" '+actionHtml('annulerMission',[m.id])+'>Annuler</button>';
-        } else if (!m.convoyeur_id && !['terminee','annulee','brouillon'].includes(m.statut)) {
+        } else if (!m.convoyeur_id && missionAttributionModifiable(m) && m.statut!=='brouillon') {
           actions='<button class="btn btn-sm btn-outline" '+actionHtml('ouvrirOpportuniteMission',[m.id])+'>Candidatures</button>';
         }
         interventions.push(ligneIntervention(m,true,actions,clientNom,convoyeurNom)); return '';
@@ -9389,11 +9473,11 @@ async function loadDashboardMissionsPreview() {
     const groupes=HCPartenaireMissions.partition(rows,conv.id);
     compteursMissionsPartenaire(groupes);activiteMissionsPartenaire(groupes,conv);
     const bloc=(rubrique,titre)=>groupes[rubrique].length?'<section class="hc-pm-section"><div class="hc-pm-intro"><h3>'+titre+'</h3><button class="btn btn-sm btn-outline"'+actionHtml('ouvrirRubriqueMissionsPartenaire',[rubrique])+'>Voir '+(groupes[rubrique].length===1?'la mission':'les '+groupes[rubrique].length)+'</button></div><div class="hc-pm-liste">'+groupes[rubrique].slice(0,2).map(x=>carteMissionPartenaire(x,conv,'accueil')).join('')+'</div></section>':'';
-    const fin=groupes.historique.filter(x=>x.etat.documentsFin||['attente','corriger','controler'].includes(x.m._suiviFin?.cle));
+    const fin=groupes.historique.filter(x=>!missionPartenaireLectureSeule(x.m)&&(x.etat.documentsFin||['attente','corriger','controler'].includes(x.m._suiviFin?.cle)));
     const docs=document.getElementById('conv-dashboard-documents');
     const docZone=document.getElementById('conv-dashboard-missions-documents');
     if(docs&&docZone){
-      const custom=rows.filter(m=>m.convoyeur_id===conv.id&&(m._docsPerso||[]).some(d=>HCDocsSignes.action(d)));
+      const custom=rows.filter(m=>m.convoyeur_id===conv.id&&!missionPartenaireLectureSeule(m)&&(m._docsPerso||[]).some(d=>HCDocsSignes.action(d)));
       docs.hidden=!fin.length&&!custom.length;
       const ordre={corriger:0,attente:1,indisponible:2,controler:3};
       const tries=fin.slice().sort((a,b)=>(ordre[a.m._suiviFin?.cle]??2)-(ordre[b.m._suiviFin?.cle]??2));
@@ -9510,8 +9594,26 @@ const CONV_MISSION_ACTIONS = {
 };
 
 function carteDocumentAccueilPartenaire(x,conv){return carteMissionPartenaire(x,conv,"accueil-fin");}
+function missionPartenaireLectureSeule(m){return !!m&&(m.validee_paiement===true||['terminee','annule','annulee'].includes(m.statut));}
+// Un rendez-vous prévu, même dépassé, ne prouve pas qu'une prestation a commencé.
+// Les statuts serveur et les constats réels priment sur l'horloge.
+function missionAttributionModifiable(m){
+ return !!m&&!m.validee_paiement&&!m.prestation_validee_le&&!m._debutConstate&&['brouillon','en_attente','proposee','acceptee'].includes(m.statut);
+}
+async function lireMissionAttribution(id){
+ if(!id||currentRole!=='admin')return null;
+ const r=await sbAuth.from('missions').select('id,statut,validee_paiement,type_mission,prestation_validee_le').eq('id',id).maybeSingle();
+ if(r.error)throw Error(r.error.message);
+ const m=r.data;
+ if(missionAttributionModifiable(m)&&(!m.type_mission||m.type_mission==='convoyage')){
+  const constat=await sbAuth.from('etats_des_lieux').select('id').eq('mission_id',id).eq('phase','depart').not('signature_url','is',null).limit(1);
+  if(constat.error)throw Error(constat.error.message);
+  m._debutConstate=!!constat.data?.length;
+ }
+ return m;
+}
 function carteMissionPartenaire({m,etat},conv,prefixe) {
-  const surPlace=missionSurPlace(m),propre=m.convoyeur_id===conv.id,reference=referenceMission(m)||'Mission attribuée';
+  const surPlace=missionSurPlace(m),propre=m.convoyeur_id===conv.id,reference=referenceMission(m)||'Mission attribuée',lectureSeule=missionPartenaireLectureSeule(m);
   const intitule=surPlace?(m.prestation||(m.type_mission==='nettoyage'?'Nettoyage automobile':'Intervention professionnelle')):
     (m.ville_depart||'Départ à préciser')+' → '+(m.ville_arrivee||'Arrivée à préciser');
   const type=surPlace?(m.type_mission==='nettoyage'?'Nettoyage':'Renfort professionnel'):'Convoyage';
@@ -9543,7 +9645,7 @@ function carteMissionPartenaire({m,etat},conv,prefixe) {
       +(m.vin?'<p><strong>VIN :</strong> '+escapeHtml(m.vin)+'</p>':'')
       +(m.restitution?'<p><strong>Restitution :</strong> '+escapeHtml([m.adresse_restitution,fmt(m.date_restitution_depart),m.restit_marque_modele,m.restit_immatriculation].filter(Boolean).join(' · '))+'</p>':'')
       +(m.notes||m.consignes?'<p style="white-space:pre-wrap"><strong>Consignes :</strong> '+escapeHtml([m.notes,m.consignes].filter(Boolean).join(' · '))+'</p>':'');
-    actions=_lienLettreVoiture(m.reference_courte||m.reference)+_lienLettreSignee(m)
+    actions=(lectureSeule?'':_lienLettreVoiture(m.reference_courte||m.reference))+_lienLettreSignee(m)
       +(prochaine.includes('data-suivi-docs')?'':documents)
       +(STATUTS_MISSIONS_EN_COURS.includes(m.statut)?'<span data-retard-mission="'+escapeHtml(m.id)+'"></span>':'');
   }
@@ -9553,10 +9655,11 @@ function carteMissionPartenaire({m,etat},conv,prefixe) {
     meta('Prise en charge',fmt(m.date_prise_en_charge))+meta('Livraison',fmt(m.date_livraison))+
       (m.restitution?meta('Restitution',fmt(m.date_restitution_arrivee||m.date_restitution_depart)):'');
   const suivi=propre?m._suiviFin:null;
-  const suiviHtml=window.HCFinMission?.html(suivi,'convoyeur',escapeHtml)||'';
+  const suiviHtml=(!lectureSeule||suivi?.cle==='valide')?(window.HCFinMission?.html(suivi,'convoyeur',escapeHtml)||''):'';
   if(suivi&&['attente','corriger','controler','indisponible'].includes(suivi.cle)){ const l=suivi.cle==='attente'?(surPlace?'Envoyer l’attestation':'Envoyer les documents attendus'):suivi.cle==='corriger'?'Renvoyer le document corrigé':'Consulter les documents';prochaine='<button class="btn btn-'+(['attente','corriger'].includes(suivi.cle)?'primary':'outline')+'" data-suivi-docs="'+escapeHtml(m.id)+'" data-doc-mode="'+(surPlace?'attestation':'lettre')+'" '+(suivi.cle==='corriger'?'data-correction-direct':'')+'>'+l+'</button>'; }
-  const statut=suivi?(suivi.cle==='valide'?'Terminée':surPlace&&m.statut!=='fini'?'Fin de créneau':'Suivi final'):etat.documentsFin?(surPlace?'Fin de prestation':'Mission effectuée'):etat.regul?'À régulariser':etat.texte;
-  const commentaire=!suivi&&etat.regul?'<p class="hc-pm-precisions">'+escapeHtml(etat.documentsFin?etat.texte:'Échéance passée · '+(m.statut==='acceptee'&&!surPlace?'Non commencée':etat.texte))+'</p>':'';
+  if(propre&&lectureSeule)prochaine=docPrincipale;
+  const statut=lectureSeule?(['annule','annulee'].includes(m.statut)?'Annulée':'Terminée'):suivi?(suivi.cle==='valide'?'Terminée':surPlace&&m.statut!=='fini'?'Fin de créneau':'Suivi final'):etat.documentsFin?(surPlace?'Fin de prestation':'Mission effectuée'):etat.regul?'À régulariser':etat.texte;
+  const commentaire=!lectureSeule&&!suivi&&etat.regul?'<p class="hc-pm-precisions">'+escapeHtml(etat.documentsFin?etat.texte:'Échéance passée · '+(m.statut==='acceptee'&&!surPlace?'Non commencée':etat.texte))+'</p>':'';
   if(prefixe==='accueil-fin'){
     const cle=suivi?.cle||'indisponible';
     const lib=window.HCFinMission?.libelle(suivi,'convoyeur')||'Suivi à actualiser';
@@ -9570,7 +9673,7 @@ function carteMissionPartenaire({m,etat},conv,prefixe) {
     +'<h3>'+escapeHtml(intitule)+'</h3><p class="hc-pm-vehicule">'+escapeHtml(vehicule)+'</p>'+commentaire
     +'<dl class="hc-pm-metas">'+dateMetas+meta('Rémunération',montant!=null?montant.toLocaleString('fr-FR')+' €':'À vérifier','hc-pm-remun')+'</dl>'
     +(suiviHtml||'')+(propre&&window.HCDocsSignes?HCDocsSignes.compact(m,'convoyeur'):'')+(prochaine?'<div class="hc-pm-next">'+prochaine+'</div>':'')
-    +((propre&&(!surPlace||m.documents_fin_actifs!==false)&&!prochaine.includes('data-doc-mode'))?'<div class="hc-pm-doc-direct"><button type="button" class="btn btn-outline" data-suivi-docs="'+escapeHtml(m.id)+'" data-doc-mode="'+(surPlace?'attestation':'lettre')+'">📄 '+(surPlace?(['fini','terminee'].includes(m.statut)?'Attestation de prestation':'Imprimer l’attestation de prestation'):(['fini','terminee'].includes(m.statut)?'Lettre(s) de voiture':'Imprimer '+(m.restitution&&m.documents_fin_actifs!==false?'les lettres de voiture':'la lettre de voiture')))+'</button></div>':'')
+    +((propre&&!lectureSeule&&(!surPlace||m.documents_fin_actifs!==false)&&!prochaine.includes('data-doc-mode'))?'<div class="hc-pm-doc-direct"><button type="button" class="btn btn-outline" data-suivi-docs="'+escapeHtml(m.id)+'" data-doc-mode="'+(surPlace?'attestation':'lettre')+'">📄 '+(surPlace?(['fini','terminee'].includes(m.statut)?'Attestation de prestation':'Imprimer l’attestation de prestation'):(['fini','terminee'].includes(m.statut)?'Lettre(s) de voiture':'Imprimer '+(m.restitution&&m.documents_fin_actifs!==false?'les lettres de voiture':'la lettre de voiture')))+'</button></div>':'')
     +(propre&&!['terminee','annule','annulee'].includes(m.statut)?'<div hidden data-hc-signal-mission="'+escapeHtml(m.id)+'"></div>':'')
     +(propre?'<details id="hc-pm-'+escapeHtml(prefixe+'-'+m.id)+'"><summary>'+(surPlace?'Voir les détails':'Détails et autres documents')+'</summary><div class="hc-pm-body">'+details+'<div class="hc-pm-documents">'+actions+'</div></div></details>':'')
     +'</article>';
@@ -9847,14 +9950,15 @@ function validerPrestationNettoyage(missionId) {
   });
 }
 
-var periodeMissionsPartenaire='a_venir';
+var periodeMissionsPartenaire='a_venir',missionsPartenaireCache=null;
 const RUBRIQUES_MISSIONS_PARTENAIRE={
   a_venir:{titre:'À venir',aide:'Vos missions planifiées ou à démarrer.',vide:'Aucune mission à venir.'},
   en_cours:{titre:'En cours',aide:'Vos missions commencées et les prochaines actions à accomplir.',vide:'Aucune mission en cours.'},
   historique:{titre:'Historique',aide:'Missions closes ou dont l’échéance est passée. Une mention « À régulariser » indique un suivi non terminé.',vide:'Aucune mission dans l’historique.'}
 };
 window.addEventListener('hc-session-fermee',()=>{
-  periodeMissionsPartenaire='a_venir';missionsPartenaireLecture=null;
+  periodeMissionsPartenaire='a_venir';missionsPartenaireLecture=null;missionsPartenaireCache=null;
+  effacerRechercheMissionsPartenaire();
   document.getElementById('conv-dashboard-documents').hidden=true;
   for(const id of ['conv-missions-table','conv-dashboard-missions-preview','conv-dashboard-missions-documents']){
     const el=document.getElementById(id);if(el){delete el.dataset.contenu;el.innerHTML='<div class="hc-pm-vide">Chargement…</div>';}
@@ -9874,8 +9978,41 @@ function selectionMissionsPartenaire(periode) {
   document.getElementById('conv-rubrique-titre').textContent=choix.titre;
   document.getElementById('conv-missions-sub').textContent=choix.aide;
 }
-function choisirPeriodeMissionsPartenaire(periode) { selectionMissionsPartenaire(periode);return chargerMissionsAttribuees(); }
-function ouvrirRubriqueMissionsPartenaire(periode) { selectionMissionsPartenaire(periode);showPage('convoyeur-missions'); }
+function choisirPeriodeMissionsPartenaire(periode) { effacerRechercheMissionsPartenaire();selectionMissionsPartenaire(periode);return chargerMissionsAttribuees(); }
+function ouvrirRubriqueMissionsPartenaire(periode) { effacerRechercheMissionsPartenaire();selectionMissionsPartenaire(periode);showPage('convoyeur-missions'); }
+function normaliserRechercheReferenceMission(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function effacerRechercheMissionsPartenaire(){
+  const input=document.getElementById('conv-missions-search');if(input)input.value='';
+  const clear=document.getElementById('conv-missions-search-clear');if(clear)clear.hidden=true;
+  const tabs=document.getElementById('conv-missions-onglets');if(tabs)tabs.hidden=false;
+}
+async function rendreMissionsPartenaire(groupes,conv){
+  const zone=document.getElementById('conv-missions-table'),input=document.getElementById('conv-missions-search');
+  if(!zone||currentRole!=='convoyeur'||window._currentConvoyeur?.id!==conv.id)return;
+  const q=normaliserRechercheReferenceMission(input?.value),titre=document.getElementById('conv-rubrique-titre'),sub=document.getElementById('conv-missions-sub');
+  document.getElementById('conv-missions-onglets').hidden=!!q;
+  document.getElementById('conv-missions-search-clear').hidden=!input?.value;
+  let html;
+  if(q){
+    const blocs=Object.entries(RUBRIQUES_MISSIONS_PARTENAIRE).map(([rubrique,r])=>({rubrique,titre:r.titre,liste:groupes[rubrique].filter(({m})=>[referenceMission(m),m.reference].some(ref=>normaliserRechercheReferenceMission(ref).includes(q)))}));
+    const total=blocs.reduce((n,b)=>n+b.liste.length,0);
+    titre.textContent='Résultats de recherche';
+    sub.textContent=total?total+' mission'+(total>1?'s':'')+' trouvée'+(total>1?'s':'')+' dans tous les onglets.':'Aucune mission ne correspond à cette référence.';
+    html=total?blocs.filter(b=>b.liste.length).map(b=>'<section class="hc-pm-search-group"><h3>'+escapeHtml(b.titre)+' ('+b.liste.length+')</h3><div class="hc-pm-liste">'+b.liste.map(x=>carteMissionPartenaire(x,conv,'recherche')).join('')+'</div></section>').join(''):'<div class="hc-pm-vide">Vérifiez la référence ou effacez votre recherche.</div>';
+  }else{
+    selectionMissionsPartenaire(periodeMissionsPartenaire);
+    const liste=groupes[periodeMissionsPartenaire];
+    html=liste.length?liste.map(x=>carteMissionPartenaire(x,conv,'liste')).join(''):'<div class="hc-pm-vide">'+RUBRIQUES_MISSIONS_PARTENAIRE[periodeMissionsPartenaire].vide+'</div>';
+  }
+  peindreMissionsPartenaire(zone,html);
+  if(window.HCRetards)await window.HCRetards.mount(zone);if(window.HCSignalements)await window.HCSignalements.mount(zone);
+}
+function filtrerRechercheMissionsPartenaire(){
+  const cache=missionsPartenaireCache;
+  if(cache&&currentRole==='convoyeur'&&window._currentConvoyeur?.id===cache.conv.id)return rendreMissionsPartenaire(cache.groupes,cache.conv);
+}
+document.getElementById('conv-missions-search')?.addEventListener('input',filtrerRechercheMissionsPartenaire);
+document.getElementById('conv-missions-search-clear')?.addEventListener('click',()=>{effacerRechercheMissionsPartenaire();filtrerRechercheMissionsPartenaire();document.getElementById('conv-missions-search')?.focus();});
 function loadHistoriqueConvoyeur() { return choisirPeriodeMissionsPartenaire('historique'); }
 async function chargerMissionsAttribuees() {
   const periode=periodeMissionsPartenaire,zone=document.getElementById('conv-missions-table'),conv=window._currentConvoyeur;
@@ -9890,9 +10027,8 @@ async function chargerMissionsAttribuees() {
     if(periode!==periodeMissionsPartenaire||window._currentConvoyeur?.id!==conv.id||currentRole!=='convoyeur'||(cycle&&!window.HCSync.safe(cycle)))return;
     const groupes=HCPartenaireMissions.partition(rows,conv.id);
     compteursMissionsPartenaire(groupes);
-    const liste=groupes[periode];
-    const html=liste.length?liste.map(x=>carteMissionPartenaire(x,conv,'liste')).join(''):'<div class="hc-pm-vide">'+RUBRIQUES_MISSIONS_PARTENAIRE[periode].vide+'</div>';
-    peindreMissionsPartenaire(zone,html);if(window.HCRetards)await window.HCRetards.mount(zone);if(window.HCSignalements)await window.HCSignalements.mount(zone);
+    missionsPartenaireCache={groupes,conv};
+    await rendreMissionsPartenaire(groupes,conv);
   } catch(e) {
     if(!cycle&&periode===periodeMissionsPartenaire&&window._currentConvoyeur?.id===conv.id)peindreMissionsPartenaire(zone,'<div class="hc-pm-vide" role="status">Impossible de charger les missions. Utilisez Actualiser pour reprendre.</div>');
   }

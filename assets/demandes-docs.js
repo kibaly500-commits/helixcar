@@ -37,10 +37,12 @@
  function compact(m,role,actionOnly=false){
    const docs=(m._docsPerso||[]).filter(d=>d.etat!=='annule'&&(!actionOnly||action(d)));
    if(!docs.length)return '';
-   const pending=docs.filter(d=>action(d)),title=role==='admin'?'Documents personnalisés':'Documents à compléter';
+   const closed=role==='convoyeur'&&missionPartenaireLectureSeule(m);
+   const pending=closed?[]:docs.filter(d=>action(d)),title=role==='admin'?'Documents personnalisés':closed?'Documents complétés':'Documents à compléter';
    return '<div class="hc-doc-signe-mini"><strong>'+esc(title)+'</strong>'+docs.map(d=>'<div class="hc-doc-signe-line"><span>'+esc(d.titre)+'</span><b data-hc-sign-state="'+esc(d.etat)+'">'+esc(status(d))+'</b></div>').join('')+button(pending.length?'Ouvrir les documents':'Consulter les documents','data-hc-doc-mission="'+esc(m.id)+'"')+'</div>';
  }
  function cardAction(m){
+   if(missionPartenaireLectureSeule(m))return '';
    const list=(m._docsPerso||[]).filter(action);if(!list.length)return '';
    return '<article class="hc-doc-signe-action"><div><strong>'+esc(m.reference_courte||m.reference)+'</strong><p>'+esc(list.map(d=>d.titre).join(' · '))+'</p><small>'+esc(list.some(d=>d.etat==='a_corriger')?'Correction demandée':'À compléter et renvoyer')+'</small></div>'+button('Ouvrir','data-hc-doc-mission="'+esc(m.id)+'"')+'</article>';
  }
@@ -73,7 +75,7 @@
    const admin=role==='admin',r=d.current;let h='<article class="hc-doc-signe-card" data-doc-card="'+esc(d.id)+'"><div class="hc-doc-signe-head"><div><h3>'+esc(d.titre)+'</h3><small>'+esc(d.obligatoire?'Obligatoire':'Facultatif')+(d.echeance?' · avant le '+esc(date(d.echeance)):'')+'</small></div><span class="hc-doc-signe-badge" data-hc-sign-state="'+esc(d.etat)+'">'+esc(status(d))+'</span></div>';
    if(d.consigne)h+='<p>'+esc(d.consigne)+'</p>';
    if(d.annule_le){h+='<p>'+esc(d.motif_annulation||'Demande annulée')+'</p></article>';return h;}
-   h+='<div class="hc-doc-signe-actions">'+button(admin?'Télécharger le document source':'Télécharger le document à compléter','data-download-source')+'</div>';
+   if(admin||!closed)h+='<div class="hc-doc-signe-actions">'+button(admin?'Télécharger le document source':'Télécharger le document à compléter','data-download-source')+'</div>';
    if(r){
      h+='<div class="hc-doc-signe-return"><strong>Document retourné</strong><small>Reçu le '+esc(new Date(r.envoye_le).toLocaleString('fr-FR',{timeZone:'Europe/Paris'}))+'</small>'+button('Consulter le retour signé','data-download-return')+(r.commentaire?'<p class="hc-doc-signe-comment"><strong>Correction demandée</strong><br>'+esc(r.commentaire)+'</p>':'')+'</div>';
    }
@@ -103,7 +105,7 @@
        if(!valid(dlg,g,role))return;
        const items=docs.map(d=>vue(d,returns,m?.convoyeur_id));
        dlg.querySelector('header p').textContent=m?(m.reference_courte||m.reference||'Mission'):'Préparation de la mission · brouillon';
-       const list=items.length?'<section class="hc-doc-signe-list"><h3>'+esc(role==='admin'?'Suivi des documents':'Documents attendus')+'</h3>'+items.map(d=>renderCard(d,role,closed)).join('')+'</section>':'<p class="hc-doc-signe-empty">Aucun document personnalisé pour le moment.</p>';
+       const list=(closed&&role==='convoyeur'?'<p class="hc-doc-signe-help">Dossier en lecture seule : les documents retournés restent consultables.</p>':'')+(items.length?'<section class="hc-doc-signe-list"><h3>'+esc(role==='admin'?'Suivi des documents':closed?'Documents complétés':'Documents attendus')+'</h3>'+items.map(d=>renderCard(d,role,closed)).join('')+'</section>':'<p class="hc-doc-signe-empty">Aucun document personnalisé pour le moment.</p>');
        const add=role==='admin'&&!closed&&disponible?(items.length?'<details class="hc-doc-signe-add"><summary>Ajouter un autre document</summary>'+formAdmin()+'</details>':formAdmin()):role==='admin'&&!closed&&!disponible?'<p class="hc-doc-signe-help">Cette fonctionnalité est disponible uniquement pour les missions de recette.</p>':'';
        main.innerHTML=items.length?list+add:add+list;
        const form=main.querySelector('[data-doc-create]');if(form)form.onsubmit=async e=>{
