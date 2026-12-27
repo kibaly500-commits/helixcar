@@ -122,10 +122,11 @@ body { font-family: Arial, sans-serif; background: #f0f0f0; color: #1a1a1a; }
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/auth-session.js"></script>
 <script>
 const SUPABASE_URL = 'https://zsetmqnmmupqbkgqbjbo.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZXRtcW5tbXVwcWJrZ3FiamJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNjI4OTgsImV4cCI6MjA5NjkzODg5OH0.wpxgmRXpoa6BI9P9Ybu6OXwmK9x6mPU3dxpiwf11gFc';
-const sbAuth = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sbAuth = window.HCAuthSession.create(window.supabase, SUPABASE_URL, SUPABASE_KEY);
 
 let ficheAccessToken='';
 function sbFetch(path) {

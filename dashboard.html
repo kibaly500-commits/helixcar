@@ -57,6 +57,7 @@ html, body { background:#f8f9fa; }
      titres, Instrument Sans pour le texte courant. -->
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,500&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/auth-session.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1311,6 +1312,7 @@ body.scroll-verrouille { overflow: hidden; }
             <button type="button" class="hc-notifs-more" id="hc-notifs-more" hidden>Voir plus</button>
           </section>
         </div>
+        <button id="hc-passkey-register" type="button" class="btn btn-outline btn-sm" style="display:none" onclick="configurerCleAcces(this)">Configurer Face ID / clé d’accès</button>
         <button class="btn btn-outline btn-sm" onclick="doLogout()">Déconnexion</button>
       </div>
     </div>
@@ -2439,17 +2441,17 @@ async function finaliserSessionConvoyeur(email, alertEl, authUserId, signOutSiEc
 
   if (!conv) {
     if (alertEl) _hcNoteEl(alertEl, 'Aucun dossier professionnel trouvé pour cet email.');
-    if (signOutSiEchec) await sbAuth.auth.signOut();
+    if (signOutSiEchec) await sbAuth.auth.signOut({scope:'local'});
     return false;
   }
   if (conv.bloque) {
     if (alertEl) _hcNoteEl(alertEl, 'Ton accès a été bloqué. Contacte HelixCar.');
-    if (signOutSiEchec) await sbAuth.auth.signOut();
+    if (signOutSiEchec) await sbAuth.auth.signOut({scope:'local'});
     return false;
   }
   if (conv.statut !== 'actif') {
     if (alertEl) _hcNoteEl(alertEl, 'Ton dossier n\'est pas encore validé.');
-    if (signOutSiEchec) await sbAuth.auth.signOut();
+    if (signOutSiEchec) await sbAuth.auth.signOut({scope:'local'});
     return false;
   }
   window._currentConvoyeur = conv;
@@ -4729,7 +4731,7 @@ async function finaliserSessionAdmin(email, alertEl, authUserId, signOutSiEchec)
 
   if (!admin) {
     if (alertEl) _hcNoteEl(alertEl, 'Ce compte n\'a pas les droits administrateur.');
-    if (signOutSiEchec) await sbAuth.auth.signOut();
+    if (signOutSiEchec) await sbAuth.auth.signOut({scope:'local'});
     return false;
   }
 
@@ -5015,7 +5017,7 @@ async function finaliserSessionParUid(email, authUserId) {
   // Elle ne doit surtout pas être transformée en espace client : c'est
   // exactement ce qui donnait au convoyeur l'écran montré par erreur.
   if (!window._hcRolesAutorises.length) {
-    try { await sbAuth.auth.signOut(); } catch (e) {}
+    try { await sbAuth.auth.signOut({scope:'local'}); } catch (e) {}
     _hcEcranAttente('Aucun espace HelixCar n’est encore rattaché à ce compte.',
       'Reprenez le lien reçu par e-mail ou contactez HelixCar.', true);
     return;
@@ -5029,6 +5031,8 @@ async function finaliserSessionParUid(email, authUserId) {
 }
 
 function initApp(user) {
+  if (!window.HCAuthSession.adminIdle(sbAuth, user.role === 'admin', function(){ doLogout('inactivite'); })) return;
+  const bio=document.getElementById('hc-passkey-register'); if(bio)bio.style.display=window.HCAuthSession.canPasskeys(sbAuth)?'inline-flex':'none';
   document.getElementById('login-screen').style.display = 'none';
   const app = document.getElementById('app');
   app.classList.add('visible');
@@ -5117,7 +5121,13 @@ async function majCompteursMenuAdmin() {
 // utilisateur traité), puis renvoie au site public. Rien de l'identité
 // précédente ne peut réapparaître à la connexion suivante dans le même
 // onglet.
-async function doLogout() {
+async function configurerCleAcces(bouton){
+  if(!window.HCAuthSession.canPasskeys(sbAuth)||bouton.disabled)return;
+  bouton.disabled=true;
+  try{const r=await window.HCAuthSession.registerPasskey(sbAuth);if(r?.data&&!r.error)alert('Votre clé d’accès est enregistrée.');else alert('Enregistrement non abouti. Votre mot de passe reste utilisable.');}catch(e){alert('Enregistrement indisponible. Réessayez plus tard.');}finally{bouton.disabled=false;}
+}
+async function doLogout(motif) {
+  window.HCAuthSession.adminIdle(sbAuth,false,function(){});
   window.HCNotifications?.reset();
   // Termine la sauvegarde du brouillon privé avant de quitter le cadre.
   // La vitrine repart vierge ; les brouillons propres aux comptes restent.
@@ -5149,9 +5159,9 @@ async function doLogout() {
   document.getElementById('app').classList.remove('visible');
   _hcEcranAttente('Déconnexion en cours…', '', false);
   if (sbAuth && sbAuth.auth) {
-    try { await sbAuth.auth.signOut(); } catch (e) { console.warn('signOut :', e); }
+    try { await sbAuth.auth.signOut({scope:'local'}); } catch (e) { console.warn('signOut :', e); }
   }
-  _hcRetourVitrine('deconnecte');
+  _hcRetourVitrine(motif==='inactivite'?'inactivite':'deconnecte');
 }
 
 // ── PAGES ──────────────────────────────────────────────────
@@ -5447,7 +5457,7 @@ document.querySelectorAll('.modal-overlay').forEach(o => {
 // ── SUPABASE CONFIG ─────────────────────────────────────────
 const SUPABASE_URL = 'https://zsetmqnmmupqbkgqbjbo.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZXRtcW5tbXVwcWJrZ3FiamJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNjI4OTgsImV4cCI6MjA5NjkzODg5OH0.wpxgmRXpoa6BI9P9Ybu6OXwmK9x6mPU3dxpiwf11gFc';
-const sbAuth = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+const sbAuth = window.supabase ? window.HCAuthSession.create(window.supabase, SUPABASE_URL, SUPABASE_KEY) : null;
 // LOT A01-036 — plus d'URL absolue dispersée : la fonction devis-secure
 // est adressée à partir de l'URL du projet Supabase, unique et centralisée.
 const URL_FONCTION_DEVIS = SUPABASE_URL + '/functions/v1/devis-secure';
@@ -5629,7 +5639,7 @@ async function _hcAbandonnerReinit(e) {
   const app = document.getElementById('app');
   if (app && app.classList.contains('visible')) return;
   _hcEcranAttente('Retour au site…', '', false);
-  try { if (sbAuth && sbAuth.auth) await sbAuth.auth.signOut(); } catch (err) {}
+  try { if (sbAuth && sbAuth.auth) await sbAuth.auth.signOut({scope:'local'}); } catch (err) {}
   _hcRetourVitrine('mdp-inchange');
 }
 
@@ -5724,6 +5734,7 @@ async function terminerReinitialisation() {
 // mémoire avant que la nouvelle (issue du lien cliqué) ait fini de s'installer.
 var _hcAuthGeneration = 0;
 function _hcSessionFermee() {
+  window.HCAuthSession.adminIdle(sbAuth,false,function(){});
   window.dispatchEvent(new Event('hc-session-fermee'));
   ++_hcAuthGeneration; ++_hcInfosGeneration; ++_demandesClientGeneration;
   _hcDemandesLecture = null;
@@ -15377,8 +15388,7 @@ async function deciderMetierProfessionnel(id,metier,decision,nom) {
 // liste : pas n'importe quelle fonction globale, et rien qui vienne de
 // la base.
 function ouvrirLettreVoiture(reference,trajet='aller') {
-  window.open('lettre-voiture.html?mission=' + encodeURIComponent(reference || '')+'&trajet='+encodeURIComponent(trajet),
-              '_blank', 'noopener');
+  window.HCAuthSession.openDocument('lettre-voiture.html?mission=' + encodeURIComponent(reference || '')+'&trajet='+encodeURIComponent(trajet),sbAuth);
 }
 function declencherChampFichier(id) {
   var el = document.getElementById(id);

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HelixCar — Attestation de prestation</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="assets/documents-mission.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/auth-session.js"></script><script src="assets/documents-mission.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f5f6;color:#182126;font:14px/1.5 Arial,sans-serif} [hidden]{display:none!important}.toolbar{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:16px;text-align:center}.toolbar button{background:#a44849;color:white;border:0;border-radius:8px;padding:12px 20px;font-weight:bold;font-size:15px;cursor:pointer}.toolbar button:disabled{opacity:.5}.toolbar p{margin:0;max-width:620px}.page{background:#fff;margin:12px auto 28px;width:210mm;min-height:270mm;padding:15mm;box-shadow:0 2px 15px #0002}.head{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:3px solid #a44849;padding-bottom:18px}.head img{width:170px;height:53px;object-fit:contain;background:#182126;padding:8px;border-radius:5px}.head h1{font-size:21px;line-height:1.2;text-transform:uppercase;margin:0;text-align:right}.ref{font-size:12px;text-align:right;color:#555;margin-top:5px}.section{margin-top:24px}.section h2{color:#a44849;border-bottom:1px solid #dfe3e4;font-size:13px;text-transform:uppercase;letter-spacing:.7px;margin:0 0 12px;padding-bottom:5px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{border:1px solid #dfe3e4;border-radius:5px;padding:9px;min-height:60px}.label{display:block;color:#54616b;font-size:11px;text-transform:uppercase;font-weight:bold;margin-bottom:5px}.val{font-weight:bold;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}.blank{display:block;border-bottom:1px dotted #68727b;min-height:25px}.wide{grid-column:1/-1}.sig{border:1px solid #abb5bd;border-radius:7px;padding:11px;min-height:155px}.sig .blank{margin-bottom:10px}.sigspace{border:1px dashed #b6bfc4;height:60px;margin-top:8px}.notes{height:65px;border:1px solid #dfe3e4;border-radius:5px;background:repeating-linear-gradient(white,white 20px,#e6e9eb 21px)}.footer{margin-top:22px;border-top:1px solid #dfe3e4;padding-top:10px;font-size:10px;color:#52616a;text-align:center}.help{font-size:12px;color:#54616b;margin:8px 0}.statement{font-size:13px;margin:10px 0 13px}.refusal{color:#a44849}
 @media screen and (max-width:650px){.page{margin:0;width:100%;min-height:0;padding:20px 16px}.head{flex-wrap:wrap}.head h1,.ref{text-align:left}.head h1{font-size:20px}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.section{margin-top:20px}}
@@ -16,7 +17,7 @@
 </main><script>
 const SUPABASE_URL = 'https://zsetmqnmmupqbkgqbjbo.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZXRtcW5tbXVwcWJrZ3FiamJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNjI4OTgsImV4cCI6MjA5NjkzODg5OH0.wpxgmRXpoa6BI9P9Ybu6OXwmK9x6mPU3dxpiwf11gFc';
-const sbAuth = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sbAuth = window.HCAuthSession.create(window.supabase, SUPABASE_URL, SUPABASE_KEY);
 
 async function sbFetch(path, options) {
   const session=(await sbAuth.auth.getSession()).data.session;

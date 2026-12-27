@@ -4056,6 +4056,7 @@ html.hc-confirmation-attente #hc-confirmation-attente { display:flex; position:f
 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/auth-session.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script>
   // Init EmailJS
@@ -5543,7 +5544,7 @@ body.hc-modal-open > *:not(.modal-overlay)::after {
     <a href="#" class="nav-icon-action nav-quote-action" data-label="Demander un devis" aria-label="Demander un devis" onclick="event.preventDefault();openModal('client')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h7.7l3.3 3.3v13.7h-11z"/><path d="M14 3.7v3.5h3.3M9.5 12h5M9.5 15.5h5"/></svg>
     </a>
-    <a href="#" class="nav-icon-action nav-account-action" data-label="Connexion" aria-label="Connexion" onclick="event.preventDefault();openModal('connexion')">
+    <a href="#" class="nav-icon-action nav-account-action" data-label="Connexion" aria-label="Connexion" onclick="event.preventDefault();ouvrirEspaceOuConnexion()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3"/><path d="M6.2 20c.35-4.15 2.3-6.2 5.8-6.2s5.45 2.05 5.8 6.2"/></svg>
     </a>
     <button type="button" class="nav-menu-trigger" id="nav-menu-btn" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="site-menu-panel" onclick="ouvrirMenuPrincipal()">
@@ -8151,23 +8152,23 @@ body.hc-modal-open > *:not(.modal-overlay)::after {
 
   <div class="modal">
 
-    <div id="modal-connexion-form">
+    <form id="modal-connexion-form" autocomplete="on" novalidate onsubmit="submitConnexionForm(event)">
 
-    <button class="modal-close" onclick="closeModal('connexion')">✕</button>
+    <button type="button" class="modal-close" onclick="closeModal('connexion')">✕</button>
 
       <h2>Connexion</h2>
 
       <p>Accédez à votre espace HelixCar.</p>
 
       <div class="modal-form-group">
-        <label>Adresse e-mail <span class="field-required">*</span></label>
-        <input type="email" id="connexion-email" placeholder="vous@exemple.com">
+        <label for="connexion-email">Adresse e-mail <span class="field-required">*</span></label>
+        <input type="email" id="connexion-email" name="username" autocomplete="username" placeholder="vous@exemple.com">
       </div>
 
       <div class="modal-form-group">
-        <label>Mot de passe <span class="field-required">*</span></label>
+        <label for="connexion-password">Mot de passe <span class="field-required">*</span></label>
         <div style="position:relative">
-          <input type="password" id="connexion-password" placeholder="••••••••" data-mdp="1"
+          <input type="password" id="connexion-password" name="password" placeholder="••••••••" data-mdp="1"
                  autocomplete="current-password" style="padding-right:44px">
           <button type="button" class="btn-oeil" onclick="basculerMotDePasse('connexion-password', this)"
                   aria-label="Afficher le mot de passe" title="Afficher le mot de passe" aria-pressed="false">
@@ -8176,9 +8177,12 @@ body.hc-modal-open > *:not(.modal-overlay)::after {
         </div>
       </div>
 
+      <label for="connexion-rester" style="display:flex;align-items:center;gap:12px;min-height:44px;font-weight:650;font-size:.88rem;color:#172026;cursor:pointer"><input id="connexion-rester" type="checkbox" style="width:20px;height:20px;flex-shrink:0;accent-color:#AD3F49"> Rester connecté</label>
+      <p style="font-size:.77rem;line-height:1.4;color:#657079;margin:-1px 0 16px 32px">Sur votre appareil personnel uniquement.</p>
       <div id="connexion-message" class="hc-note" role="status"></div>
 
-      <button type="button" class="btn btn-primary" style="width:100%;justify-content:center;font-size:.92rem" onclick="submitConnexionForm()">Se connecter →</button>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;font-size:.92rem">Se connecter →</button>
+      <button id="hc-passkey-login" type="button" class="hc-btn-secondary" style="display:none;width:100%;margin-top:12px;min-height:44px;background:white" onclick="submitPasskeyConnexion()">Face ID / clé d’accès</button>
 
       <p style="text-align:center;margin-top:16px">
         <a href="#" class="hc-forgot-link" onclick="event.preventDefault();demanderReinitialisationMotDePasse()">Mot de passe oublié ?</a>
@@ -8192,12 +8196,11 @@ body.hc-modal-open > *:not(.modal-overlay)::after {
         </div>
       </div>
 
-    </div>
+    </form>
 
   </div>
 
 </div>
-
 
 
 <script>
@@ -8205,7 +8208,7 @@ body.hc-modal-open > *:not(.modal-overlay)::after {
 // ── SUPABASE CONFIG ─────────────────────────────────────────
 const SUPABASE_URL = 'https://zsetmqnmmupqbkgqbjbo.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZXRtcW5tbXVwcWJrZ3FiamJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNjI4OTgsImV4cCI6MjA5NjkzODg5OH0.wpxgmRXpoa6BI9P9Ybu6OXwmK9x6mPU3dxpiwf11gFc';
-const _sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+const _sb = window.supabase ? window.HCAuthSession.create(window.supabase, SUPABASE_URL, SUPABASE_KEY) : null;
 
 // Comme supabaseInsert, mais renvoie la ligne insérée (Prefer:
 // return=representation) afin de récupérer l'id du dossier.
@@ -10237,6 +10240,7 @@ document.addEventListener('DOMContentLoaded', function () {
 // retiré de la barre d'adresse : un rechargement ne rejoue rien.
 var HC_MOTIFS_CONNEXION = {
   'deconnecte':   ['Vous êtes bien déconnecté.', 'info'],
+  'inactivite':  ['Votre espace administrateur a été fermé après 15 minutes sans activité. Reconnectez-vous.','info'],
   'mdp-modifie':  ['Votre mot de passe a bien été modifié. Connectez-vous avec ce nouveau mot de passe.', 'succes'],
   'mdp-inchange': ['Votre mot de passe n\'a pas été modifié. Pour recevoir un nouveau lien, utilisez « Mot de passe oublié ? ».', 'info']
 };
@@ -17600,7 +17604,7 @@ async function _submitClientFormInterne() {
             var _utilisateurAmbiant = _sessionAmbiante && _sessionAmbiante.data
               && _sessionAmbiante.data.session && _sessionAmbiante.data.session.user;
             if (_utilisateurAmbiant) {
-              var _sortieAmbiante = await _sb.auth.signOut();
+              var _sortieAmbiante = await _sb.auth.signOut({scope:'local'});
               if (_sortieAmbiante && _sortieAmbiante.error) throw _sortieAmbiante.error;
             }
           } catch (eSession) {
@@ -18655,11 +18659,24 @@ function _hcDestinationApresConnexion() {
   return 'dashboard.html';
 }
 window.addEventListener('DOMContentLoaded', function () {
-  if (new URLSearchParams(window.location.search || '').get('connexion') === '1') openModal('connexion');
+  if (new URLSearchParams(window.location.search || '').get('connexion') === '1') ouvrirEspaceOuConnexion();
+  var p = document.getElementById('hc-passkey-login');
+  if (p && window.HCAuthSession.canPasskeys(_sb)) p.style.display = 'block';
 });
 
-async function submitConnexionForm() {
-  typeof event !== 'undefined' && event && event.preventDefault();
+async function ouvrirEspaceOuConnexion() {
+  try { const r = await _sb?.auth?.getSession(); if (r?.data?.session && !_hcReinitEnCoursPour(r.data.session)) { window.location.href = _hcDestinationApresConnexion(); return; } } catch (e) {}
+  openModal('connexion');
+}
+function hcConnexionReussie(){ _hcEffacerDrapeauReinit(); const champ=document.getElementById('connexion-password'); if(champ)champ.value=''; window.location.href = _hcDestinationApresConnexion(); }
+async function submitPasskeyConnexion(){
+  const bouton=document.getElementById('hc-passkey-login');
+  if(!bouton||bouton.disabled||!window.HCAuthSession.canPasskeys(_sb))return;
+  bouton.disabled=true;
+  try { const r=await window.HCAuthSession.login(_sb,!!document.getElementById('connexion-rester')?.checked,null,true); if(r?.data?.session&&!r.error)hcConnexionReussie(); else _hcNote('connexion-message','Connexion par clé d’accès non aboutie. Vous pouvez utiliser votre mot de passe.','info'); } catch(e){ _hcNote('connexion-message','Connexion par clé d’accès indisponible.','info'); } finally { bouton.disabled=false; }
+}
+async function submitConnexionForm(evt) {
+  evt?.preventDefault();
   var afficher = function (texte, ton) { _hcNote('connexion-message', texte, ton || 'erreur'); };
   var email = ((document.getElementById('connexion-email') || {}).value || '').trim();
   var mdp   = ((document.getElementById('connexion-password') || {}).value || '');
@@ -18674,7 +18691,9 @@ async function submitConnexionForm() {
   afficher('Connexion en cours…', 'info');
   var res = null;
   try {
-    res = await _sb.auth.signInWithPassword({ email: email, password: mdp });
+    res = await window.HCAuthSession.login(_sb, !!document.getElementById('connexion-rester')?.checked, { email: email, password: mdp });
+    if(res?.error?.code==='AUTH_STORAGE_OR_NETWORK'){ afficher('Vérifiez votre connexion internet et que le stockage de ce navigateur est autorisé.'); return; }
+    if(res?.error?.code==='LOGIN_IN_PROGRESS')return;
   } catch (e) {
     afficher('La connexion a échoué. Vérifiez votre connexion internet et réessayez.');
     return;
@@ -18693,8 +18712,7 @@ async function submitConnexionForm() {
   // La session est ouverte : l'espace la retrouve tel quel, puisque les
   // deux pages partagent la même origine. Aucun reste d'un parcours de
   // récupération abandonné ne doit la suivre.
-  _hcEffacerDrapeauReinit();
-  window.location.href = _hcDestinationApresConnexion();
+  hcConnexionReussie();
 }
 
 

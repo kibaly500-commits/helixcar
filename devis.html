@@ -352,6 +352,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/auth-session.js"></script>
 <script>
 (function () {
   "use strict";
@@ -360,7 +361,7 @@
   // attendu des PDF signés en dérivent (lot A01-036).
   var SUPABASE_URL = "https://zsetmqnmmupqbkgqbjbo.supabase.co";
   var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZXRtcW5tbXVwcWJrZ3FiamJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNjI4OTgsImV4cCI6MjA5NjkzODg5OH0.wpxgmRXpoa6BI9P9Ybu6OXwmK9x6mPU3dxpiwf11gFc';
-  var authDevis = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+  var authDevis = window.supabase ? window.HCAuthSession.create(window.supabase, SUPABASE_URL, SUPABASE_KEY) : null;
   var URL_FONCTION = SUPABASE_URL + "/functions/v1/devis-secure";
   var URL_PAIEMENT_RECETTE = SUPABASE_URL + "/functions/v1/paiement-recette";
   var stripeQa = false;
