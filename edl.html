@@ -163,7 +163,8 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
 #edl-preview{border:1px solid #ECE8DC;border-radius:16px;padding:15px;max-width:calc(100vw - 24px);width:620px;max-height:calc(100dvh - 24px);margin:auto;color:#141A20;overflow:auto}#edl-preview::backdrop{background:#141A2080}.preview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.preview-head h2{font-size:1.04rem}.preview-head button{width:auto;min-width:76px;padding:8px}.preview-actions{display:grid;gap:8px;margin-top:12px}#preview-image{width:100%;max-height:53dvh;object-fit:contain;display:block;background:#F5F2EA;border-radius:10px}#preview-meta{margin-top:8px;color:#626B75;font-size:.85rem}#preview-damage[hidden]{display:none}
 #ps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.psi{height:auto;min-height:44px;background:#F5F2EA;border:1px solid #E5E1D6;border-radius:8px;color:#626B75;font-size:.68rem;position:relative;padding:6px 2px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;cursor:pointer}.psi.done{background:#EAF4EF;color:#1F7A4D}.psi.active{background:#fff;border:2px solid #B5444B;color:#141A20}.psi .step-number{font-weight:700;font-size:.85rem}.psi .step-alert{position:absolute;right:2px;top:-7px;background:#B5444B;color:white;border:2px solid white;padding:1px 5px;border-radius:999px;font-size:.65rem;line-height:1.2}.psi .step-alert[hidden]{display:none}.psi:disabled{opacity:.55;cursor:default}
 .edl-top{position:sticky;top:0;z-index:60;background:white}.edl-top .hdr{position:static}.pslot,.equip-row,.inv-card,#sig-canvas{scroll-margin-top:160px;scroll-margin-bottom:90px}#edl-brouillon-status{position:fixed;z-index:61;bottom:80px;right:12px;border-radius:8px;box-shadow:0 2px 8px #141A2022;text-align:center;max-width:90vw;width:max-content;pointer-events:none}
-#edl-missing[hidden],#edl-signature-card[hidden]{display:none}#edl-missing{border-color:#e4b7b9;background:#fff9f9}#edl-missing h3{font-size:1.04rem;color:#9b3941;margin-bottom:8px}#edl-missing p{font-size:.84rem;line-height:1.45;color:#626B75;margin-bottom:10px}#edl-missing-list{display:grid;gap:7px}#edl-missing-list button{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;width:100%;background:#fff;border:1px solid #E5E1D6;color:#141A20;border-radius:9px;padding:10px;min-height:44px;font:inherit;font-size:.81rem}#edl-missing-list b{background:#B5444B;color:#fff;border-radius:99px;padding:3px 8px;white-space:nowrap}#next-btn:disabled{opacity:.55;cursor:not-allowed}</style>
+#edl-missing[hidden],#edl-signature-card[hidden]{display:none}#edl-missing{border-color:#e4b7b9;background:#fff9f9}#edl-missing h3{font-size:1.04rem;color:#9b3941;margin-bottom:8px}#edl-missing p{font-size:.84rem;line-height:1.45;color:#626B75;margin-bottom:10px}#edl-missing-list{display:grid;gap:7px}#edl-missing-list button{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;width:100%;background:#fff;border:1px solid #E5E1D6;color:#141A20;border-radius:9px;padding:10px;min-height:44px;font:inherit;font-size:.81rem}#edl-missing-list b{background:#B5444B;color:#fff;border-radius:99px;padding:3px 8px;white-space:nowrap}#next-btn:disabled{opacity:.55;cursor:not-allowed}.edl-step-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.edl-step-row .pl{margin-top:0;flex:1;min-width:0;line-height:1.35}.edl-step-row #edl-pause{width:auto;flex-shrink:0;min-height:44px;font-size:.73rem;padding:8px 10px;line-height:1.2;color:#626B75;box-shadow:none;background:#fff}.edl-step-row #edl-pause[hidden]{display:none}
+</style>
 </head>
 <body>
 
@@ -171,7 +172,7 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
   <div class="logo"><div class="lb">HC</div>État des lieux</div>
   <span class="pb" id="phase-badge">Départ</span>
 </div>
-<div class="pw"><div class="ps" id="ps"></div><div class="pl" id="pl">Étape 1 / 5</div></div></div>
+<div class="pw"><div class="ps" id="ps"></div><div class="edl-step-row"><div class="pl" id="pl">Étape 1 / 5</div><button id="edl-pause" type="button" class="btn btn-ol" onclick="mettreEnPauseEdl()" hidden>Reprendre plus tard</button></div></div></div>
 
 <div class="main">
 
@@ -766,15 +767,15 @@ sc.addEventListener('touchmove',e=>{e.preventDefault();if(!sd)return;const p=gp(
 sc.addEventListener('touchend',()=>{sd=false;planifierSauvegardeEdl();});
 function invaliderSignatureEdl(){if(edlRestoring||edlFinished||!sigHas)return;sx.clearRect(0,0,sc.width,sc.height);sigHas=false;}
 function clearSig(){sx.clearRect(0,0,sc.width,sc.height);sigHas=false;planifierSauvegardeEdl();}
-let edlSubmitting=false;
+let edlSubmitting=false,edlPausing=false;
 function allerEtapeEdl(target){
- if(!currentMission||edlFinished||photoEnCours||pendingReplacement||edlSubmitting||target===cur||target<1||target>5)return;
+ if(!currentMission||edlFinished||photoEnCours||pendingReplacement||edlSubmitting||edlPausing||target===cur||target<1||target>5)return;
  document.getElementById('step-'+cur).style.display='none';cur=target;document.getElementById('step-'+cur).style.display='block';
  if(cur===5){buildRecap();document.getElementById('ts-label').textContent=new Date().toLocaleString('fr-FR');}
  updProg();updateBack();window.scrollTo({top:0,behavior:'smooth'});
- actualiserSignatureEdl();
+ actualiserSignatureEdl();planifierSauvegardeEdl();
 }
-function nextStep(){if(photoEnCours||pendingReplacement||edlSubmitting)return;if(cur===STEPS.length){submit();return;}allerEtapeEdl(cur+1);}
+function nextStep(){if(photoEnCours||pendingReplacement||edlSubmitting||edlPausing)return;if(cur===STEPS.length){submit();return;}allerEtapeEdl(cur+1);}
 function prevStep(){if(cur>1)allerEtapeEdl(cur-1);}
 function updateBack(){document.getElementById('back-btn').style.display=cur<=1?'none':'flex';}
 function nombreManquantsEdl(step){
@@ -787,7 +788,7 @@ function nombreManquantsEdl(step){
  return Number(!sigHas);
 }
 function actualiserSignatureEdl(){
- if(edlFinished||edlSubmitting)return;
+ if(edlFinished||edlSubmitting||edlPausing)return;
  const btn=document.getElementById('next-btn');
  if(cur!==5){btn.disabled=false;btn.textContent='Continuer →';return;}
  const incomplete=STEPS.slice(0,4).map(s=>({id:s.id,label:s.l,count:nombreManquantsEdl(s.id),error:erreurEtapeEdl(s.id)})).filter(s=>s.count||s.error);
@@ -798,7 +799,7 @@ function actualiserSignatureEdl(){
 }
 function updProg(){
  STEPS.forEach((s,i)=>{const e=document.getElementById('psi-'+s.id),count=nombreManquantsEdl(s.id),incomplete=count>0;e.className='psi'+(i+1===cur?' active':!incomplete?' done':'');e.disabled=!currentMission||edlFinished;e.querySelector('.step-alert').hidden=!currentMission||!incomplete;e.querySelector('.step-alert').textContent=count;e.setAttribute('aria-label',s.l+(incomplete?' — à compléter':' — complète'));if(i+1===cur)e.setAttribute('aria-current','step');else e.removeAttribute('aria-current');});
- document.getElementById('pl').textContent=`Étape ${cur} / ${STEPS.length} · ${STEPS[cur-1].l}`;actualiserSignatureEdl();
+ document.getElementById('pl').textContent=`Étape ${cur} / ${STEPS.length} · ${STEPS[cur-1].l}`;document.getElementById('edl-pause').hidden=!currentMission||edlFinished;actualiserSignatureEdl();
 }
 function actualiserEnergieEdl(){
  const mode=document.getElementById('v-carb').value;
@@ -1068,7 +1069,7 @@ function buildRecap(){
   </div>`;
 }
 async function submit(){
-  if(edlSubmitting||edlFinished||photoEnCours||pendingReplacement)return;
+  if(edlSubmitting||edlPausing||edlFinished||photoEnCours||pendingReplacement)return;
   if(!currentMission)return;
   for(let step=1;step<=5;step++)if(erreurEtapeEdl(step)){allerEtapeEdl(step);validate(step);return;}
   const btn = document.getElementById('next-btn');
@@ -1124,7 +1125,7 @@ async function submit(){
     }
     document.getElementById('step-5').style.display='none';
     document.getElementById('sticky').style.display='none';
-    document.getElementById('success-screen').style.display='block';
+    document.getElementById('success-screen').style.display='block';document.getElementById('edl-pause').hidden=true;
     document.getElementById('edl-brouillon-status')?.remove();
     const rappel=document.getElementById('letter-reminder-text');
     if(PHASE==='arrivee'&&!currentMission.restitution)rappel.textContent='Votre lettre de voiture signée doit être transmise depuis cette mission pour validation par HelixCar.';
@@ -1152,7 +1153,7 @@ async function submit(){
     window.scrollTo({top:0,behavior:'smooth'});
   } catch (e) {
     console.error(e);
-    if(confirmeServeur){document.getElementById('step-5').style.display='none';document.getElementById('sticky').style.display='none';document.getElementById('success-screen').style.display='block';return;}
+    if(confirmeServeur){document.getElementById('step-5').style.display='none';document.getElementById('sticky').style.display='none';document.getElementById('success-screen').style.display='block';document.getElementById('edl-pause').hidden=true;return;}
     try{await sauvegarderBrouillonEdl();}catch{}
     alert(e?.message||'Échec de l’enregistrement. Vos saisies sont conservées sur cet appareil.');
     edlSubmitting=false;btn.disabled = false; btn.textContent = originalText;updProg();
@@ -1186,17 +1187,17 @@ async function operationBrouillonEdl(mode,action){
  });}finally{db.close();}
 }
 function planifierSauvegardeEdl(){
- if(edlRestoring||edlFinished||!currentMission?.id)return;
+ if(edlRestoring||edlFinished||edlPausing||!currentMission?.id)return;
  updProg();clearTimeout(edlSaveTimer);edlSaveTimer=setTimeout(sauvegarderBrouillonEdl,400);
 }
 function sauvegarderBrouillonEdl(){edlSaveQueue=edlSaveQueue.then(ecrireBrouillonEdl,ecrireBrouillonEdl);return edlSaveQueue;}
 async function ecrireBrouillonEdl(){
- if(edlRestoring||edlFinished||!currentMission?.id)return;
+ if(edlRestoring||edlFinished||!currentMission?.id)return false;
  try{
   const fields={};document.querySelectorAll('input[id^="v-"],textarea[id^="v-"],select[id^="v-"]').forEach(el=>fields[el.id]=el.value);
-  await operationBrouillonEdl('readwrite',(store,key)=>store.put({fields,...snapshotBrouillonEdl(),selfie:selfieEdlActif?selfieEdlData:null,selfieMini:selfieEdlActif?selfieEdlMini:null,etat,sigHas,signature:sigHas?sc.toDataURL('image/png'):null,submissionId:edlSubmissionId,savedAt:new Date().toISOString()},key));
-  if(navigator.onLine!==false)messageBrouillonEdl('Brouillon sauvegardé.');
- }catch(e){messageBrouillonEdl(e?.message==='SESSION_EDL_ABSENTE'?'Session expirée : brouillon non sauvegardé. Gardez cette page ouverte avant de vous reconnecter.':'La sauvegarde locale a échoué. Gardez cette page ouverte et libérez de l’espace sur cet appareil.');}
+  await operationBrouillonEdl('readwrite',(store,key)=>store.put({fields,...snapshotBrouillonEdl(),selfie:selfieEdlActif?selfieEdlData:null,selfieMini:selfieEdlActif?selfieEdlMini:null,etat,sigHas,signature:sigHas?sc.toDataURL('image/png'):null,etape:cur,position:Math.max(0,window.scrollY||0),submissionId:edlSubmissionId,savedAt:new Date().toISOString()},key));
+  if(navigator.onLine!==false)messageBrouillonEdl('Brouillon sauvegardé.');return true;
+ }catch(e){messageBrouillonEdl(e?.message==='SESSION_EDL_ABSENTE'?'Session expirée : brouillon non sauvegardé. Gardez cette page ouverte avant de vous reconnecter.':'La sauvegarde locale a échoué. Gardez cette page ouverte et libérez de l’espace sur cet appareil.');return false;}
 }
 async function restaurerBrouillonEdl(){
  if(!currentMission?.id)return;
@@ -1218,9 +1219,25 @@ async function restaurerBrouillonEdl(){
   for(const [slot,src] of Object.entries(photos)){const el=document.getElementById('sl-'+slot),img=document.getElementById('pv-'+slot);if(el){el.classList.add('done');if(!sansDegatEdl.has(slot)&&(dmgTypes[slot]||[]).length)el.classList.add('hasdmg');}if(img){if(!miniatures[slot]){try{miniatures[slot]=(await imageEdlCompact(await (await fetch(src)).blob(),560)).mini;}catch{/* Keep evidence untouched if preview cannot be decoded. */}}if(miniatures[slot])img.src=miniatures[slot];}}
   if(['mauvais','acceptable','bon','excellent'].includes(etat)){const b=document.querySelector('.eb[onclick*="'+etat+'"]');if(b)setEtat(etat,b);}
   if(sigHas&&saved.signature){await new Promise(resolve=>{const img=new Image();img.onload=()=>{sx.drawImage(img,0,0,sc.width,sc.height);resolve();};img.onerror=()=>{sigHas=false;resolve();};img.src=saved.signature;});}
-  document.getElementById('legacy-profile-note').hidden=!(demiProfilsEdl&&(photos.gauche||photos.droit));updCtr();messageBrouillonEdl('Brouillon restauré.');
+  document.getElementById('legacy-profile-note').hidden=!(demiProfilsEdl&&(photos.gauche||photos.droit));updCtr();reprendreEtapeEdl(saved.etape,saved.position);messageBrouillonEdl('Brouillon restauré.');
  }catch{messageBrouillonEdl('Impossible de restaurer le brouillon local.');}
  finally{edlRestoring=false;}
+}
+function reprendreEtapeEdl(etape,position){
+ const cible=Number(etape);if(!Number.isInteger(cible)||cible<1||cible>5)return;
+ if(cible!==cur)allerEtapeEdl(cible);
+ const y=Math.max(0,Number(position)||0);requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'auto'})));
+}
+async function mettreEnPauseEdl(){
+ if(edlPausing||edlSubmitting||edlFinished||!currentMission)return;
+ if(photoEnCours||pendingReplacement){alert('Terminez la photo en cours avant de reprendre plus tard.');return;}
+ const bouton=document.getElementById('edl-pause'),contenu=document.querySelector('.main'),suivant=document.getElementById('next-btn'),retour=document.getElementById('back-btn');
+ edlPausing=true;clearTimeout(edlSaveTimer);bouton.disabled=true;bouton.textContent='Enregistrement…';contenu.inert=true;suivant.disabled=true;retour.disabled=true;
+ try{
+  const ok=await sauvegarderBrouillonEdl();
+  if(!ok){alert('Vos données ne sont pas encore sauvegardées. Gardez cette page ouverte et réessayez.');return;}
+  location.href='dashboard.html';
+ }finally{edlPausing=false;bouton.disabled=false;bouton.textContent='Reprendre plus tard';contenu.inert=false;retour.disabled=false;updProg();}
 }
 async function supprimerBrouillonEdl(){
  edlFinished=true;clearTimeout(edlSaveTimer);await edlSaveQueue;
