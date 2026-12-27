@@ -925,6 +925,7 @@ function openDoi(slot,src){
   for(const t of types){const el=document.createElement('button');el.type='button';el.className='dci';el.dataset.dmgOption='1';el.textContent=t;el.onclick=()=>pickDmg(t);choix.insertBefore(el,custom);}
 
   if(sansDegatEdl.has(slot))return;
+  if(!pendingReplacement)pendingReplacement={slot,old:snapshotSlotEdl(slot)};
   curSlot=slot;dmgStep=0;
   dmgPins[slot] = dmgPins[slot] || [];
   dmgPhotos[slot] = dmgPhotos[slot] || [];
