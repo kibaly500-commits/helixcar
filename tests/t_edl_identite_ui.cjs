@@ -18,15 +18,15 @@ const {lancerNavigateur,urlFichier}=require('./env.js');const assert=require('no
   document.getElementById('v-nb-cles').value='2';document.querySelectorAll('select[id^="v-equip-"]').forEach(el=>el.value='Non concerné');etat='bon';sigHas=true;sx.fillRect(0,0,10,10);
  });
  assert.equal(await page.evaluate(()=>validate(1)),false);
- await page.locator('#psi-3').click();assert.equal(await page.locator('#step-1').isVisible(),true);assert.equal(await page.locator('#step-3').isVisible(),false);
+ await page.locator('#psi-3').click();assert.equal(await page.locator('#step-3').isVisible(),true);await page.locator('#psi-5').click();assert.equal(await page.locator('#edl-signature-card').isVisible(),false);assert.equal(await page.locator('#next-btn').isDisabled(),true);await page.locator('#psi-1').click();assert.equal(await page.locator('#step-1').isVisible(),true);
  await page.evaluate(()=>updProg());assert.equal(await page.locator('#psi-1 .step-alert').innerText(),'1');
  assert.equal(await page.locator('#step-2 #v-km').count(),0);assert.equal(await page.locator('#step-3 #v-km').count(),1);
  const png=await page.evaluate(()=>qaPng.split(',')[1]);await page.locator('#file-input-selfie').setInputFiles({name:'specimen-selfie.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});await page.waitForFunction(()=>!!selfieEdlData);
- assert.equal(await page.evaluate(()=>[1,2,3,4,5].every(validate)),true);
+ assert.equal(await page.evaluate(()=>[1,2,3,4].every(validate)),true);assert.equal(await page.evaluate(()=>sigHas),false);
  await page.evaluate(()=>sauvegarderBrouillonEdl());
  const saved=await page.evaluate(()=>operationBrouillonEdl('readonly',(s,k)=>s.get(k)));assert.equal(Object.keys(saved.photos).length,22);assert.ok(saved.selfie);assert.equal(saved.photos.visage,undefined);
  await page.evaluate(()=>{selfieEdlData=null;return restaurerBrouillonEdl();});assert.equal(await page.evaluate(()=>!!selfieEdlData),true);
- await page.evaluate(()=>{supprimerBrouillonEdl=async()=>{throw null}});await page.locator('#psi-5').click();await page.locator('#step-5').waitFor();await page.evaluate(()=>submit());await page.locator('#success-screen').waitFor();
+ await page.evaluate(()=>{supprimerBrouillonEdl=async()=>{throw null}});await page.locator('#psi-5').click();await page.locator('#step-5').waitFor();await page.evaluate(()=>{sigHas=true;sx.fillRect(0,0,10,10);updProg();});await page.evaluate(()=>submit());await page.locator('#success-screen').waitFor();
  const uploads=await page.evaluate(()=>window.__uploads);assert.equal(uploads.filter(x=>x.bucket==='edl-identite').length,1);assert.equal(uploads.filter(x=>x.bucket==='edl-test').length,23);
  const call=(await page.evaluate(()=>window.__rpc)).find(x=>x.name==='enregistrer_edl_test');
  assert.equal(Object.keys(call.payload.p_payload.photos).length,22);assert.equal(call.payload.p_payload.photos.visage,undefined);assert.equal(call.payload.p_payload.nombre_cles,2);assert.match(call.payload.p_payload.selfie_url,/^edl-identite\/.+\/visage-/);

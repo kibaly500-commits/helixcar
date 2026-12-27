@@ -163,7 +163,7 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
 #edl-preview{border:1px solid #ECE8DC;border-radius:16px;padding:15px;max-width:calc(100vw - 24px);width:620px;max-height:calc(100dvh - 24px);margin:auto;color:#141A20;overflow:auto}#edl-preview::backdrop{background:#141A2080}.preview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.preview-head h2{font-size:1.04rem}.preview-head button{width:auto;min-width:76px;padding:8px}.preview-actions{display:grid;gap:8px;margin-top:12px}#preview-image{width:100%;max-height:53dvh;object-fit:contain;display:block;background:#F5F2EA;border-radius:10px}#preview-meta{margin-top:8px;color:#626B75;font-size:.85rem}#preview-damage[hidden]{display:none}
 #ps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.psi{height:auto;min-height:44px;background:#F5F2EA;border:1px solid #E5E1D6;border-radius:8px;color:#626B75;font-size:.68rem;position:relative;padding:6px 2px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;cursor:pointer}.psi.done{background:#EAF4EF;color:#1F7A4D}.psi.active{background:#fff;border:2px solid #B5444B;color:#141A20}.psi .step-number{font-weight:700;font-size:.85rem}.psi .step-alert{position:absolute;right:2px;top:-7px;background:#B5444B;color:white;border:2px solid white;padding:1px 5px;border-radius:999px;font-size:.65rem;line-height:1.2}.psi .step-alert[hidden]{display:none}.psi:disabled{opacity:.55;cursor:default}
 .edl-top{position:sticky;top:0;z-index:60;background:white}.edl-top .hdr{position:static}.pslot,.equip-row,.inv-card,#sig-canvas{scroll-margin-top:160px;scroll-margin-bottom:90px}#edl-brouillon-status{position:fixed;z-index:61;bottom:80px;right:12px;border-radius:8px;box-shadow:0 2px 8px #141A2022;text-align:center;max-width:90vw;width:max-content;pointer-events:none}
-</style>
+#edl-missing[hidden],#edl-signature-card[hidden]{display:none}#edl-missing{border-color:#e4b7b9;background:#fff9f9}#edl-missing h3{font-size:1.04rem;color:#9b3941;margin-bottom:8px}#edl-missing p{font-size:.84rem;line-height:1.45;color:#626B75;margin-bottom:10px}#edl-missing-list{display:grid;gap:7px}#edl-missing-list button{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;width:100%;background:#fff;border:1px solid #E5E1D6;color:#141A20;border-radius:9px;padding:10px;min-height:44px;font:inherit;font-size:.81rem}#edl-missing-list b{background:#B5444B;color:#fff;border-radius:99px;padding:3px 8px;white-space:nowrap}#next-btn:disabled{opacity:.55;cursor:not-allowed}</style>
 </head>
 <body>
 
@@ -196,7 +196,7 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
 
 <div id="step-1"><div class="card">
     <div class="ct">Votre tenue et votre identité</div>
-    <div class="cs">Commencez ici avant de photographier le véhicule.</div>
+    <div class="cs">Complétez les photos demandées. Vous pouvez réaliser les étapes dans l’ordre de votre choix ; elles doivent toutes être complètes avant de signer.</div>
     <p class="photo-guide">Haut noir, pantalon noir, chaussures de ville noires. Prenez la photo vous-même.</p>
     <div class="pgrid" style="grid-template-columns:1fr">
       <div class="pslot" id="sl-tenue" onclick="triggerPhotoNoDmg('tenue')" style="min-height:200px">
@@ -343,9 +343,9 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
         <button class="slot-rt" aria-label="Voir la photo" onclick="event.stopPropagation();triggerPhoto('pad')">⌕</button>
       </div></div><div class="keys-section"><div class="fg"><label for="v-nb-cles">Nombre de clés *</label><select id="v-nb-cles"><option value="">Sélectionnez</option><option value="1">1 clé</option><option value="2">2 clés</option><option value="3">3 clés</option><option value="4">4 clés ou plus</option></select></div><div class="pgrid edl-wide"><div class="pslot" id="sl-cles" onclick="triggerPhotoNoDmg('cles')"><svg class="slot-ill" viewBox="0 0 240 130" role="img" aria-label="Clés ou cartes du véhicule"><rect x="1" y="1" width="238" height="128" rx="12" fill="#F5F2EA"/><g transform="translate(52 25) rotate(-17 30 35)" fill="none" stroke="#3A4149" stroke-width="5"><rect x="4" y="4" width="58" height="44" rx="14" fill="#E0DDD4"/><circle cx="18" cy="14" r="5"/><path d="M30 48v35h12v-8h8v-9H40V48"/></g><g transform="translate(145 24) rotate(15 19 40)" fill="#D9D5C9" stroke="#3A4149" stroke-width="4"><rect width="43" height="82" rx="9"/><rect x="11" y="12" width="21" height="18" rx="5" fill="#fff"/><path d="M12 43h19M12 55h19" fill="none"/></g></svg><span class="angle-guide">Photographiez toutes les clés, cartes ou télécommandes remises.</span><span class="slot-lbl">Clés du véhicule</span><span class="slot-req">Obligatoire</span><img class="slot-prev" id="pv-cles"><div class="slot-ck">✓</div><button class="slot-rt" aria-label="Voir la photo" onclick="event.stopPropagation();triggerPhotoNoDmg('cles')">⌕</button></div></div></div><p id="legacy-profile-note" class="photo-guide" hidden>Les anciens profils entiers sont conservés dans le brouillon. Prenez les quatre nouvelles vues rapprochées pour ce rapport.</p></div></div><div id="step-4"><div class="card"><div class="ct">Équipements et accessoires</div><div class="cs">Vérifiez chaque élément. Indiquez les équipements réellement présents, même s’ils ne sont pas de série.</div><div class="equip-row"><label for="v-equip-documents">Documents de bord</label><select id="v-equip-documents" data-label="Documents de bord"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-gilet">Gilet et triangle</label><select id="v-equip-gilet" data-label="Gilet et triangle"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-roue">Roue de secours / kit anticrevaison</label><select id="v-equip-roue" data-label="Roue de secours / kit anticrevaison"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-cric">Cric et outillage</label><select id="v-equip-cric" data-label="Cric et outillage"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-tapis">Tapis et accessoires amovibles</label><select id="v-equip-tapis" data-label="Tapis et accessoires amovibles"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-cable">Câble de recharge</label><select id="v-equip-cable" data-label="Câble de recharge"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-adaptateur">Adaptateur / chargeur mobile</label><select id="v-equip-adaptateur" data-label="Adaptateur / chargeur mobile"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="equip-row"><label for="v-equip-autres">Autres équipements</label><select id="v-equip-autres" data-label="Autres équipements"><option value="">À vérifier</option><option>Présent</option><option>Absent</option><option>Non concerné</option></select></div><div class="fg equip-details"><label for="v-equip-detail">Précisions / quantités</label><textarea id="v-equip-detail" maxlength="1200" placeholder="Ex. : 2 clés, câble Type 2, coffre de toit…"></textarea></div></div></div><!-- STEP 5 : SIGNATURE -->
 <div id="step-5">
-  <div class="alert ai recap-notice">Vérifiez le récapitulatif avant de faire signer le client.</div>
+  <div class="alert ai recap-notice">Vérifiez le récapitulatif avant de faire signer le client.</div><section id="edl-missing" class="card" hidden aria-live="polite"><h3>État des lieux à compléter</h3><p>Vous pouvez naviguer librement entre les étapes. Complétez les éléments manquants avant la signature.</p><div id="edl-missing-list"></div></section>
   <div class="card"><div class="ct">Récapitulatif</div><div id="recap-content"></div></div>
-  <div class="card">
+  <div class="card" id="edl-signature-card">
     <div class="ct">✍️ Signature du client</div>
     <div class="cs" id="sig-lbl">Avant départ — le client certifie l'état du véhicule</div>
     <p style="font-size:.8rem;color:#555;margin-bottom:11px;line-height:1.6">En signant, le client confirme avoir pris connaissance de l'état du véhicule et des éventuels dommages constatés.</p>
@@ -604,7 +604,7 @@ function reprendreSelfieEdl(){
 async function handleSelfieEdl(e){
  const file=e.target.files[0];if(!selfieEdlActif||!file||photoEnCours)return;
  photoEnCours=true;
- try{const img=await imageEdlCompact(file,1600);selfieEdlData=img.data;selfieEdlMini=img.mini;document.getElementById('pv-visage').src=img.mini;document.getElementById('sl-visage').classList.add('done');await sauvegarderBrouillonEdl();}
+ try{const img=await imageEdlCompact(file,1600);invaliderSignatureEdl();selfieEdlData=img.data;selfieEdlMini=img.mini;document.getElementById('pv-visage').src=img.mini;document.getElementById('sl-visage').classList.add('done');await sauvegarderBrouillonEdl();}
  catch{alert('Photo illisible. Reprenez la photo du visage.');}
  finally{photoEnCours=false;}
 }
@@ -764,17 +764,17 @@ sc.addEventListener('mouseup',()=>{sd=false;planifierSauvegardeEdl();});
 sc.addEventListener('touchstart',e=>{e.preventDefault();sd=true;sx.beginPath();const p=gp(e);sx.moveTo(p.x,p.y)},{passive:false});
 sc.addEventListener('touchmove',e=>{e.preventDefault();if(!sd)return;const p=gp(e);sx.lineTo(p.x,p.y);sx.stroke();sigHas=true},{passive:false});
 sc.addEventListener('touchend',()=>{sd=false;planifierSauvegardeEdl();});
+function invaliderSignatureEdl(){if(edlRestoring||edlFinished||!sigHas)return;sx.clearRect(0,0,sc.width,sc.height);sigHas=false;}
 function clearSig(){sx.clearRect(0,0,sc.width,sc.height);sigHas=false;planifierSauvegardeEdl();}
+let edlSubmitting=false;
 function allerEtapeEdl(target){
- if(!currentMission||edlFinished||photoEnCours||pendingReplacement||document.getElementById('next-btn').disabled||target===cur)return;
- if(target>1&&!validate(1)){if(cur!==1)allerEtapeEdl(1);return;}
- if(target===5){for(let i=1;i<5;i++)if(erreurEtapeEdl(i)){allerEtapeEdl(i);alert('Complétez cette étape avant de signer. '+erreurEtapeEdl(i));return;}}
+ if(!currentMission||edlFinished||photoEnCours||pendingReplacement||edlSubmitting||target===cur||target<1||target>5)return;
  document.getElementById('step-'+cur).style.display='none';cur=target;document.getElementById('step-'+cur).style.display='block';
  if(cur===5){buildRecap();document.getElementById('ts-label').textContent=new Date().toLocaleString('fr-FR');}
  updProg();updateBack();window.scrollTo({top:0,behavior:'smooth'});
- document.getElementById('next-btn').textContent=cur===STEPS.length?'✅ Valider et signer':'Continuer →';
+ actualiserSignatureEdl();
 }
-function nextStep(){if(photoEnCours||pendingReplacement||!validate(cur))return;if(cur===STEPS.length){submit();return;}allerEtapeEdl(cur+1);}
+function nextStep(){if(photoEnCours||pendingReplacement||edlSubmitting)return;if(cur===STEPS.length){submit();return;}allerEtapeEdl(cur+1);}
 function prevStep(){if(cur>1)allerEtapeEdl(cur-1);}
 function updateBack(){document.getElementById('back-btn').style.display=cur<=1?'none':'flex';}
 function nombreManquantsEdl(step){
@@ -786,9 +786,19 @@ function nombreManquantsEdl(step){
  if(step===4)return [...document.querySelectorAll('select[id^="v-equip-"]')].filter(el=>!el.value).length+Number(document.getElementById('v-equip-autres').value==='Présent'&&!document.getElementById('v-equip-detail').value.trim());
  return Number(!sigHas);
 }
+function actualiserSignatureEdl(){
+ if(edlFinished||edlSubmitting)return;
+ const btn=document.getElementById('next-btn');
+ if(cur!==5){btn.disabled=false;btn.textContent='Continuer →';return;}
+ const incomplete=STEPS.slice(0,4).map(s=>({id:s.id,label:s.l,count:nombreManquantsEdl(s.id),error:erreurEtapeEdl(s.id)})).filter(s=>s.count||s.error);
+ const box=document.getElementById('edl-missing'),list=document.getElementById('edl-missing-list');
+ box.hidden=!incomplete.length;document.getElementById('edl-signature-card').hidden=!!incomplete.length;
+ list.replaceChildren();for(const step of incomplete){const item=document.createElement('button');item.type='button';item.innerHTML='<span>'+edlHtml(step.label)+'<br><small>'+edlHtml(step.error||'À compléter')+'</small></span><b>'+Math.max(1,step.count)+'</b>';item.onclick=()=>allerEtapeEdl(step.id);list.append(item);}
+ btn.disabled=!!incomplete.length||!sigHas;btn.textContent=incomplete.length?'Éléments manquants':sigHas?'✅ Valider et signer':'Signature requise';
+}
 function updProg(){
  STEPS.forEach((s,i)=>{const e=document.getElementById('psi-'+s.id),count=nombreManquantsEdl(s.id),incomplete=count>0;e.className='psi'+(i+1===cur?' active':!incomplete?' done':'');e.disabled=!currentMission||edlFinished;e.querySelector('.step-alert').hidden=!currentMission||!incomplete;e.querySelector('.step-alert').textContent=count;e.setAttribute('aria-label',s.l+(incomplete?' — à compléter':' — complète'));if(i+1===cur)e.setAttribute('aria-current','step');else e.removeAttribute('aria-current');});
- document.getElementById('pl').textContent=`Étape ${cur} / ${STEPS.length} · ${STEPS[cur-1].l}`;
+ document.getElementById('pl').textContent=`Étape ${cur} / ${STEPS.length} · ${STEPS[cur-1].l}`;actualiserSignatureEdl();
 }
 function actualiserEnergieEdl(){
  const mode=document.getElementById('v-carb').value;
@@ -818,7 +828,7 @@ function erreurEtapeEdl(s){
  return null;
 }
 function validate(s){const err=erreurEtapeEdl(s);if(err){alert(err);return false;}return true;}
-function setEtat(v,b){etat=v;document.querySelectorAll('.eb').forEach(x=>x.className='eb');const m={mauvais:'sm',acceptable:'sa',bon:'sb',excellent:'se'};b.classList.add(m[v]);planifierSauvegardeEdl();}
+function setEtat(v,b){if(etat!==v)invaliderSignatureEdl();etat=v;document.querySelectorAll('.eb').forEach(x=>x.className='eb');const m={mauvais:'sm',acceptable:'sa',bon:'sb',excellent:'se'};b.classList.add(m[v]);planifierSauvegardeEdl();}
 const sansDegatEdl=new Set(['vin','tenue','cles','tableau']);
 const interieurEdl=new Set(['hab-av','hab-ar','coffre']);
 let demiProfilsEdl=false;
@@ -910,7 +920,7 @@ async function lirePhotoEdl(e,noDamage){
   resetDegatsEdl(slot);photos[slot]=data;miniatures[slot]=mini;
   const sl=document.getElementById('sl-'+slot),pv=document.getElementById('pv-'+slot);
   if(sl){sl.classList.add('done');}if(pv)pv.src=mini;
-  if(interieurEdl.has(slot))dmgReviewed[slot]=true;updCtr();if(avecConstat)openDoi(slot,data);
+  if(!avecConstat)invaliderSignatureEdl();if(interieurEdl.has(slot))dmgReviewed[slot]=true;updCtr();if(avecConstat)openDoi(slot,data);
   await sauvegarderBrouillonEdl();
  }catch(err){alert('Impossible de lire cette image. Choisissez une photo JPEG ou compatible iPhone. Votre ancienne photo reste conservée.');}
  finally{photoEnCours=false;}
@@ -1010,7 +1020,7 @@ function closeDoi(confirme=false){
   const n=(dmgTypes[slot]||[]).length;
   if(dmgPins[slot])dmgPins[slot]=dmgPins[slot].slice(0,n);
   if(dmgPhotos[slot])dmgPhotos[slot]=dmgPhotos[slot].slice(0,n);
-  if(confirme)dmgReviewed[slot]=true;
+  if(confirme){invaliderSignatureEdl();dmgReviewed[slot]=true;}
  }
  updCtr();document.getElementById('doi').classList.remove('open');document.getElementById('doi-img').removeAttribute('src');document.getElementById('doi-done-actions').style.display='none';
 }
@@ -1058,12 +1068,12 @@ function buildRecap(){
   </div>`;
 }
 async function submit(){
-  if(document.getElementById('next-btn').disabled||photoEnCours||pendingReplacement)return;
+  if(edlSubmitting||edlFinished||photoEnCours||pendingReplacement)return;
   if(!currentMission)return;
   for(let step=1;step<=5;step++)if(erreurEtapeEdl(step)){allerEtapeEdl(step);validate(step);return;}
   const btn = document.getElementById('next-btn');
   const originalText = btn.textContent;let confirmeServeur=false;
-  btn.disabled = true; btn.textContent = 'Enregistrement…';
+  edlSubmitting=true;btn.disabled = true; btn.textContent = 'Enregistrement…';
 
   try {
     const pd=Object.keys(dmgTypes).filter(k=>clesRapportEdl().includes(k)).flatMap(s => (dmgTypes[s]||[]).map((t,i) => s+' #'+(i+1)+': '+t));
@@ -1098,7 +1108,7 @@ async function submit(){
       try{({data,error}=await sbAuth.rpc('enregistrer_edl_test',{p_mission_id:currentMission.id,p_phase:PHASE,p_submission_id:edlSubmissionId,p_payload:payload}));}catch(e){error=e||new Error('Réponse indisponible');}
       if(error||!data?.ok){try{const rows=await sbFetch('etats_des_lieux?select=signature_url&mission_id=eq.'+currentMission.id+'&phase=eq.'+PHASE+'&limit=1');if(rows?.[0]?.signature_url===signatureUrl){data={ok:true};error=null;}}catch{/* Réessai idempotent depuis le brouillon. */}}
       if(error||!data?.ok){
-        if(data?.code==='SELFIE_MANQUANT'){await activerSelfieEdl();btn.disabled=false;allerEtapeEdl(1);}
+        if(data?.code==='SELFIE_MANQUANT'){await activerSelfieEdl();edlSubmitting=false;allerEtapeEdl(1);}
         const labels={CLES_MANQUANTES:'Renseignez le nombre de clés et leur photo.',SELFIE_MANQUANT:'Le selfie du convoyeur est obligatoire. Actualisez le formulaire si nécessaire.',SELFIE_NON_ENREGISTRE:'Le selfie privé n’a pas été enregistré. Réessayez.',DEPART_TROP_TOT:'Le départ n’est pas encore autorisé. '+HCDocumentsMission.verrouDepart(data?.date_prise_en_charge||currentMission.date_prise_en_charge).message,DATE_DEPART_MANQUANTE:'Date de prise en charge à préciser par HelixCar.',KILOMETRAGE_INCOHERENT:'Le kilométrage est inférieur à celui du départ.',PHOTOS_MANQUANTES:'Des photos obligatoires sont manquantes.',FICHIER_NON_ENREGISTRE:'Une photo ou la signature doit être envoyée à nouveau.',PHASE_DEJA_VALIDEE:'Cette phase a déjà été validée.',ORDRE_INVALIDE:'La mission a changé de phase. Rechargez votre espace.'};
         throw new Error(labels[data?.code]||'État des lieux non enregistré. Vos saisies sont conservées.');
       }
@@ -1145,7 +1155,7 @@ async function submit(){
     if(confirmeServeur){document.getElementById('step-5').style.display='none';document.getElementById('sticky').style.display='none';document.getElementById('success-screen').style.display='block';return;}
     try{await sauvegarderBrouillonEdl();}catch{}
     alert(e?.message||'Échec de l’enregistrement. Vos saisies sont conservées sur cet appareil.');
-    btn.disabled = false; btn.textContent = originalText;
+    edlSubmitting=false;btn.disabled = false; btn.textContent = originalText;updProg();
   }
 }
 // Brouillon local séparé par compte, véhicule/mission et phase. Aucun succès simulé.
@@ -1215,7 +1225,7 @@ async function supprimerBrouillonEdl(){
  edlFinished=true;clearTimeout(edlSaveTimer);await edlSaveQueue;
  try{await operationBrouillonEdl('readwrite',(store,key)=>store.delete(key));}catch{messageBrouillonEdl('Rapport enregistré. Le brouillon local n’a pas pu être supprimé.');}
 }
-document.addEventListener('input',planifierSauvegardeEdl);document.addEventListener('change',planifierSauvegardeEdl);
+document.addEventListener('input',e=>{if(e.target.id?.startsWith('v-'))invaliderSignatureEdl();planifierSauvegardeEdl();});document.addEventListener('change',e=>{if(e.target.id?.startsWith('v-'))invaliderSignatureEdl();planifierSauvegardeEdl();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')sauvegarderBrouillonEdl();});
 window.addEventListener('offline',()=>messageBrouillonEdl('Connexion coupée. Continuez la saisie ; l’envoi nécessitera le retour du réseau.'));
 window.addEventListener('online',()=>messageBrouillonEdl('Connexion rétablie. Vous pouvez valider et envoyer votre état des lieux.'));
