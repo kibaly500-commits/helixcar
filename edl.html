@@ -253,7 +253,7 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
         <span class="slot-lbl">Tableau de bord allumé — kilométrage visible</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-tableau"><div class="slot-ck">✓</div>
         <button class="slot-rt" aria-label="Voir la photo" onclick="event.stopPropagation();triggerPhotoNoDmg('tableau')">⌕</button>
-      </div></div><div class="energy-box"><div class="fg" id="energy-fuel"><label for="v-niveau-carburant">Niveau de carburant *</label><select id="v-niveau-carburant"><option value="">Choisir le niveau</option><option>Vide / réserve</option><option>1/4</option><option>1/2</option><option>3/4</option><option>Plein</option></select></div><div class="fg" id="energy-charge"><label for="v-niveau-charge">Charge de batterie (%) *</label><input id="v-niveau-charge" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="Ex. : 72"></div><p class="photo-guide">Notez le niveau visible au compteur.</p><div class="fg">
+      </div></div><div class="energy-box"><p id="energy-mode-missing" class="photo-guide" hidden>Choisissez la motorisation à l’étape 2 pour renseigner le niveau de carburant ou de batterie.</p><div class="fg" id="energy-fuel"><label for="v-niveau-carburant">Niveau de carburant *</label><select id="v-niveau-carburant"><option value="">Choisir le niveau</option><option>Vide / réserve</option><option>1/4</option><option>1/2</option><option>3/4</option><option>Plein</option></select></div><div class="fg" id="energy-charge"><label for="v-niveau-charge">Charge de batterie (%) *</label><input id="v-niveau-charge" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="Ex. : 72"></div><p class="photo-guide">Notez le niveau visible au compteur.</p><div class="fg">
         <label for="v-km">Kilométrage affiché *</label>
         <div id="km-precedent" style="display:none;font-size:.74rem;color:#888;margin-bottom:4px">Au départ : <strong id="km-precedent-val"></strong> km</div>
         <input type="number" min="0" step="1" inputmode="numeric" id="v-km" placeholder="48 250" required>
@@ -804,8 +804,13 @@ function updProg(){
 function actualiserEnergieEdl(){
  const mode=document.getElementById('v-carb').value;
  const charge=mode==='Électrique'||mode==='Hybride rechargeable';
+ const fuel=!!mode&&mode!=='Électrique';
+ const chargeInput=document.getElementById('v-niveau-charge'),fuelInput=document.getElementById('v-niveau-carburant');
+ // Une motorisation connue efface uniquement les valeurs incompatibles, jamais les autres champs ou photos.
+ if(mode){if(!charge)chargeInput.value='';if(!fuel)fuelInput.value='';}
  document.getElementById('energy-charge').hidden=!charge;
- document.getElementById('energy-fuel').hidden=mode==='Électrique';
+ document.getElementById('energy-fuel').hidden=!fuel;
+ document.getElementById('energy-mode-missing').hidden=!!mode;
 }
 document.getElementById('v-carb').addEventListener('change',actualiserEnergieEdl);
 function energieEdl(){
