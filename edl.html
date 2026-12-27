@@ -562,7 +562,7 @@ async function activerSelfieEdl(){
   if(identiteErreur){aide.textContent='Contrôle d’identité indisponible. Réessayez.';const b=document.createElement('button');b.type='button';b.className='btn btn-ol';b.textContent='Réessayer';b.onclick=activerSelfieEdl;aide.append(b);}
 }
 function triggerSelfieEdl(){
- if(!selfieEdlActif)return;
+ if(!selfieEdlActif||photoEnCours)return;
  confirmerRemplacementEdl(selfieEdlData,false,()=>{const e=document.getElementById('file-input-selfie');e.value='';e.click();});
 }
 async function handleSelfieEdl(e){
@@ -786,6 +786,7 @@ function confirmerRemplacementEdl(existe,avecDegat,ouvrir){
  d.showModal();
 }
 function ouvrirPhotoEdl(slot,noDamage){
+ if(photoEnCours)return;
  confirmerRemplacementEdl(photos[slot],!noDamage&&(dmgTypes[slot]?.length||dmgPhotos[slot]?.length||dmgPins[slot]?.length),()=>{
  curSlot=slot;
  const input=document.getElementById(noDamage?'file-input-nodmg':'file-input');
@@ -841,7 +842,9 @@ function updCtr(){
   if(pc)pc.textContent=['pag','pad','prg','prd'].filter(x=>photos[x]).length;
   if(ic)ic.textContent=['hab-av','hab-ar','tableau','coffre'].filter(x=>photos[x]).length;
 }
+let doiTentative=0;
 function openDoi(slot,src){
+  doiTentative++;
   if(sansDegatEdl.has(slot))return;
   curSlot=slot;dmgStep=0;
   dmgPins[slot] = dmgPins[slot] || [];
@@ -870,11 +873,11 @@ document.getElementById('doi-iw').addEventListener('click',function(e){
   // Une fois le dégât signalé, la photo rapprochée est OBLIGATOIRE - on masque "Aucun dégât"
   document.getElementById('doi-skip').style.display='none';
 });
-function triggerDmgPhoto(){document.getElementById('dmg-input').value='';document.getElementById('dmg-input').click();}
+function triggerDmgPhoto(){if(photoEnCours||dmgStep!==1)return;const input=document.getElementById('dmg-input');input.dataset.slot=curSlot;input.dataset.tentative=String(doiTentative);input.value='';input.click();}
 async function handleDmgPhoto(e){
- const f=e.target.files[0],slot=curSlot;if(!f||photoEnCours)return;
+ const f=e.target.files[0],slot=e.target.dataset.slot,tentative=Number(e.target.dataset.tentative);if(!f||photoEnCours||slot!==curSlot||tentative!==doiTentative||dmgStep!==1)return;
  photoEnCours=true;
- try{const img=await imageEdlCompact(f);dmgPhotos[slot].push(img.data);dmgStep=2;
+ try{const img=await imageEdlCompact(f);if(tentative!==doiTentative||slot!==curSlot||!document.getElementById('doi').classList.contains('open')||dmgStep!==1)return;dmgPhotos[slot].push(img.data);dmgStep=2;
  document.getElementById('doi-photo').style.display='none';document.getElementById('doi-type').style.display='block';document.getElementById('doi-skip').style.display='none';}
  catch{alert('Photo du dégât illisible. Reprenez-la.');}
  finally{photoEnCours=false;}
@@ -891,7 +894,7 @@ function ajouterAutreDegat(){
   document.getElementById('doi-done-actions').style.display='none';
   dmgStep=0;
 }
-function closeDoi(confirme=false){const n=(dmgTypes[curSlot]||[]).length;if(dmgPins[curSlot])dmgPins[curSlot]=dmgPins[curSlot].slice(0,n);if(dmgPhotos[curSlot])dmgPhotos[curSlot]=dmgPhotos[curSlot].slice(0,n);if(confirme)dmgReviewed[curSlot]=true;refreshReviewEdl();planifierSauvegardeEdl();document.getElementById('doi').classList.remove('open');document.getElementById('doi-img').removeAttribute('src');document.getElementById('doi-done-actions').style.display='none';}
+function closeDoi(confirme=false){doiTentative++;const n=(dmgTypes[curSlot]||[]).length;if(dmgPins[curSlot])dmgPins[curSlot]=dmgPins[curSlot].slice(0,n);if(dmgPhotos[curSlot])dmgPhotos[curSlot]=dmgPhotos[curSlot].slice(0,n);if(confirme)dmgReviewed[curSlot]=true;refreshReviewEdl();planifierSauvegardeEdl();document.getElementById('doi').classList.remove('open');document.getElementById('doi-img').removeAttribute('src');document.getElementById('doi-done-actions').style.display='none';}
 const EL={mauvais:'🔴 Mauvais état',acceptable:'🟠 État correct',bon:'🔵 Bon état',excellent:'🟢 Excellent état'};
 function inventaireEdl(){
  const lignes=[...document.querySelectorAll('select[id^="v-equip-"]')].map(el=>el.dataset.label+' : '+(el.value||'Non vérifié'));
@@ -1059,6 +1062,12 @@ async function restaurerBrouillonEdl(){
   const saved=await operationBrouillonEdl('readonly',(store,key)=>store.get(key));
   if(!saved){messageBrouillonEdl('Sauvegarde automatique activée.');return;}
   for(const [id,value] of Object.entries(saved.fields||{})){const el=document.getElementById(id);if(el&&id.startsWith('v-'))el.value=value;}
+  const ancienNiveau=String(saved.fields?.['v-niveau-energie']||'').trim();
+  if(ancienNiveau&&!saved.fields?.['v-niveau-charge']&&!saved.fields?.['v-niveau-carburant']){
+   const charge=ancienNiveau.match(/^(\d{1,3})\s*%$/);if(charge&&Number(charge[1])<=100)document.getElementById('v-niveau-charge').value=charge[1];
+   const fuel={'1/4':'1/4','1/2':'1/2','1/2 plein':'1/2','3/4':'3/4','plein':'Plein','réserve':'Vide / réserve'}[ancienNiveau.toLowerCase()];if(fuel) document.getElementById('v-niveau-carburant').value=fuel;
+   if(!charge&&!fuel){const obs=document.getElementById('v-obs');obs.value=[obs.value,'Niveau indiqué précédemment : '+ancienNiveau].filter(Boolean).join('\n');}
+  }
   photos=saved.photos||{};miniatures=saved.miniatures||{};if(selfieEdlActif&&saved.selfie){selfieEdlData=saved.selfie;selfieEdlMini=saved.selfieMini||null;document.getElementById("pv-visage").src=(saved.selfieMini||selfieEdlData);document.getElementById("sl-visage").classList.add("done");}dmgPhotos=saved.dmgPhotos||{};dmgTypes=saved.dmgTypes||{};dmgPins=saved.dmgPins||{};dmgReviewed=saved.dmgReviewed||{};
   resetDegatsEdl('tenue');resetDegatsEdl('vin');
   etat=saved.etat;sigHas=!!saved.sigHas;edlSubmissionId=saved.submissionId||edlSubmissionId;
