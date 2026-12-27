@@ -37,7 +37,7 @@
  function compact(m,role,actionOnly=false){
    const docs=(m._docsPerso||[]).filter(d=>d.etat!=='annule'&&(!actionOnly||action(d)));
    if(!docs.length)return '';
-   const closed=role==='convoyeur'&&missionPartenaireLectureSeule(m);
+   const closed=missionPartenaireLectureSeule(m);
    const pending=closed?[]:docs.filter(d=>action(d)),title=role==='admin'?'Documents personnalisés':closed?'Documents complétés':'Documents à compléter';
    return '<div class="hc-doc-signe-mini"><strong>'+esc(title)+'</strong>'+docs.map(d=>'<div class="hc-doc-signe-line"><span>'+esc(d.titre)+'</span><b data-hc-sign-state="'+esc(d.etat)+'">'+esc(status(d))+'</b></div>').join('')+button(pending.length?'Ouvrir les documents':'Consulter les documents','data-hc-doc-mission="'+esc(m.id)+'"')+'</div>';
  }
@@ -98,6 +98,7 @@
    }
    let disponible=false;try{disponible=await rpc('hc_doc_signes_disponible',{mid:mid||null,pid:pid||null});}catch{}
    const closed=m&&(['annule','annulee','terminee'].includes(m.statut)||m.validee_paiement);
+   if(closed&&dlg.querySelector('h2'))dlg.querySelector('h2').textContent='Documents personnalisés';
    async function paint(){
      if(!valid(dlg,g,role))return;
      try{
@@ -105,7 +106,7 @@
        if(!valid(dlg,g,role))return;
        const items=docs.map(d=>vue(d,returns,m?.convoyeur_id));
        dlg.querySelector('header p').textContent=m?(m.reference_courte||m.reference||'Mission'):'Préparation de la mission · brouillon';
-       const list=(closed&&role==='convoyeur'?'<p class="hc-doc-signe-help">Dossier en lecture seule : les documents retournés restent consultables.</p>':'')+(items.length?'<section class="hc-doc-signe-list"><h3>'+esc(role==='admin'?'Suivi des documents':closed?'Documents complétés':'Documents attendus')+'</h3>'+items.map(d=>renderCard(d,role,closed)).join('')+'</section>':'<p class="hc-doc-signe-empty">Aucun document personnalisé pour le moment.</p>');
+       const list=(closed?'<p class="hc-doc-signe-help">Dossier en lecture seule : les documents retournés restent consultables.</p>':'')+(items.length?'<section class="hc-doc-signe-list"><h3>'+esc(role==='admin'?'Suivi des documents':closed?'Documents complétés':'Documents attendus')+'</h3>'+items.map(d=>renderCard(d,role,closed)).join('')+'</section>':'<p class="hc-doc-signe-empty">Aucun document personnalisé pour le moment.</p>');
        const add=role==='admin'&&!closed&&disponible?(items.length?'<details class="hc-doc-signe-add"><summary>Ajouter un autre document</summary>'+formAdmin()+'</details>':formAdmin()):role==='admin'&&!closed&&!disponible?'<p class="hc-doc-signe-help">Cette fonctionnalité est disponible uniquement pour les missions de recette.</p>':'';
        main.innerHTML=items.length?list+add:add+list;
        const form=main.querySelector('[data-doc-create]');if(form)form.onsubmit=async e=>{

@@ -184,7 +184,7 @@
  function detailResume(x){
   const m=x.m||{},p=x.partnerData||{},q=x.quote,fee=x.plan?.calcul_interne?.referenceFees??x.plan?.calcul_interne?.fees;
   const deliver=x.type==='convoyage', active=!['terminee','annulee','annule'].includes(m.statut);
-  const custom=(!x.virtual&&['convoyage','nettoyage','professionnel'].includes(x.type))?'<div class="hm-detail-section"><h3>Documents personnalisés</h3>'+(window.HCDocsSignes?.compact(m,'admin')||'<button class="btn btn-outline" data-hc-doc-mission="'+esc(m.id)+'">Documents à faire compléter</button>')+'</div>':'';
+  const custom=(!x.virtual&&['convoyage','nettoyage','professionnel'].includes(x.type))?'<div class="hm-detail-section"><h3>Documents personnalisés</h3>'+(window.HCDocsSignes?.compact(m,'admin')||'<button class="btn btn-outline" data-hc-doc-mission="'+esc(m.id)+'">'+(missionPartenaireLectureSeule(m)?'Consulter les documents personnalisés':'Documents à faire compléter')+'</button>')+'</div>':'';
   const partner=x.partner?'<strong>'+esc(x.partner)+'</strong><div class="hm-muted">'+esc(x.partnerData?[p.numero_partenaire,p.nb_missions!=null?p.nb_missions+' missions terminées':'',libelleAvis(x.avis)].filter(Boolean).join(' · '):'Consulter les candidats retenus')+'</div>':'<strong>Pas encore attribué</strong>';
   return '<div class="hm-hero"><div><span class="hm-chip">'+esc(x.label)+'</span><h2>'+esc(x.title)+'</h2><p>'+esc(x.vehicle||'')+'</p></div><span class="'+paymentClass(q)+'">'+esc(paymentLabel(q,x))+'</span></div>'+(window.HCFinMission?.html(x.m._suiviFin,'admin',esc)||'<p class="hm-state">'+esc(etatClair(x))+'</p>')+
    '<div class="hm-money-grid"><div><span>'+esc(quoteTitle(x))+'</span><strong>'+esc(money(q?.prix))+'</strong><small>'+esc(q?.reference||(x.quoteExact?'Rattachement à vérifier':'Aucun devis lié'))+'</small></div><div><span>Rémunération partenaire</span><strong>'+esc(money(x.amount))+'</strong><small>'+esc(fee==null?'Montant prévu pour cette mission':'Dont frais estimés : '+money(fee))+'</small></div></div>'+
@@ -242,3 +242,4 @@
  for(const id of ['admin-missions','admin-autres-missions','admin-opportunites']){const back=document.createElement('button');back.className='btn btn-outline hm-return';back.textContent='← Missions';back.onclick=()=>showPage('admin-operations');el('page-'+id).prepend(back);}
  render();
 })(typeof window!=='undefined'?window:globalThis);
+
