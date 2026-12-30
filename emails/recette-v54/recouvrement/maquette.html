@@ -1,0 +1,76 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HelixCar | Recouvrement – recette V54</title><style>
+:root{font:15px/1.5 system-ui;color:#172d47;background:#edf3f9}*{box-sizing:border-box}body{max-width:1180px;padding:24px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}header b{letter-spacing:3px;font-size:25px}h1{font-size:28px;margin:6px 0}h2{font-size:20px;margin:7px 0 15px}.badge{background:#d9e8f7;color:#23486c;border-radius:20px;padding:7px 12px;font-size:12px;font-weight:700}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.card{background:white;border:1px solid #d5e0ec;border-radius:14px;padding:22px;min-width:0}.wide{grid-column:1/-1}.tag{color:#245b8b;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase}.row{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #dce5ef;padding:9px 0}.row strong{text-align:right}.muted{color:#4d6279}.notice{margin:12px 0;background:#eaf3fc;border:1px solid #c0d8ef;color:#22486c;padding:13px;border-radius:8px}.warn{background:#fff5df;color:#654a19;border-color:#e4c780}.good{background:#e8f6ec;color:#185b38;border-color:#9fcfb2}label{display:block;font-weight:700;margin:11px 0 4px}input,textarea,select{width:100%;border:1px solid #9db3c9;border-radius:7px;padding:10px;font:inherit;color:#172d47;background:#fff;min-width:0}textarea{min-height:60px}.choice{display:flex;gap:8px;font-weight:500;align-items:flex-start}.choice input{width:18px;height:18px;margin-top:3px;flex-shrink:0}button{background:#17598e;color:white;border:1px solid #17598e;border-radius:7px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer;margin:8px 0;min-height:44px}button.secondary{color:#164d7b;background:#e9f2fb;border-color:#a6c1dc}button:disabled{background:#e1e9f1;color:#596c80;border-color:#b9c9d8;cursor:not-allowed}.full{width:100%}.status{font-weight:750;color:#234f7a}.metric{font-size:24px;color:#164e80;font-weight:800}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:7px 4px;border-bottom:1px solid #dbe5ed}th{background:#edf4fa}td:nth-child(3){text-align:right}.error{color:#892a2a;font-weight:700}[hidden]{display:none!important}.subgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #83b1e3;outline-offset:2px}
+@media(max-width:720px){body{padding:13px}header{align-items:flex-start;flex-direction:column;gap:8px}.grid,.subgrid{grid-template-columns:1fr}.wide{grid-column:auto}.card{padding:16px}table{font-size:11px}h1{font-size:24px}}
+</style></head><body>
+<header><b>HELI<span style="color:#31659f">X</span>CAR</b><span class="badge">V54 · Démonstration sans effet réel</span></header>
+<h1>Fiche mission · HC-2027-RECETTE</h1><p class="muted">Convoyage · Partenaire PART-FICTIF · Exemple de contrôle d’une pénalité</p>
+<div class="grid">
+<section class="card"><span class="tag">Administration · Fiche mission</span><h2>Décision de pénalité</h2><div class="row"><span>Montant prévu par la clause de recette</span><strong>1 500,00 €</strong></div><div class="notice">Aucun montant libre : cet exemple utilise un barème fictif. La règle applicable, le motif et la preuve sont à vérifier avant toute décision.</div>
+<button id="open" class="full">Appliquer une pénalité</button>
+<form id="decision" hidden><label for="motif">Motif de la décision</label><textarea id="motif" required placeholder="Expliquer les faits constatés"></textarea><label for="preuve">Justificatif confidentiel</label><input id="preuve" type="file" required><label class="choice"><input id="clause" type="checkbox" required>La clause acceptée applicable à ce cas a été vérifiée (simulation).</label><button class="full">Enregistrer la décision fictive</button></form>
+<p class="status" id="state" aria-live="polite">Aucune pénalité enregistrée</p>
+<div id="validation" hidden><h3>Vérifier le dossier avant recouvrement</h3><label class="choice"><input id="exigible" type="checkbox">Montant établi et payable, délai de recours écoulé et aucune contestation.</label><button id="validate">Valider en recette</button><button id="dispute" class="secondary">Simuler une contestation</button></div>
+<div class="error" id="error" aria-live="polite"></div></section>
+<section class="card"><span class="tag">Dossier de recouvrement</span><h2>Solde unique</h2>
+<div class="row"><span>Montant de la décision</span><strong id="total">0,00 €</strong></div><div class="row"><span>Déjà réglé</span><strong id="paid">0,00 €</strong></div><div class="row"><span>Reste à payer</span><strong id="balance" class="metric">0,00 €</strong></div><div class="row"><span>Opérations en attente</span><strong id="reserved">0,00 €</strong></div>
+<div class="notice">Chaque paiement confirmé réduit le même solde. Une opération échouée ne réduit rien ; une opération en attente réserve son montant pour éviter un double recouvrement.</div>
+<button id="depart" class="secondary" disabled>Partenaire a quitté HelixCar</button><button id="export" class="secondary" disabled>Exporter le dossier fictif</button>
+<p class="muted" id="departStatus">Partenaire actif · dossier conservé</p></section>
+<section class="card"><span class="tag">Échéancier</span><h2>Organiser le règlement</h2><div class="subgrid"><div><label for="n">Nombre de mensualités</label><input type="number" id="n" min="1" max="12" value="5"></div><div><label for="first">Première échéance</label><input type="date" id="first" value="2027-02-01"></div></div>
+<button id="plan" disabled>Préparer l'échéancier</button> <button id="savePlan" class="secondary" hidden>Enregistrer dates et montants</button> <button id="agree" class="secondary" disabled>Simuler l'accord du partenaire</button>
+<table><thead><tr><th>Échéance</th><th>Date</th><th>Montant</th><th>Statut</th></tr></thead><tbody id="schedule"><tr><td colspan="4">Aucun échéancier pour l’instant.</td></tr></tbody></table>
+<p id="planInfo" class="muted">Les échéances annoncées ne sont pas modifiées sans nouvel accord et nouveau préavis, si nécessaire.</p>
+<button id="revision" class="secondary" hidden>Simuler un nouvel accord sur la révision</button>
+</section>
+<section class="card"><span class="tag">Moyens de règlement</span><h2>Choisir une voie de règlement</h2>
+<label for="mandat">Mandat de prélèvement (fictif)</label><select id="mandat" disabled><option value="non signé">Non signé</option><option value="signé fictif">Signé en recette – périmètre vérifié</option><option value="révoqué">Révoqué</option></select>
+<small class="muted">Aucune donnée bancaire ni signature réelle. Le mandat n’autorise pas à lui seul un prélèvement.</small>
+<div class="subgrid"><div><label for="mode">Moyen de règlement</label><select id="mode" disabled><option value="virement">Virement volontaire</option><option value="deduction">Déduction sur une rémunération</option><option value="sepa">Prélèvement SEPA (simulation)</option></select></div><div><label for="amount">Montant (€)</label><input id="amount" type="number" min="0.01" step="0.01" value="300" disabled></div></div>
+<div id="deduction" hidden><label for="gross">Rémunération brute de la future mission (€)</label><input id="gross" type="number" min="0.01" step="0.01" value="300"><p class="notice">La facture reste intacte. La différence est affichée sur l'avis de règlement séparément.</p></div>
+<div id="sepa" hidden><label for="echeance">Échéance</label><select id="echeance"></select><label for="noticeDate">Date du préavis fictif</label><input id="noticeDate" type="date" value="2027-01-15"><button id="announce" class="secondary">Simuler le préavis (14 jours)</button><label for="clock">Date de recette</label><input id="clock" type="date" value="2027-02-01"><small class="muted">La date et le montant annoncés doivent être respectés. Une révocation suspend les prochains ordres ; un ordre déjà transmis nécessite un contrôle du prestataire. En exploitation : horloge serveur.</small></div>
+<button id="reserve" class="full" disabled>Réserver une opération fictive</button>
+<p class="muted">Aucune opération bancaire ni prélèvement réel.</p>
+</section>
+<section class="card wide"><span class="tag">Suivi</span><h2>Historique des règlements</h2><table><thead><tr><th>Référence</th><th>Moyen</th><th>Montant</th><th>Statut</th><th>Action de recette</th></tr></thead><tbody id="payments"><tr><td colspan="5">Aucune opération.</td></tr></tbody></table><p class="muted">Si le partenaire ne travaille plus avec HelixCar, le dossier reste disponible pour un règlement amiable. Aucun effacement ni débit automatique réel.</p></section>
+</div>
+<script src="model.js"></script><script>
+const $=id=>document.getElementById(id);const d=new Recouvrement.Dossier();let seq=0,dirty=false;
+const fmt=c=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(c/100);
+const date=x=>new Date(x).toLocaleDateString('fr-FR',{timeZone:'UTC'});
+const modeLabel={virement:'Virement volontaire',deduction:'Déduction simulée',sepa:'Prélèvement simulé'};
+function cell(tr,value){const td=document.createElement('td');td.textContent=value;tr.append(td);return td}
+function run(fn){$('error').textContent='';try{fn();}catch(e){$('error').textContent=e.message;}render();}
+function render(){
+ $('total').textContent=fmt(d.montant);$('balance').textContent=fmt(d.solde);$('paid').textContent=fmt(d.montant-d.solde);$('reserved').textContent=fmt(d.reserve);$('state').textContent=d.montant?d.etat:'Aucune pénalité enregistrée';
+ $('validation').hidden=!d.montant;$('validate').disabled=d.etat!=='notifiée – en attente de validation';$('dispute').disabled=!d.montant||d.etat==='contestée';
+ $('depart').disabled=$('export').disabled=!d.montant;$('departStatus').textContent=d.partner==='quitté'?'Partenaire parti · dossier à traiter en recouvrement amiable':'Partenaire actif · dossier conservé';
+ const enabled=d.legal&&d.solde>0&&d.etat!=='contestée'&&!d.reconciliation;
+ if(d.reconciliation)$('state').textContent='Retour de fonds à examiner · recouvrement suspendu';
+ $('mandat').value=d.mandat;
+ for(const id of ['mandat','mode','amount','reserve'])$(id).disabled=!enabled;
+ $('plan').disabled=!enabled||d.echeancierAccepte;$('n').disabled=$('first').disabled=!enabled||d.echeancierAccepte;$('agree').disabled=!enabled||!d.calendrier.length||d.echeancierAccepte||dirty;$('savePlan').hidden=!enabled||!d.calendrier.length||d.echeancierAccepte;
+ $('revision').hidden=!d.revision;$('revision').disabled=!enabled;
+ $('planInfo').textContent=d.revision?'Le solde a diminué : une révision est nécessaire. Le montant annoncé reste inchangé tant que le nouvel accord n’est pas enregistré.':'Les échéances annoncées ne sont pas modifiées sans nouvel accord et nouveau préavis, si nécessaire.';
+ const s=$('schedule');s.replaceChildren();if(!d.calendrier.length){const tr=s.insertRow();cell(tr,'Aucun échéancier.').colSpan=4;}const old=$('echeance').value;$('echeance').replaceChildren();
+ for(const e of d.calendrier){const tr=s.insertRow();cell(tr,e.id);
+ if(!d.echeancierAccepte&&enabled){const td=cell(tr,''),tm=cell(tr,'');const input=document.createElement('input'),amount=document.createElement('input');input.type='date';input.value=e.date.slice(0,10);input.className='plan-date';input.setAttribute('aria-label','Date '+e.id);amount.type='number';amount.min='0.01';amount.step='0.01';amount.value=(e.montant/100).toFixed(2);amount.className='plan-amount';amount.setAttribute('aria-label','Montant '+e.id);input.oninput=amount.oninput=()=>{dirty=true;$('agree').disabled=true;};td.append(input);tm.append(amount);}else{cell(tr,date(e.date));cell(tr,fmt(e.montant));}cell(tr,e.etat+(e.cible!==undefined?' → '+fmt(e.cible):''));const o=document.createElement('option');o.value=e.id;o.textContent=e.id+' – '+fmt(e.montant);$('echeance').append(o);}
+ if([...$('echeance').options].some(o=>o.value===old))$('echeance').value=old;
+ const p=$('payments');p.replaceChildren();if(!d.reglements.length){cell(p.insertRow(),'Aucune opération.').colSpan=5;}
+ for(const r of d.reglements){const tr=p.insertRow();cell(tr,r.id);cell(tr,modeLabel[r.voie]);cell(tr,fmt(r.montant)+(r.brut?' (facture '+fmt(r.brut)+', net '+fmt(r.brut-r.montant)+')':''));cell(tr,r.etat+(r.bloque?' – suspendue':''));const td=cell(tr,'');if(r.etat==='réservé'){for(const [ok,txt] of [[true,'Confirmer'],[false,'Échec']]){const b=document.createElement('button');b.textContent=txt;b.className='secondary';b.disabled=ok&&(r.bloque||!d.legal);b.onclick=()=>run(()=>d.terminer(r.id,ok));td.append(b);}}else if(r.etat==='confirmé'){const b=document.createElement('button');b.textContent='Retour confirmé';b.className='secondary';b.onclick=()=>run(()=>d.retourConfirme(r.id));td.append(b);}}
+}
+$('open').onclick=()=>{$('decision').hidden=false;$('open').hidden=true;};
+$('decision').onsubmit=e=>{e.preventDefault();run(()=>{d.proposer({montant:150000,base:150000,motif:$('motif').value,preuve:'référence-fictive',clause:$('clause').checked?'CLAUSE-RECETTE-01':''});$('decision').hidden=true;});};
+$('validate').onclick=()=>run(()=>d.valider({clauseVerifiee:true,exigible:$('exigible').checked,delaiRecoursEcoule:$('exigible').checked,nonContestee:$('exigible').checked}));
+$('dispute').onclick=()=>run(()=>d.contester());
+$('depart').onclick=()=>run(()=>d.depart());
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify(d.export(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dossier-fictif-helixcar.json';a.click();URL.revokeObjectURL(a.href);};
+$('plan').onclick=()=>run(()=>{d.planifier(Number($('n').value),$('first').value);dirty=false;});
+$('savePlan').onclick=()=>{try{const dates=[...document.querySelectorAll('.plan-date')],amounts=[...document.querySelectorAll('.plan-amount')];d.personnaliser(dates.map((date,i)=>({date:date.value,montant:Math.round(Number(amounts[i].value)*100)})));dirty=false;$('error').textContent='';render();}catch(e){$('error').textContent=e.message;}};
+$('agree').onclick=()=>run(()=>d.accepterPlan());
+$('revision').onclick=()=>run(()=>d.accordRevisionFictif());
+$('mandat').onchange=()=>run(()=>d.setMandat($('mandat').value,$('mandat').value==='signé fictif'));
+$('mode').onchange=()=>{$('sepa').hidden=$('mode').value!=='sepa';$('deduction').hidden=$('mode').value!=='deduction';};
+$('announce').onclick=()=>run(()=>d.annonce($('echeance').value,$('noticeDate').value));
+$('reserve').onclick=()=>run(()=>{const voie=$('mode').value;d.clock=$('clock').value+'T10:00:00Z';d.reserver({id:'OP-'+(++seq),voie,montant:Math.round(Number($('amount').value)*100),echeance:voie==='sepa'?$('echeance').value:undefined,brut:voie==='deduction'?Math.round(Number($('gross').value)*100):undefined});});
+render();
+</script></body></html>
