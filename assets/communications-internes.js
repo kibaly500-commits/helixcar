@@ -5,8 +5,8 @@ const date=t=>t?new Date(t).toLocaleDateString('fr-FR',{timeZone:'Europe/Paris'}
 const lib=m=>m?(CONV_LIB_METIER[m]||m):'Tous les partenaires actifs';
 const audience=a=>a.partenaire_cible?(a.partenaire_nom||'Partenaire sélectionné'):lib(a.metier);
 async function rpc(name,args={}){const {data,error}=await sbAuth.rpc(name,args);if(error)throw Error(error.message||'Service indisponible');return data;}
-let epoch=0, key='', openId=null, annonces=[], dlg=null, seenSession=new Set(), writing=false;
-function reset(){epoch++;key='';seenSession.clear();annonces=[];openId=null;writing=false;if(dlg?.open)dlg.close();if(dlg)dlg.replaceChildren();if($('hc-com-admin'))$('hc-com-admin').replaceChildren();if($('hc-com-partenaire'))$('hc-com-partenaire').replaceChildren();}
+let epoch=0, key='', openId=null, annonces=[], dlg=null, seenSession=new Set(), writing=false, adminAction=null, adminDlg=null;
+function reset(){epoch++;adminAction=null;if(adminDlg?.open)adminDlg.close();if(adminDlg)adminDlg.replaceChildren();key='';seenSession.clear();annonces=[];openId=null;writing=false;if(dlg?.open)dlg.close();if(dlg)dlg.replaceChildren();if($('hc-com-admin'))$('hc-com-admin').replaceChildren();if($('hc-com-partenaire'))$('hc-com-partenaire').replaceChildren();}
 function valid(g,r){return epoch===g&&currentRole===r;}
 function note(el,text){el.textContent=text;}
 function status(a){return a.valide_at?'Prise de connaissance confirmée':a.recu_at?'Affichée · confirmation attendue':'En attente de réception';}
@@ -20,9 +20,46 @@ function dialog(){if(dlg)return dlg;dlg=node('dialog',null,'hc-com-dialog');dlg.
 function dismiss(){if(writing)return;const d=dialog();if(d.open)d.close();openId=null;}
 async function openAnnouncement(a){if(currentRole!=='convoyeur'||dlg?.open)return;const g=epoch;openId=a.id;const d=dialog(),head=node('header'),title=node('h2',a.titre),close=btn('×',dismiss,'hc-com-close');title.id='hc-com-titre';close.setAttribute('aria-label','Fermer temporairement');head.append(title,close);const body=node('p',a.contenu,'hc-com-texte');const info=node('p',a.valide_at?'Vous avez déjà pris connaissance de cette newsletter.':'Vous pourrez retrouver cette newsletter dans votre espace Newsletters.','hc-com-meta');const ack=btn(a.valide_at?'Fermer':'J’ai pris connaissance',async()=>{if(a.valide_at){dismiss();return}if(writing)return;writing=true;ack.disabled=true;close.disabled=true;try{const result=await rpc('hc_communication_reception',{p_id:a.id,p_valider:true});if(!valid(g,'convoyeur')||openId!==a.id)return;Object.assign(a,result?.[0]||{});for(const x of annonces)if(x.id===a.id)Object.assign(x,result?.[0]||{});writing=false;dismiss();renderPartner();nextPending();}catch(e){if(valid(g,'convoyeur')){note(info,'Confirmation impossible. Réessayez ou fermez temporairement.');ack.disabled=false;close.disabled=false;writing=false;}}},'btn btn-primary');d.replaceChildren(head,node('p','Newsletter HelixCar · '+date(a.publie_at),'hc-com-meta'),body,info,ack);d.showModal();setSeen(a.id);try{const result=await rpc('hc_communication_reception',{p_id:a.id,p_valider:false});if(valid(g,'convoyeur')&&openId===a.id){const first=result?.[0];if(first?.recu_at)a.recu_at=first.recu_at;if(first?.valide_at)a.valide_at=first.valide_at;for(const x of annonces)if(x.id===a.id){if(first?.recu_at)x.recu_at=first.recu_at;if(first?.valide_at)x.valide_at=first.valide_at}renderPartner()}}catch(_){} }
 async function admin(){const host=$('hc-com-admin'),g=epoch;if(!host||!valid(g,'admin'))return;host.replaceChildren(node('p','Chargement…'));try{const list=await rpc('hc_newsletters_admin');if(!valid(g,'admin'))return;renderAdmin(host,list||[])}catch(e){if(valid(g,'admin'))host.replaceChildren(node('p','Newsletters indisponibles.'),btn('Réessayer',admin))}}
-function renderAdmin(host,list){host.replaceChildren(btn('Créer une newsletter',()=>edit(host,null),'btn btn-primary'));for(const a of list){const card=node('article',null,'hc-com-card'),state=a.archive_at?'Archivée':a.publie_at?'Publiée':'Brouillon';card.append(node('h3',a.titre),node('p',state+' · '+audience(a)+' · '+date(a.archive_at||a.publie_at||a.cree_at),'hc-com-meta'));if(a.publie_at)card.append(node('p','Destinataires : '+a.destinataires+' · Affichées : '+a.recus+' · Confirmées : '+a.valides));const detail=node('details'),summary=node('summary','Voir le contenu'),body=node('p',a.contenu,'hc-com-texte');detail.append(summary,body);card.append(detail);if(!a.publie_at)card.append(btn('Modifier le brouillon',()=>edit(host,a)),btn('Publier',()=>publish(a,card),'btn btn-primary'));else if(!a.archive_at)card.append(btn('Archiver',async()=>{if(!confirm('Archiver cette newsletter ? Les confirmations déjà enregistrées sont conservées.'))return;await act(card,'hc_communication_archiver',{p_id:a.id})}));host.append(card)}if(!list.length)host.append(node('p','Aucune newsletter. Créez votre première newsletter.'))}
-async function act(card,name,args){const buttons=[...card.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);try{await rpc(name,args);if(currentRole==='admin')await admin()}catch(e){card.append(node('p',e.message,'hc-com-error'));buttons.forEach(b=>b.disabled=false)}}
-async function publish(a,card){const g=epoch;try{const n=await rpc('hc_newsletter_apercu',{p_id:a.id});if(!valid(g,'admin'))return;if(!n){card.append(node('p','Aucun destinataire actif pour cette audience.','hc-com-error'));return;}if(confirm('Publier « '+a.titre+' » pour '+audience(a)+' ? '+n+' destinataire'+(n===1?'':'s')+' actuellement éligible'+(n===1?'':'s')+'. La liste sera figée et le texte non modifiable à la publication.'))await act(card,'hc_newsletter_publier',{p_id:a.id,p_nombre_attendu:n});}catch(e){if(valid(g,'admin'))card.append(node('p',e.message,'hc-com-error'));}}
+function renderAdmin(host,list){host.replaceChildren(btn('Créer une newsletter',()=>edit(host,null),'btn btn-primary'));for(const a of list){const card=node('article',null,'hc-com-card'),state=a.archive_at?'Archivée':a.publie_at?'Publiée':'Brouillon';card.append(node('h3',a.titre),node('p',state+' · '+audience(a)+' · '+date(a.archive_at||a.publie_at||a.cree_at),'hc-com-meta'));if(a.publie_at)card.append(node('p','Destinataires : '+a.destinataires+' · Affichées : '+a.recus+' · Confirmées : '+a.valides));const detail=node('details'),summary=node('summary','Voir le contenu'),body=node('p',a.contenu,'hc-com-texte');detail.append(summary,body);card.append(detail);if(!a.publie_at)card.append(btn('Modifier le brouillon',()=>edit(host,a)),btn('Publier',()=>publish(a,card),'btn btn-primary'));else if(!a.archive_at)card.append(btn('Archiver',()=>confirmAdminAction(a,'archive')));host.append(card)}if(!list.length)host.append(node('p','Aucune newsletter. Créez votre première newsletter.'))}
+function adminDialog(){
+ if(adminDlg)return adminDlg;
+ adminDlg=node('dialog',null,'hc-com-dialog hc-com-admin-dialog');adminDlg.setAttribute('aria-labelledby','hc-com-admin-dialog-title');adminDlg.addEventListener('cancel',e=>{e.preventDefault();cancelAdminAction()});document.body.append(adminDlg);return adminDlg;
+}
+function cancelAdminAction(){if(adminAction?.busy)return;adminAction=null;if(adminDlg?.open)adminDlg.close();}
+function actionValid(action){return adminAction===action&&valid(action.g,'admin')&&adminDlg?.open;}
+function publish(a){confirmAdminAction(a,'publish');}
+function confirmAdminAction(a,mode){
+ // Ouverture synchrone dès le clic : aucun confirm() après la requête réseau.
+ if(currentRole!=='admin'||adminAction||adminDlg?.open)return;
+ const d=adminDialog(),action={g:epoch,id:a.id,mode,busy:false,expected:null};adminAction=action;
+ const heading=node('h2',mode==='publish'?'Publier la newsletter':'Archiver la newsletter');heading.id='hc-com-admin-dialog-title';
+ const info=node('p','« '+a.titre+' »','hc-com-admin-subject'),target=node('p','Destinataires : '+audience(a),'hc-com-meta');
+ const explain=node('p',mode==='publish'?'La liste sera figée à la publication. Le texte ne pourra plus être modifié.':'Les confirmations déjà enregistrées sont conservées. Cette newsletter ne sera plus visible des partenaires.','hc-com-meta');
+ const live=node('p','', 'hc-com-admin-status');live.setAttribute('role','status');live.setAttribute('aria-live','polite');
+ const controls=node('div',null,'hc-com-admin-actions'),cancel=btn('Annuler',cancelAdminAction),confirmBtn=btn(mode==='publish'?'Publier':'Archiver',submit,'btn btn-primary'),retry=btn('Réessayer',preview);
+ retry.hidden=true;confirmBtn.disabled=mode==='publish';controls.append(cancel,confirmBtn);d.replaceChildren(heading,info,target,explain,live,retry,controls);d.showModal();cancel.focus();
+ function status(message,error=false){live.textContent=message;live.classList.toggle('hc-com-error',error);}
+ async function preview(){
+  if(!actionValid(action)||action.busy)return;action.expected=null;retry.hidden=true;confirmBtn.disabled=true;status('Calcul des destinataires…');
+  // Un numéro de requête invalide les réponses précédentes même après annulation.
+  const request=action.previewRequest=(action.previewRequest||0)+1;
+  try{const n=await rpc('hc_newsletter_apercu',{p_id:a.id});if(!actionValid(action)||action.previewRequest!==request)return;
+   if(!Number.isSafeInteger(n)||n<1){status(n===0?'Aucun destinataire actif pour cette audience.':'Aperçu indisponible.',true);retry.hidden=false;return;}
+   action.expected=n;status(n+' destinataire'+(n===1?'':'s')+' actuellement éligible'+(n===1?'':'s'));confirmBtn.disabled=false;
+  }catch(e){if(actionValid(action)&&action.previewRequest===request){status('Impossible de calculer les destinataires. Réessayez.',true);retry.hidden=false;}}
+ }
+ async function submit(){
+  if(!actionValid(action)||action.busy||(mode==='publish'&&action.expected===null))return;
+  action.busy=true;confirmBtn.disabled=true;cancel.disabled=true;retry.hidden=true;status(mode==='publish'?'Publication en cours…':'Archivage en cours…');
+  try{if(mode==='publish')await rpc('hc_newsletter_publier',{p_id:a.id,p_nombre_attendu:action.expected});else await rpc('hc_communication_archiver',{p_id:a.id});
+   if(!actionValid(action))return;action.busy=false;cancelAdminAction();await admin();
+  }catch(e){if(!actionValid(action))return;action.busy=false;cancel.disabled=false;
+   if(mode==='publish'){action.expected=null;confirmBtn.disabled=true;status((e.message||'Publication impossible.')+' Actualisez le nombre de destinataires avant de confirmer à nouveau.',true);retry.hidden=false;}
+   else{status('Archivage impossible. Réessayez.',true);confirmBtn.disabled=false;}
+  }
+ }
+ if(mode==='publish')preview();
+}
 async function edit(host,a){
  const g=epoch;host.replaceChildren(btn('← Retour aux newsletters',admin),node('p','Chargement des destinataires…'));
  let targets;try{targets=await rpc('hc_newsletters_cibles')}catch(e){if(valid(g,'admin'))host.replaceChildren(btn('← Retour aux newsletters',admin),node('p','Destinataires indisponibles. Réessayez.'));return}
