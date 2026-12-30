@@ -18798,10 +18798,19 @@ function generateClientNumber() {
 
 function generateParrainageCode(clientNum) {
 
-  // Ex: HC-2025-0042 → HC0042
+  // HC-2025-0042 → HC0042 ; conserver les quatre chiffres, zéro initial inclus.
+  var match = String(clientNum || '').match(/^HC-\d{4}-(\d{4})$/);
+  if (!match) throw new Error('Numéro client incompatible avec un code de parrainage.');
+  return 'HC' + match[1];
 
-  return clientNum.replace('HC-', 'HC').replace(/.*-/, '');
+}
 
+// Compatibilité des anciens codes numériques : les quatre chiffres sont
+// conservés, mais la saisie est toujours représentée sous forme HC0000.
+function normaliserCodeParrainageCompte(code) {
+  var val = String(code || '').trim().toUpperCase();
+  if (/^\d{4}$/.test(val)) return 'HC' + val;
+  return val;
 }
 
 
@@ -18893,7 +18902,7 @@ async function _submitClientFormInterne() {
   var type_val    = (document.getElementById('client-type') || {}).value || 'particulier';
   var societe_val = (document.getElementById('client-societe') || {}).value || '';
   var siret_val   = (document.getElementById('client-siret') || {}).value || '';
-  var codeUtilise = (document.getElementById('parr-code-input') || {}).value || '';
+  var codeUtilise = normaliserCodeParrainageCompte((document.getElementById('parr-code-input') || {}).value || '');
 
   prenom_val = prenom_val.trim();
   email_val  = email_val.trim();
@@ -19489,7 +19498,7 @@ async function _submitClientFormInterne() {
       .catch(function (e) { return { error: String((e && e.message) || e) }; })
       .then(function(r) {
       var collisionNumero = r && r.error && typeof r.error === 'string'
-        && r.error.indexOf('numero_client') !== -1 && r.error.indexOf('duplicate') !== -1;
+        && (r.error.indexOf('numero_client') !== -1 || r.error.indexOf('code_parrainage') !== -1) && r.error.indexOf('duplicate') !== -1;
       if (collisionNumero && tentativesRestantes > 0) {
         // Numéro déjà pris par hasard (généré aléatoirement) : on en tire
         // un nouveau, en silence. L'identifiant de la demande change lui
