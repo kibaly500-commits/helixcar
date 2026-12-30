@@ -112,9 +112,9 @@
  async function read(){
   if(currentRole!=='admin')return;
   window.HCKm?.load();
-  const ticket=++generation,cycle=window.HCSync?.capture();
+  const ticket=++generation,cycle=window.HCSync?.capture(),uid=window._dernierAuthUserTraite||null;
   el('hm-status').textContent='Actualisation du suivi…';
-  const valid=()=>ticket===generation&&currentRole==='admin'&&(!cycle||window.HCSync.safe(cycle));
+  const valid=()=>ticket===generation&&currentRole==='admin'&&(window._dernierAuthUserTraite||null)===uid&&(!cycle||window.HCSync.safe(cycle));
   try{
    const [missions,opps,customers,partners,quotes,preparations,evaluations,docContexts]=await Promise.all([
     sbFetchToutePage('missions?order=created_at.desc'),sbFetchToutePage('v_opportunites_admin?order=created_at.desc'),sbFetchToutePage('clients?order=created_at.desc'),sbFetchToutePage('convoyeurs?select=id,prenom,nom,numero_partenaire,nb_missions,note'),sbAuthListeDevisTriee(),sbFetchToutePage('preparations_missions?select=id,devis_id,plan').catch(()=>[]),sbFetchToutePage('evaluations?select=convoyeur_id,note_totale').catch(()=>null),sbAuth.rpc('contextes_documents').then(r=>r.error?null:r.data).catch(()=>null)
@@ -173,9 +173,15 @@
  }
  window.chargerMissionsUnifiees=function(){const active=document.querySelector('.page.active')?.id;if(reading)return active===readingPage?reading:reading.then(()=>chargerMissionsUnifiees());readingPage=active;reading=read().finally(()=>reading=null);return reading;};
  function priorities(){
+  if(currentRole!=='admin')return;
   let box=el('hm-priorites');if(!box){box=document.createElement('div');box.id='hm-priorites';box.className='card';el('page-admin-dashboard').prepend(box);}
-  box.innerHTML='<div class="card-header"><h3>À traiter · Missions</h3></div><div class="hm-priorites">'+[['preparer','À préparer'],['attribuer','À attribuer'],['valider','Missions à valider']].map(([k,t])=>{const count=items.filter(x=>k==='valider'?needsReview(x.m):x.step===k).length;return '<button class="btn btn-outline" data-hm-priority="'+k+'">'+t+' <strong>'+count+'</strong></button>';}).join('')+'</div><div class="hm-priorites" style="margin-top:10px"><span id="hc-signal-priority"></span>'+[['pieces_recu','Documents à vérifier',piecesRecues],['pieces_attendues','Documents attendus',piecesAttendues]].map(([k,t,f])=>'<button class="btn btn-outline" data-hm-priority="valider" data-hm-fin-priority="'+k+'">'+t+' <strong>'+items.filter(x=>needsReview(x.m)&&f(x.m)).length+'</strong></button>').join('')+'</div>';
-   window.HCSignalements?.priority(el('hc-signal-priority'));
+  // Le conteneur et les boutons restent en place, même quand les compteurs évoluent.
+  if(!box.querySelector('#hc-signal-priority'))box.innerHTML='<div class="card-header"><h3>À traiter · Missions</h3></div><div class="hm-priorites">'+[['preparer','À préparer'],['attribuer','À attribuer'],['valider','Missions à valider']].map(([k,t])=>'<button class="btn btn-outline" data-hm-priority="'+k+'">'+t+' <strong></strong></button>').join('')+'</div><div class="hm-priorites" style="margin-top:10px"><span id="hc-signal-priority"></span>'+[['pieces_recu','Documents à vérifier'],['pieces_attendues','Documents attendus']].map(([k,t])=>'<button class="btn btn-outline" data-hm-priority="valider" data-hm-fin-priority="'+k+'">'+t+' <strong></strong></button>').join('')+'</div>';
+  for(const button of box.querySelectorAll('[data-hm-priority]')){const k=button.dataset.hmPriority,fin=button.dataset.hmFinPriority;
+   const count=items.filter(x=>fin?needsReview(x.m)&&(fin==='pieces_recu'?piecesRecues(x.m):piecesAttendues(x.m)):k==='valider'?needsReview(x.m):x.step===k).length,strong=button.querySelector('strong');
+   if(strong&&strong.textContent!==String(count))strong.textContent=String(count);
+  }
+  window.HCSignalements?.priority(el('hc-signal-priority'));
  }
  async function dossier(id){
   await loadDemandesDevis(true);if(currentRole==='admin')ouvrirFicheDemande(id);
