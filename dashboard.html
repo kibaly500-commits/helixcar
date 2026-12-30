@@ -1277,6 +1277,23 @@ body.scroll-verrouille { overflow: hidden; }
 .hc-pm-search-group{grid-column:1/-1}
 .hc-pm-search-group h3{margin:0 0 9px;font-size:.9rem}
 </style>
+<style id="hc-annuaire-css">
+.hc-annuaire-filtres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.hc-annuaire-filtres label{font-size:.78rem;font-weight:650;display:grid;gap:4px}.hc-annuaire-filtres select{min-width:0;width:100%;border:1px solid #d6d6d6;border-radius:8px;padding:9px;background:white;font:inherit;color:inherit}.hc-annuaire-muted{color:#69717d;font-size:.81rem}.hc-annuaire-metiers .badge,#dossier-badges-metiers .badge{white-space:normal;margin:2px}.hc-annuaire-ligne td{overflow-wrap:anywhere;vertical-align:middle}.hc-annuaire-ligne small{display:block;color:#69717d}.hc-annuaire-actions details{margin-top:7px}.hc-annuaire-actions details button{display:block;margin:4px 0}.hc-annuaire-actions summary{cursor:pointer;font-size:.8rem;color:#59606a}.hc-profil-entete{display:flex;align-items:center;gap:16px;margin-bottom:16px;background:#f7f6f2;border-radius:12px;padding:12px}.hc-profil-entete #hc-portrait-admin{flex:0 0 96px;min-height:88px;font-size:.72rem;display:grid;place-items:center;text-align:center;overflow-wrap:anywhere;color:#69717d}.hc-profil-entete img{width:88px;height:88px;object-fit:cover;border-radius:10px}.hc-profil-entete p{margin:5px 0 0}.hc-profil-section{margin:18px 0}.hc-profil-section h4{margin:0 0 10px}.hc-avis-partenaire{padding:12px;border:1px solid #e3e1da;border-radius:10px;margin:9px 0}.hc-avis-entete{display:flex;justify-content:space-between;align-items:center;gap:10px}.hc-avis-entete b{white-space:nowrap;color:#2d714e}.hc-avis-partenaire small{color:#69717d}.hc-avis-commentaire{white-space:pre-wrap;overflow-wrap:anywhere}.hc-avis-partenaire summary{cursor:pointer;font-weight:600}.hc-avis-partenaire .detail-row{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}.hc-avis-partenaire .detail-row b{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}#dossier-km-ligne[hidden]{display:none!important}
+@media(max-width:680px){#page-admin-professionnels .table-wrap{overflow:visible;padding:0 12px 12px}#page-admin-professionnels table,#page-admin-professionnels tbody{display:block;width:100%;min-width:0}#page-admin-professionnels thead{display:none}#page-admin-professionnels .hc-annuaire-ligne{display:grid;grid-template-columns:1fr 1fr;border:1px solid #e3e1da;border-radius:12px;margin:0 0 12px;padding:12px;gap:8px;background:#fff}#page-admin-professionnels .hc-annuaire-ligne td{display:block!important;border:0;padding:2px;min-width:0;text-align:left}#page-admin-professionnels .hc-annuaire-ligne td:first-child,#page-admin-professionnels .hc-annuaire-metiers,#page-admin-professionnels .hc-annuaire-actions{grid-column:1/-1}#page-admin-professionnels .hc-annuaire-sans-km td.hc-annuaire-km{display:none!important}#page-admin-professionnels .hc-annuaire-ligne td[data-label]::before{content:attr(data-label);font-size:.72rem;color:#69717d;display:block;margin-bottom:4px}#page-admin-professionnels .hc-annuaire-actions>.btn{width:100%;padding:10px}#page-admin-professionnels .hc-annuaire-actions details{padding:4px 0}#page-admin-professionnels .hc-annuaire-filtres{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+/* Annuaire : fiche active, information séparée de la gestion. */
+#page-admin-professionnels .hc-annuaire-actions>.btn{min-height:44px;white-space:normal}
+#dossier-content:has(.hc-profil-entete) .hc-profil-retour{margin:0 0 12px;min-height:44px}
+.hc-profil-entete .hc-profil-identite{min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.hc-profil-entete .hc-profil-identite strong{font-size:1.12rem}.hc-profil-entete .hc-profil-identite p{color:#5f6669;margin:3px 0 7px}
+.hc-profil-coordonnees{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;margin:0 0 14px}.hc-profil-coordonnees>div{min-width:0;padding:9px 0;border-bottom:1px solid #e8e4dc}.hc-profil-coordonnees span,.hc-profil-coordonnees strong{display:block;overflow-wrap:anywhere}.hc-profil-coordonnees strong{font-size:.89rem;font-weight:600;margin-top:4px}
+.hc-profil-section{border:1px solid #e3e1da;padding:14px;border-radius:12px;margin:14px 0}.hc-profil-section h4{font-size:1rem;margin:0 0 12px}.hc-profil-section h5{font-size:.86rem;margin:16px 0 9px}
+.hc-profil-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}.hc-profil-stats>div{background:#f7f6f2;border-radius:9px;padding:12px;min-width:0}.hc-profil-stats>div:only-child{grid-column:1/-1}.hc-profil-stats strong{display:block;margin:4px 0 0;font-size:1.15rem;overflow-wrap:anywhere}.hc-profil-stats span,.hc-profil-stats small{display:block;line-height:1.35}.hc-profil-stats [hidden]{display:none!important}.hc-profil-stats #dossier-km-ligne{min-width:0}
+.hc-profil-docs{display:grid;gap:8px}.hc-profil-docs>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #eeece7}.hc-profil-docs>div>strong{font-size:.87rem;overflow-wrap:anywhere}.hc-profil-docs .btn{min-height:44px;white-space:normal}.hc-profil-docs .badge{white-space:normal;line-height:1.3}.hc-profil-alerte{border:1px solid #e6dbbe;background:#fff8e9;border-radius:9px;padding:10px 12px;margin-bottom:10px;color:#754d1d;font-size:.84rem}.hc-profil-alerte ul{margin:5px 0 0;padding-left:19px;line-height:1.45}
+#dossier-gestion-titre{margin:18px 0 8px;border:0;padding:0;border-top:1px solid #e3e1da;padding-top:14px}#dossier-gestion-extra{display:grid;gap:8px}#dossier-gestion-extra[hidden],#dossier-gestion-titre[hidden]{display:none!important}.hc-profil-gestion>.btn,.hc-profil-gestion .btn,#dossier-decisions .btn{min-height:44px;white-space:normal}.hc-profil-gestion #dossier-gestion-extra .hc-profil-danger{color:#a44646;border-color:#d6babb}
+#dossier-content:has(.hc-profil-entete) .hc-partenaire-missions{border:1px solid #e8e4dc;border-radius:9px;padding:10px;margin:8px 0;overflow-wrap:anywhere}#dossier-content:has(.hc-profil-entete) .hc-partenaire-missions summary{cursor:pointer;min-height:32px;font-weight:650}#dossier-content:has(.hc-profil-entete) .hc-partenaire-mission{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 0;border-top:1px solid #eeece7}#dossier-content:has(.hc-profil-entete) .hc-partenaire-mission .btn{min-height:44px;white-space:normal}#dossier-content:has(.hc-profil-entete) .hc-partenaire-mission p{margin:4px 0}
+@media(max-width:680px){.hc-profil-coordonnees{grid-template-columns:1fr}.hc-profil-docs>div{grid-template-columns:minmax(0,1fr)}.hc-profil-docs .btn{width:100%}.hc-profil-section{padding:12px}.hc-profil-entete{gap:10px}.hc-profil-entete #hc-portrait-admin{flex-basis:82px}.hc-profil-entete img{width:78px;height:78px}#dossier-content:has(.hc-profil-entete) .hc-partenaire-mission{grid-template-columns:1fr}#dossier-content:has(.hc-profil-entete) .hc-partenaire-mission .btn{width:100%}#dossier-gestion-extra .btn,#dossier-btn-block{width:100%}}
+</style>
 </head>
 <body>
 
@@ -1377,6 +1394,39 @@ body.scroll-verrouille { overflow: hidden; }
 <!-- ══════════════════════════════════════════════════════════
      APP
 ══════════════════════════════════════════════════════════ -->
+<!-- Accès partenaire limité à la mise en place de la photo. -->
+<section id="hc-portrait-gate" hidden aria-labelledby="hc-gate-titre">
+ <div class="hc-gate-card">
+  <div class="hc-gate-brand"><img src="assets/logo-helixcar-blanc.png" alt="HelixCar"></div>
+  <div class="hc-gate-body">
+   <span class="hc-gate-required">Profil à compléter</span>
+   <h1 id="hc-gate-titre" tabindex="-1">Photo professionnelle obligatoire</h1>
+   <p id="hc-gate-prenom"></p>
+   <p>Pour accéder à votre espace partenaire et à vos missions, ajoutez une photo de profil professionnelle.</p>
+   <div class="hc-gate-portrait"><img id="hc-gate-preview" alt="Aperçu de votre photo professionnelle" hidden><div id="hc-gate-placeholder" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.7"><circle cx="32" cy="21" r="11"/><path d="M12 56c1-13 9-22 20-22s19 9 20 22"/></svg></div></div>
+   <div class="hc-gate-conseils"><strong>Une photo de qualité professionnelle</strong><ul><li>Visage bien visible, seul et de face.</li><li>Tenue soignée et fond simple.</li><li>Photo nette et récente, sans filtre.</li></ul></div>
+   <label class="hc-gate-choix" for="hc-gate-file">Choisir une photo</label><input id="hc-gate-file" type="file" accept="image/jpeg,image/png" aria-label="Choisir une photo professionnelle">
+   <small>JPG ou PNG · 5 Mo maximum</small>
+   <p id="hc-gate-message" role="status" aria-live="polite"></p>
+   <button id="hc-gate-save" type="button" class="btn btn-primary" disabled>Enregistrer et accéder à mon espace</button>
+   <button id="hc-gate-retry" type="button" class="btn btn-outline" hidden>Revérifier ma photo</button>
+   <div id="hc-gate-autres"></div><button id="hc-gate-logout" type="button" class="hc-gate-logout">Se déconnecter</button>
+  </div>
+ </div>
+</section>
+<style id="hc-portrait-gate-style">
+#hc-portrait-gate[hidden],body.hc-portrait-bloque #mobile-bottom-nav,body.hc-portrait-bloque #mobile-menu-overlay,#hc-portrait-gate [hidden],#hc-partner-top-avatar[hidden]{display:none!important}
+#hc-portrait-gate{min-height:100dvh;background:#f7f5ef;display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;color:#19242c;box-sizing:border-box}
+.hc-gate-card{width:100%;max-width:470px;border:1px solid #e1ded4;border-radius:17px;background:#fff;overflow:hidden;box-shadow:0 12px 35px #19242c0a}
+.hc-gate-brand{background:#161f26;padding:16px 24px;text-align:center}.hc-gate-brand img{max-width:166px;max-height:46px;object-fit:contain}
+.hc-gate-body{padding:22px;display:grid;gap:12px}.hc-gate-body h1:focus{outline:none}.hc-gate-choix:has(+input:focus-visible){outline:2px solid #a33d40}.hc-gate-body h1{font-size:1.55rem;line-height:1.15;letter-spacing:-.02em;margin:0;font-weight:800}.hc-gate-body p{margin:0;line-height:1.5;font-size:.92rem;color:#59616b}
+.hc-gate-required{justify-self:start;background:#f6e5e3;border-radius:20px;padding:5px 10px;color:#a33d40;font-weight:700;font-size:.78rem}.hc-gate-portrait{width:106px;height:106px;border-radius:50%;overflow:hidden;margin:3px auto;border:2px solid #ded9d1;background:#f0ede7;display:grid;place-items:center}.hc-gate-portrait img{width:100%;height:100%;object-fit:cover}.hc-gate-portrait svg{width:64px;color:#8f969b}.hc-gate-conseils{background:#f7f6f2;border-radius:10px;padding:12px;font-size:.84rem}.hc-gate-conseils ul{margin:6px 0 0;padding-left:18px;line-height:1.55}
+.hc-gate-choix{display:flex;justify-content:center;align-items:center;min-height:46px;border:1px solid #d5d0c7;border-radius:8px;font-weight:700;cursor:pointer;background:#fff}.hc-gate-choix:focus-within{outline:2px solid #a33d40}
+#hc-gate-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}.hc-gate-body small{font-size:.77rem;color:#737b82;text-align:center}#hc-gate-message{font-size:.82rem;color:#286145;min-height:1px;overflow-wrap:anywhere}#hc-gate-message[data-erreur="true"]{color:#a33d40}#hc-gate-save{white-space:normal;min-height:48px;width:100%;padding:12px}#hc-gate-save:disabled{opacity:.5;cursor:not-allowed}.hc-gate-logout{border:0;background:none;color:#59616b;text-decoration:underline;cursor:pointer;padding:9px;font:inherit;font-size:.85rem}#hc-gate-autres:empty{display:none}#hc-gate-autres{display:grid;gap:8px}
+#hc-partner-top-avatar{display:none;width:40px;height:40px;border-radius:50%;border:1px solid #ddd;background:#f1ede8;overflow:hidden;padding:0;flex-shrink:0}#sb-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}#hc-partner-top-avatar img{width:100%;height:100%;object-fit:cover}#hc-topbar-identite{display:flex;align-items:center;gap:10px;min-width:0}
+@media(max-width:768px){.main[data-hc-page^="convoyeur-"] #hc-partner-top-avatar:not([hidden]){display:inline-flex}.hc-gate-body{padding:19px}.hc-gate-body h1{font-size:1.45rem}}
+</style>
+
 <div id="app">
 
   <!-- SIDEBAR -->
@@ -1416,10 +1466,10 @@ body.scroll-verrouille { overflow: hidden; }
   <!-- MAIN -->
   <main class="main">
     <div class="topbar">
-      <div>
+      <div id="hc-topbar-identite"><button type="button" id="hc-partner-top-avatar" aria-label="Ma photo de profil" onclick="showPage('convoyeur-profil')" hidden></button><div>
         <div class="topbar-title" id="topbar-title">Tableau de bord</div>
         <div class="topbar-sub" id="topbar-sub">Bienvenue sur HelixCar</div>
-      </div>
+      </div></div>
       <div class="topbar-actions">
         <div class="hc-notifs" id="hc-notifs">
           <button type="button" class="hc-notifs-toggle" id="hc-notifs-toggle" aria-label="Notifications" aria-expanded="false" aria-controls="hc-notifs-panel">
@@ -1513,16 +1563,21 @@ body.scroll-verrouille { overflow: hidden; }
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-header"><div class="card-title">Professionnels actifs</div></div>
+      </div>
+      <div class="page" id="page-admin-communications"><div class="card"><div class="card-header"><div class="card-title">Communications internes</div></div><div class="card-body" id="hc-com-admin"></div></div></div>
+      <div class="page" id="page-convoyeur-communications"><div class="card"><div class="card-header"><div class="card-title">Vos communications</div></div><div class="card-body" id="hc-com-partenaire"></div></div></div>
+      <div class="page" id="page-admin-professionnels">
+        <div class="card hc-annuaire">
+          <div class="card-header"><div><div class="card-title">Professionnels actifs</div><div class="card-sub" id="annuaire-compteur" aria-live="polite">Chargement…</div></div></div>
           <div style="padding:0 20px 12px">
-            <input type="text" id="recherche-convoyeurs" placeholder="🔎 Rechercher un professionnel (nom, email)…" oninput="filtrerConvoyeursActifs(this.value)" style="width:100%;padding:10px 14px;border:1.5px solid #ddd;border-radius:9px;font-family:inherit;font-size:.88rem;outline:none;box-sizing:border-box">
+            <input type="text" id="recherche-convoyeurs" aria-label="Rechercher un professionnel" placeholder="Nom, e-mail ou réf. PART-0000…" oninput="filtrerConvoyeursActifs(this.value)" style="width:100%;padding:10px 14px;border:1.5px solid #ddd;border-radius:9px;font-family:inherit;font-size:.88rem;outline:none;box-sizing:border-box">
+            <div class="hc-annuaire-filtres"><label>Métier<select id="annuaire-metier" onchange="filtrerConvoyeursActifs()"><option value="">Tous les métiers</option></select></label><label>Compte<select id="annuaire-statut" onchange="filtrerConvoyeursActifs()"><option value="">Tous les comptes</option><option value="actif">Actifs</option><option value="activation">À activer</option><option value="photo">Photo à compléter</option><option value="bloque">Bloqués</option></select></label></div>
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Nom</th><th>Email</th><th>Missions</th><th>Km total</th><th>Statut</th><th>Action</th><th></th></tr></thead>
+              <thead><tr><th>Professionnel</th><th>Métiers validés</th><th>Missions</th><th>Km convoyage</th><th>Compte</th><th>Action</th></tr></thead>
               <tbody id="convoyeurs-actifs-table">
-                <tr><td colspan="7" style="text-align:center;color:#888;padding:20px">Chargement…</td></tr>
+                <tr><td colspan="6" style="text-align:center;color:#888;padding:20px">Chargement…</td></tr>
               </tbody>
             </table>
           </div>
@@ -2220,14 +2275,15 @@ body.scroll-verrouille { overflow: hidden; }
 <!-- Dossier professionnel -->
 <div class="modal-overlay" id="modal-dossier">
   <div class="modal" style="position:relative">
-    <button class="modal-close" onclick="closeModal('dossier')">✕</button>
+    <button class="modal-close" onclick="closeModal('dossier')" aria-label="Fermer la fiche">✕</button>
     <h3 id="dossier-name">Dossier professionnel</h3>
     <p>Profil du partenaire, documents et historique des missions.</p>
     <div id="dossier-content"></div>
     <!-- Décisions par activité : une seule fiche, une décision
          indépendante par activité. Rempli par rendreDecisionsPartenaire(). -->
     <div id="dossier-decisions"></div>
-    <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+    <div id="dossier-gestion-titre" class="hc-profil-section" hidden><h4>Gestion du compte</h4><p class="hc-annuaire-muted">Actions administratives sur ce compte uniquement.</p></div>
+    <div class="hc-profil-gestion" style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
       <div class="form-group" id="block-reason-group" style="display:none">
         <label>Motif du blocage</label>
         <select id="block-reason">
@@ -2245,6 +2301,7 @@ body.scroll-verrouille { overflow: hidden; }
       <div style="display:flex;gap:8px">
         <button class="btn btn-red" id="dossier-btn-block" onclick="toggleBlockConvoyeur()">🚫 Bloquer l'accès</button>
       </div>
+      <div id="dossier-gestion-extra" hidden></div>
     </div>
   </div>
 </div>
@@ -2449,6 +2506,8 @@ const NAVS = {
     { id: 'admin-infos', icon: '📝', label: 'Informations manquantes', badgeDynamique: true },
     { id: 'admin-candidatures', icon: '📋', label: 'Candidatures', badgeCandidatures: true },
     { id: 'admin-metiers', icon: '✓', label: 'Validation des métiers', badgeDynamique: true },
+    { id: 'admin-professionnels', icon: '👤', label: 'Professionnels actifs' },
+    { id: 'admin-communications', icon: '📢', label: 'Communications' },
     { id: 'admin-clients',      icon: '👥', label: 'Clients' },
     { id: 'admin-facturation',  icon: '🧾', label: 'Facturation' },
     { id: 'admin-recompenses', icon: '🎁', label: 'Récompenses', badgeDynamique: true },
@@ -2465,6 +2524,7 @@ const NAVS = {
     { id: 'convoyeur-facturation', icon: '🧾', label: 'Mes factures', badgeDynamique:true },
     { id: 'convoyeur-opportunites', icon: '📣', label: 'Offres de mission', badgeDynamique: true },
     { id: 'convoyeur-profil',      icon: '👤', label: 'Mon profil' },
+    { id: 'convoyeur-communications', icon: '📢', label: 'Communications' },
     {id:'convoyeur-challenge',icon:'🏆',label:'Challenge trimestriel'},
     {id:'convoyeur-parametres',icon:'⚙️',label:'Paramètres'},
   ],
@@ -2581,6 +2641,21 @@ async function finaliserSessionConvoyeur(email, alertEl, authUserId, signOutSiEc
     if (alertEl) _hcNoteEl(alertEl, 'Ton dossier n\'est pas encore validé.');
     if (signOutSiEchec) await sbAuth.auth.signOut({scope:'local'});
     return false;
+  }
+  if (!window.HCPortraitGate || !await window.HCPortraitGate.verifier(conv, authUserId)) {
+    if (!window.HCPortraitGate) { _hcEcranAttente('Votre profil doit être vérifié.', 'Réessayez dans quelques instants.', true); return false; }
+    currentRole='convoyeur-portrait';
+    window.HCCommunications?.reset();
+    window._currentConvoyeur=conv;
+    if(window.HCSync) window.HCSync.navigation();
+    document.querySelectorAll('.page.active').forEach(p=>p.classList.remove('active'));
+    const autres=(window._hcRolesAutorises||[]).filter(r=>r!=='partenaire').map(r=>({label: r==='admin'?'Accéder à mon espace admin':'Accéder à mon espace client',ouvrir:()=>_hcOuvrirEspace(r,email,authUserId)}));
+    window.HCPortraitGate.ouvrir(conv,authUserId,async()=>{
+      const ok=await finaliserSessionConvoyeur(email,null,authUserId,false);
+      if(ok!==false)_hcRendreSelecteurRoles(email,authUserId);
+      return ok;
+    },autres);
+    return true;
   }
   window._currentConvoyeur = conv;
   currentRole = 'convoyeur';
@@ -5304,6 +5379,8 @@ async function finaliserSessionParUid(email, authUserId) {
 }
 
 function initApp(user) {
+  window.HCPortraitGate?.fermer();
+  const mobileAvatar=document.getElementById('hc-partner-top-avatar');if(mobileAvatar){mobileAvatar.replaceChildren();mobileAvatar.hidden=user.role!=='convoyeur';}
   if (!window.HCAuthSession.adminIdle(sbAuth, user.role === 'admin', function(){ doLogout('inactivite'); })) return;
   const bio=document.getElementById('hc-passkey-register'); if(bio)bio.style.display=window.HCAuthSession.canPasskeys(sbAuth)?'inline-flex':'none';
   document.getElementById('login-screen').style.display = 'none';
@@ -5315,7 +5392,11 @@ function initApp(user) {
   document.getElementById('mbn-missions').innerHTML = '<span class="mbn-icon">🚗</span>' + (user.role === 'convoyeur' ? 'Mes missions' : 'Mes prestations');
   document.getElementById('mbn-history').innerHTML = '<span class="mbn-icon">📁</span>' + (user.role === 'convoyeur' ? 'Opportunités' : 'Historique');
 
-  document.getElementById('sb-avatar').textContent = user.initials;
+  const sbAvatar=document.getElementById('sb-avatar');sbAvatar.textContent=user.role==='convoyeur'?'':user.initials;
+  if(user.role==='convoyeur'&&window._currentConvoyeur?._hcPortraitSignedUrl){
+    const photo=document.createElement('img');photo.src=window._currentConvoyeur._hcPortraitSignedUrl;photo.alt='Votre photo professionnelle';
+    sbAvatar.replaceChildren(photo);if(mobileAvatar)mobileAvatar.replaceChildren(photo.cloneNode(true));
+  }
   document.getElementById('sb-name').textContent = user.name;
   const roleEl = document.getElementById('sb-role');
   roleEl.textContent = user.roleLabel || (user.role === 'admin' ? 'Admin' : user.role === 'convoyeur' ? 'Professionnel' : 'Client');
@@ -5330,6 +5411,7 @@ function initApp(user) {
   // Surveillance des nouvelles demandes de devis (admin uniquement)
   if (user.role === 'admin') demarrerSurveillanceDemandes();
   window.dispatchEvent(new Event('hc:role-ready'));
+  window.HCCommunications?.start(user.role);
 }
 
 function buildNav(role) {
@@ -5400,6 +5482,8 @@ async function configurerCleAcces(bouton){
   try{const r=await window.HCAuthSession.registerPasskey(sbAuth);if(r?.data&&!r.error)alert('Votre clé d’accès est enregistrée.');else alert('Enregistrement non abouti. Votre mot de passe reste utilisable.');}catch(e){alert('Enregistrement indisponible. Réessayez plus tard.');}finally{bouton.disabled=false;}
 }
 async function doLogout(motif) {
+  window.HCCommunications?.reset();
+  window.HCPortraitGate?.fermer();
   window.HCAuthSession.adminIdle(sbAuth,false,function(){});
   window.HCNotifications?.reset();
   // Termine la sauvegarde du brouillon privé avant de quitter le cadre.
@@ -5442,6 +5526,9 @@ const PAGE_TITLES = {
   'admin-dashboard':     ['Tableau de bord', 'Vue d\'ensemble de HelixCar'],
   'admin-metiers': ['Validation des métiers', 'Chaque badge est validé indépendamment'],
   'admin-candidatures':  ['Candidatures', 'Gérez les candidatures des professionnels'],
+  'admin-professionnels': ['Professionnels actifs', 'Annuaire, métiers, documents, missions et avis'],
+  'admin-communications': ['Communications', 'Consignes et annonces aux partenaires'],
+  'convoyeur-communications': ['Communications', 'Annonces et consignes HelixCar'],
   'admin-operations': ['Missions', 'Préparation, attribution et suivi des prestations'],
   'admin-missions':      ['Missions de convoyage', 'Transport de véhicules et suivi des états des lieux'],
   'admin-autres-missions': ['Autres missions', 'Nettoyage et interventions professionnelles'],
@@ -5535,6 +5622,7 @@ window.addEventListener('beforeunload', function (event) {
 });
 
 function showPage(id, options) {
+  if(window.HCPortraitGate?.actif()||currentRole==='convoyeur-portrait')return;
   if (id === 'convoyeur-historique') { selectionMissionsPartenaire('historique');id = 'convoyeur-missions'; }
   options = options || {};
   // Une ouverture normale depuis le menu ou l'alerte affiche la liste
@@ -5599,7 +5687,10 @@ function showPage(id, options) {
   if (id === 'admin-clients') { chargerClientsAdmin(); }
   if (id === 'admin-metiers') { chargerValidationMetiers(); }
   if (id === 'convoyeur-profil') { chargerMesBadges(); }
-  if (id === 'admin-candidatures') { loadCandidatures(); loadConvoyeursActifs(); }
+  if (id === 'admin-candidatures') { loadCandidatures(); }
+  if (id === 'admin-professionnels') { loadConvoyeursActifs(); }
+  if (id === 'admin-communications' && currentRole==='admin') window.HCCommunications?.admin();
+  if (id === 'convoyeur-communications' && currentRole==='convoyeur') window.HCCommunications?.partner();
   if (id === 'admin-missions' || id === 'admin-autres-missions') { loadMissions(); }
   if (id === 'convoyeur-dashboard') { loadDashboardMissionsPreview(); }
   if (id === 'convoyeur-missions') { loadMissionsConvoyeur(); }
@@ -5616,6 +5707,7 @@ function showPage(id, options) {
   if (id === 'client-profil') { loadProfilClient(); }
   if (id === 'admin-recontact') { loadRecontacts(); }
   if(window.HCParcours) HCParcours.ouvrir(id);
+  if(window.HCDossierPartenaire) HCDossierPartenaire.ouvrir(id);
   if (id === 'admin-parametres') { loadParametresAdmin(); }
   if (id === 'admin-opportunites') { loadOpportunitesAdmin(); }
   if (id === 'admin-planning' && window.HCPlanning) { window.HCPlanning.load(); }
@@ -5708,6 +5800,7 @@ function closeModal(id) {
   reinitialiserAffichageMotsDePasse(el);
   el.classList.remove('open');
   _retirerVerrouScroll('modal:' + id);
+  if(id==='dossier'&&typeof restaurerRetourAnnuaire==='function')restaurerRetourAnnuaire();
   // Lot A01 — quitter le parcours « nouveau mot de passe », par quelque
   // chemin que ce soit, ne laisse jamais un drapeau derrière : une
   // connexion normale ultérieure ne rouvrira pas ce formulaire.
@@ -6008,6 +6101,7 @@ async function terminerReinitialisation() {
 // mémoire avant que la nouvelle (issue du lien cliqué) ait fini de s'installer.
 var _hcAuthGeneration = 0;
 function _hcSessionFermee() {
+  window.HCCommunications?.reset();
   window.HCAuthSession.adminIdle(sbAuth,false,function(){});
   window.dispatchEvent(new Event('hc-session-fermee'));
   ++_hcAuthGeneration; ++_hcInfosGeneration; ++_demandesClientGeneration;
@@ -8066,7 +8160,7 @@ function _majBoutonBlocage(bloque, partenaire) {
   // ouverte ne peut pas continuer d'annoncer « Actif ».
   const badge = document.getElementById('dossier-statut-partenaire');
   partenaire = partenaire || _partenaireFiche;
-  if (badge) badge.innerHTML = _badgeEtatPartenaire({ bloque: !!bloque, civilite: partenaire.civilite || null });
+  if (badge) badge.innerHTML = annuaireBadgeCompte(Object.assign({},(window._convoyeursActifsData||{})[partenaire.id]||partenaire,{bloque:!!bloque}));
   const btn = document.getElementById('dossier-btn-block');
   if (!btn) return;
   btn.textContent = bloque ? '🔓 Débloquer l\'accès' : '🚫 Bloquer l\'accès';
@@ -8084,9 +8178,12 @@ async function preparerFichePartenaire(convoyeur, profilSeulement) {
   _majBoutonBlocage(window._currentConvBlocked, convoyeur);
   const groupeMotif = document.getElementById('block-reason-group');
   if (groupeMotif) groupeMotif.style.display = 'none';
+  const titreGestion=document.getElementById('dossier-gestion-titre'),extraGestion=document.getElementById('dossier-gestion-extra');
+  if(titreGestion)titreGestion.hidden=!profilSeulement;
+  if(extraGestion){extraGestion.hidden=!profilSeulement;extraGestion.innerHTML=profilSeulement?((convoyeur.auth_user_id?'':'<button type="button" class="btn btn-outline" '+actionHtml('renvoyerLienCreationPartenaire',[convoyeur.id])+'>Renvoyer le lien de création</button>')+'<button type="button" class="btn btn-outline hc-profil-danger" '+actionHtml('supprimerConvoyeur',[convoyeur.id])+'>Supprimer la fiche</button>'):'';}
   if (profilSeulement) {
     const zone = document.getElementById('dossier-decisions');
-    if (zone) zone.innerHTML = '<button type="button" class="btn btn-dark" ' + actionHtml('ouvrirProfilCandidature', [convoyeur.id]) + '>Voir le profil dans Candidatures</button>';
+    if (zone) zone.innerHTML = '<button type="button" class="btn btn-dark" ' + actionHtml('ouvrirGestionMetiersPartenaire', []) + '>Gérer la validation des métiers</button>';
   } else await rendreDecisionsPartenaire(convoyeur);
 }
 
@@ -8101,13 +8198,14 @@ async function verifierAccesPartenaireEnCours() {
   if (!conv || !conv.id) return true;
   let ligne = null;
   try {
-    const rows = await sbFetch('convoyeurs?id=eq.' + encodeURIComponent(conv.id) + '&select=id,bloque,statut');
+    const rows = await sbFetch('convoyeurs?id=eq.' + encodeURIComponent(conv.id) + '&select=id,bloque,statut,photo_profil_chemin,auth_user_id');
     ligne = (rows || [])[0];
   } catch (e) {
     return true;   // incident réseau : on ne déconnecte pas arbitrairement
   }
   // Ligne devenue invisible, compte bloqué ou désactivé : on ferme
   // proprement la session avec un message neutre.
+  if(currentRole!=='convoyeur'||window._currentConvoyeur?.id!==conv.id)return false;
   if (!ligne || ligne.bloque === true || ligne.statut !== 'actif') {
     // On réutilise la déconnexion existante du Dashboard (doLogout) plutôt
     // que d'inventer un second chemin de sortie : elle ferme la session
@@ -8118,6 +8216,10 @@ async function verifierAccesPartenaireEnCours() {
       try { if (_sbAuthPret() && sbAuth.auth) await sbAuth.auth.signOut(); } catch (e2) {}
     }
     alert('L\'accès à votre compte est suspendu. Contactez HelixCar.');
+    return false;
+  }
+  if(!ligne.photo_profil_chemin){
+    await finaliserSessionConvoyeur(conv.email,null,ligne.auth_user_id,false);
     return false;
   }
   return true;
@@ -8256,33 +8358,35 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 // ── CONVOYEURS ACTIFS (Supabase) ─────────────────────────────
-function loadConvoyeursActifs() {
-  var _hcSyncTasks = [];
-
-  var _hcSyncCycle = window.HCSync && window.HCSync.capture();
-
-  const tbody = document.getElementById('convoyeurs-actifs-table');
-  if (!tbody) return;
-  if (!_hcSyncCycle) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#888;padding:20px">Chargement…</td></tr>'; }
-  _hcSyncTasks.push(sbFetchToutePage('convoyeurs?statut=eq.actif&order=nom.asc')
-    .then(function(rows) {
-  if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
-
-      window._convoyeursActifsListe = rows || [];
-      window._convoyeursActifsData = {};
-      (rows || []).forEach(function(c) { window._convoyeursActifsData[c.id] = c; });
-      afficherConvoyeursActifs(window._convoyeursActifsListe);
-      const champRecherche = document.getElementById('recherche-convoyeurs');
-      if (champRecherche && !_hcSyncCycle) champRecherche.value = '';
-      if (champRecherche && _hcSyncCycle) filtrerConvoyeursActifs(champRecherche.value);
-    })
-    .catch(function(e) {
- if (_hcSyncCycle) return;
-
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--red);padding:20px">Erreur de chargement Supabase — vérifiez la console</td></tr>';
-    }));
-
-  return Promise.allSettled(_hcSyncTasks);
+var _annuaireBadges = new Map(), _annuaireGeneration = 0, _annuaireBadgesDisponibles = false;
+function annuaireMetiers(c) { return _annuaireBadges.get(c.id) || []; }
+function annuaireValides(c) { return annuaireMetiers(c).filter(b => b.decision === 'oui'); }
+function annuaireConvoyage(c) { return annuaireValides(c).some(b=>b.metier==='convoyage'); }
+function annuaireCompte(c) { return _partenaireEstBloque(c) ? 'bloque' : !c.auth_user_id ? 'activation' : !c.photo_profil_chemin?'photo':'actif'; }
+function annuaireBadgeCompte(c) { return annuaireCompte(c)==='activation' ? '<span class="badge badge-pending">Compte à activer</span>' : annuaireCompte(c)==='photo'?'<span class="badge badge-pending">Photo à compléter</span>':_badgeEtatPartenaire(c); }
+function annuaireLibelleMetier(b) { return CONV_LIB_METIER[b.metier] || b.metier; }
+function annuaireBadgesHtml(c, tous=false) {
+  if (!_annuaireBadgesDisponibles) return '<span class="hc-annuaire-muted">Badges indisponibles</span>';
+  const lignes=tous?annuaireMetiers(c):annuaireValides(c);
+  if (!lignes.length) return '<span class="hc-annuaire-muted">Aucun métier validé</span>';
+  return lignes.map(b=>'<span class="badge '+(b.decision==='oui'?'badge-active':b.decision==='non'?'badge-refused':'badge-pending')+'">'+escapeHtml(annuaireLibelleMetier(b))+(tous?' · '+escapeHtml({oui:'Validé',non:'Refusé',en_attente:'En attente'}[b.decision]||'À vérifier'):'')+'</span>').join(' ');
+}
+async function loadConvoyeursActifs() {
+  const cycle=window.HCSync && window.HCSync.capture(), generation=++_annuaireGeneration;
+  const tbody=document.getElementById('convoyeurs-actifs-table'), compteur=document.getElementById('annuaire-compteur');
+  if(!tbody || currentRole!=='admin')return;
+  const filtre=document.getElementById('annuaire-metier');
+  if(filtre.options.length===1)Object.entries(CONV_LIB_METIER).forEach(([k,v])=>filtre.add(new Option(v,k)));
+  if(!cycle && !window._convoyeursActifsListe)tbody.innerHTML='<tr><td colspan="6">Chargement…</td></tr>';
+  try {
+    const [rows,badges]=await Promise.all([sbFetchToutePage('convoyeurs?statut=eq.actif&order=nom.asc,id.asc'),sbFetchToutePage('professionnel_badges?select=professionnel_id,metier,decision&order=professionnel_id.asc,metier.asc').then(rows=>({rows,ok:true})).catch(()=>({rows:[],ok:false}))]);
+    if(generation!==_annuaireGeneration || currentRole!=='admin' || (cycle && !window.HCSync.safe(cycle)))return;
+    _annuaireBadges=new Map();_annuaireBadgesDisponibles=badges.ok;
+    for(const b of badges.rows){if(!_annuaireBadges.has(b.professionnel_id))_annuaireBadges.set(b.professionnel_id,[]);_annuaireBadges.get(b.professionnel_id).push(b);}
+    window._convoyeursActifsListe=rows||[];window._convoyeursActifsData={};
+    for(const c of window._convoyeursActifsListe)window._convoyeursActifsData[c.id]=c;
+    filtrerConvoyeursActifs();
+  } catch(e) { if(generation===_annuaireGeneration && currentRole==='admin' && !cycle){tbody.innerHTML='<tr><td colspan="6">Impossible de charger les professionnels. Réessayez.</td></tr>';delete tbody.dataset.annuaireHtml;compteur.textContent='Chargement indisponible';} }
 }
 
 // ── ÉTAT RÉEL D'UN PARTENAIRE ───────────────────────────────
@@ -8328,44 +8432,44 @@ function _badgeEtatPartenaire(c) {
 }
 
 function afficherConvoyeursActifs(rows) {
-  const tbody = document.getElementById('convoyeurs-actifs-table');
-  if (!tbody) return;
-  if (!rows || rows.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#888;padding:20px">Aucun professionnel trouvé</td></tr>';
-    return;
-  }
-  tbody.innerHTML = rows.map(function(c) {
-    const nom = escapeHtml((c.prenom || '') + ' ' + (c.nom || ''));
-    // L'état affiché est celui RÉELLEMENT enregistré : un partenaire
-    // bloqué ne peut plus apparaître « Actif » après un rechargement.
-    const bloque = _partenaireEstBloque(c);
-    const actionBlocage = bloque
-      ? '<button class="btn btn-sm btn-outline" ' + actionHtml('debloquerConvoyeur', [c.id]) + '>↩ Débloquer</button>'
-      : '<button class="btn btn-sm btn-red" ' + actionHtml('bloquerConvoyeur', [c.id]) + '>🚫 Bloquer</button>';
-    const actionCreationCompte = c.auth_user_id
-      ? ''
-      : '<button class="btn btn-sm btn-outline" ' + actionHtml('renvoyerLienCreationPartenaire', [c.id]) + '>✉ Renvoyer le lien</button>';
-    return '<tr' + (bloque ? ' class="blocked"' : '') + '><td><strong>' + nom + '</strong><div>' + escapeHtml(c.numero_partenaire || '—') + '</div></td><td>' + escapeHtml(c.email) + '</td>'
-      + '<td>' + (c.nb_missions || 0) + '</td><td>' + (c.km_total || 0) + ' km</td>'
-      + '<td>' + _badgeEtatPartenaire(c) + '</td>'
-      + '<td style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-sm btn-outline" ' + actionHtml('voirConvoyeurSb', [c.id]) + '>Voir</button>'
-      + actionCreationCompte + actionBlocage + '</td>'
-      + '<td><button class="btn btn-sm btn-red" ' + actionHtml('supprimerConvoyeur', [c.id]) + ' title="Supprimer">🗑️</button></td></tr>';
+  const tbody=document.getElementById('convoyeurs-actifs-table'), compteur=document.getElementById('annuaire-compteur');
+  if(!tbody || currentRole!=='admin')return;
+  compteur.textContent=rows.length+' résultat'+(rows.length===1?'':'s')+' sur '+(window._convoyeursActifsListe||[]).length+' professionnels'+(!_annuaireBadgesDisponibles?' · Métiers indisponibles':'');
+  if(!rows.length){tbody.innerHTML='<tr><td colspan="6">Aucun professionnel trouvé</td></tr>';delete tbody.dataset.annuaireHtml;return;}
+  const html=rows.map(c=>{
+    const nom=escapeHtml([c.prenom,c.nom].filter(Boolean).join(' ')||'Nom non renseigné');
+    return '<tr class="hc-annuaire-ligne'+(annuaireConvoyage(c)?'':' hc-annuaire-sans-km')+'"><td><strong>'+nom+'</strong><div class="hc-annuaire-muted">'+escapeHtml(c.numero_partenaire||'Référence non renseignée')+'</div></td>'+
+      '<td class="hc-annuaire-metiers" data-label="Métiers validés">'+annuaireBadgesHtml(c)+'</td>'+
+      '<td data-label="Missions"><strong>'+escapeHtml(c.nb_missions??'—')+'</strong></td>'+
+      '<td class="hc-annuaire-km" data-label="Km convoyage">'+(annuaireConvoyage(c)?escapeHtml(c.km_total??0)+' km':'<span class="hc-annuaire-muted" aria-label="Non concerné">—</span>')+'</td>'+
+      '<td data-label="Compte">'+annuaireBadgeCompte(c)+'</td><td class="hc-annuaire-actions"><button class="btn btn-sm btn-dark" '+actionHtml('voirConvoyeurSb',[c.id])+'>Voir le profil</button></td></tr>';
   }).join('');
+  if(tbody.dataset.annuaireHtml!==html){tbody.innerHTML=html;tbody.dataset.annuaireHtml=html;}
 }
-
 function filtrerConvoyeursActifs(texte) {
-  const t = (texte || '').trim().toLowerCase();
-  const tous = window._convoyeursActifsListe || [];
-  if (!t) { afficherConvoyeursActifs(tous); return; }
-  const filtres = tous.filter(function(c) {
-    const nom = ((c.prenom || '') + ' ' + (c.nom || '')).toLowerCase();
-    const email = (c.email || '').toLowerCase();
-    return nom.indexOf(t) !== -1 || email.indexOf(t) !== -1 || (c.numero_partenaire || '').toLowerCase().indexOf(t) !== -1;
-  });
-  afficherConvoyeursActifs(filtres);
+  const champ=document.getElementById('recherche-convoyeurs'),metier=document.getElementById('annuaire-metier')?.value||'',statut=document.getElementById('annuaire-statut')?.value||'';
+  const normaliser=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+  const t=normaliser(typeof texte==='string'?texte:champ?.value),tous=window._convoyeursActifsListe||[];
+  afficherConvoyeursActifs(tous.filter(c=>[c.prenom+' '+c.nom,c.nom+' '+c.prenom,c.email,c.numero_partenaire].some(v=>normaliser(v).includes(t))&&(!metier||annuaireValides(c).some(b=>b.metier===metier))&&(!statut||annuaireCompte(c)===statut)));
 }
 
+var _retourAnnuaireProfil=null;
+function memoriserRetourAnnuaire(id){
+  const page=document.getElementById('page-admin-professionnels');
+  if(!page?.classList.contains('active')){_retourAnnuaireProfil=null;return;}
+  const main=document.querySelector('.main');
+  _retourAnnuaireProfil={id,recherche:document.getElementById('recherche-convoyeurs')?.value||'',metier:document.getElementById('annuaire-metier')?.value||'',statut:document.getElementById('annuaire-statut')?.value||'',y:window.scrollY,mainY:main?.scrollTop||0};
+}
+function restaurerRetourAnnuaire(){
+  const retour=_retourAnnuaireProfil;_retourAnnuaireProfil=null;
+  if(!retour||currentRole!=='admin'||!document.getElementById('page-admin-professionnels')?.classList.contains('active'))return;
+  for(const [id,value] of [['recherche-convoyeurs',retour.recherche],['annuaire-metier',retour.metier],['annuaire-statut',retour.statut]]){const el=document.getElementById(id);if(el)el.value=value;}
+  filtrerConvoyeursActifs();
+  const restore=()=>{if(currentRole!=='admin'||!document.getElementById('page-admin-professionnels')?.classList.contains('active')||document.getElementById('modal-dossier')?.classList.contains('open'))return;
+    const main=document.querySelector('.main');if(main)main.scrollTop=retour.mainY;window.scrollTo(0,retour.y);
+    const button=[...document.querySelectorAll('#convoyeurs-actifs-table [data-hc-action="voirConvoyeurSb"]')].find(el=>el.getAttribute('data-hc-a-0')===retour.id||el.getAttribute('data-hc-arg-0')===retour.id||el.getAttribute('data-hc-a0')===retour.id);if(button)button.focus({preventScroll:true});
+  };restore();requestAnimationFrame(restore);
+}
 function supprimerConvoyeur(id) {
   const c = (window._convoyeursActifsData || {})[id];
   const nom = c ? ((c.prenom || '') + ' ' + (c.nom || '')).trim() : 'ce partenaire';
@@ -8374,6 +8478,7 @@ function supprimerConvoyeur(id) {
 
   sbFetch('convoyeurs?id=eq.' + id, { method: 'DELETE' })
     .then(function() {
+      if(document.getElementById('dossier-stats-note')?.dataset.partenaireId===id && document.getElementById('modal-dossier')?.classList.contains('open'))closeModal('dossier');
       loadConvoyeursActifs();
     })
     .catch(function(e) {
@@ -8430,12 +8535,12 @@ async function ouvrirProfilCandidature(id) {
     closeModal('opportunite');
     if(document.getElementById('modal-mission-gestion')?.classList.contains('open'))closeModal('mission-gestion');
     closeModal('dossier');
-    showPage('admin-candidatures');
+    showPage(c.statut==='actif'?'admin-professionnels':'admin-candidatures');
     window._candidaturesData = window._candidaturesData || {};
     window._candidaturesData[id] = c;
     window._convoyeursActifsData = window._convoyeursActifsData || {};
     window._convoyeursActifsData[id] = c;
-    openDossierSb(id);
+    if(c.statut==='actif')voirConvoyeurSb(id);else openDossierSb(id);
   } catch (e) { alert('Impossible de charger ce profil. Réessayez.'); }
 }
 async function chargerMissionsEffectueesPartenaire(id) {
@@ -8445,47 +8550,97 @@ async function chargerMissionsEffectueesPartenaire(id) {
     const {data:rows,error}=await sbAuth.rpc('missions_partenaire_admin',{p_partenaire:id});
     if(error)throw error;
     if(document.getElementById('dossier-missions-liste')!==cible)return;
-    const groupes=[['À venir',m=>['preparation','planifiee'].includes(_suiviMissionClient(m).groupe)],['En cours',m=>['en-cours','restitution-a-venir','restitution-en-cours','finalisation'].includes(_suiviMissionClient(m).groupe)],['Effectuées',m=>_suiviMissionClient(m).groupe==='terminee']];
+    if(currentRole!=='admin'||!cible.closest('.modal-overlay.open'))return;
+    const propres=(rows||[]).filter(m=>!m.convoyeur_id||m.convoyeur_id===id);
+    const stats=document.getElementById('dossier-stats-missions');if(stats)stats.textContent=String(propres.filter(m=>m.statut==='terminee').length);
+    const groupes=[['À venir',m=>['preparation','planifiee','retard'].includes(_suiviMissionClient(m).groupe)],['En cours',m=>['en-cours','restitution-a-venir','restitution-en-cours','finalisation'].includes(_suiviMissionClient(m).groupe)],['Terminées',m=>m.statut==='terminee'],['Annulées',m=>['annule','annulee'].includes(m.statut)]];
     cible.innerHTML=groupes.map(([titre,filtre])=>{
-      const selection=(rows||[]).filter(filtre);
-      return '<details class="hc-partenaire-missions" open><summary>'+titre+' ('+selection.length+')</summary>'+selection.map(m=>'<div class="hc-partenaire-mission"><div><strong>'+escapeHtml(referenceMission(m))+'</strong><p>'+escapeHtml([m.ville_depart,m.ville_arrivee].filter(Boolean).join(' → ')||m.ville_intervention||'Intervention sur place')+'</p><small>'+escapeHtml(_dvHoraireMission(m.date_prise_en_charge||m.date_intervention))+'</small></div><button class="btn btn-sm btn-outline" '+actionHtml('ouvrirDetailsPreparation',[m.id])+'>Voir les détails</button></div>').join('')+(!selection.length?'<p>Aucune mission dans cette rubrique.</p>':'')+'</details>';
+      const selection=propres.filter(filtre);
+      return '<details class="hc-partenaire-missions" '+(selection.length?'':'')+'><summary>'+titre+' ('+selection.length+')</summary>'+selection.map(m=>'<div class="hc-partenaire-mission"><div><strong>'+escapeHtml(referenceMission(m))+'</strong><p>'+escapeHtml(m.type_mission==='convoyage'||!m.type_mission?[m.ville_depart,m.ville_arrivee].filter(Boolean).join(' → ')||'Trajet à préciser':(m.prestation||'Intervention')+' · '+(m.ville_intervention||'Lieu à préciser'))+'</p><small>'+escapeHtml(_dvHoraireMission(m.date_prise_en_charge||m.date_intervention))+'</small></div><button class="btn btn-sm btn-outline" '+actionHtml('ouvrirDetailsPreparation',[m.id])+'>Voir les détails</button></div>').join('')+(!selection.length?'<p>Aucune mission dans cette rubrique.</p>':'')+'</details>';
     }).join('');
-  } catch(e) { if(document.getElementById('dossier-missions-liste')===cible)cible.textContent='Impossible de charger les missions. Réouvrez le dossier pour réessayer.'; }
+  } catch(e) { if(document.getElementById('dossier-missions-liste')===cible){cible.textContent='Impossible de charger les missions. Réouvrez le dossier pour réessayer.';const n=document.getElementById('dossier-stats-missions');if(n)n.textContent='Indisponible';} }
 }
 
+function ouvrirGestionMetiersPartenaire(){if(currentRole!=='admin')return;closeModal('dossier');showPage('admin-metiers');}
+async function chargerBadgesFichePartenaire(id) {
+  const cible=document.getElementById('dossier-badges-metiers'),km=document.getElementById('dossier-km-ligne');
+  if(!cible)return;
+  try{
+    const rows=await sbFetchToutePage('professionnel_badges?select=professionnel_id,metier,decision&professionnel_id=eq.'+encodeURIComponent(id)+'&order=metier.asc');
+    if(currentRole!=='admin'||document.getElementById('dossier-badges-metiers')!==cible||!cible.closest('.modal-overlay.open'))return;
+    cible.innerHTML=rows.length?rows.map(b=>'<span class="badge '+(b.decision==='oui'?'badge-active':b.decision==='non'?'badge-refused':'badge-pending')+'">'+escapeHtml(annuaireLibelleMetier(b))+' · '+escapeHtml({oui:'Validé',non:'Refusé',en_attente:'En attente'}[b.decision]||'À vérifier')+'</span>').join(' '):'Aucun badge enregistré';
+    if(km)km.hidden=!rows.some(b=>b.metier==='convoyage'&&b.decision==='oui');
+  }catch(e){if(document.getElementById('dossier-badges-metiers')===cible)cible.textContent='Badges indisponibles. Réouvrez le profil.';}
+}
+async function chargerAvisPartenaire(id) {
+  const cible=document.getElementById('dossier-avis-liste');
+  if(!cible||currentRole!=='admin')return;
+  try {
+    const avis=await sbFetchToutePage('evaluations?select=id,mission_id,convoyeur_id,notes,note_totale,commentaire,created_at,missions(reference,reference_courte,type_mission,prestation,statut,convoyeur_id)&convoyeur_id=eq.'+encodeURIComponent(id)+'&order=created_at.desc,id.asc');
+    if(currentRole!=='admin'||document.getElementById('dossier-avis-liste')!==cible||!cible.closest('.modal-overlay.open'))return;
+    const propres=avis.filter(a=>a.convoyeur_id===id);
+    const moyenne=annuaireMoyenneAvis(propres,id),note=document.getElementById('dossier-stats-note'),nombre=document.getElementById('dossier-stats-note-nombre');
+    if(note){note.textContent=moyenne.note===null?'Non noté':moyenne.note.toLocaleString('fr-FR',{maximumFractionDigits:2})+' / 20';note.style.color=moyenne.note===null?'inherit':moyenne.note>=16?'var(--green)':moyenne.note>=12?'var(--yellow)':'var(--red)';}
+    if(nombre)nombre.textContent=moyenne.nombre+' mission'+(moyenne.nombre===1?'':'s')+' évaluée'+(moyenne.nombre===1?'':'s');
+    cible.innerHTML=propres.length?propres.map(a=>{
+      const m=a.missions||{},metier=m.type_mission==='convoyage'?'Convoyage':m.type_mission==='nettoyage'?'Nettoyage':m.prestation||'Prestation';
+      return '<article class="hc-avis-partenaire"><div class="hc-avis-entete"><strong>'+escapeHtml(m.reference_courte||m.reference||'Mission associée')+'</strong><b>'+escapeHtml(a.note_totale??'—')+' / 20</b></div><small>'+escapeHtml(metier)+' · '+escapeHtml(a.created_at?new Date(a.created_at).toLocaleDateString('fr-FR'):'Date non renseignée')+'</small>'+
+      (m.statut!=='terminee'||m.convoyeur_id!==id?'<p class="hc-annuaire-muted">Avis historique · non inclus dans la moyenne actuelle</p>':'')+
+      '<p class="hc-avis-commentaire">'+escapeHtml(a.commentaire||'Aucun commentaire')+'</p>'+
+      '<details><summary>Notes détaillées</summary>'+EVALUATION_CRITERES.map(c=>'<div class="detail-row"><span>'+escapeHtml(c.libelle)+'</span><b>'+(a.notes&&Object.prototype.hasOwnProperty.call(a.notes,c.cle)&&a.notes[c.cle]!=null?escapeHtml(a.notes[c.cle])+' / '+c.max:'Non renseigné')+'</b></div>').join('')+'</details></article>';
+    }).join(''):'Aucun avis enregistré pour ce partenaire.';
+  }catch(e){if(document.getElementById('dossier-avis-liste')===cible){cible.textContent='Avis indisponibles. Réouvrez le profil pour réessayer.';const note=document.getElementById('dossier-stats-note');if(note)note.textContent='Indisponible';}}
+}
+// Les pièces exigées proviennent du formulaire de candidature : identité,
+// permis, RNE/Kbis ; RC Pro conditionnée au convoyage déclaré. Une URL
+// présente ne prouve ni lecture stockage ni validité du document.
+function annuairePiecesProfil(c){
+  const activites=normaliserActivites(c.activites),convoyage=activites.includes('convoyage')||annuaireConvoyage(c);
+  return [
+    {label:"Justificatif d’immatriculation",url:c.kbis_url,obligatoire:true},
+    {label:'RC Pro',url:c.rc_pro_url,obligatoire:convoyage,facultatif:!convoyage&&activites.length>0},
+    {label:'Permis de conduire',url:c.permis_url,obligatoire:true},
+    {label:'Pièce d’identité',url:c.id_url,obligatoire:true}
+  ];
+}
+function annuairePieceProfilHtml(p){
+  const u=urlSure(p.url);
+  if(u)return '<a href="'+escapeHtml(u)+'" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Consulter</a>';
+  if(p.url)return '<span class="hc-annuaire-muted">Pièce référencée · accès à vérifier</span>';
+  return p.obligatoire?'<span class="badge badge-pending">Pièce requise manquante</span>':p.facultatif?'<span class="hc-annuaire-muted">Facultative · non fournie</span>':'<span class="hc-annuaire-muted">Non renseignée</span>';
+}
+function annuaireMoyenneAvis(avis,id){
+  const vus=new Set(),retenus=[];
+  for(const a of avis||[]){const m=a.missions||{};
+    if(a.convoyeur_id!==id||m.statut!=='terminee'||m.convoyeur_id!==id||!a.mission_id||vus.has(a.mission_id)||a.note_totale==null||a.note_totale==='')continue;
+    const n=Number(a.note_totale);if(!Number.isFinite(n)||n<0||n>20)continue;vus.add(a.mission_id);retenus.push(n);
+  }
+  return {nombre:retenus.length,note:retenus.length?retenus.reduce((a,b)=>a+b,0)/retenus.length:null};
+}
 function voirConvoyeurSb(id) {
+  if(currentRole!=='admin')return;
   const c = (window._convoyeursActifsData || {})[id] || (window._candidaturesData || {})[id];
   if (!c) return;
   const nom = ((c.prenom || '') + ' ' + (c.nom || '')).trim();
-  const note = (c.note != null) ? c.note + ' / 20' : 'Non noté';
-  const noteVal = parseFloat(note);
-  const noteColor = noteVal >= 16 ? 'var(--green)' : noteVal >= 12 ? 'var(--yellow)' : 'var(--red)';
-  // L'URL vient de la base : « javascript:… » s'exécuterait au clic, et
-  // un guillemet suffisait à sortir de l'attribut href.
-  const docLink = function(url, label) {
-    var u = urlSure(url);
-    return u
-      ? '<a href="' + escapeHtml(u) + '" target="_blank" rel="noopener noreferrer" class="badge badge-active" style="text-decoration:none">✅ Voir ' + escapeHtml(label) + '</a>'
-      : '<span class="badge badge-pending">⏳ Manquant</span>';
-  };
-
-  document.getElementById('dossier-name').textContent = _accordPartenaire(c, 'Professionnel', 'Professionnelle') + ' — ' + nom;
+  memoriserRetourAnnuaire(id);
+  const pieces=annuairePiecesProfil(c),manquantes=pieces.filter(p=>p.obligatoire&&!p.url).map(p=>p.label);
+  if(_videoAttenduePourActivites(c.activites)&&!c.video_chemin&&!c.video_envoi_chemin)manquantes.push('Vidéo de présentation');
+  document.getElementById('dossier-name').textContent = 'Profil professionnel';
   document.getElementById('dossier-content').innerHTML = `
-    <div class="detail-row"><span class="detail-label">N° partenaire</span><span class="detail-val" style="font-family:monospace;font-weight:700;color:var(--blue-mid)">${escapeHtml(c.numero_partenaire || '—')}</span></div>
-    <div class="detail-row"><span class="detail-label">Civilité</span><span class="detail-val">${escapeHtml(_libelleCivilite(c))}</span></div>
-    <div class="detail-row"><span class="detail-label">Email</span><span class="detail-val">${escapeHtml(c.email)}</span></div>
-    <div class="detail-row"><span class="detail-label">Missions</span><span class="detail-val" id="dossier-stats-missions">${c.nb_missions || 0}</span></div>
-    <div class="detail-row"><span class="detail-label">Km total</span><span class="detail-val" id="dossier-stats-km">${c.km_total || 0} km</span></div>
-    <div class="detail-row"><span class="detail-label">Note</span><span class="detail-val" id="dossier-stats-note" style="color:${c.note == null ? 'inherit' : noteColor};font-weight:700;font-size:1rem">${note}</span></div>
-    <div class="detail-row"><span class="detail-label">Statut</span><span class="detail-val" id="dossier-statut-partenaire">${_badgeEtatPartenaire(c)}</span></div>
-    ${_partenaireEstBloque(c) ? `<div class="detail-row"><span class="detail-label">Motif du blocage</span><span class="detail-val">${escapeHtml(c.bloque_motif || 'Non précisé')}</span></div>
-    <div class="detail-row"><span class="detail-label">${_accordPartenaire(c, 'Bloqué', 'Bloquée')} le</span><span class="detail-val">${escapeHtml((typeof _dateHeureFr === 'function' ? _dateHeureFr(c.bloque_le) : c.bloque_le) || '—')}</span></div>` : ''}
-    <div class="detail-row"><span class="detail-label">Justificatif d'immatriculation</span><span class="detail-val">${docLink(c.kbis_url, "le justificatif d'immatriculation")}</span></div>
-    <div class="detail-row"><span class="detail-label">RC Pro</span><span class="detail-val">${docLink(c.rc_pro_url, 'la RC Pro')}</span></div>
-    <div class="detail-row"><span class="detail-label">Permis de conduire</span><span class="detail-val">${docLink(c.permis_url, 'le permis')}</span></div>
-    <div class="detail-row"><span class="detail-label">Pièce d'identité</span><span class="detail-val">${docLink(c.id_url, "la pièce d'identité")}</span></div>
-    <div class="detail-row"><span class="detail-label">🏦 RIB de paiement</span><span class="detail-val">${_lienRibAdmin(c)}</span></div>
-    <div style="margin-top:12px"><div style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888;margin-bottom:6px">🚗 Voir les missions</div><div id="dossier-missions-liste" style="font-size:.83rem;color:#888">Chargement…</div></div>
+    <button class="btn btn-sm btn-outline hc-profil-retour" type="button" onclick="closeModal('dossier')">← Retour aux résultats</button>
+    <div class="hc-profil-entete"><div id="hc-portrait-admin">${c.photo_profil_chemin?'Chargement de la photo…':'Photo de profil à compléter'}</div><div class="hc-profil-identite"><strong>${escapeHtml(nom)}</strong><p>${escapeHtml(c.numero_partenaire||'Référence non renseignée')}</p><span id="dossier-statut-partenaire">${annuaireBadgeCompte(c)}</span></div></div>
+    <div class="hc-profil-coordonnees"><div><span class="hc-annuaire-muted">Civilité</span><strong>${escapeHtml(_libelleCivilite(c))}</strong></div><div><span class="hc-annuaire-muted">E-mail</span><strong>${escapeHtml(c.email||'—')}</strong></div><div><span class="hc-annuaire-muted">Téléphone</span><strong>${escapeHtml(c.telephone||'—')}</strong></div></div>
+    <div class="detail-row"><span class="detail-label">Métiers et badges</span><span class="detail-val" id="dossier-badges-metiers">Chargement…</span></div>
+    ${_partenaireEstBloque(c)?`<div class="detail-row"><span class="detail-label">Motif du blocage</span><span class="detail-val">${escapeHtml(c.bloque_motif||'Non précisé')}</span></div>`:''}
+    <section class="hc-profil-section"><h4>Missions</h4><div class="hc-profil-stats"><div><span class="hc-annuaire-muted">Missions terminées</span><strong id="dossier-stats-missions">Chargement…</strong></div><div id="dossier-km-ligne" hidden><span class="hc-annuaire-muted">Km convoyage</span><strong id="dossier-stats-km">${escapeHtml(c.km_total??0)} km</strong></div></div><div id="dossier-missions-liste" aria-live="polite">Chargement des missions…</div></section>
+    <section class="hc-profil-section"><h4>Documents</h4><div id="hc-dossier-etat-admin">${manquantes.length?`<div class="hc-profil-alerte"><strong>Pièces requises manquantes</strong><ul>${manquantes.map(x=>'<li>'+escapeHtml(x)+'</li>').join('')}</ul></div>`:''}
+      <div class="hc-profil-docs">${pieces.map(p=>`<div><strong>${escapeHtml(p.label)}</strong>${annuairePieceProfilHtml(p)}</div>`).join('')}
+      <div><strong>Vidéo de présentation</strong>${_celluleVideoCandidature(c)}</div></div></div><div class="hc-profil-docs"><div><strong>RIB de paiement</strong>${c.rib_iban?_lienRibAdmin(c):'<span class="hc-annuaire-muted">À compléter pour recevoir les paiements</span>'}</div>
+      </div>
+      <p class="hc-annuaire-muted">Les pièces référencées sont consultables ; leur validité doit être vérifiée par HelixCar.</p>
+    </section>
+    <section class="hc-profil-section"><h4>Communications internes</h4><div id="hc-com-profil">Chargement…</div></section>
+    <section class="hc-profil-section"><h4>Évaluations</h4><div class="hc-profil-stats"><div><span class="hc-annuaire-muted">Moyenne des missions terminées et évaluées</span><strong id="dossier-stats-note">Calcul en cours…</strong><small id="dossier-stats-note-nombre" class="hc-annuaire-muted"></small></div></div><h5>Avis des clients</h5><div id="dossier-avis-liste" aria-live="polite">Chargement des avis…</div></section>
   `;
   // CORRECTION : l'état de blocage était codé en dur à false, si bien que
   // le bouton ne reflétait jamais la réalité. Il est désormais lu sur la
@@ -8496,6 +8651,10 @@ function voirConvoyeurSb(id) {
   if (window.HCSync) window.HCSync.request(0);
 
   chargerMissionsEffectueesPartenaire(id);
+  chargerBadgesFichePartenaire(id);
+  chargerAvisPartenaire(id);
+  window.HCCommunications?.profile(id);
+  window.HCDossierPartenaire?.afficherAdmin(id,c);
   if(window.HCParcours) HCParcours.portraitAdmin(c);
 }
 
@@ -8906,7 +9065,7 @@ function chargerInscriptionsRecentes() {
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
 
     var lignes = []
-      .concat((res[0] || []).map(function (c) { return { type: 'Partenaire', page: 'admin-candidatures', l: c }; }))
+      .concat((res[0] || []).map(function (c) { return { type: 'Partenaire', page: 'admin-professionnels', l: c }; }))
       .concat((res[1] || []).map(function (c) { return { type: 'Client', page: 'admin-clients', l: c }; }))
       .sort(function (a, b) { return String(b.l.created_at).localeCompare(String(a.l.created_at)); })
       .slice(0, 6);
@@ -15823,7 +15982,7 @@ function declencherChampFichier(id) {
   'ouvrirPhotosMission', 'ouvrirRibPartenaire', 'ouvrirVideoCandidature', 'previsualiserDevis',
   'refuserConvoyeur', 'renvoyerLienCreationPartenaire', 'showPage', 'supprimerConvoyeur', 'terminerMission',
   'terminerMissionNettoyage', 'validerConvoyeur',
-  'validerMissionPourPaiement', 'validerPrestationNettoyage', 'voirConvoyeurSb', 'ouvrirProfilCandidature',
+  'validerMissionPourPaiement', 'validerPrestationNettoyage', 'voirConvoyeurSb', 'ouvrirProfilCandidature', 'ouvrirGestionMetiersPartenaire',
   'voirDemandesClientAdmin', 'voirPhotosMission'
 ].forEach(function (nom) {
   var fn = window[nom];
@@ -16048,7 +16207,13 @@ function declencherChampFichier(id) {
 })();
 </script>
 <script src="assets/admin-demandes.js"></script>
+<link rel="stylesheet" href="assets/communications-internes.css">
+<script src="assets/communications-internes.js"></script>
+<script src="assets/portrait-obligatoire.js"></script>
 <script src="assets/parcours-comptes.js"></script>
+<link rel="stylesheet" href="assets/dossier-partenaire.css">
+<script src="assets/video-partenaire-reprise.js"></script>
+<script src="assets/dossier-partenaire.js"></script>
 <link rel="stylesheet" href="assets/missions-admin.css">
 <script src="assets/alertes-kilometriques.js"></script>
 <link rel="stylesheet" href="assets/dossiers-payes.css">

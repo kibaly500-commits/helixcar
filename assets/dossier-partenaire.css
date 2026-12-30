@@ -1,0 +1,5 @@
+.hc-dossier-alerte:not([hidden]){background:#fff8e9;border:1px solid #e8d8ae;border-radius:12px;padding:14px;color:#745227;margin:0 0 14px;line-height:1.45}
+.hc-dossier-alerte p{margin:6px 0;font-size:.86rem}.hc-dossier-alerte .btn{margin-top:8px;white-space:normal;min-height:44px}
+.hc-dossier-piece{display:flex;flex-direction:column;gap:8px;padding:13px 0;border-bottom:1px solid #e4e0d8;overflow-wrap:anywhere}
+.hc-dossier-piece-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.hc-dossier-piece-head small{flex-shrink:0}.hc-dossier-piece-actions{display:flex;flex-wrap:wrap;gap:8px}
+.hc-dossier-piece .btn{min-height:40px}.hc-dossier-muted{color:#69717d;font-size:.82rem;margin:4px 0}.hc-dossier-attendu{color:#99621f;background:#fff2dc;border-radius:20px;padding:4px 8px;align-self:start;font-size:.78rem}.hc-dossier-ok{color:#2c714e;font-size:.78rem;font-weight:700}

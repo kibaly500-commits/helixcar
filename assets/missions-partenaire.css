@@ -65,3 +65,25 @@
   .hc-pm-activite small{font-size:.68rem}
   .hc-pm-activite strong{font-size:1rem}
 }
+
+/* Indicateurs du dashboard : les libellés partagent une rangée et les
+   valeurs la suivante, quelle que soit la longueur du libellé. */
+.hc-pm-activite{row-gap:6px;align-items:start}
+.hc-pm-activite>div{display:contents}
+.hc-pm-activite>div>small{grid-row:1;align-self:start;min-width:0;overflow-wrap:normal}
+.hc-pm-activite>div>strong{grid-row:2;align-self:start;line-height:1.2;margin:0;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.hc-pm-activite>div:nth-child(1)>*{grid-column:1}
+.hc-pm-activite>div:nth-child(2)>*{grid-column:2}
+.hc-pm-activite>div:nth-child(3)>*{grid-column:3}
+/* Les cartes « À venir / En cours / À régulariser » s'alignent aussi. */
+.hc-pm-repere{display:grid;grid-template-rows:auto auto 1fr;align-content:start;align-items:start}
+.hc-pm-repere>small:first-child{min-height:1.35em}
+.hc-pm-repere>strong{margin:5px 0;align-self:start}
+@supports (grid-template-rows:subgrid){
+  .hc-pm-reperes{grid-template-rows:auto auto auto;row-gap:4px}
+  .hc-pm-repere{grid-row:span 3;grid-template-rows:subgrid;row-gap:4px}
+  .hc-pm-repere>strong{margin:0}
+}
+@media(max-width:359px){
+  .hc-pm-repere>small:first-child{min-height:2.7em}
+}

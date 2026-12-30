@@ -6,7 +6,7 @@
   var dirty = new Set(), details = new Map(), lastRun = 0;
   var loaders = {
     'admin-dashboard': ['chargerAccueilAdmin', 'chargerMissionsUnifiees'], 'admin-clients': ['chargerClientsAdmin'],
-    'admin-candidatures': ['loadCandidatures', 'loadConvoyeursActifs'],
+    'admin-candidatures': ['loadCandidatures'], 'admin-professionnels': ['loadConvoyeursActifs'],
     'admin-metiers': ['chargerValidationMetiers'],
     'admin-planning': ['chargerPlanningHelixCar'],
     'admin-operations': ['chargerMissionsUnifiees'], 'admin-missions': ['loadMissions'], 'admin-autres-missions': ['loadMissions'], 'admin-opportunites': ['loadOpportunitesAdmin'],
@@ -99,10 +99,12 @@
       var el = document.getElementById(id);
       if (el && el.textContent !== String(value)) el.textContent = value;
     }
-    set('dossier-stats-missions', c.nb_missions || 0);
     set('dossier-stats-km', (c.km_total || 0) + ' km');
-    set('dossier-stats-note', c.note == null ? 'Non noté' : c.note + ' / 20');
-    target.style.color = c.note == null ? 'inherit' : c.note >= 16 ? 'var(--green)' : c.note >= 12 ? 'var(--yellow)' : 'var(--red)';
+    // La moyenne exacte et le nombre de missions terminées proviennent de
+    // leurs lectures respectives, pas des agrégats historiques non filtrés.
+    // Ne pas reconstruire les sections pendant qu’un administrateur lit un avis.
+    if(typeof chargerAvisPartenaire==='function'&&!target.closest('.modal-overlay').querySelector('#dossier-avis-liste details[open]')) await chargerAvisPartenaire(id);
+    if(typeof chargerMissionsEffectueesPartenaire==='function'&&!target.closest('.modal-overlay').querySelector('#dossier-missions-liste details[open]')) await chargerMissionsEffectueesPartenaire(id);
     if (window._convoyeursActifsData && window._convoyeursActifsData[id]) Object.assign(window._convoyeursActifsData[id], c);
   }
   async function refresh() {

@@ -89,11 +89,11 @@
 
  let avatarGeneration=0;
  async function portraitMenu(){
-  const tour=++avatarGeneration,avatar=el('sb-avatar'),carte=avatar?.closest('.sidebar-user');
+  const tour=++avatarGeneration,avatar=el('sb-avatar'),mobile=el('hc-partner-top-avatar'),carte=avatar?.closest('.sidebar-user');
   if(!avatar||!carte)return;
   const partenaire=currentRole==='convoyeur';carte.classList.toggle('hc-profil-partenaire',partenaire);
   const initiales=()=>{avatar.textContent=(el('sb-name')?.textContent||'P').trim().split(/\s+/).map(s=>s[0]).slice(0,2).join('');};
-  initiales();if(!partenaire)return;
+  if(!partenaire){initiales();if(mobile){mobile.hidden=true;mobile.replaceChildren();}return;} if(mobile)mobile.hidden=false;
   try{
    const session=await sbAuth.auth.getSession(),user=session.data?.session?.user?.id;
    if(!user)return;
@@ -102,7 +102,7 @@
    const signed=await sbAuth.storage.from('portraits-partenaires').createSignedUrl(r.data.photo_profil_chemin,300);
    if(signed.error||tour!==avatarGeneration||currentRole!=='convoyeur')return;
    const img=document.createElement('img');img.alt='Votre photo professionnelle';img.src=signed.data.signedUrl;
-   img.onerror=()=>{if(tour===avatarGeneration)initiales();};avatar.replaceChildren(img);
+   img.onerror=()=>{if(tour===avatarGeneration){avatar.replaceChildren();if(mobile)mobile.replaceChildren();}};avatar.replaceChildren(img);if(mobile)mobile.replaceChildren(img.cloneNode(true));
   }catch{/* Les initiales restent visibles si la photo est indisponible. */}
  }
  async function portrait(){
@@ -175,7 +175,7 @@
   });
  }
  new MutationObserver(()=>marquerNouveaux()).observe(el('client-demandes-liste'),{childList:true});
- window.addEventListener('hc-session-fermee',()=>{uid=null;generation++;avatarGeneration++;el('hc-challenge-dashboard')?.remove();el('sb-avatar')?.replaceChildren();el('sb-avatar')?.closest('.sidebar-user')?.classList.remove('hc-profil-partenaire');prefs={theme:'systeme',nouveautes_lues:{}};document.documentElement.classList.remove('hc-mode-sombre');});
+ window.addEventListener('hc-session-fermee',()=>{uid=null;generation++;avatarGeneration++;el('hc-challenge-dashboard')?.remove();el('sb-avatar')?.replaceChildren();el('hc-partner-top-avatar')?.replaceChildren();el('sb-avatar')?.closest('.sidebar-user')?.classList.remove('hc-profil-partenaire');prefs={theme:'systeme',nouveautes_lues:{}};document.documentElement.classList.remove('hc-mode-sombre');});
  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(uid)theme();});
- window.HCParcours={ouvrir,portraitAdmin:async function(c){if(!c.photo_profil_chemin)return;const cible=document.getElementById('hc-portrait-admin');if(!cible)return;try{const r=await sbAuth.storage.from('portraits-partenaires').createSignedUrl(c.photo_profil_chemin,300);if(r.error||document.getElementById('hc-portrait-admin')!==cible)return;const img=document.createElement('img');img.src=r.data.signedUrl;img.alt='Photo professionnelle du partenaire';img.width=100;img.height=100;cible.append(img);}catch{cible.textContent='Photo momentanément indisponible';}}};
+ window.HCParcours={ouvrir,portraitAdmin:async function(c){const cible=document.getElementById('hc-portrait-admin');if(!cible)return;if(!c.photo_profil_chemin){cible.textContent='Photo de profil à compléter';return;}try{const r=await sbAuth.storage.from('portraits-partenaires').createSignedUrl(c.photo_profil_chemin,300);if(document.getElementById('hc-portrait-admin')!==cible||!cible.closest('.modal-overlay.open'))return;if(r.error||!r.data?.signedUrl){cible.textContent='Photo momentanément indisponible';return;}cible.textContent='';const img=document.createElement('img');img.src=r.data.signedUrl;img.alt='Photo professionnelle du partenaire';img.width=100;img.height=100;cible.append(img);}catch{if(document.getElementById('hc-portrait-admin')===cible)cible.textContent='Photo momentanément indisponible';}}};
 })();
