@@ -7073,7 +7073,7 @@ body:not(.hc-integre) > #recontact input[name="rc-profil"] {
   }
 }
 </style>
-<style id="hc-formulaires-publics-v38" media="screen">
+<style id="hc-formulaires-publics-v381" media="screen">
 /* Couleurs des interactions ordinaires des formulaires publics.
    Aucun changement des espaces intégrés, des devis ni des PDF. */
 body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) {
@@ -7142,6 +7142,12 @@ body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#mo
 body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) :is(input,textarea,select)[aria-invalid="true"] {border-color:#A84448!important;box-shadow:0 0 0 3px rgba(168,68,72,.10)!important;}
 body:not(.hc-integre) > #recontact :is(#rc-tel,#rc-motif) {border-color:rgba(156,200,255,.4)!important;}
 body:not(.hc-integre) > #recontact :is(input:not([type="radio"]),select,textarea):focus:not([aria-invalid="true"]) {border-color:#9CC8FF!important;}
+/* Avant toute erreur explicite, un champ vide/valide reste neutre.
+   La vieille règle :invalid peignait tous les champs en rose dès l'ouverture. */
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion)
+  :is(input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]),textarea,select):not(:focus):not(.field-error):not([aria-invalid="true"]) {border-color:#CFD8E3!important;box-shadow:0 2px 8px rgba(24,43,65,.045)!important;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion)
+  :is(input,textarea)::placeholder {color:#8B96A4!important;opacity:1!important;}
 </style>
 </head>
 
