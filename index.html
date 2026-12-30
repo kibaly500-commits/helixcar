@@ -7073,6 +7073,76 @@ body:not(.hc-integre) > #recontact input[name="rc-profil"] {
   }
 }
 </style>
+<style id="hc-formulaires-publics-v38" media="screen">
+/* Couleurs des interactions ordinaires des formulaires publics.
+   Aucun changement des espaces intégrés, des devis ni des PDF. */
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) {
+  --accent:#18549A; --accent-deep:#123D70; --accent-light:#538BCC;
+  --accent-soft:#EDF4FC; --yellow:#18549A; --yellow-light:#538BCC;
+  --hc-client-red-soft:#EDF4FC;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit) .modal::before {
+  background:linear-gradient(90deg,#153f78,#2874c3 58%,#18549a)!important;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .modal {border-top-color:#18549A;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) :is(.brouillon-carte,.hc-parr-recap) {
+  background:linear-gradient(110deg,#EDF4FC,rgba(255,255,255,.66))!important;
+  border-color:#D1DEED!important; border-left-color:#18549A!important;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .brouillon-btn-principal:not(:disabled) {
+  background:#18549A!important;border-color:#18549A!important;color:#fff!important;
+  box-shadow:0 6px 16px rgba(24,84,154,.16)!important;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .brouillon-btn-principal:not(:disabled):hover {
+  background:#123D70!important;border-color:#123D70!important;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .brouillon-btn-secondaire {color:#A6343A!important;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .brouillon-btn-secondaire:hover {color:#831D2A!important;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .brouillon-carte-titre {color:#102038;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .step-indicator-item.active .step-indicator-num {box-shadow:0 7px 18px rgba(24,84,154,.19)!important;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) :is(.step-indicator-item.done,.step-indicator-item.atteinte:not(.active)) .step-indicator-num {
+  border-color:#739AC6!important;color:#18549A!important;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) :is(.step-indicator-item.done,.step-indicator-item.active) + .step-indicator-line {background:#A9C3DF!important;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) :is(input[type="radio"],input[type="checkbox"]) {accent-color:#18549A!important;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) label.radio-opt:hover {border-color:#A1BCD9!important;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) label.radio-opt:is(:has(input:checked),.selected):not(.field-error):not(.hc-group-error) {
+  border-color:#729ACB!important;
+  background:linear-gradient(90deg,#EAF2FC,#FFF 52%)!important;
+  box-shadow:0 3px 12px rgba(24,84,154,.07)!important;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) label.radio-opt input[type="radio"]::before {background:#18549A;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) label.radio-opt input[type="radio"]:checked {border-color:#18549A!important;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) :is(input:not([type="radio"]):not([type="checkbox"]):not([type="file"]),textarea,select):focus:not(.field-error):not([aria-invalid="true"]),
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .hc-select-wrap.open .hc-select-btn:not(.field-error):not([aria-invalid="true"]) {
+  border-color:#397BC3!important;box-shadow:0 0 0 3px rgba(24,84,154,.11)!important;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .hc-select-option.selected {background:#EAF2FC!important;color:#18549A!important;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .hc-select-option:hover {background:#F2F6FB!important;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) :is(.hc-step2-acc-index,.veh-sous-accordeon:not(.termine) > .veh-sous-barre .veh-sous-num) {
+  background:#EAF2FC!important;color:#18549A!important;
+}
+body:not(.hc-integre) > #modal-client #info-lieu-stockage {
+  background:linear-gradient(90deg,#EDF4FC,#fff 55%)!important;
+  border-color:#D1DEED!important;border-left-color:#18549A!important;
+}
+body:not(.hc-integre) > #modal-convoyeur :is(.hc-doc-btn.filled,.conv-metier-ligne[data-retenu="oui"],.conv-metiers-recap) {
+  border-color:#A5BFDD!important;background:#F0F5FC!important;
+}
+body:not(.hc-integre) > #modal-convoyeur :is(.hc-doc-btn,.hc-video-btn):hover:not(.hc-video-btn--danger) {border-color:#729ACB!important;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) :is(.btn-compteur,.nett-rep-btn):hover:not(:disabled) {border-color:#729ACB!important;color:#18549A;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) :is(.btn-compteur,.nett-rep-btn):focus-visible:not(:disabled) {box-shadow:0 0 0 3px rgba(24,84,154,.18)!important;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .hc-cal-jour--p1-borne {background:#18549A!important;color:#fff!important;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .hc-cal-jour--fin {background:#538BCC!important;color:#fff!important;}
+/* Les signaux de validation ne se confondent pas avec la couleur de marque. */
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .field-required {color:#B53245!important;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) :is(.conv-metier-retirer,.hc-video-btn--danger) {color:#A6343A!important;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .hc-video-btn--danger {border-color:rgba(166,52,58,.38)!important;}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) :is(input,textarea,select).field-error,
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) :is(input,textarea,select)[aria-invalid="true"] {border-color:#A84448!important;box-shadow:0 0 0 3px rgba(168,68,72,.10)!important;}
+body:not(.hc-integre) > #recontact :is(#rc-tel,#rc-motif) {border-color:rgba(156,200,255,.4)!important;}
+body:not(.hc-integre) > #recontact :is(input:not([type="radio"]),select,textarea):focus:not([aria-invalid="true"]) {border-color:#9CC8FF!important;}
+</style>
 </head>
 
 <body>
