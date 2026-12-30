@@ -19430,7 +19430,9 @@ async function _submitClientFormInterne() {
             data: {
               hc_activation: 'client',
               hc_client_dossier: payload.id,
-              hc_client_reclamation: cleReclamation
+              hc_client_reclamation: cleReclamation,
+              prenom: String(prenom_val || '').trim(),
+              nom: String(nom_val || '').trim()
             }
           }
         });
