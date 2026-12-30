@@ -24759,6 +24759,44 @@ body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-stage::after
   }
 }
 </style>
+<style id="hc-vitrine-desktop-v34" media="screen">
+/* V34 — uniquement la vitrine ordinateur.
+   Mettre le film en scène avec un fond de section bleu nuit/ardoise, puis
+   revenir au fond bleu clair approuvé pour les cartes de prestation.
+   Le fichier vidéo, le poster, la légende et les contrôles ne changent pas. */
+@media (min-width:901px){
+  body:not(.hc-integre) > #services {
+    background:
+      linear-gradient(155deg,#102038 0%,#1B3657 56%,#254B72 100%) top center / 100% clamp(340px,42vw,650px) no-repeat,
+      linear-gradient(180deg,#E8F1FC 0%,#F1F6FC 58%,#F7FAFD 100%)!important;
+  }
+  body:not(.hc-integre) > #services .services-intro .section-h2 {
+    color:#F6F9FF;
+  }
+  body:not(.hc-integre) > #services .services-intro .section-tag {
+    color:#9CC8FF;
+  }
+  body:not(.hc-integre) > #services .services-intro .section-tag::before {
+    background:#FF8995!important;
+  }
+  body:not(.hc-integre) > #services .services-intro .section-sub {
+    color:#CCD9EB;
+  }
+
+  /* Rapprocher les deux choix de contact sans remplir artificiellement
+     l'espace de texte ou de décor. Le formulaire reste inchangé. */
+  body:not(.hc-integre) > .cta-band {
+    padding-top:80px; padding-bottom:36px;
+  }
+  body:not(.hc-integre) > #recontact {
+    padding-top:20px!important; padding-bottom:56px!important;
+  }
+  /* Un trait clair fin entre le formulaire et les liens du pied de page. */
+  body:not(.hc-integre) > footer#contact {
+    border-top:1px solid rgba(230,240,255,.32);
+  }
+}
+</style>
 </body>
 
 </html>
