@@ -24627,6 +24627,112 @@ body:not(.hc-integre) > #accueil .hero2-panel-progress-stage {
   }
 }
 </style>
+<style id="hc-vitrine-comete-v32" media="screen">
+/* V32 : une seule horloge CSS rapproche les deux étoiles filantes.
+   Aucun marqueur mobile ; seuls les jalons immobiles s'illuminent au passage.
+   Portée : illustration « Mission type » de la vitrine, et rien d'autre. */
+@property --hc-v32-course {
+  syntax:"<number>";
+  inherits:true;
+  initial-value:0;
+}
+@keyframes hc-v32-comete-cycle {
+  0% { --hc-v32-course:0; }
+  88% { --hc-v32-course:100; }
+  100% { --hc-v32-course:134; }
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-scenario.is-active {
+  animation:hero2-scenario-fade .3s ease both,hc-v32-comete-cycle 8.5s linear infinite;
+  --hc-v32-comete-gradient:linear-gradient(90deg,transparent 0%,rgba(57,123,195,.15) 16%,#397BC3 42%,#B53245 78%,#EED1DD 95%,#F6F9FF 100%);
+}
+
+/* Barre Paris/Lyon : le remplissage est désormais un rail de découpe.
+   Le point mobile de V31 n'est plus affiché. */
+body:not(.hc-integre) > #accueil .hero2-panel-progress-marker {
+  display:none!important; animation:none!important;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-fill {
+  inset:0; width:100%; height:100%; opacity:1;
+  background:none!important; filter:none; transform:none;
+  animation:none!important; overflow:hidden; border-radius:0;
+}
+
+/* La deuxième ligne n'est plus deux animations séparées : un rail continu
+   relie exactement le centre des trois repères fixes, même en mobile. */
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:end; position:relative; isolation:isolate; width:100%;
+}
+body:not(.hc-integre) > #accueil .hero2-panel [data-scenario="convoyage"] .hero2-route {
+  margin-bottom:16px;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point {
+  grid-row:1; min-width:0; max-width:none; width:100%; position:relative; z-index:2;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(1){grid-column:1;}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(3){grid-column:2;}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(5){grid-column:3;}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(4) {display:none!important;}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(2) {
+  position:absolute; z-index:1; left:16.6666667%; right:16.6666667%;
+  bottom:3.5px; height:2px; min-width:0; width:auto; margin:0;
+  background:rgba(188,202,221,.23); overflow:hidden; border-radius:0;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line::before {
+  content:none!important; display:none!important; animation:none!important;
+}
+/* Les deux traînées prennent leur position auprès de la même valeur héritée
+   de leur scénario. À course 0, tête au départ ; à 100, tête à l'arrivée.
+   La queue s'efface ensuite au-delà du rail exactement au même instant. */
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-fill::after,
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(2)::after {
+  content:""; position:absolute; top:0; bottom:0; right:auto;
+  left:calc((var(--hc-v32-course) - 34) * 1%); width:34%; height:2px;
+  opacity:1; transform:none; border:0; border-radius:0;
+  background:var(--hc-v32-comete-gradient)!important;
+  animation:none!important; filter:none; box-shadow:none; pointer-events:none;
+}
+
+/* Ronds fixes : état d'attente discret, puis surbrillance au seul passage
+   de la tête de la traînée, avec la même valeur de progression. */
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot,
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-stage {
+  box-sizing:border-box; width:9px; height:9px;
+  border:2px solid #7088A2; border-radius:50%;
+  background:#20344A; opacity:1; box-shadow:none;
+  animation:none!important; --hc-v32-seuil:50;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot {position:relative;}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:first-child .hero2-route-dot {
+  background:#20344A; border-color:#7088A2; box-shadow:none; --hc-v32-seuil:0;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(3) .hero2-route-dot {
+  --hc-v32-seuil:50;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(5) .hero2-route-dot {
+  --hc-v32-seuil:100;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot::after,
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-stage::after {
+  content:""; position:absolute; inset:-2px; border-radius:50%; box-sizing:border-box;
+  background:#F6F9FF; border:2px solid #9CC8FF;
+  box-shadow:0 0 0 3px rgba(156,200,255,.13),0 0 7px rgba(156,200,255,.36);
+  opacity:clamp(0,calc((var(--hc-v32-course) - var(--hc-v32-seuil) + .25) * 4),1);
+  pointer-events:none;
+}
+
+/* Au réglage de réduction des mouvements : présentation statique complète,
+   aucun ancien marqueur mobile ressuscité par les règles précédentes. */
+@media (prefers-reduced-motion:reduce) {
+  body:not(.hc-integre) > #accueil .hero2-panel .hero2-scenario.is-active {
+    animation:none!important; --hc-v32-course:100;
+  }
+  body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-fill::after,
+  body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(2)::after {
+    left:0; width:100%; background:linear-gradient(90deg,#397BC3,#B53245)!important;
+  }
+}
+</style>
 </body>
 
 </html>
