@@ -1,0 +1,159 @@
+/* V24 — primitives visuelles des commandes connectées.
+   Réutilise les tokens de la coque. Aucune règle métier/document/PDF,
+   aucun changement de signalements. Hors vitrine, impression, devis. */
+#app.visible{
+ --hc-control-height:46px;
+ --hc-control-radius:11px;
+ --hc-control-gap:10px;
+}
+#app.visible :is(#hm-priorites,#hc-finance-priorities,#hc-paid-dashboard,.hc-operations-toolbar){
+ color:var(--hc-shell-navy);min-width:0;
+}
+#app.visible :is(#hm-priorites,#hc-finance-priorities)>h3,
+#app.visible #hm-priorites>.card-header h3{margin:0;font:720 1.07rem/1.35 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--hc-shell-navy)}
+#app.visible #hm-priorites>.card-header,#app.visible #hc-finance-priorities>h3{margin-bottom:18px}
+#app.visible #hm-priorites>.hm-priorites,#app.visible #hc-finance-priorities>.hc-suivi-actions{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--hc-control-gap);align-items:stretch;min-width:0;
+}
+#app.visible #hc-finance-priorities>.hc-suivi-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app.visible #hm-priorites>.hm-priorites+.hm-priorites{margin-top:16px!important;padding-top:16px;border-top:1px solid var(--hc-shell-divider)}
+#app.visible #hm-priorites #hc-signal-priority:not(:empty){display:flex;align-items:stretch;min-width:0}
+#app.visible #hm-priorites #hc-signal-priority:empty{display:none}
+#app.visible :is(#hm-priorites .hm-priorites,#hc-finance-priorities .hc-suivi-actions) .btn{
+ box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;max-width:100%;width:100%;min-height:60px;height:100%;
+ padding:12px 10px;margin:0;border:1px solid var(--hc-shell-line);border-radius:var(--hc-control-radius);
+ background:var(--hc-shell-surface);color:var(--hc-shell-blue);font:650 .83rem/1.35 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;white-space:normal;text-align:center;overflow-wrap:anywhere
+}
+#app.visible #hm-priorites .hm-priorites strong{margin:0;flex:0 0 auto;min-width:26px;padding:4px 6px;border-radius:7px;background:var(--hc-shell-icon-bg);color:var(--hc-shell-blue);font-size:.77rem}
+#app.visible :is(#hm-priorites .hm-priorites,#hc-finance-priorities .hc-suivi-actions) .btn:hover{background:var(--hc-shell-selected)}
+#app.visible #hc-paid-dashboard{background:var(--hc-shell-selected);border:1px solid var(--hc-shell-line);border-radius:var(--hc-shell-radius);padding:19px;border-left:3px solid var(--hc-shell-focus);gap:16px}
+#app.visible #hc-paid-dashboard .hc-paid-kicker{color:var(--hc-shell-blue);font-size:.7rem;line-height:1.35}
+#app.visible #hc-paid-dashboard h2{color:var(--hc-shell-navy);font:720 1.12rem/1.35 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;margin:9px 0}
+#app.visible #hc-paid-dashboard h2 strong{background:var(--hc-shell-icon-bg);color:var(--hc-shell-blue);border-radius:8px}
+#app.visible #hc-paid-dashboard p{color:var(--hc-shell-muted);font-size:.83rem;line-height:1.55}
+#app.visible #hc-paid-dashboard .btn,#app.visible .hc-operations-create{
+ background:#18549a;border:1px solid #18549a;color:#fff;min-height:var(--hc-control-height);border-radius:var(--hc-control-radius);padding:10px 16px;justify-content:center;text-align:center;white-space:normal;line-height:1.3;margin:0
+}
+#app.visible #hc-paid-dashboard .btn:hover,#app.visible .hc-operations-create:hover{background:#123d70;border-color:#123d70}
+#app.visible :is(#page-admin-missions,#page-admin-autres-missions,#page-admin-opportunites)>.hm-return{
+ display:inline-flex;align-items:center;justify-content:center;min-height:var(--hc-control-height);padding:10px 16px;border:1px solid var(--hc-shell-line);border-radius:var(--hc-control-radius);margin:0 0 14px;background:var(--hc-shell-surface);color:var(--hc-shell-blue)
+}
+#app.visible .hc-operations-toolbar{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;align-items:end;gap:14px;
+ margin:0 0 18px;padding:16px;background:var(--hc-shell-surface);border:1px solid var(--hc-shell-line);border-radius:var(--hc-shell-radius)
+}
+#app.visible .hc-operations-toolbar .hc-operations-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+#app.visible .hc-operations-tabs>.btn{
+ display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:var(--hc-control-height);margin:0;padding:10px 9px;border:1px solid var(--hc-shell-line);border-radius:var(--hc-control-radius);
+ background:var(--hc-shell-surface);color:var(--hc-shell-blue);font-size:.84rem;line-height:1.35;text-align:center;white-space:normal;overflow-wrap:anywhere
+}
+#app.visible .hc-operations-tabs>.btn[aria-pressed=true]{background:var(--hc-shell-selected);border-color:var(--hc-shell-focus);box-shadow:inset 0 -2px var(--hc-shell-focus);font-weight:750}
+#app.visible .hc-operations-search{display:grid;gap:7px;min-width:0;color:var(--hc-shell-muted);font-size:.8rem;font-weight:650;line-height:1.35}
+#app.visible .hc-operations-toolbar input{
+ min-width:0;width:100%;height:var(--hc-control-height);max-width:100%;background:var(--hc-shell-surface);color:var(--hc-shell-navy);border:1px solid var(--hc-shell-line);
+ border-radius:var(--hc-control-radius);padding:10px 12px;margin:0;box-sizing:border-box;font:inherit;font-weight:500;font-size:.91rem
+}
+#app.visible :is(.hc-operations-toolbar,.hc-operation-actions,#hm-priorites,#hc-finance-priorities,#hc-paid-dashboard) :is(button,input,summary):focus-visible{outline:2px solid var(--hc-shell-focus);outline-offset:3px}
+#app.visible :is(#missions-table,#interventions-table) .hc-operation-actions-cell{vertical-align:top;min-width:0}
+#app.visible :is(#missions-table,#interventions-table) .hc-operation-actions{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(46px,auto);gap:8px;align-items:stretch;min-width:0;max-width:100%
+}
+#app.visible :is(#missions-table,#interventions-table) .hc-operation-actions>:is(.btn,details),#app.visible #interventions-table .hc-operation-actions>details>summary{
+ width:100%;max-width:100%;min-width:0;min-height:var(--hc-control-height);height:100%;margin:0!important;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;
+}
+#app.visible :is(#missions-table,#interventions-table) .hc-operation-actions>:is(.btn,details>summary),#app.visible #interventions-table .hc-operation-actions>details>summary{
+ display:flex;align-items:center;justify-content:center;gap:5px;padding:10px 8px;text-align:center;
+ border:1px solid var(--hc-shell-line)!important;background:var(--hc-shell-surface)!important;color:var(--hc-shell-blue)!important;border-radius:var(--hc-control-radius);font-size:.8rem;line-height:1.35;text-decoration:none;
+}
+#app.visible :is(#missions-table,#interventions-table) .hc-operation-actions>.btn:hover,#app.visible #interventions-table .hc-operation-actions>details>summary:hover{background:var(--hc-shell-selected)!important}
+#app.visible :is(#missions-table,#interventions-table) .hc-operation-actions>[data-hc-action=annulerMission]{
+ border-color:#d8a4ab!important;color:#9e3941!important;background:#fff2f3!important
+}
+#app.visible :is(#missions-table,#interventions-table) .hc-operation-actions>[data-hc-action=annulerMission]:hover{background:#f8e4e6!important}
+#app.visible :is(#missions-table,#interventions-table) .hc-operation-actions>.badge{grid-column:1/-1;align-self:start;justify-self:start;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#app.visible #interventions-table .hc-operation-actions>details[open]{grid-column:1/-1;height:auto}
+#app.visible #interventions-table .hc-operation-actions>details[open]>summary{height:auto}
+#app.visible :is(#missions-table,#interventions-table) .hc-operation-actions .hc-ui-icon{margin:0;flex:0 0 auto}
+.hc-mode-sombre #app.visible :is(#missions-table,#interventions-table) .hc-operation-actions>[data-hc-action=annulerMission]{border-color:#966171!important;color:#ffd2d4!important;background:#54313a!important}
+/* Largeur insuffisante pour onze/quatorze colonnes : conserver les mêmes
+   données et ordre, en fiches adaptatives étiquetées par le moteur existant. */
+@media(max-width:1500px){
+ #app.visible :is(#page-admin-missions,#page-admin-autres-missions) .table-wrap{overflow:visible!important}
+ #app.visible :is(#page-admin-missions,#page-admin-autres-missions) .table-wrap table,
+ #app.visible :is(#missions-table,#interventions-table){display:block;width:100%;min-width:0;max-width:100%;border:0}
+ #app.visible :is(#page-admin-missions,#page-admin-autres-missions) .table-wrap thead{display:none}
+ #app.visible :is(#missions-table,#interventions-table){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px;align-items:start}
+ #app.visible :is(#missions-table,#interventions-table)>tr[data-gestion-mission]{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;align-content:start;min-width:0;
+ padding:17px;margin:0;border:1px solid var(--hc-shell-line);border-radius:var(--hc-shell-radius);background:var(--hc-shell-surface);color:var(--hc-shell-navy);box-shadow:none
+ }
+ #app.visible :is(#missions-table,#interventions-table)>tr[data-gestion-mission]>td{display:block;min-width:0;max-width:100%;padding:0;border:0;text-align:left;overflow-wrap:anywhere;white-space:normal;font-size:.85rem;line-height:1.4}
+ #app.visible :is(#missions-table,#interventions-table)>tr[data-gestion-mission]>td[data-label]::before{
+ content:attr(data-label);display:block;text-align:left;color:var(--hc-shell-muted);font-size:.77rem;font-weight:650;line-height:1.3;letter-spacing:0;text-transform:none;margin:0 0 5px;
+ }
+ #app.visible #missions-table>tr[data-gestion-mission]>td:nth-child(3),
+ #app.visible #missions-table>tr[data-gestion-mission]>td:nth-child(6),
+ #app.visible #missions-table>tr[data-gestion-mission]>td:nth-child(8),
+ #app.visible #interventions-table>tr[data-gestion-mission]>td:nth-child(1),
+ #app.visible #interventions-table>tr[data-gestion-mission]>td:nth-child(2),
+ #app.visible :is(#missions-table,#interventions-table)>tr[data-gestion-mission]>td.hc-operation-actions-cell{grid-column:1/-1}
+ #app.visible :is(#missions-table,#interventions-table)>tr[data-gestion-mission]>td.hc-operation-actions-cell{padding-top:12px;border-top:1px solid var(--hc-shell-divider)}
+ #app.visible :is(#missions-table,#interventions-table)>tr>td .badge{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+ #app.visible :is(#missions-table,#interventions-table)>tr:not([data-gestion-mission]){display:block;grid-column:1/-1}
+}
+@media(min-width:1501px){#app.visible :is(#missions-table,#interventions-table) .hc-operation-actions{min-width:220px}}
+/* Même primitives sur les barres rapides déjà présentes ; sans toucher aux
+   boutons de saisie, aux états des lieux, à l'iframe nouvelle demande. */
+#app.visible :is(.hc-pm-tools,.hc-client-missions-tools)>.btn{
+ min-height:var(--hc-control-height);width:100%;margin:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;line-height:1.35;border-radius:var(--hc-control-radius)
+}
+#app.visible :is(.hc-pm-tools,.hc-client-missions-tools)>.btn-outline{border-color:var(--hc-shell-line);background:var(--hc-shell-surface);color:var(--hc-shell-blue)}
+#app.visible .hc-client-missions-tools>.btn-primary{background:#18549a;color:#fff;border-color:#18549a}
+#app.visible #page-admin-operations .hm-intro>[data-hm-create]{min-height:46px;white-space:normal;border-radius:11px;color:var(--hc-shell-blue);border-color:var(--hc-shell-line);background:var(--hc-shell-surface)}
+#app.visible #page-admin-operations .hm-filters :is(input,select){min-height:46px;border-radius:11px;background:var(--hc-shell-surface);border-color:var(--hc-shell-line);color:var(--hc-shell-navy);width:100%}
+#app.visible #page-admin-operations .hm-filters label{min-width:0;color:var(--hc-shell-muted)}
+#app.visible #page-admin-operations .hm-tabs .hm-tab{white-space:normal;min-width:0;line-height:1.35;overflow-wrap:anywhere;min-height:46px}
+#app.visible #page-admin-planning .hc-planning-toolbar :is(input,select,button){min-height:46px;border-radius:11px;max-width:100%}
+@media(max-width:768px){
+ #app.visible #hm-priorites>.hm-priorites{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app.visible #hc-finance-priorities>.hc-suivi-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app.visible :is(#hm-priorites .hm-priorites,#hc-finance-priorities .hc-suivi-actions) .btn{min-height:68px;font-size:.78rem;padding:10px 8px;gap:5px}
+ #app.visible #hm-priorites .hm-priorites strong{min-width:23px;padding:4px}
+ #app.visible #hc-paid-dashboard{padding:16px;gap:13px}
+ #app.visible #hc-paid-dashboard>.btn{width:100%}
+ #app.visible .hc-operations-toolbar{grid-template-columns:minmax(0,1fr);padding:14px;gap:14px;margin-bottom:14px}
+ #app.visible .hc-operations-toolbar input{font-size:16px}
+ #app.visible .hc-operations-create{width:100%}
+ #app.visible :is(#missions-table,#interventions-table){grid-template-columns:minmax(0,1fr)}
+ #app.visible :is(#missions-table,#interventions-table)>tr[data-gestion-mission]{padding:14px;gap:12px 10px}
+ #app.visible #page-admin-operations .hm-intro>[data-hm-create]{width:100%;justify-content:center}
+ #app.visible #page-admin-operations .hm-filters{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}
+ #app.visible #page-admin-operations .hm-filters :is(input,select){font-size:16px}
+}
+@media(max-width:359px){
+ #app.visible :is(#hm-priorites .hm-priorites,#hc-finance-priorities .hc-suivi-actions) .btn{font-size:.75rem;min-height:75px}
+ #app.visible :is(#missions-table,#interventions-table) .hc-operation-actions>.btn{padding:8px 5px;font-size:.76rem}
+}
+/* Politique visuelle commune : bleu pour les actions ordinaires, rouge
+   réservé aux actions destructives. Scope des pages connectées hors devis,
+   et des seules modales métier explicitement identifiées. Les formulaires
+   dans les aperçus/iframe/PDF et le flux signalement sont exclus. */
+#app.visible .page:not(#page-admin-devis,#page-client-devis,#page-client-nouvelle-demande) .btn-primary:not(.btn-red,.btn-danger,[data-hc-action*="annuler" i],[data-hc-action*="supprimer" i],[data-hc-action*="bloquer" i],[data-hc-action*="refuser" i]),
+:is(#modal-opportunite,#modal-new-mission,#modal-dossier,#modal-recap-mission-client) .btn-primary:not(.btn-red,.btn-danger,[data-hc-action*="annuler" i],[data-hc-action*="supprimer" i],[data-hc-action*="bloquer" i],[data-hc-action*="refuser" i]){
+ background:#18549a;border-color:#18549a;color:#fff;box-shadow:none
+}
+#app.visible .page:not(#page-admin-devis,#page-client-devis,#page-client-nouvelle-demande) .btn-primary:not(.btn-red,.btn-danger,[data-hc-action*="annuler" i],[data-hc-action*="supprimer" i],[data-hc-action*="bloquer" i],[data-hc-action*="refuser" i]):hover,
+:is(#modal-opportunite,#modal-new-mission,#modal-dossier,#modal-recap-mission-client) .btn-primary:not(.btn-red,.btn-danger,[data-hc-action*="annuler" i],[data-hc-action*="supprimer" i],[data-hc-action*="bloquer" i],[data-hc-action*="refuser" i]):hover{
+ background:#123d70;border-color:#123d70
+}
+#app.visible #page-client-missions .hc-client-missions-wrap tr[data-mission]{border-color:var(--hc-shell-line)}
+#app.visible #page-client-missions .hc-client-ref-search{max-width:100%;width:min(420px,100%);color:var(--hc-shell-muted);font-size:.82rem;line-height:1.35}
+#app.visible #page-client-missions .hc-client-ref-search input{width:100%;background:var(--hc-shell-surface);border:1px solid var(--hc-shell-line);color:var(--hc-shell-navy);min-height:46px;border-radius:11px}
+#app.visible #page-client-missions .hc-client-list-heading .card-sub{color:var(--hc-shell-muted)}
+#app.visible #page-client-missions .hc-client-actions .btn{border-color:var(--hc-shell-line);border-radius:11px;color:var(--hc-shell-blue)}
+#app.visible #page-client-missions .hc-client-actions .btn-primary{background:#18549a;color:#fff;border-color:#18549a}
+#app.visible #page-convoyeur-missions .hc-pm-search{border-radius:var(--hc-shell-radius);border-color:var(--hc-shell-line);background:var(--hc-shell-surface)}
+#app.visible #page-convoyeur-missions .hc-pm-search input{border-color:var(--hc-shell-line);border-radius:11px;min-height:46px}
+#app.visible #page-convoyeur-missions .hc-pm-card{border-color:var(--hc-shell-line);background:var(--hc-shell-surface)}
+#app.visible #page-convoyeur-missions .hc-pm-search small{color:var(--hc-shell-muted)}
+@media(max-width:768px){#app.visible #page-client-missions .hc-client-ref-search{width:100%;max-width:100%}#app.visible #page-convoyeur-missions .hc-pm-search input{font-size:16px}}
