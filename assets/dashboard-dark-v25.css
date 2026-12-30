@@ -163,3 +163,24 @@
 .hc-mode-sombre #app.visible #page-admin-archivage div[style*="color:#888"]{
  color:var(--hc-shell-muted)!important
 }
+
+/* V25.1 : cartes de demandes réelles, état replié et déplié.
+   Les devis eux-mêmes, leurs aperçus et les PDF restent hors périmètre. */
+.hc-mode-sombre #app.visible #page-client-dashboard #client-demandes-liste .hc-demandes-groupe{
+ background:var(--hc-shell-surface)!important;
+ color:var(--hc-shell-navy)!important;
+ border-color:var(--hc-shell-line)!important;
+}
+.hc-mode-sombre #app.visible #page-client-dashboard #client-demandes-liste :is(.hc-demandes-description,.hc-demandes-vide,.hc-demande-meta span:first-child){
+ color:var(--hc-shell-muted)!important;
+}
+.hc-mode-sombre #app.visible #page-client-dashboard #client-demandes-liste .hc-demandes-compteur{
+ background:var(--hc-dark-tint)!important;
+ color:var(--hc-shell-navy)!important;
+}
+.hc-mode-sombre #app.visible #page-client-dashboard #client-demandes-liste .hc-demande-details>summary{
+ color:#b8dcff!important;
+}
+.hc-mode-sombre #app.visible #page-client-dashboard #client-demandes-liste .hc-nouveau{
+ color:#b8dcff!important;background:#294466!important;border-color:#485b72!important;
+}
