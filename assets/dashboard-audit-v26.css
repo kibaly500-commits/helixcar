@@ -339,3 +339,11 @@ body:has(#app.visible .page.active[id^="page-client-"]) #modal-quitter-espace .m
 .hc-mode-sombre #app.visible #page-admin-devis :is(input,textarea)::placeholder,
 .hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) #modal-new-mission input::placeholder{color:#c4d2e6!important;opacity:1}
 .hc-mode-sombre #app.visible .page[id^=page-admin-] tbody td{border-color:var(--hc-shell-divider)!important}
+
+/* V26.1 — vérification hébergée : la coque du formulaire intégré et l'aide du numéro client. */
+#app.visible #page-client-dashboard #client-numero-permanent small{color:var(--hc-shell-muted)!important}
+#app.visible #page-client-nouvelle-demande #client-cadre-retour{background:#edf5ff!important;color:#18549a!important;border-color:#dce3eb!important}
+.hc-mode-sombre #app.visible #page-client-nouvelle-demande.active{background:#111b29!important;color:#e3edf8!important}
+.hc-mode-sombre #app.visible #page-client-nouvelle-demande :is(.card,#client-demande-cadre){background:#1b2839!important;border-color:#485b72!important;color:#e3edf8!important}
+.hc-mode-sombre #app.visible #page-client-nouvelle-demande #client-cadre-retour{background:#294466!important;color:#d4e9ff!important;border-color:#485b72!important}
+.hc-mode-sombre #app.visible #page-client-nouvelle-demande #client-cadre-titre{color:#e3edf8!important}
