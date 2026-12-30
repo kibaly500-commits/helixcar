@@ -1494,6 +1494,10 @@ body.scroll-verrouille { overflow: hidden; }
 
       <!-- ADMIN: Dashboard -->
       <div class="page" id="page-admin-dashboard">
+        <section class="card" id="hc-email-recette-card" style="display:none;margin-bottom:16px">
+          <div class="card-header"><div><div class="card-title">Suivi des e-mails</div><div class="card-sub">Recette Resend · adresses de test uniquement</div></div><button type="button" class="btn btn-outline btn-sm" onclick="chargerCourrielsRecetteAdmin()">Actualiser</button></div>
+          <div class="card-body" id="hc-email-recette-liste" role="status" aria-live="polite"></div>
+        </section>
 
 
         <div id="alerte-nouvelles-demandes" class="alert alert-warning" style="display:none;margin-bottom:14px;cursor:pointer" onclick="showPage('admin-devis')"></div>
@@ -9019,8 +9023,37 @@ function _premierJourDuMoisSuivant() {
   return new Date(d.getFullYear(), d.getMonth() + 1, 1).toISOString();
 }
 
+// Recette V44 : lecture admin seulement, pas d'envoi depuis ce panneau.
+var _hcCourrielsRecetteLecture=0;
+async function chargerCourrielsRecetteAdmin(){
+  if(currentRole!=='admin')return;
+  var seq=++_hcCourrielsRecetteLecture,card=document.getElementById('hc-email-recette-card'),zone=document.getElementById('hc-email-recette-liste');
+  if(!card||!zone)return;
+  var session=window.HCSync&&window.HCSync.capture();
+  var valide=()=>seq===_hcCourrielsRecetteLecture&&currentRole==='admin'&&(!session||window.HCSync.safe(session));
+  try{
+    var r=await sbAuth.rpc('hc_email_recette_etat_admin');
+    if(!valide())return;
+    if(r.error||!Array.isArray(r.data))throw Error('lecture');
+    if(!r.data.length){card.style.display='none';zone.replaceChildren();return;}
+    card.style.display='';zone.replaceChildren();
+    var labels={pending:'À envoyer',sending:'En cours',retry:'Nouvelle tentative prévue',failed:'Échec à traiter',reconcile:'À rapprocher',accepted:'Accepté par Resend'};
+    var remises={sent:'Envoyé',delivered:'Remis au serveur destinataire',delayed:'Livraison retardée',bounced:'Adresse refusée',complained:'Signalé comme indésirable',failed:'Échec de livraison',suppressed:'Envoi bloqué'};
+    r.data.forEach(function(row){
+       var bloc=document.createElement('div');bloc.style.cssText='display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:12px 0;border-bottom:1px solid var(--border,#d8dfe8)';
+       var txt=document.createElement('div');txt.style.cssText='min-width:0;flex:1 1 190px;overflow-wrap:anywhere';
+       var nom=document.createElement('strong');nom.textContent=row.type==='qa_admin_demande'?'Notification admin':'Confirmation client';txt.appendChild(nom);
+       var meta=document.createElement('div');meta.className='card-sub';meta.textContent=(row.reference||'')+' · '+Number(row.tentatives||0)+' tentative(s)';txt.appendChild(meta);
+       var statut=document.createElement('div');statut.style.cssText='font-size:.86rem;font-weight:650;overflow-wrap:anywhere';
+       statut.textContent=remises[row.remise]||labels[row.etat]||'État indisponible';
+       if(row.erreur&&row.etat==='accepted'&&!remises[row.remise])statut.textContent+=' · vérification en attente';
+       bloc.append(txt,statut);zone.appendChild(bloc);
+    });
+  }catch(e){if(!valide())return;card.style.display='';zone.textContent='Suivi des e-mails momentanément indisponible. Actualisez pour réessayer.';}
+}
 function chargerAccueilAdmin() {
   var _hcSyncTasks = [];
+  _hcSyncTasks.push(chargerCourrielsRecetteAdmin());
 
   var _hcSyncCycle = window.HCSync && window.HCSync.capture();
 
