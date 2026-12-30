@@ -7149,6 +7149,53 @@ body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#mo
 body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion)
   :is(input,textarea)::placeholder {color:#8B96A4!important;opacity:1!important;}
 </style>
+<style id="hc-formulaires-etats-v39" media="screen">
+/* Les états transitoires/désactivés ne doivent pas reprendre le dégradé
+   rouge des anciennes règles. La désactivation et la validation restent
+   strictement inchangées. */
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .btn-primary:not(:disabled):not([aria-disabled="true"]):not(.btn-danger):not(.hc-video-btn--danger) {
+  box-shadow:0 9px 24px rgba(24,84,154,.16)!important;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .btn-primary:not(:disabled):not([aria-disabled="true"]):not(.btn-danger):not(.hc-video-btn--danger):hover {
+  box-shadow:0 12px 28px rgba(24,84,154,.20)!important;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) .btn-primary:is(:disabled,[aria-disabled="true"]):not(.btn-danger):not(.hc-video-btn--danger) {
+  background:#E1E9F3!important; color:#526A85!important;
+  border-color:#CAD9EB!important; opacity:1!important; box-shadow:none!important;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur) .btn-step-next:disabled {
+  background:#DCE8F7!important;color:#194477!important;border-color:#AAC4E2!important;
+}
+body:not(.hc-integre) > #modal-client .veh-sous-valider:not(:disabled) {
+  background:#18549A!important; color:#fff!important;
+}
+body:not(.hc-integre) > #modal-client .veh-sous-valider:not(:disabled):hover {background:#123D70!important;}
+body:not(.hc-integre) > #modal-client .veh-btn-dupliquer {
+  border-color:#A5BFDD!important;color:#18549A!important;
+}
+body:not(.hc-integre) > #modal-client .veh-btn-dupliquer:hover {background:#EDF4FC!important;}
+body:not(.hc-integre) > #modal-client :is(.veh-btn-effacer,.veh-sous-effacer):hover {color:#A6343A!important;}
+/* Les calendriers et heures sont montés en dehors de la fenêtre.
+   Limiter la recoloration au formulaire public actif. */
+body:not(.hc-integre):has(#modal-client.open) > :is(.hc-cal-overlay,.hp-overlay,#hc-dupliquer-overlay) {
+  --accent:#18549A;--accent-deep:#123D70;--yellow:#18549A;
+}
+body:not(.hc-integre):has(#modal-client.open) > .hc-cal-overlay :is(.hc-cal-jour--p1-borne,.hc-cal-legende .p1) {background:#18549A!important;color:#fff!important;}
+body:not(.hc-integre):has(#modal-client.open) > .hc-cal-overlay :is(.hc-cal-jour--fin,.hc-cal-legende .fin) {background:#397BC3!important;color:#fff!important;}
+body:not(.hc-integre):has(#modal-client.open) > .hc-cal-overlay :is(.hc-cal-jour--p2-borne,.hc-cal-legende .p2) {background:#173553!important;color:#fff!important;}
+body:not(.hc-integre):has(#modal-client.open) > .hc-cal-overlay .hc-cal-jour--p1-inter {background:#E4EFFC!important;color:#102038!important;}
+body:not(.hc-integre):has(#modal-client.open) > .hc-cal-overlay .hc-cal-jour--p2-inter {background:#D2E0F0!important;color:#102038!important;}
+body:not(.hc-integre):has(#modal-client.open) > .hc-cal-overlay .hc-cal-jour--transition {background:linear-gradient(135deg,#18549A 50%,#173553 50%)!important;color:#fff!important;}
+body:not(.hc-integre):has(#modal-client.open) > .hc-cal-overlay .hc-cal-jour--double {background:conic-gradient(#18549A 0 50%,#397BC3 50% 100%)!important;border-color:#A5BFDD!important;}
+body:not(.hc-integre):has(#modal-client.open) > .hc-cal-overlay .hc-cal-jour--triple {background:conic-gradient(#18549A 0 33.333%,#397BC3 33.333% 66.666%,#173553 66.666% 100%)!important;border-color:#A5BFDD!important;}
+body:not(.hc-integre):has(#modal-client.open) > .hc-cal-overlay #hc-cal-grille[data-hc-periode="nettoyage"] .hc-cal-jour--p1-inter {background:transparent!important;}
+body:not(.hc-integre):has(#modal-client.open) > .hc-cal-overlay #hc-cal-grille[data-hc-periode="nettoyage"] .hc-cal-jour--p1-inter::after {background:#18549A!important;}
+body:not(.hc-integre):has(#modal-client.open) > :is(.hc-cal-overlay .hc-cal-action-ok,.hp-overlay .hp-action-ok,.hp-overlay .hp-groupe-label) {color:#18549A!important;}
+body:not(.hc-integre):has(#modal-client.open) > :is(.hc-cal-overlay .hc-cal-action-ok,.hp-overlay .hp-action-ok,.hp-overlay .hp-step-btn,.hp-overlay .hp-valeur):hover {background:#EDF4FC!important;color:#18549A!important;}
+body:not(.hc-integre):has(#modal-client.open) > .hp-overlay .hp-valeur.selectionnee {background:#18549A!important;color:#fff!important;}
+body:not(.hc-integre):has(#modal-client.open) > #hc-dupliquer-overlay #hc-dupliquer-go:not(:disabled) {background:#18549A!important;color:#fff!important;}
+body:not(.hc-integre):has(#modal-client.open) > #hc-dupliquer-overlay #hc-dupliquer-go:disabled {background:#E1E9F3!important;color:#526A85!important;}
+</style>
 </head>
 
 <body>
