@@ -1586,15 +1586,15 @@ body.scroll-verrouille { overflow: hidden; }
 
       <!-- ADMIN: Missions -->
       <div class="page" id="page-admin-missions">
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
-          <button class="btn btn-sm btn-dark" id="missions-actives-convoyage" onclick="choisirArchivesMissions('convoyage',false)">Missions actives</button>
-          <button class="btn btn-sm btn-outline" id="missions-archives-convoyage" onclick="choisirArchivesMissions('convoyage',true)">Archives</button>
-          <input type="search" id="missions-recherche-convoyage" aria-label="Rechercher une référence de mission" placeholder="Rechercher une référence…" oninput="rechercherReferenceMission('convoyage',this.value)" style="padding:9px 12px;border:1px solid #ddd;border-radius:8px;max-width:100%">
+        <div class="hc-operations-toolbar">
+          <div class="hc-operations-tabs" role="group" aria-label="État des missions">
+            <button type="button" class="btn btn-sm btn-dark" id="missions-actives-convoyage" aria-pressed="true" onclick="choisirArchivesMissions('convoyage',false)">Missions actives</button>
+            <button type="button" class="btn btn-sm btn-outline" id="missions-archives-convoyage" aria-pressed="false" onclick="choisirArchivesMissions('convoyage',true)">Archives</button>
+          </div>
+          <label class="hc-operations-search" for="missions-recherche-convoyage">Rechercher une mission<input type="search" id="missions-recherche-convoyage" aria-label="Rechercher une référence de mission" placeholder="Rechercher une référence…" oninput="rechercherReferenceMission('convoyage',this.value)"></label>
+          <button type="button" class="btn btn-primary hc-operations-create" onclick="openNewMission()">+ Créer une mission</button>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px">
-          <div></div>
-          <button class="btn btn-primary" onclick="openNewMission()">+ Créer une mission</button>
-        </div>
+
         <div class="card">
           <div class="card-header"><div class="card-title">Missions de convoyage</div><div class="card-sub" id="missions-count-sub"></div></div>
           <div class="table-wrap">
@@ -1608,14 +1608,15 @@ body.scroll-verrouille { overflow: hidden; }
         </div>
       </div>
       <div class="page" id="page-admin-autres-missions">
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
-          <button class="btn btn-sm btn-dark" id="missions-actives-autres" onclick="choisirArchivesMissions('autres',false)">Missions actives</button>
-          <button class="btn btn-sm btn-outline" id="missions-archives-autres" onclick="choisirArchivesMissions('autres',true)">Archives</button>
-          <input type="search" id="missions-recherche-autres" aria-label="Rechercher une référence de mission" placeholder="Rechercher une référence…" oninput="rechercherReferenceMission('autres',this.value)" style="padding:9px 12px;border:1px solid #ddd;border-radius:8px;max-width:100%">
+        <div class="hc-operations-toolbar">
+          <div class="hc-operations-tabs" role="group" aria-label="État des missions">
+            <button type="button" class="btn btn-sm btn-dark" id="missions-actives-autres" aria-pressed="true" onclick="choisirArchivesMissions('autres',false)">Missions actives</button>
+            <button type="button" class="btn btn-sm btn-outline" id="missions-archives-autres" aria-pressed="false" onclick="choisirArchivesMissions('autres',true)">Archives</button>
+          </div>
+          <label class="hc-operations-search" for="missions-recherche-autres">Rechercher une mission<input type="search" id="missions-recherche-autres" aria-label="Rechercher une référence de mission" placeholder="Rechercher une référence…" oninput="rechercherReferenceMission('autres',this.value)"></label>
+          <button type="button" class="btn btn-primary hc-operations-create" onclick="openNewMission()">+ Créer une mission</button>
         </div>
-        <div style="display:flex;justify-content:flex-end;margin-bottom:20px">
-          <button class="btn btn-primary" onclick="openNewMission()">+ Créer une mission</button>
-        </div>
+
         <div class="card" id="interventions-table-carte">
           <div class="card-header"><div class="card-title">Autres missions</div></div>
           <div class="table-wrap"><table><thead><tr><th>Référence / Prestation</th><th>Lieu / Contact</th><th>Client</th><th>Professionnel</th><th>Période</th><th>Horaires</th><th>Prix TTC</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="interventions-table"></tbody></table></div>
@@ -2544,7 +2545,7 @@ const NAVS = {
   client: [
     { id: 'client-dashboard', icon: '📊', label: 'Tableau de bord' },
     { id: 'client-missions',  icon: '🚗', label: 'Mes prestations', badgeDynamique:true },
-    { id: 'client-planning', icon: '🗓️', label: 'Planning' },
+    { id: 'client-planning', icon: '🗓️', label: 'Mon planning' },
     {id:'client-devis',icon:'📄',label:'Mes devis',badgeDynamique:true},
     { id: 'client-infos',     icon: '📝', label: 'Informations à compléter', badgeDynamique:true },
     { id: 'client-notation',  icon: '⭐', label: 'Évaluer', badgeDynamique: true },
@@ -3720,11 +3721,13 @@ function _resumeEtapesMissionClient(m){
 function _partenaireMissionClient() { return ''; }
 let recapMissionClientGeneration=0;
 async function ouvrirRecapMissionClient(id) {
-  const generation=++recapMissionClientGeneration;
+  if(currentRole!=='client')return;
+  const generation=++recapMissionClientGeneration,uid=window._dernierAuthUserTraite||null;
+  const encoreValide=()=>generation===recapMissionClientGeneration&&currentRole==='client'&&(window._dernierAuthUserTraite||null)===uid&&document.getElementById('modal-recap-mission-client')?.classList.contains('open');
   const zone=document.getElementById('recap-mission-client-contenu');zone.textContent='Chargement…';openModal('recap-mission-client');
   try {
     const r=await sbAuth.from('v_mes_missions').select('*').eq('id',id).single();
-    if(generation!==recapMissionClientGeneration)return;
+    if(!encoreValide())return;
     if(r.error||!r.data)throw Error('indisponible');
     const m=r.data,surPlace=missionSurPlace(m),transport=_estTransportClient(m),suivi=_suiviMissionClient(m);
     const valeur=v=>v!==null&&v!==undefined&&String(v).trim()!=='';
@@ -3766,38 +3769,71 @@ async function ouvrirRecapMissionClient(id) {
     // Une réouverture doit toujours montrer le parcours, non l'ancien scroll.
     const modalZone=zone.closest('.modal');if(modalZone)modalZone.scrollTop=0;
     const overlay=zone.closest('.modal-overlay');if(overlay)overlay.scrollTop=0;
-  }catch(e){if(generation!==recapMissionClientGeneration)return;zone.textContent='Ce récapitulatif est momentanément indisponible. Fermez puis réessayez.';}
+  }catch(e){if(!encoreValide())return;zone.textContent='Ce récapitulatif est momentanément indisponible. Fermez puis réessayez.';}
 }
 
-async function loadMissionsClient() {
-  var _hcSyncCycle = window.HCSync && window.HCSync.capture();
-
-  const tbody = document.getElementById('client-missions-table');
-  if (!tbody) return;
-  const sub = document.getElementById('client-missions-sub');
-  if (!_hcSyncCycle) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#888;padding:20px">Chargement…</td></tr>'; }
-  let missions = [];
-  try { missions = await chargerMissionsSuiviClient();
-  if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
- }
-  catch (e) {
- if (_hcSyncCycle) return;
-
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--red);padding:20px">Le suivi de vos missions est momentanément indisponible. Utilisez Actualiser pour reprendre.</td></tr>';
-    return;
+// Les lignes et les contrôles conservent leur identité DOM durant les lectures périodiques.
+function _clientMissionsInterruption(tbody) {
+  if(tbody._hcInteraction)return tbody._hcInteraction;
+  const state={pointer:null,pending:null,timer:null};tbody._hcInteraction=state;
+  const release=()=>{clearTimeout(state.timer);state.timer=null;state.pointer=null;const task=state.pending;state.pending=null;if(task)task();};
+  tbody.addEventListener('pointerdown',e=>{if(e.isPrimary===false||!e.target.closest('button,a'))return;clearTimeout(state.timer);state.pointer=e.pointerId;state.timer=setTimeout(release,10000);},true);
+  document.addEventListener('pointerup',e=>{if(state.pointer!==e.pointerId)return;clearTimeout(state.timer);state.timer=setTimeout(release,400);},true);
+  document.addEventListener('pointercancel',e=>{if(state.pointer!==e.pointerId)return;clearTimeout(state.timer);state.timer=setTimeout(release,0);},true);
+  document.addEventListener('click',()=>{if(state.pointer!==null){clearTimeout(state.timer);state.timer=setTimeout(release,0);}},true);
+  window.addEventListener('blur',release);
+  return state;
+}
+function _clientMissionsPeindre(tbody,html){
+  const temp=document.createElement('tbody');temp.innerHTML=html;
+  const next=Array.from(temp.children),old=Array.from(tbody.children),byId=new Map(old.filter(r=>r.dataset.mission).map(r=>[r.dataset.mission,r]));
+  if(next.length===1&&!next[0].dataset.mission){if(tbody.innerHTML!==temp.innerHTML)tbody.replaceChildren(next[0]);return;}
+  const keep=new Set();let cursor=tbody.firstElementChild;
+  function syncActionCell(target,source){
+    const key=e=>e.hasAttribute('data-suivi-docs')?'documents':e.getAttribute('data-hc-action')||e.getAttribute('onclick')||e.tagName+':'+e.className+':'+e.textContent;
+    const existing=new Map(Array.from(target.children).map(e=>[key(e),e]));const used=new Set();let position=target.firstChild;
+    for(const n of Array.from(source.childNodes)){
+      let node=n.nodeType===1?existing.get(key(n)):position?.nodeType===3&&position.textContent===n.textContent?position:null;
+      if(node&&node.nodeType===1&&node.tagName!==n.tagName)node=null;
+      if(node&&node.nodeType===1){const docs=node.hasAttribute('data-client-doc-count'),wasClosed=node.hasAttribute('data-client-doc-closed');
+        for(const a of Array.from(node.attributes))if(!n.hasAttribute(a.name)&&!(docs&&a.name==='title'))node.removeAttribute(a.name);
+        for(const a of Array.from(n.attributes))if(node.getAttribute(a.name)!==a.value)node.setAttribute(a.name,a.value);
+        // Le nombre de documents est actualisé séparément ; ne pas effacer son libellé à chaque cycle.
+        if(!docs||wasClosed!==n.hasAttribute('data-client-doc-closed'))if(node.innerHTML!==n.innerHTML)node.innerHTML=n.innerHTML;
+      }
+      if(!node)node=n;used.add(node);if(node!==position)target.insertBefore(node,position);position=node.nextSibling;
+    }
+    for(const n of Array.from(target.childNodes))if(!used.has(n))n.remove();
   }
-  const search=document.getElementById('client-missions-recherche');
+  for(const n of next){const id=n.dataset.mission;let row=byId.get(id);if(row&&row.cells.length===n.cells.length){for(let i=0;i<row.cells.length;i++){const oldCell=row.cells[i],newCell=n.cells[i];if(oldCell.classList.contains('hc-client-actions'))syncActionCell(oldCell,newCell);else if(oldCell.innerHTML!==newCell.innerHTML)oldCell.innerHTML=newCell.innerHTML;}}else row=n;
+    keep.add(row);if(row!==cursor)tbody.insertBefore(row,cursor);cursor=row.nextElementSibling;
+  }
+  for(const row of Array.from(tbody.children))if(!keep.has(row))row.remove();
+}
+async function loadMissionsClient() {
+  if(currentRole!=='client')return;
+  const cycle=window.HCSync?.capture(),uid=window._dernierAuthUserTraite||null;
+  const tbody=document.getElementById('client-missions-table');if(!tbody)return;
+  const sub=document.getElementById('client-missions-sub'),search=document.getElementById('client-missions-recherche');
+  const interaction=_clientMissionsInterruption(tbody);
+  if(tbody._hcOwner!==uid){tbody._hcOwner=uid;tbody._hcRenderGeneration=null;interaction.pending=null;tbody.replaceChildren();if(sub)sub.textContent='';}
+  const ticket=(tbody._hcGeneration||0)+1;tbody._hcGeneration=ticket;
+  const valid=()=>currentRole==='client'&&(window._dernierAuthUserTraite||null)===uid&&tbody.isConnected&&tbody._hcGeneration===ticket&&(!cycle||window.HCSync.safe(cycle));
+  if(!tbody.children.length)_clientMissionsPeindre(tbody,'<tr><td colspan="6" style="text-align:center;color:#888;padding:20px">Chargement…</td></tr>');
+  let missions=[];
+  try{missions=await chargerMissionsSuiviClient();if(!valid())return;}
+  catch(e){if(!valid()||cycle)return;if(!tbody.querySelector('[data-mission]'))_clientMissionsPeindre(tbody,'<tr><td colspan="6" style="text-align:center;color:var(--red);padding:20px">Le suivi de vos missions est momentanément indisponible. Utilisez Actualiser pour reprendre.</td></tr>');return;}
+  tbody._hcRenderGeneration=ticket;
   const normaliser=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
   const render=()=>{
+  // Une modification du filtre est volontaire ; ne jamais réinjecter un ancien résultat après changement de rôle/compte.
+  if(currentRole!=='client'||(window._dernierAuthUserTraite||null)!==uid||tbody._hcRenderGeneration!==ticket)return;
   const q=normaliser(search?.value),resultats=q?missions.filter(m=>[m.reference,m.reference_courte,referenceMission(m)].some(v=>normaliser(v).includes(q))):missions;
-  if(sub)sub.textContent=q?resultats.length+' résultat'+(resultats.length===1?'':'s')+' sur '+missions.length:missions.length+' prestation'+(missions.length===1?'':'s');
-  if(!resultats.length&&q){tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:20px">Aucune prestation ne correspond à cette référence.</td></tr>';return;}
-  if (!missions.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#888;padding:20px">'
-      + 'Aucune mission pour le moment. Vos missions apparaîtront ici dès que leur préparation sera finalisée.</td></tr>';
-    return;
-  }
-  tbody.innerHTML = resultats.map(function (m) {
+  const label=q?resultats.length+' résultat'+(resultats.length===1?'':'s')+' sur '+missions.length:missions.length+' prestation'+(missions.length===1?'':'s');
+  if(sub&&sub.textContent!==label)sub.textContent=label;
+  let empty='';if(!resultats.length&&q)empty='<tr><td colspan="6" style="text-align:center;padding:20px">Aucune prestation ne correspond à cette référence.</td></tr>';
+  else if(!missions.length)empty='<tr><td colspan="6" style="text-align:center;color:#888;padding:20px">Aucune mission pour le moment. Vos missions apparaîtront ici dès que leur préparation sera finalisée.</td></tr>';
+  const html = resultats.map(function (m) {
     let evaluation = '';
     if (m.evaluee) evaluation = '<span class="badge badge-done">' + escapeHtml(String(m.evaluation_note)) + '/20</span>';
     else if (m.statut === 'terminee') evaluation = '<button class="btn btn-sm btn-outline" onclick="showPage(\'client-notation\')">À évaluer</button>';
@@ -3809,7 +3845,8 @@ async function loadMissionsClient() {
       + '<td class="hc-client-phase" data-label="Statut"><div><span class="badge '+(_suiviMissionClient(m).retard?'badge-refused':'badge-progress')+'">' + escapeHtml(_phaseMissionClient(m)) + '</span>'+_resumeEtapesMissionClient(m)+'</div></td>'
       + '<td class="hc-client-actions" data-label="Actions"><button class="btn btn-sm btn-outline" '+actionHtml('ouvrirRecapMissionClient',[m.id])+'>Voir le récapitulatif</button> <button type="button" class="btn btn-sm btn-outline" data-client-doc-count '+(m.statut==='terminee'||m.validee_paiement===true?'data-client-doc-closed ':'')+'data-suivi-docs="'+escapeHtml(m.id)+'">'+(m.statut==='terminee'||m.validee_paiement===true?'Consulter les documents':'Documents')+'</button> '+evaluation+'</td></tr>';
   }).join('');
-  window.HCSuivi?.refreshCounts();
+  const paint=()=>{if(currentRole!=='client'||(window._dernierAuthUserTraite||null)!==uid||tbody._hcRenderGeneration!==ticket)return;_clientMissionsPeindre(tbody,empty||html);window.HCSuivi?.refreshCounts();};
+  if(interaction.pointer!==null)interaction.pending=paint;else{interaction.pending=null;paint();}
   };if(search)search.oninput=render;render();
 }
 
@@ -5585,7 +5622,7 @@ const PAGE_TITLES = {
   'convoyeur-profil':     ['Mon profil', 'Vos informations'],
   'client-dashboard':    ['Tableau de bord', 'Bienvenue'],
   'client-nouvelle-demande': ['Nouvelle demande', 'Convoyage, stockage, nettoyage ou recherche d\'un professionnel'],
-  'client-planning': ['Planning', 'Retrouvez vos prestations par jour'],
+  'client-planning': ['Mon planning', 'Retrouvez vos prestations par jour'],
   'client-missions':     ['Mes prestations', 'Historique et suivi'],
   'client-infos':        ['Informations à compléter', 'Ce qu\'il nous manque pour organiser vos prestations'],
   'client-notation':     ['Évaluer mes missions', 'Vos missions terminées à évaluer, et vos évaluations envoyées'],
@@ -9366,6 +9403,8 @@ function choisirArchivesMissions(type,archives) {
   filtresMissionsAdmin[type].archives=archives;
   document.getElementById('missions-actives-'+type).className='btn btn-sm '+(!archives?'btn-dark':'btn-outline');
   document.getElementById('missions-archives-'+type).className='btn btn-sm '+(archives?'btn-dark':'btn-outline');
+  document.getElementById('missions-actives-'+type).setAttribute('aria-pressed',String(!archives));
+  document.getElementById('missions-archives-'+type).setAttribute('aria-pressed',String(archives));
   loadMissions();
 }
 var rechercheMissionDelai;
@@ -9439,7 +9478,7 @@ function ligneIntervention(m, admin, actions, client, partenaire) {
     + (admin ? '<td>' + client + '</td><td>' + partenaire + '</td>' : '')
     + '<td>' + escapeHtml(periodeIntervention(m)) + '</td><td>' + escapeHtml(horairesIntervention(m)) + '</td>'
     + '<td><strong>' + (montant != null ? escapeHtml(String(montant)) + ' €' : '—') + '</strong></td>'
-    + '<td>' + statut + '</td><td><div style="display:flex;gap:6px;flex-wrap:wrap">' + fiche + actions + '</div></td></tr>';
+    + '<td>' + statut + '</td><td class="hc-operation-actions-cell"><div class="hc-operation-actions">' + fiche + actions + '</div></td></tr>';
 }
 
 function loadMissions() {
@@ -9579,7 +9618,7 @@ function loadMissions() {
         + '<td>' + afficherMontantMission(prix) + '</td>'
         + '<td>' + badge + '</td>'
         + '<td>' + lettreVdv + '</td>'
-        + '<td style="display:flex;gap:4px;flex-wrap:wrap">' + actions + '</td>'
+        + '<td class="hc-operation-actions-cell"><div class="hc-operation-actions">' + actions + '</div></td>'
         + '</tr>';
     }).join('');
     if (interventions.length) document.getElementById('interventions-table').innerHTML = interventions.join('');
@@ -16262,5 +16301,9 @@ function declencherChampFichier(id) {
 <script src="assets/signalements.js"></script>
 <link rel="stylesheet" href="assets/dashboard-shell-v23.css" media="screen">
 <script src="assets/dashboard-shell-v23.js"></script>
+<link rel="stylesheet" href="assets/dashboard-controls-v24.css" media="screen">
+<script src="assets/dashboard-request-color-v24.js"></script>
+<link rel="stylesheet" href="assets/documents-mission-v24.css" media="screen">
+<link rel="stylesheet" href="assets/dashboard-dark-v25.css" media="screen">
 </body>
 </html>
