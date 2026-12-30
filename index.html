@@ -24733,6 +24733,32 @@ body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-stage::after
   }
 }
 </style>
+<style id="hc-vitrine-desktop-v33" media="screen">
+/* V33 — retouches demandées sur ordinateur uniquement.
+   La version iPhone validée, la vidéo, les animations, les devis et les
+   espaces connectés restent identiques. */
+@media (min-width:901px){
+  body:not(.hc-integre) > #services {
+    background:linear-gradient(180deg,#E8F1FC 0%,#F1F6FC 58%,#F7FAFD 100%)!important;
+  }
+  body:not(.hc-integre) > #services .section-h2 {
+    color:#18549A;
+  }
+  body:not(.hc-integre) > #services .section-sub {
+    color:#3C5677;
+  }
+  body:not(.hc-integre) > #services .service-card:not(:nth-child(1)) {
+    background:#fff!important; border-color:#D0DEEF!important;
+  }
+  body:not(.hc-integre) > #services .service-card:not(:nth-child(1)):hover {
+    border-color:#18549A!important;
+  }
+  body:not(.hc-integre) > #renfort-ponctuel .renfort-match {
+    grid-column:2; grid-row:1 / span 3;
+    align-self:center; justify-self:stretch; min-width:0;
+  }
+}
+</style>
 </body>
 
 </html>
