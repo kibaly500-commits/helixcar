@@ -1496,7 +1496,7 @@ body.scroll-verrouille { overflow: hidden; }
       <div class="page" id="page-admin-dashboard">
         <section class="card" id="hc-email-recette-card" style="display:none;margin-bottom:16px">
           <div class="card-header"><div><div class="card-title">Suivi des e-mails</div><div class="card-sub">Mode test uniquement · aucun e-mail réel aux clients</div></div><button type="button" class="btn btn-outline btn-sm" onclick="chargerCourrielsRecetteAdmin()">Actualiser</button></div>
-          <div class="card-sub" style="padding:0 16px 8px;line-height:1.55">Chaque demande doit avoir deux mails : un au client et un à HelixCar. « Mail reçu » signifie que la messagerie l’a accepté, pas qu’il a été lu.</div>
+          <div class="card-sub" style="padding:0 16px 8px;line-height:1.55">Seuls les problèmes sont affichés sur l’accueil. Les autres demandes restent dans l’historique.</div>
           <div class="card-body" id="hc-email-recette-liste" role="status" aria-live="polite"></div>
         </section>
 
@@ -9037,6 +9037,8 @@ async function chargerCourrielsRecetteAdmin(){
     if(!valide())return;
     if(r.error||!Array.isArray(r.data))throw Error('lecture');
     if(!r.data.length){card.style.display='none';zone.replaceChildren();return;}
+    var ancienHistorique=document.getElementById('hc-mails-historique'),ancienFiltre=document.getElementById('hc-mails-filtre');
+    var historiqueOuvert=!!(ancienHistorique&&ancienHistorique.open),recherche=ancienFiltre?ancienFiltre.value:'',filtreFocus=ancienFiltre===document.activeElement;
     card.style.display='';zone.replaceChildren();
     var types={
       qa_admin_demande:['À HelixCar','Notification de nouvelle demande'],
@@ -9072,14 +9074,31 @@ async function chargerCourrielsRecetteAdmin(){
     }
     var groupes=new Map(),diagnostics=[];
     r.data.forEach(function(row){if(row.type==='qa_statut_remise'){diagnostics.push(row);return;}var ref=row.reference||'Demande de test';if(!groupes.has(ref))groupes.set(ref,[]);groupes.get(ref).push(row);});
-    groupes.forEach(function(rows,reference){
+    function afficherGroupe(rows,reference,conteneur){
        var groupe=document.createElement('section');groupe.style.cssText='border:1px solid var(--border,#d8dfe8);border-radius:12px;padding:12px 14px;margin:6px 0 14px';
        var titre=document.createElement('strong');titre.textContent='Demande '+reference;groupe.appendChild(titre);
        var env=rows.filter(function(r){return r.etat==='accepted';}).length,rec=rows.filter(estRecu).length;
        var compteur=document.createElement('div');compteur.className='card-sub';compteur.style.cssText='margin-top:5px;font-weight:650';compteur.textContent=env+'/'+rows.length+' mails envoyés · '+rec+'/'+rows.length+' mails reçus';groupe.appendChild(compteur);
-       if(env<rows.length||rec<rows.length){var alerte=document.createElement('div');alerte.style.cssText='font-size:.88rem;font-weight:650;margin-top:8px';var nonEnv=rows.filter(function(r){return ['missing','failed'].includes(r.etat);}).length;alerte.textContent=nonEnv?'⚠ '+nonEnv+' mail(s) non envoyé(s) — à vérifier':'Suivi à vérifier : '+(rows.length-rec)+' réception(s) non confirmée(s)';groupe.appendChild(alerte);}
-       rows.forEach(function(row){ligneMail(row,groupe);});zone.appendChild(groupe);
-    });
+       if(env<rows.length||rec<rows.length){var alerte=document.createElement('div');alerte.style.cssText='font-size:.88rem;font-weight:650;margin-top:8px';var nonEnv=rows.filter(function(r){return ['missing','failed'].includes(r.etat);}).length;alerte.textContent=nonEnv?'⚠ '+nonEnv+' mail(s) non envoyé(s) — à vérifier':rows.some(estAnomalie)?'Suivi à vérifier : '+(rows.length-rec)+' réception(s) non confirmée(s)':'Envoi ou réception en cours';groupe.appendChild(alerte);}
+       rows.forEach(function(row){ligneMail(row,groupe);});conteneur.appendChild(groupe);
+    }
+    function estAnomalie(row){
+       if(estRecu(row))return false;
+       if(problemes[row.remise]||row.remise==='delayed'||['missing','failed','reconcile','retry'].includes(row.etat))return true;
+       var depuis=Date.parse(row.accepte_le||row.cree_le||'');
+       return Number.isFinite(depuis)&&Date.now()-depuis>=5*60*1000;
+    }
+    function dateRecente(rows){return Math.max(0,...rows.map(function(r){return Date.parse(r.cree_le||'')||0;}));}
+    var demandes=Array.from(groupes.entries()).sort(function(a,b){return dateRecente(b[1])-dateRecente(a[1]);});
+    var anomalies=demandes.filter(function(g){return g[1].some(estAnomalie);});
+    var bilan=document.createElement('div');bilan.style.cssText='font-weight:650;font-size:.95rem;margin-bottom:12px';bilan.textContent=anomalies.length?'⚠ '+anomalies.length+' demande(s) avec un problème d’e-mail':'✓ Aucune anomalie d’e-mail détectée';zone.appendChild(bilan);
+    anomalies.forEach(function(g){afficherGroupe(g[1],g[0],zone);});
+    var historique=document.createElement('details');historique.id='hc-mails-historique';historique.style.cssText='padding:8px 0';historique.open=historiqueOuvert;
+    var sommaire=document.createElement('summary');sommaire.style.cssText='cursor:pointer;font-size:.92rem;font-weight:650';sommaire.textContent='Historique des e-mails ('+demandes.length+' demande'+(demandes.length!==1?'s':'')+')';historique.appendChild(sommaire);
+    var filtre=document.createElement('input');filtre.id='hc-mails-filtre';filtre.type='search';filtre.className='form-input';filtre.placeholder='Rechercher une référence (ex. HC-2026-8867)';filtre.setAttribute('aria-label','Rechercher une demande par référence');filtre.style.cssText='width:100%;margin:12px 0;min-width:0';filtre.value=recherche;historique.appendChild(filtre);
+    var liste=document.createElement('div');historique.appendChild(liste);
+    function afficherHistorique(){liste.replaceChildren();var q=filtre.value.trim().toLowerCase();var resultats=demandes.filter(function(g){return g[0].toLowerCase().includes(q);});if(!resultats.length){var vide=document.createElement('div');vide.className='card-sub';vide.textContent='Aucune demande trouvée';liste.appendChild(vide);return;}resultats.forEach(function(g){afficherGroupe(g[1],g[0],liste);});}
+    filtre.addEventListener('input',afficherHistorique);afficherHistorique();zone.appendChild(historique);if(filtreFocus&&historiqueOuvert)filtre.focus();
     if(diagnostics.length){var d=document.createElement('details');d.style.cssText='padding:8px 0';var resume=document.createElement('summary');resume.style.cssText='cursor:pointer;font-size:.86rem';resume.textContent='Test technique (hors demandes clients)';d.appendChild(resume);diagnostics.forEach(function(row){ligneMail(row,d);});zone.appendChild(d);}
   }catch(e){if(!valide())return;card.style.display='';zone.textContent='Suivi des e-mails momentanément indisponible. Actualisez pour réessayer.';}
 }
