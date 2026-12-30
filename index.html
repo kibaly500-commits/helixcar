@@ -19569,7 +19569,16 @@ async function _submitClientFormInterne() {
       delete paramsDepot.p_cle_reclamation;
       paramsDepot.p_numero = depotAdmin;
     }
-    return _sb.rpc(depotAdmin ? 'creer_demande_admin' : 'creer_demande_avec_vehicules', paramsDepot)
+    // V44: une seule recette autorisée, avec jeton non publié et un
+    // destinataire imposé par la base. Aucun autre dossier ne change de transport.
+    var rpcDepot = depotAdmin ? 'creer_demande_admin' : 'creer_demande_avec_vehicules';
+    var tokenRecetteMail = '';
+    try { tokenRecetteMail = sessionStorage.getItem('hc_qa_mail_token') || ''; } catch (_) {}
+    if (!depotAdmin && email_val.toLowerCase() === 'helixcarpro+qa-mail-v44-2031@gmail.com' && /^[a-f0-9]{64}$/.test(tokenRecetteMail)) {
+      rpcDepot = 'hc_creer_demande_recette_mail';
+      paramsDepot.p_token = tokenRecetteMail;
+    }
+    return _sb.rpc(rpcDepot, paramsDepot)
       .then(function (res) {
         if (res && res.error) return { error: res.error.message || String(res.error) };
         var retour = res && res.data;
@@ -19713,7 +19722,7 @@ async function _submitClientFormInterne() {
       // jamais pour une simple création de compte. Un échec ici
       // n'interrompt jamais le parcours client.
       try {
-        if (window.emailjs && missionReelle) {
+        if (!_retourSrv.mail_recette_serveur && window.emailjs && missionReelle) {
           var nomAffiche = (type_val === 'pro' && societe_val)
             ? societe_val
             : ((prenom_val || '') + ' ' + (nom_val || '')).trim();
@@ -19788,7 +19797,7 @@ async function _submitClientFormInterne() {
 
       // Envoi email de bienvenue via EmailJS
       try {
-        if (window.emailjs && email_val) {
+        if (!_retourSrv.mail_recette_serveur && window.emailjs && email_val) {
           var msgClient = 'Bonjour ' + prenom_val + ',\n\n' +
             'Bienvenue chez HelixCar ! Votre compte vient d\'être créé avec succès.\n\n' +
             'Votre numero client : ' + clientNum + '\n' +
