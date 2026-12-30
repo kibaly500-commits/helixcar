@@ -5,3 +5,5 @@
 
 /* Confirmation interne indépendante du dialogue natif du navigateur. */
 .hc-com-admin-dialog .hc-com-admin-subject{font-weight:700;overflow-wrap:anywhere;line-height:1.45}.hc-com-admin-status{min-height:1.5em;font-weight:600;line-height:1.5;overflow-wrap:anywhere}.hc-com-admin-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.hc-com-admin-actions .btn{width:100%;margin:0;min-height:44px;white-space:normal}.hc-com-admin-dialog button[hidden]{display:none!important}.hc-com-admin-dialog .btn:disabled{opacity:.55;cursor:not-allowed}
+
+.hc-com-admin-detail .hc-com-texte[hidden],.hc-com-card>p[hidden]{display:none!important}.hc-com-admin-detail .hc-com-content-toggle{min-height:44px;margin:6px 0}.hc-com-admin-detail .hc-com-texte{margin:8px 0;white-space:pre-wrap}
