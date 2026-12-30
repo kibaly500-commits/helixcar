@@ -16390,5 +16390,59 @@ function declencherChampFichier(id) {
 <link rel="stylesheet" href="assets/documents-mission-v24.css" media="screen">
 <link rel="stylesheet" href="assets/dashboard-dark-v25.css" media="screen">
 <link rel="stylesheet" href="assets/dashboard-audit-v26.css" media="screen">
+<style id="hc-admin-sidebar-v49">
+/* HelixCar — administration uniquement : habillage du menu latéral, sans changement des routes. */
+@media screen and (min-width:769px){
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar{
+   background:linear-gradient(165deg,#172e4b 0%,#102139 39%,#0c182b 100%);
+   color:#e4edf9;border-right:1px solid #263d5a;scrollbar-color:#45668c transparent;
+ }
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar .sidebar-logo{
+   min-height:84px;border-bottom:1px solid rgba(168,195,226,.14);padding:24px 18px;
+ }
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar .sidebar-user{
+   margin:14px 12px 12px;padding:13px 12px;
+   background:linear-gradient(135deg,rgba(67,117,185,.24),rgba(22,39,65,.66));
+   border:1px solid rgba(136,181,241,.24);border-radius:13px;box-shadow:0 6px 18px #09142728;
+ }
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar #sb-avatar{
+   width:40px;height:40px;border-radius:12px;
+   background:linear-gradient(145deg,#377ec9,#204f9b);color:white;box-shadow:0 3px 12px #0e2b61a0;
+   border:1px solid rgba(190,220,255,.35);font-size:.92rem;
+ }
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar .user-name{color:#f7faff;font-weight:650;}
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar #sb-role.role-admin{
+   background:#2b5b95;color:#e5f1ff;border:1px solid #4d83bb;border-radius:6px;padding:2px 8px;
+   font-weight:650;letter-spacing:.025em;
+ }
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar .sidebar-nav{padding:7px 10px 12px;}
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar .nav-section-label{
+   color:#9cb7d6;font-size:.67rem;font-weight:700;letter-spacing:.1em;
+   padding:12px 12px 9px;border-bottom:1px solid rgba(160,194,228,.13);margin-bottom:7px;
+ }
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar .nav-item{
+   min-height:44px;padding:10px 11px;margin:2px 0;
+   color:#cad9ea;border-radius:9px;gap:10px;border:1px solid transparent;
+   line-height:1.35;font-weight:520;
+ }
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar .nav-item .nav-icon{color:#8eadd1;}
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar .nav-item:hover{
+   color:#f6faff;background:#223c5a;border-color:#334f70;
+ }
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar .nav-item.active{
+   background:linear-gradient(110deg,#275c9f 0%,#204c84 100%);color:#fff;
+   border-color:#4b7fbd;box-shadow:inset 3px 0 0 #9cceff,0 5px 13px #07132638;font-weight:650;
+ }
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar .nav-item.active .nav-icon{color:#e1eeff}
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar .nav-badge{
+   background:#265c9a!important;color:#fff!important;font-size:.67rem;border:1px solid #4b76ad;
+ }
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar .nav-item.active .nav-badge{
+   background:#e2eeff!important;color:#174575!important;border-color:#c4ddff;
+ }
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar .sidebar-footer{padding:12px 10px;border-top:1px solid rgba(160,194,228,.15);}
+ #app.visible:has(>.sidebar #sb-role.role-admin)>.sidebar .sidebar-footer .nav-item{color:#bacee6!important;}
+}
+</style>
 </body>
 </html>
