@@ -72,7 +72,13 @@ async function hydrate(nodes,expectedRole){
  }));
 }
 function refreshVisible(){if(role()==='convoyeur')mount(document);else if(role()==='admin'){mountAdmin(document);const zone=document.getElementById('hc-signal-priority');if(zone)priority(zone);}}
-async function priority(zone){if(!zone||role()!=='admin')return;try{const rows=await read(sbAuth.from('signalements_mission').select('id').in('etat',['ouvert','en_cours']));if(role()!=='admin'||!zone.isConnected)return;zone.replaceChildren(btn('Signalements à traiter · '+rows.length,()=>open()));}catch(e){if(zone.isConnected)zone.textContent='Signalements à actualiser'}}
+async function priority(zone){
+ if(!zone||role()!=='admin')return;const uid=identity(),ticket={};requests.set(zone,ticket);const valid=()=>role()==='admin'&&identity()===uid&&zone.isConnected&&requests.get(zone)===ticket;
+ // Ne jamais remplacer le bouton pendant que son compteur se met à jour.
+ let button=zone.querySelector('[data-hc-signal-priority-button]');
+ if(!button||zone.dataset.hcSignalOwner!==String(uid)){button=btn('Signalements à traiter',()=>{if(role()==='admin'&&identity()===uid)open()});button.dataset.hcSignalPriorityButton='';zone.dataset.hcSignalOwner=String(uid);zone.replaceChildren(button);}
+ try{const rows=await read(sbAuth.from('signalements_mission').select('id').in('etat',['ouvert','en_cours']));if(!valid())return;const label='Signalements à traiter · '+rows.length;if(button.textContent!==label)button.textContent=label;button.removeAttribute('title');}catch(e){if(valid())button.title='Compteur momentanément indisponible. Le suivi reste accessible.';}
+}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hc-signal-admin]');if(b&&role()==='admin')open(b.dataset.hcSignalAdmin)});
 window.addEventListener('hc-session-fermee',close);
 window.HCSignalements={open,mount,mountAdmin,priority,refreshVisible};
