@@ -9070,6 +9070,24 @@ async function chargerCourrielsRecetteAdmin(){
        else if(row.etat==='failed'){detail.textContent='Problème d’envoi : à traiter';}
        else if(row.etat==='accepted'&&row.remise==='unknown'){detail.textContent='Pas encore de confirmation automatique';}
        if(detail.textContent)statut.appendChild(detail);
+       if(['CREER_ENVOI_MANQUANT','RELANCER_MEME_ENVOI','RELANCER_APRES_CORRECTION'].includes(row.action)&&['qa_client_confirmation','qa_admin_demande'].includes(row.type)){
+         var relancer=document.createElement('button');relancer.type='button';relancer.className='btn btn-sm btn-primary';relancer.textContent='Renvoyer le mail';relancer.style.cssText='justify-self:start;margin-top:5px;max-width:100%;';
+         var messageRelance=document.createElement('div');messageRelance.className='card-sub';messageRelance.setAttribute('role','status');
+         relancer.onclick=async function(){
+           if(!valide()||relancer.disabled)return;
+           if(!window.confirm('Relancer uniquement ce mail de test ? Aucun vrai client ne sera contacté.'))return;
+           relancer.disabled=true;
+           try{
+             if(!relancer.dataset.operation)relancer.dataset.operation=crypto.randomUUID();
+             var rr=await sbAuth.rpc('hc_email_recette_relancer_admin',{p_type:row.type,p_operation:relancer.dataset.operation});
+             if(!valide())return;
+             if(rr.error||!rr.data||!rr.data.ok){messageRelance.textContent='Relance non autorisée : vérifiez le statut du mail.';relancer.disabled=false;return;}
+             messageRelance.textContent='Relance enregistrée en recette. Aucun envoi réel en cours.';
+             relancer.textContent='Relance enregistrée';
+           }catch(e){if(valide()){messageRelance.textContent='Relance non confirmée. Réessayez (sans doublon).';relancer.disabled=false;}}
+         };
+         statut.append(relancer,messageRelance);
+       }else if(row.action==='EN_FILE'){var relanceFile=document.createElement('div');relanceFile.className='card-sub';relanceFile.textContent='Mail de test en attente de traitement.';statut.appendChild(relanceFile);}
        bloc.append(txt,statut);conteneur.appendChild(bloc);
     }
     var groupes=new Map(),diagnostics=[];
