@@ -24276,6 +24276,72 @@ body:not(.hc-integre) #modal-connexion .modal-form-group input:focus {
 }
 body:not(.hc-integre) #modal-connexion .hc-forgot-link:hover { color:#18549a !important; }
 </style>
+<style id="hc-vitrine-palette-v28" media="screen">
+/* V28 • Vitrine publique seulement : grands accents choisis.
+   Aucune règle sur les modales, devis, formulaires, logos hors accents non demandés.
+   Dégradé des CTA identique au bouton de connexion V27. */
+body:not(.hc-integre) :is(#accueil #hero-btn-devis,#renfort-ponctuel .renfort-cta,#convoyeurs .convoyeur-text>a.btn-primary,.cta-band .cta-band-btns>a.btn-primary,#devis .pricing-note-inner>a.btn-yellow),
+body:not(.hc-integre) #convoyeurs .steps>.step[data-n]::before{
+ background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 52%),linear-gradient(105deg,#18549a 0%,#28416f 45%,#a43b48 100%) !important;
+ color:#fff !important;
+}
+body:not(.hc-integre) :is(#accueil #hero-btn-devis,#renfort-ponctuel .renfort-cta,#convoyeurs .convoyeur-text>a.btn-primary,.cta-band .cta-band-btns>a.btn-primary,#devis .pricing-note-inner>a.btn-yellow){border-color:#324e7d !important;}
+/* Le dégradé exact des boutons est trop sombre pour de petits caractères
+   sur noir. Version lumineuse dédiée aux textes sur fond sombre. */
+body:not(.hc-integre) :is(#accueil .hero2-h1>em,#fidelite>.section-tag,#devis>.section-tag,#renfort-ponctuel .renfort-tag,#recontact .section-tag,#accueil .hero2-panel-stat-num,#convoyeurs .podium-1 .podium-amount){
+ color:#90bbff !important;
+}
+body:not(.hc-integre) #convoyeurs .convoyeur-text>.section-h2>span{
+ color:#18549a !important;
+}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+ body:not(.hc-integre) :is(#accueil .hero2-h1>em,#fidelite>.section-tag,#devis>.section-tag,#renfort-ponctuel .renfort-tag,#recontact .section-tag,#accueil .hero2-panel-stat-num,#convoyeurs .podium-1 .podium-amount){
+  background-image:linear-gradient(105deg,#70b4ff 0%,#b1b8ed 45%,#f27b87 100%) !important;
+  background-clip:text;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  color:transparent !important;
+ }
+ /* Le titre partenaire est sur fond clair : variante plus profonde. */
+ body:not(.hc-integre) #convoyeurs .convoyeur-text>.section-h2>span{
+  background-image:linear-gradient(105deg,#18549a 0%,#28416f 45%,#a43b48 100%) !important;
+  background-clip:text;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  color:transparent !important;
+ }
+}
+
+/* Dernier accord : nuances décoratives, sans modifier forme, durée,
+   transform, largeur, opacité ou comportement d'une seule animation. */
+body:not(.hc-integre) :is(#services,#fidelite,#devis,#convoyeurs,#faq,#recontact,#stockage-automobile,#info-convoyage,#info-rewards) .section-tag::before,
+body:not(.hc-integre) #renfort-ponctuel .renfort-tag::before{
+ background:linear-gradient(90deg,#397bc3 0%,#a43b48 100%) !important;
+}
+body:not(.hc-integre) #accueil .hero2-route-line::after,
+body:not(.hc-integre) #renfort-ponctuel .renfort-scan-line::after,
+body:not(.hc-integre) #fidelite .track-line::after{
+ background:linear-gradient(90deg,transparent,#397bc3,rgba(255,255,255,.9),#c35060,transparent) !important;
+}
+body:not(.hc-integre) #accueil .hero2-panel-progress-fill{
+ background:linear-gradient(90deg,#3274bf 0%,#536b9a 48%,#b8485a 68%,rgba(255,255,255,.98) 86%,#a43b48 100%) !important;
+}
+body:not(.hc-integre) #stockage-automobile .stockage-steps-line-fill,
+body:not(.hc-integre) #fidelite .track-line::before,
+body:not(.hc-integre) #fidelite .track-progress{
+ background:linear-gradient(90deg,#397bc3 0%,#536b9a 48%,#a43b48 100%) !important;
+}
+@media (max-width:900px){
+ body:not(.hc-integre) #accueil .hero2-panel .hero2-route-line::after{
+  background:linear-gradient(90deg,#3274bf 0%,#536b9a 48%,#b8485a 68%,rgba(255,255,255,.98) 86%,#a43b48 100%) !important;
+ }
+}
+@media (prefers-reduced-motion:reduce){
+ body:not(.hc-integre) #accueil .hero2-route-line::after{
+  background:linear-gradient(90deg,#397bc3,#a43b48) !important;
+ }
+}
+</style>
 </body>
 
 </html>
