@@ -7196,6 +7196,20 @@ body:not(.hc-integre):has(#modal-client.open) > .hp-overlay .hp-valeur.selection
 body:not(.hc-integre):has(#modal-client.open) > #hc-dupliquer-overlay #hc-dupliquer-go:not(:disabled) {background:#18549A!important;color:#fff!important;}
 body:not(.hc-integre):has(#modal-client.open) > #hc-dupliquer-overlay #hc-dupliquer-go:disabled {background:#E1E9F3!important;color:#526A85!important;}
 </style>
+<style id="hc-vehicules-compteur-v40" media="screen">
+/* Un seul compteur, placé avant les instructions, même à zéro. */
+body:not(.hc-integre) > #modal-client .veh-entete {
+  align-items:center; flex-wrap:wrap; gap:8px 14px; margin:4px 0 12px;
+}
+body:not(.hc-integre) > #modal-client .veh-entete-titre {
+  text-transform:none; letter-spacing:0; font-size:.94rem; font-weight:700; color:#102038;
+}
+body:not(.hc-integre) > #modal-client .veh-progression {
+  text-transform:none; letter-spacing:0; color:#18549A; background:#EDF4FC;
+  border:1px solid #D0DEEF; border-radius:999px; padding:6px 12px;
+  font-size:.85rem; font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+</style>
 </head>
 
 <body>
@@ -13990,7 +14004,10 @@ function _majEtatVehicules() {
   for (var k = 0; k < n; k++) _majBarreVehicule(k);
   var complets = _compterVehiculesComplets();
   var el = document.getElementById('veh-progression');
-  if (el) el.textContent = complets + ' / ' + n + ' COMPLÉTÉS';
+  if (el) {
+    var texte = complets + ' / ' + n + (n===1 ? ' complété' : ' complétés');
+    if (el.textContent !== texte) el.textContent = texte;
+  }
   if (complets === n) _clearGroupError('bloc-vehicules-multiples');
 }
 
@@ -22773,8 +22790,8 @@ function rendreFichesVehicules() {
   var pcIndiv=sc.pc&&!commun, livIndiv=sc.liv&&!commun;
   var livraisonStockVehicule=_avecStockage() && _sortieStockage()==='helixcar';
 
-  var html='<div class="veh-message">Renseignez les informations nécessaires à l\'établissement de votre devis. Les informations opérationnelles que vous ne connaissez pas encore pourront être complétées ultérieurement depuis votre espace client.</div>'+
-    '<div class="veh-entete"><span class="veh-entete-titre">Véhicules</span><span class="veh-progression" id="veh-progression"></span></div>';
+  var html='<div class="veh-entete"><span class="veh-entete-titre">'+n+(n===1?' véhicule sélectionné':' véhicules sélectionnés')+'</span><span class="veh-progression" id="veh-progression" role="status" aria-live="polite" aria-atomic="true">0 / '+n+(n===1?' complété':' complétés')+'</span></div>'+
+    '<div class="veh-message">Renseignez les informations nécessaires à l\'établissement de votre devis. Les informations opérationnelles que vous ne connaissez pas encore pourront être complétées ultérieurement depuis votre espace client.</div>';
 
   for (var i=0;i<n;i++) {
     var v=_vehiculeMemorise(i,saisi[i]);
