@@ -9867,7 +9867,7 @@ function carteMissionPartenaire({m,etat},conv,prefixe) {
     +'<dl class="hc-pm-metas">'+dateMetas+meta('Rémunération',montant!=null?montant.toLocaleString('fr-FR')+' €':'À vérifier','hc-pm-remun')+'</dl>'
     +(suiviHtml||'')+(propre&&window.HCDocsSignes?HCDocsSignes.compact(m,'convoyeur'):'')+(prochaine?'<div class="hc-pm-next">'+prochaine+'</div>':'')
     +((propre&&!lectureSeule&&(!surPlace||m.documents_fin_actifs!==false)&&!prochaine.includes('data-doc-mode'))?'<div class="hc-pm-doc-direct"><button type="button" class="btn btn-outline" data-suivi-docs="'+escapeHtml(m.id)+'" data-doc-mode="'+(surPlace?'attestation':'lettre')+'">📄 '+(surPlace?(['fini','terminee'].includes(m.statut)?'Attestation de prestation':'Imprimer l’attestation de prestation'):(['fini','terminee'].includes(m.statut)?'Lettre(s) de voiture':'Imprimer '+(m.restitution&&m.documents_fin_actifs!==false?'les lettres de voiture':'la lettre de voiture')))+'</button></div>':'')
-    +(propre&&!['terminee','annule','annulee'].includes(m.statut)?'<div hidden data-hc-signal-mission="'+escapeHtml(m.id)+'"></div>':'')
+    +(propre?'<div hidden data-hc-signal-mission="'+escapeHtml(m.id)+'" data-hc-signal-status="'+escapeHtml(m.statut)+'"></div>':'')
     +(propre?'<details id="hc-pm-'+escapeHtml(prefixe+'-'+m.id)+'"><summary>'+(surPlace?'Voir les détails':'Détails et autres documents')+'</summary><div class="hc-pm-body">'+details+'<div class="hc-pm-documents">'+actions+'</div></div></details>':'')
     +'</article>';
 }
