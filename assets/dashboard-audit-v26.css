@@ -347,3 +347,41 @@ body:has(#app.visible .page.active[id^="page-client-"]) #modal-quitter-espace .m
 .hc-mode-sombre #app.visible #page-client-nouvelle-demande :is(.card,#client-demande-cadre){background:#1b2839!important;border-color:#485b72!important;color:#e3edf8!important}
 .hc-mode-sombre #app.visible #page-client-nouvelle-demande #client-cadre-retour{background:#294466!important;color:#d4e9ff!important;border-color:#485b72!important}
 .hc-mode-sombre #app.visible #page-client-nouvelle-demande #client-cadre-titre{color:#e3edf8!important}
+/* V28 • dégradé de connexion sur les actions principales des espaces.
+   Les états d'information/sélection, le rouge danger et les devis/PDF restent distincts. */
+:root{
+ --hc-brand-action:linear-gradient(180deg,rgba(255,255,255,.07),transparent 52%),linear-gradient(105deg,#18549a 0%,#28416f 45%,#a43b48 100%);
+ --hc-brand-action-hover:linear-gradient(180deg,rgba(255,255,255,.06),transparent 52%),linear-gradient(105deg,#123d70 0%,#24385f 45%,#92313f 100%);
+}
+:is(#app.visible .page:not(#page-admin-devis,#page-client-devis,#page-client-nouvelle-demande) :is(.btn-primary,.hc-operations-create,.hc-btn-devis,[data-hm-create]),
+ #app.visible #page-admin-devis :is(#hc-payes-banner,#hc-paid-cards,#table-demandes-devis) .btn-primary,
+ #app.visible .page[id^="page-admin-"]:not(#page-admin-devis) :is(.btn-green,.ai-validate),
+ #app.visible #page-convoyeur-dashboard .hc-dossier-alerte>.btn,
+ body:has(#app.visible) :is(#modal-opportunite,#modal-new-mission,#modal-dossier,#modal-recap-mission-client,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp,#modal-retard-convoyage) .btn-primary,
+ body:has(#app.visible .main[data-hc-page^="admin-"]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-confirm) .btn-green,
+ body:has(#app.visible) :is(dialog.hc-com-dialog,dialog.hc-com-admin-dialog,dialog.hc-signal-dialog) .btn-primary,
+ body:has(#app.visible .page.active[id^="page-convoyeur-"]) :is(dialog.hc-com-dialog,dialog.hc-signal-dialog,#modal-frais,#modal-photos-mission,#modal-video-candidature,#modal-quitter-espace,#modal-confirm,#modal-opportunite) .btn-dark,
+ body:has(#app.visible) :is(dialog.hc-suivi:has(#hc-doc-zone),.hc-suivi-inline:has(#hc-doc-zone),dialog.hc-doc-signe-dialog) :is(.btn-primary,[data-piece-transfer],.hc-doc-signe-add summary[role=button]),
+ #login-screen #attente-lien .btn-primary,#hc-gate-save):not(:disabled,[aria-disabled="true"],.btn-red,.btn-danger,.hm-danger,[data-suppression] *,[data-hc-action*="supprim" i],[data-hc-action*="annul" i],[data-hc-action*="refus" i],[data-hc-action*="bloqu" i],[onclick*="supprim" i],[onclick*="annul" i],[onclick*="refus" i],[onclick*="bloqu" i]){
+ background:var(--hc-brand-action)!important;color:#fff!important;border-color:#324e7d!important;
+}
+:is(#app.visible .page:not(#page-admin-devis,#page-client-devis,#page-client-nouvelle-demande) :is(.btn-primary,.hc-operations-create,.hc-btn-devis,[data-hm-create]),
+ #app.visible #page-admin-devis :is(#hc-payes-banner,#hc-paid-cards,#table-demandes-devis) .btn-primary,
+ #app.visible .page[id^="page-admin-"]:not(#page-admin-devis) :is(.btn-green,.ai-validate),
+ #app.visible #page-convoyeur-dashboard .hc-dossier-alerte>.btn,
+ body:has(#app.visible) :is(#modal-opportunite,#modal-new-mission,#modal-dossier,#modal-recap-mission-client,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp,#modal-retard-convoyage) .btn-primary,
+ body:has(#app.visible .main[data-hc-page^="admin-"]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-confirm) .btn-green,
+ body:has(#app.visible) :is(dialog.hc-com-dialog,dialog.hc-com-admin-dialog,dialog.hc-signal-dialog) .btn-primary,
+ body:has(#app.visible .page.active[id^="page-convoyeur-"]) :is(dialog.hc-com-dialog,dialog.hc-signal-dialog,#modal-frais,#modal-photos-mission,#modal-video-candidature,#modal-quitter-espace,#modal-confirm,#modal-opportunite) .btn-dark,
+ body:has(#app.visible) :is(dialog.hc-suivi:has(#hc-doc-zone),.hc-suivi-inline:has(#hc-doc-zone),dialog.hc-doc-signe-dialog) :is(.btn-primary,[data-piece-transfer],.hc-doc-signe-add summary[role=button]),
+ #login-screen #attente-lien .btn-primary,#hc-gate-save):not(:disabled,[aria-disabled="true"],.btn-red,.btn-danger,.hm-danger,[data-suppression] *,[data-hc-action*="supprim" i],[data-hc-action*="annul" i],[data-hc-action*="refus" i],[data-hc-action*="bloqu" i],[onclick*="supprim" i],[onclick*="annul" i],[onclick*="refus" i],[onclick*="bloqu" i]):hover{background:var(--hc-brand-action-hover)!important;color:#fff!important;border-color:#24385f!important}
+:is(#app.visible .page:not(#page-admin-devis,#page-client-devis,#page-client-nouvelle-demande) :is(.btn-primary,.hc-operations-create,.hc-btn-devis,[data-hm-create]),
+ #app.visible #page-admin-devis :is(#hc-payes-banner,#hc-paid-cards,#table-demandes-devis) .btn-primary,
+ #app.visible .page[id^="page-admin-"]:not(#page-admin-devis) :is(.btn-green,.ai-validate),
+ #app.visible #page-convoyeur-dashboard .hc-dossier-alerte>.btn,
+ body:has(#app.visible) :is(#modal-opportunite,#modal-new-mission,#modal-dossier,#modal-recap-mission-client,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp,#modal-retard-convoyage) .btn-primary,
+ body:has(#app.visible .main[data-hc-page^="admin-"]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-confirm) .btn-green,
+ body:has(#app.visible) :is(dialog.hc-com-dialog,dialog.hc-com-admin-dialog,dialog.hc-signal-dialog) .btn-primary,
+ body:has(#app.visible .page.active[id^="page-convoyeur-"]) :is(dialog.hc-com-dialog,dialog.hc-signal-dialog,#modal-frais,#modal-photos-mission,#modal-video-candidature,#modal-quitter-espace,#modal-confirm,#modal-opportunite) .btn-dark,
+ body:has(#app.visible) :is(dialog.hc-suivi:has(#hc-doc-zone),.hc-suivi-inline:has(#hc-doc-zone),dialog.hc-doc-signe-dialog) :is(.btn-primary,[data-piece-transfer],.hc-doc-signe-add summary[role=button]),
+ #login-screen #attente-lien .btn-primary,#hc-gate-save):not(:disabled,[aria-disabled="true"],.btn-red,.btn-danger,.hm-danger,[data-suppression] *,[data-hc-action*="supprim" i],[data-hc-action*="annul" i],[data-hc-action*="refus" i],[data-hc-action*="bloqu" i],[onclick*="supprim" i],[onclick*="annul" i],[onclick*="refus" i],[onclick*="bloqu" i]):focus-visible{outline:2px solid #79b9ff;outline-offset:3px}
