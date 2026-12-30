@@ -7210,6 +7210,45 @@ body:not(.hc-integre) > #modal-client .veh-progression {
   font-size:.85rem; font-variant-numeric:tabular-nums; white-space:nowrap;
 }
 </style>
+<style id="hc-confirmation-client-v42">
+body:not(.hc-integre) #modal-client.hc-client-envoi > .modal,
+body:not(.hc-integre) #modal-client.hc-client-confirme > .modal {
+  max-width:480px!important; width:min(480px,100%)!important; box-sizing:border-box;
+  min-height:0!important; height:auto!important; margin:auto!important;
+  padding:clamp(22px,4vw,36px)!important;
+}
+body:not(.hc-integre) #modal-client:is(.hc-client-envoi,.hc-client-confirme) {
+  padding:16px!important; align-items:center!important;
+  background:rgba(15,27,45,.78)!important;
+}
+@media(max-width:720px){
+  body:not(.hc-integre) #modal-client:is(.hc-client-envoi,.hc-client-confirme) > .modal {
+    border-radius:18px!important; padding:25px 18px!important; width:calc(100% - 24px)!important;
+  }
+}
+body:not(.hc-integre) #modal-client.hc-client-envoi #modal-client-form {display:none!important}
+body:not(.hc-integre) #modal-client.hc-client-envoi #modal-client-attente {display:block!important}
+#modal-client-attente {display:none;text-align:center;padding:24px 12px}
+#modal-client-attente h2 {margin:14px 0 8px;font-size:1.35rem}
+#modal-client-attente p {color:#465A72;font-size:.93rem;line-height:1.5;margin:0}
+.hc-client-envoi-spinner {width:40px;height:40px;border:3px solid #DCE7F4;border-top-color:#18549A;border-radius:50%;margin:0 auto;animation:hc-client-envoi-spin .85s linear infinite}
+@keyframes hc-client-envoi-spin {to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.hc-client-envoi-spinner{animation:none}}
+body:not(.hc-integre) #modal-client .hc-succes {padding:8px 0 2px;color:#102038;}
+body:not(.hc-integre) #modal-client .hc-succes-check {width:52px;height:52px;border:0;border-radius:16px;background:#EAF2FC;color:#18549A;margin:0 auto 16px}
+body:not(.hc-integre) #modal-client .hc-succes-titre {font-size:clamp(1.35rem,4.7vw,1.65rem);line-height:1.2;letter-spacing:-.03em;color:#102038;margin:0 0 20px;font-weight:700}
+body:not(.hc-integre) #modal-client .hc-confirmation-references {margin:0 0 16px;text-align:left;background:#F3F7FC;border:1px solid #DAE4F0;border-radius:12px;padding:2px 14px}
+body:not(.hc-integre) #modal-client .hc-confirmation-ref {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;flex-wrap:wrap}
+body:not(.hc-integre) #modal-client .hc-confirmation-ref + .hc-confirmation-ref {border-top:1px solid #DAE4F0}
+body:not(.hc-integre) #modal-client .hc-confirmation-ref span {font-size:.82rem;color:#465A72}
+body:not(.hc-integre) #modal-client .hc-confirmation-ref strong {font-size:.96rem;font-weight:700;color:#102038;overflow-wrap:anywhere;letter-spacing:.01em}
+body:not(.hc-integre) #modal-client .hc-confirmation-devis {font-size:.94rem;color:#334966;line-height:1.5;margin:0 0 16px}
+body:not(.hc-integre) #modal-client .hc-confirmation-devis strong {color:#18549A;font-weight:700}
+body:not(.hc-integre) #modal-client .hc-confirmation-action {text-align:left;background:#EDF4FC;border:1px solid #D4E3F3;border-radius:12px;padding:14px;color:#173D6B;font-size:.9rem;line-height:1.5}
+body:not(.hc-integre) #modal-client .hc-confirmation-action strong {display:block;margin:0 0 4px;font-size:.94rem;color:#102038}
+body:not(.hc-integre) #modal-client .hc-confirmation-aide {font-size:.8rem;color:#53657A;line-height:1.45;margin:10px 0 0;}
+body:not(.hc-integre) #modal-client .hc-succes-btn {margin-top:20px;min-height:48px}
+</style>
 </head>
 
 <body>
@@ -9446,7 +9485,7 @@ body:not(.hc-integre) > #modal-client .veh-progression {
         <div id="parr-code-msg" style="font-size:.73rem;margin-top:4px;display:none"></div>
       </div>
       <div id="supabase-debug" class="hc-note" role="alert"></div>
-      <button class="btn btn-primary" id="client-submit-btn" style="width:100%;justify-content:center;margin-top:12px;padding:16px 24px;font-size:.92rem" onclick="submitClientForm()">Créer mon compte →</button>
+      <button class="btn btn-primary" id="client-submit-btn" type="button" style="width:100%;justify-content:center;margin-top:12px;padding:16px 24px;font-size:.92rem" onclick="submitClientForm()">Créer mon compte →</button>
 
       </div>
 
@@ -9465,6 +9504,12 @@ body:not(.hc-integre) > #modal-client .veh-progression {
 
     </div>
 
+    <div id="modal-client-attente" role="status" aria-live="polite">
+      <div class="hc-client-envoi-spinner" aria-hidden="true"></div>
+      <h2>Enregistrement en cours</h2>
+      <p>Un instant, nous enregistrons vos informations.</p>
+    </div>
+
     <div id="modal-client-success" style="display:none">
 
       <div class="hc-succes">
@@ -9474,7 +9519,7 @@ body:not(.hc-integre) > #modal-client .veh-progression {
         </div>
 
         <h2 class="hc-succes-titre" id="client-success-titre">Votre demande est enregistrée.</h2>
-        <p class="hc-succes-sous" id="client-success-sous">Bienvenue chez HelixCar.</p>
+
 
         <div id="client-success-msg"></div>
 
@@ -17069,6 +17114,8 @@ function _purgerMemoiresBranches() {
 function resetClientForm() {
   var overlay = document.getElementById('modal-client');
   if (!overlay || !_clientModalHTMLOriginal) return;
+  if (_envoiClientEnCours && overlay.classList.contains('open')) return;
+  overlay.classList.remove('hc-client-envoi', 'hc-client-confirme');
 
   // Restaure le balisage d'origine : champs vides, cases décochées,
   // erreurs effacées, groupes conditionnels repliés, écran de succès parti.
@@ -18819,11 +18866,42 @@ function normaliserCodeParrainageCompte(code) {
 // rapprochés — ou deux appels avant le premier await — créaient DEUX
 // demandes distinctes, chacune avec sa propre référence HelixCar.
 var _envoiClientEnCours = false;
+var _minuteurResetClient = null;
+
+// Une fermeture suivie d'une réouverture ne doit pas laisser un ancien
+// minuteur réinitialiser une nouvelle demande pendant son enregistrement.
+function _hcProgrammerResetClient() {
+  clearTimeout(_minuteurResetClient);
+  _minuteurResetClient = setTimeout(function () {
+    _minuteurResetClient = null;
+    var overlay = document.getElementById('modal-client');
+    if (overlay && !overlay.classList.contains('open') && !_envoiClientEnCours) resetClientForm();
+  }, 350);
+}
+
+function _hcClientAffichageEnvoi(actif) {
+  if (_hcModeIntegre()) return;
+  var overlay = document.getElementById('modal-client');
+  var form = document.getElementById('modal-client-form');
+  var bouton = document.getElementById('client-submit-btn');
+  if (!overlay || !form) return;
+  overlay.classList.toggle('hc-client-envoi', !!actif);
+  form.inert = !!actif;
+  if (bouton) {
+    bouton.disabled = !!actif;
+    if (actif) bouton.setAttribute('aria-busy','true');
+    else bouton.removeAttribute('aria-busy');
+  }
+  if (actif) overlay.scrollTop = 0;
+}
 
 async function submitClientForm() {
   if (_envoiClientEnCours) return;
   _envoiClientEnCours = true;
-  var _relacherEnvoiClient = function () { _envoiClientEnCours = false; };
+  var _relacherEnvoiClient = function () {
+    _envoiClientEnCours = false;
+    _hcClientAffichageEnvoi(false);
+  };
   // Le verrou est relâché dès que le parcours se termine, quel qu'en
   // soit l'issue : succès, refus de validation, erreur réseau.
   try {
@@ -19295,6 +19373,7 @@ async function _submitClientFormInterne() {
   //                   échec : le nouvel essai avec la même adresse doit
   //                   rester possible et sans effet de bord ;
   //   'echec'       : le serveur a refusé, ou n'a pas répondu.
+  _hcClientAffichageEnvoi(true);
   var _compteEtat = _idCompteDepot ? 'non_demande' : 'echec';
   var _compteSession = false;
   if (!_idCompteDepot && _sb && _sb.auth && email_val) {
@@ -19388,6 +19467,7 @@ async function _submitClientFormInterne() {
   // création d'un compte. Si Auth la refuse, on n'envoie pas une demande
   // anonyme et surtout on n'affiche jamais un écran de réussite.
   if (!_idCompteDepot && _compteEtat === 'echec') {
+    _hcClientAffichageEnvoi(false);
     _formStepState.client = 1;
     _etapeMax = Math.max(_etapeMax, 1);
     _renderFormStep('client');
@@ -19409,6 +19489,7 @@ async function _submitClientFormInterne() {
   // Sinon, on le ramene a son adresse e-mail et on l'invite a passer par
   // la connexion. Aucun dossier n'a encore ete ecrit a cet instant.
   if (_compteEtat === 'existe_deja' && !_compteSession) {
+    _hcClientAffichageEnvoi(false);
     _formStepState.client = 1;
     _etapeMax = Math.max(_etapeMax, 1);
     _renderFormStep('client');
@@ -19518,9 +19599,10 @@ async function _submitClientFormInterne() {
     });
   }
 
-  inserer(5)
+  return inserer(5)
     .then(async function(r) {
       if (!r || r.error) {
+        _hcClientAffichageEnvoi(false);
         // Le détail technique reste dans la console du navigateur, à
         // l'usage du développeur. Le client, lui, lit une phrase qu'il
         // peut comprendre et suivre.
@@ -19568,85 +19650,34 @@ async function _submitClientFormInterne() {
       var _retourSrv = r.retour;
       var _numeroReel = _retourSrv.numero_client;
       var _numeroCompte = await _hcLireNumeroClientInscription(utilisateur, cleReclamation, _compteEtat);
-      var htmlCompte = /^CLI-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(_numeroCompte || '')
-        ? '<div class="hc-succes-compte"><span>Numéro client</span><strong>' + _attr(_numeroCompte) + '</strong></div>'
-        : (_compteEtat === 'cree' ? '<p class="hc-succes-compte-note">Retrouvez votre numéro client dans votre espace après activation.</p>' : '');
-      var html = htmlCompte + '<div class="hc-succes-numlabel">' + (missionReelle ? 'Votre numéro de demande' : 'Référence de votre inscription') + '</div>' +
-        '<div class="hc-succes-num">' + _attr(_numeroReel) + '</div>';
-      html += '<div class="hc-succes-parr">Vous pouvez parrainer un proche depuis le formulaire de parrainage.</div>';
-      html += '<div class="hc-succes-filet"></div>';
-
-      if (missionReelle) {
-        html += '<div class="hc-succes-txt">' +
-          '<strong>Votre demande de devis a bien été enregistrée.</strong><br>' +
-          'Votre devis personnalisé vous sera envoyé par e-mail <span class="hc-succes-delai">sous 1 heure</span>. ' +
-          'Notre équipe pourra également vous contacter si des informations complémentaires sont nécessaires.' +
-          '</div>';
-      } else if (_compteEtat === 'cree') {
-        html += '<div class="hc-succes-txt">Votre compte HelixCar est maintenant créé.</div>';
-      } else if (_compteEtat === 'existe_deja') {
-        html += '<div class="hc-succes-txt">Vous avez déjà un compte HelixCar avec cette adresse.</div>';
-      } else if (_compteEtat === 'non_demande' && _idCompteDepot) {
-        // Lot A01 — dépôt depuis un compte déjà connecté : rien n'a été
-        // créé, et on ne prétend pas le contraire.
-        html += '<div class="hc-succes-txt">Vous êtes déjà connecté à votre compte HelixCar : rien de plus à faire.</div>';
-      } else if (_compteEtat === 'non_demande') {
-        html += '<div class="hc-succes-txt">Aucun compte n\'a été créé pour le moment. Reprenez la création depuis « Connexion » quand vous le souhaitez.</div>';
-      }
-
-      // ── CE QUI EST ANNONCÉ EST CE QUI S'EST RÉELLEMENT PASSÉ ──
-      //
-      // La phrase « Votre compte HelixCar est maintenant créé » était
-      // écrite sans jamais regarder l'issue du signUp. Un refus du
-      // serveur — adresse déjà prise, mot de passe trop court, coupure —
-      // affichait donc un succès pour un compte qui n'existait pas, et
-      // la connexion échouait ensuite. C'est le défaut signalé.
-      if (_compteEtat === 'echec') {
-        html += '<div class="hc-succes-note" style="margin-top:10px">'
-          + '<strong>Votre compte n\'a pas pu être créé.</strong> '
-          + (missionReelle
-             ? 'Votre demande, elle, est bien enregistrée et notre équipe la traite. '
-             : '')
-          + 'Reprenez la création de compte avec la même adresse depuis la page '
-          + 'de connexion : rien ne sera enregistré en double.'
-          + '</div>';
-      } else if (_compteEtat === 'existe_deja') {
-        html += '<div class="hc-succes-note" style="margin-top:10px">'
-          + 'Un compte existait déjà avec cette adresse : '
-          + (_compteSession
-             ? 'vous y êtes connecté, rien n\'a été créé en double.'
-             : 'connectez-vous avec votre mot de passe habituel. Rien n\'a été créé en double.')
-          + '</div>';
-      }
-
-      // ── CE QU'ON ANNONCE DOIT ÊTRE CE QUI S'EST PASSÉ ──
-      //
-      // C'est le SERVEUR qui dit si la demande est rattachée à un
-      // compte : lui seul connaît auth.uid() au moment de l'écriture.
-      // Le navigateur ne peut pas le deviner — il envoyait autrefois un
-      // auth_user_id que la fonction ignore.
-      //
-      // Sans ce contrôle, un client dont la confirmation d'e-mail est
-      // requise lisait « votre espace client » et n'y trouvait rien.
+      // Le serveur seul atteste le rattachement au compte.
       var _rattachee = _retourSrv.rattachee === true;
-      // Demande enregistrée SANS propriétaire : on garde de quoi la
-      // réclamer une fois l'adresse confirmée. C'est ce qui rend vraie
-      // la phrase affichée juste en dessous.
-      // On ne garde JAMAIS le secret de création : seulement celui de
-      // réclamation, qui ne vaut rien sans le compte confirmé.
       if (!_rattachee) _hcMemoriserReclamation(payload.id, cleReclamation, email_val);
-      if ((_compteEtat === 'cree') && !_rattachee) {
-        html += '<div class="hc-succes-note" style="margin-top:10px">'
-          + '<strong>Pour activer votre espace HelixCar, cliquez sur le lien reçu par e-mail.</strong>'
-          + '</div>';
-      } else if (_rattachee) {
-        // Aucun petit texte supplémentaire sur l'écran final. Le
-        // rattachement est conservé comme preuve technique, sans
-        // encombrer le message demandé par le client.
-        _hcOublierReclamation(payload.id);
+      else _hcOublierReclamation(payload.id);
+
+      var titre = document.getElementById('client-success-titre');
+      if (titre) titre.textContent = missionReelle ? 'Votre demande est enregistrée' : 'Votre inscription est enregistrée';
+      var html = '<div class="hc-confirmation-references">';
+      if (/^CLI-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(_numeroCompte || '')) {
+        html += '<div class="hc-confirmation-ref"><span>Numéro client</span><strong>' + _attr(_numeroCompte) + '</strong></div>';
       }
+      html += '<div class="hc-confirmation-ref"><span>' + (missionReelle ? 'N° de demande' : 'Référence') + '</span><strong>' + _attr(_numeroReel) + '</strong></div></div>';
+
       if (missionReelle) {
-        html += '<div class="hc-succes-note">Pensez à vérifier vos courriers indésirables si vous ne trouvez pas notre e-mail.</div>';
+        html += '<p class="hc-confirmation-devis">Vous recevrez votre devis par&nbsp;e-mail <strong>sous 1 heure</strong>.</p>';
+      }
+      if (_compteEtat === 'cree' && !_rattachee) {
+        html += '<div class="hc-confirmation-action"><strong>Activez votre espace client</strong>Cliquez sur le lien reçu par e-mail.</div>'
+          + '<p class="hc-confirmation-aide">Pensez à vérifier vos courriers indésirables.</p>';
+      } else if (_rattachee) {
+        html += '<div class="hc-confirmation-action"><strong>' + (missionReelle ? 'Retrouvez votre demande dans votre espace client' : 'Votre espace client est accessible') + '</strong></div>';
+      } else if (_compteEtat === 'echec') {
+        html += '<div class="hc-confirmation-action"><strong>Votre compte n’a pas pu être activé</strong>Reprenez la création avec la même adresse depuis Connexion.</div>';
+      } else {
+        html += '<div class="hc-confirmation-action"><strong>Accédez à votre espace client</strong>Connectez-vous avec votre adresse e-mail.</div>';
+      }
+      if (missionReelle && !(_compteEtat === 'cree' && !_rattachee)) {
+        html += '<p class="hc-confirmation-aide">Pensez à vérifier vos courriers indésirables.</p>';
       }
 
       document.getElementById('client-success-msg').innerHTML = html;
@@ -19879,6 +19910,15 @@ function openModal(type) {
 
   typeof event !== 'undefined' && event && event.preventDefault();
 
+  if (type === 'client') {
+    if (_envoiClientEnCours) return;
+    if (_minuteurResetClient !== null) {
+      clearTimeout(_minuteurResetClient);
+      _minuteurResetClient = null;
+      resetClientForm();
+    }
+  }
+
   // Aucune erreur d'une tentative precedente ne doit accueillir la
   // suivante — surtout pas celle d'une AUTRE fenetre.
   _hcEffacerBandeauErreur();
@@ -19923,6 +19963,8 @@ function ouvrirRenfortProfessionnel() {
 
 function closeModal(type) {
 
+  if (type === 'client' && _envoiClientEnCours) return;
+
   // V77.3 - ORDRE STRICT : le brouillon est finalise AVANT tout retrait
   // de la classe open, pour ne dependre d'aucun effet de bord du DOM.
   if (type === 'client') _finaliserBrouillonClientAvantFermeture();
@@ -19942,7 +19984,7 @@ function closeModal(type) {
 
   // Réinitialise le formulaire client une fois l'animation terminée,
   // pour éviter que le retour à l'étape 1 soit visible pendant la fermeture.
-  if (type === 'client') setTimeout(resetClientForm, 350);
+  if (type === 'client') _hcProgrammerResetClient();
 
 }
 
@@ -20448,6 +20490,13 @@ function showSuccess(type) {
   var successHTML = successEl.innerHTML;
   // Vide TOUT l'overlay et le remplace par un modal propre avec juste le succes
   overlay.innerHTML = '<div class="modal" style="position:relative;max-width:480px">' + successHTML + '</div>';
+  if (type === 'client') {
+    overlay.classList.remove('hc-client-envoi');
+    overlay.classList.add('hc-client-confirme');
+    overlay.scrollTop = 0;
+    var titre = document.getElementById('client-success-titre');
+    if (titre) { titre.tabIndex = -1; titre.focus({preventScroll:true}); }
+  }
   overlay.classList.add('open');
   document.body.style.overflow = 'hidden';
 }
@@ -20459,6 +20508,7 @@ document.querySelectorAll('.modal-overlay').forEach(overlay => {
   overlay.addEventListener('click', function(e) {
 
     if (e.target === this) {
+      if (this.id === 'modal-client' && _envoiClientEnCours) return;
 
       // V77.3 - meme ordre strict et meme fonction centrale que la croix :
       // finalisation du brouillon AVANT le retrait de la classe open.
@@ -20469,7 +20519,7 @@ document.querySelectorAll('.modal-overlay').forEach(overlay => {
       document.body.style.overflow = '';
       document.body.classList.remove('hc-modal-open');
 
-      if (this.id === 'modal-client') setTimeout(resetClientForm, 350);
+      if (this.id === 'modal-client') _hcProgrammerResetClient();
 
     }
 
