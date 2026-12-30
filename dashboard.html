@@ -1564,8 +1564,8 @@ body.scroll-verrouille { overflow: hidden; }
         </div>
 
       </div>
-      <div class="page" id="page-admin-communications"><div class="card"><div class="card-header"><div class="card-title">Communications internes</div></div><div class="card-body" id="hc-com-admin"></div></div></div>
-      <div class="page" id="page-convoyeur-communications"><div class="card"><div class="card-header"><div class="card-title">Vos communications</div></div><div class="card-body" id="hc-com-partenaire"></div></div></div>
+      <div class="page" id="page-admin-communications"><div class="card"><div class="card-header"><div class="card-title">Newsletters</div></div><div class="card-body" id="hc-com-admin"></div></div></div>
+      <div class="page" id="page-convoyeur-communications"><div class="card"><div class="card-header"><div class="card-title">Informations et consignes de HelixCar</div></div><div class="card-body" id="hc-com-partenaire"></div></div></div>
       <div class="page" id="page-admin-professionnels">
         <div class="card hc-annuaire">
           <div class="card-header"><div><div class="card-title">Professionnels actifs</div><div class="card-sub" id="annuaire-compteur" aria-live="polite">Chargement…</div></div></div>
@@ -2507,7 +2507,7 @@ const NAVS = {
     { id: 'admin-candidatures', icon: '📋', label: 'Candidatures', badgeCandidatures: true },
     { id: 'admin-metiers', icon: '✓', label: 'Validation des métiers', badgeDynamique: true },
     { id: 'admin-professionnels', icon: '👤', label: 'Professionnels actifs' },
-    { id: 'admin-communications', icon: '📢', label: 'Communications' },
+    { id: 'admin-communications', icon: '📢', label: 'Newsletters' },
     { id: 'admin-clients',      icon: '👥', label: 'Clients' },
     { id: 'admin-facturation',  icon: '🧾', label: 'Facturation' },
     { id: 'admin-recompenses', icon: '🎁', label: 'Récompenses', badgeDynamique: true },
@@ -2524,7 +2524,7 @@ const NAVS = {
     { id: 'convoyeur-facturation', icon: '🧾', label: 'Mes factures', badgeDynamique:true },
     { id: 'convoyeur-opportunites', icon: '📣', label: 'Offres de mission', badgeDynamique: true },
     { id: 'convoyeur-profil',      icon: '👤', label: 'Mon profil' },
-    { id: 'convoyeur-communications', icon: '📢', label: 'Communications' },
+    { id: 'convoyeur-communications', icon: '📢', label: 'Newsletters' },
     {id:'convoyeur-challenge',icon:'🏆',label:'Challenge trimestriel'},
     {id:'convoyeur-parametres',icon:'⚙️',label:'Paramètres'},
   ],
@@ -5527,8 +5527,8 @@ const PAGE_TITLES = {
   'admin-metiers': ['Validation des métiers', 'Chaque badge est validé indépendamment'],
   'admin-candidatures':  ['Candidatures', 'Gérez les candidatures des professionnels'],
   'admin-professionnels': ['Professionnels actifs', 'Annuaire, métiers, documents, missions et avis'],
-  'admin-communications': ['Communications', 'Consignes et annonces aux partenaires'],
-  'convoyeur-communications': ['Communications', 'Annonces et consignes HelixCar'],
+  'admin-communications': ['Newsletters', 'Informations et consignes aux partenaires'],
+  'convoyeur-communications': ['Newsletters', 'Informations et consignes de HelixCar'],
   'admin-operations': ['Missions', 'Préparation, attribution et suivi des prestations'],
   'admin-missions':      ['Missions de convoyage', 'Transport de véhicules et suivi des états des lieux'],
   'admin-autres-missions': ['Autres missions', 'Nettoyage et interventions professionnelles'],
@@ -8639,7 +8639,7 @@ function voirConvoyeurSb(id) {
       </div>
       <p class="hc-annuaire-muted">Les pièces référencées sont consultables ; leur validité doit être vérifiée par HelixCar.</p>
     </section>
-    <section class="hc-profil-section"><h4>Communications internes</h4><div id="hc-com-profil">Chargement…</div></section>
+    <section class="hc-profil-section"><h4>Newsletters</h4><div id="hc-com-profil">Chargement…</div></section>
     <section class="hc-profil-section"><h4>Évaluations</h4><div class="hc-profil-stats"><div><span class="hc-annuaire-muted">Moyenne des missions terminées et évaluées</span><strong id="dossier-stats-note">Calcul en cours…</strong><small id="dossier-stats-note-nombre" class="hc-annuaire-muted"></small></div></div><h5>Avis des clients</h5><div id="dossier-avis-liste" aria-live="polite">Chargement des avis…</div></section>
   `;
   // CORRECTION : l'état de blocage était codé en dur à false, si bien que

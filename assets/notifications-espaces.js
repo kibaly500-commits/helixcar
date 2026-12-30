@@ -8,6 +8,7 @@
     countText=document.getElementById('hc-notifs-count'), clear=document.getElementById('hc-notifs-clear'),
     status=document.getElementById('hc-notifs-status'), more=document.getElementById('hc-notifs-more');
   const labels={
+    newsletter_recue:['📢','Nouvelle newsletter','Une information ou une consigne de HelixCar est disponible.'],
     bienvenue:['✦','Bienvenue chez HelixCar','Votre espace est prêt. Retrouvez toutes vos informations depuis votre profil.'],
     document_client_recu:['📄','Document reçu du client','Un document est disponible pour vérification et transmission.'],
     document_client_transmis:['📄','Nouveau document de mission','HelixCar vous a transmis un document.'],
@@ -30,7 +31,7 @@
   };
   const espaces={
     client:{aide:'Les nouveaux devis, le suivi de vos prestations et les informations importantes apparaîtront ici.',page:'client-missions',cta:'Voir mes prestations',bienvenue:'Votre compte client a été créé. Vous pouvez désormais suivre vos devis et vos prestations.'},
-    convoyeur:{aide:'Vous serez informé ici lorsqu’une mission vous sera attribuée ou que son statut évoluera.',page:'convoyeur-missions',cta:'Voir mes missions',bienvenue:'Votre espace professionnel est prêt. Bienvenue dans le réseau HelixCar !'},
+    convoyeur:{aide:'Retrouvez ici les nouvelles de vos missions et les informations de HelixCar.',page:'convoyeur-missions',cta:'Voir mes missions',bienvenue:'Votre espace professionnel est prêt. Bienvenue dans le réseau HelixCar !'},
     admin:{aide:'Les nouvelles candidatures, les paiements et les missions à vérifier apparaîtront ici.',page:'admin-operations',cta:'Voir les missions'}
   };
   const PAGE=25;
@@ -68,7 +69,7 @@
       const copy=el('span','hc-notifs-copy');copy.append(el('strong','',l[1]),el('span','',n.evenement==='bienvenue'?(espaces[role()]?.bienvenue||l[2]):l[2]));
       if(n.libelle_document)copy.append(el('span','',n.libelle_document));
       if(n.reference_mission)copy.append(el('span','',n.reference_mission));
-      const time=el('time','',formatDate(n.cree_le));time.dateTime=n.cree_le;copy.append(time);b.append(icon,copy);
+      const time=el('time','',n.evenement==='newsletter_recue'?new Date(n.cree_le).toLocaleDateString('fr-FR',{timeZone:'Europe/Paris'}):formatDate(n.cree_le));time.dateTime=n.cree_le;copy.append(time);b.append(icon,copy);
       if(!n.lu_le){const dot=el('span','hc-notifs-unread');dot.setAttribute('aria-hidden','true');b.append(dot);}
       b.addEventListener('click',()=>selectNotification(n));list.append(b);
       if(focused===n.id)b.focus({preventScroll:true});
@@ -143,6 +144,11 @@
   }
   async function navigate(c,n){
     if(!valid(c))return false;
+    if(n.evenement==='newsletter_recue'){
+      const id=/^newsletter:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(n.cle||'')?.[1];
+      if(c.role!=='convoyeur'||!id||!window.HCCommunications?.openById)return false;
+      showPage('convoyeur-communications');return await window.HCCommunications.openById(id);
+    }
     if(n.evenement==='bienvenue'&&['client','convoyeur'].includes(c.role)){showPage(c.role+'-profil');return true;}
     if(n.mission_id){
       const id=n.mission_id;
