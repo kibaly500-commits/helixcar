@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HelixCar | Annulations – recette V56</title>
+<style>
+:root{font:15px/1.5 system-ui,sans-serif;color:#14263f;background:#eef3f8;--blue:#174e83;--muted:#465c74;--line:#d5e0eb}*{box-sizing:border-box}
+body{max-width:1180px;margin:auto;padding:28px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}header strong{font-size:25px;letter-spacing:3px}
+h1{font-size:29px;line-height:1.15;margin:10px 0}h2{font-size:21px;line-height:1.3;margin:7px 0 16px}h3{font-size:16px;margin:12px 0 6px}
+small,.muted{color:var(--muted)}small{font-size:13px}.badge{background:#dceaf8;color:#173e6b;border-radius:20px;padding:7px 12px;font-size:12px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:0 6px 21px #1a3b6010;min-width:0}
+.tag{color:#235685;text-transform:uppercase;letter-spacing:1.4px;font-weight:800;font-size:11px}.notice{background:#edf4fc;border:1px solid #c8dbee;padding:14px;border-radius:9px;line-height:1.45;margin:14px 0;color:#204364}
+.notice.warn{background:#fff6e3;border-color:#e4c57e;color:#614819}.notice.good{background:#e8f5ef;border-color:#acd1be;color:#1b5b40}
+.row{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid #dfe7ef}.row strong{text-align:right}
+label{display:block;font-weight:700;margin:12px 0 5px}textarea,input,select{width:100%;padding:11px;border:1px solid #aebed0;border-radius:7px;font:inherit;color:#162a45;background:#fff;min-width:0}textarea{min-height:75px;resize:vertical}
+::placeholder{color:#63768d;opacity:1}textarea:focus,input:focus,button:focus-visible{outline:3px solid #78a7e2;outline-offset:2px}
+button{border:1px solid #184f83;border-radius:8px;padding:12px 16px;background:linear-gradient(110deg,#194e85,#17679f);color:#fff;font-weight:750;cursor:pointer;margin-top:12px;min-height:44px;font:inherit;font-weight:700}
+button.secondary{color:#194e85;background:#edf4fc;border-color:#7fa3c8}button:disabled{color:#53677b;background:#e6edf4;border-color:#c3d0dd;cursor:not-allowed}button.primary{width:100%}.buttons{display:grid;gap:8px}.buttons button{margin-top:0;width:100%}
+.choice{display:flex;gap:10px;margin:8px 0 0;align-items:flex-start;font-weight:500;cursor:pointer}.choice input{width:19px;height:19px;margin:2px 0 0;flex-shrink:0;accent-color:#21588a}
+.status{font-weight:750;color:#204f81;margin:13px 0 0}.error{color:#9e2525;font-weight:650;margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:auto}th,td{text-align:right;padding:8px 4px;border-bottom:1px solid #dce5ef}th:first-child,td:first-child{text-align:left}th{color:#243b55;background:#edf3f9}.number{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}.summary{display:flex;justify-content:space-between;gap:10px;margin-top:13px;padding:15px;background:#edf5fc;border-radius:9px;border:1px solid #bed3ea;align-items:center}.summary strong{color:#184e83;font-size:23px}
+@media(max-width:720px){body{padding:14px}header{align-items:flex-start;gap:10px;flex-direction:column}.grid{grid-template-columns:1fr}.card{padding:18px}h1{font-size:25px}table{font-size:11.5px}th,td{padding:7px 2px}}
+</style></head>
+<body>
+<header><strong>HELI<span style="color:#31659f">X</span>CAR</strong><span class="badge">MAQUETTE V56 · Aucun effet financier</span></header>
+<h1>Annulation d’une mission de convoyage</h1><p class="muted">Dossier fictif HC-2027-TEST · Rémunération convenue : 50,00 € · Données de recette</p>
+<div class="grid">
+<section class="card"><span class="tag">Espace convoyeur</span><h2>Demander une annulation</h2>
+<div class="row"><span>Mission prévue</span><strong>Demain à 08 h 30</strong></div><div class="notice warn">Moins de 24 h avant le départ : un justificatif est obligatoire. HelixCar examinera votre demande. En cas d’impossibilité de prendre le volant en sécurité, contactez HelixCar immédiatement.</div>
+<form id="proof"><label for="reason">Motif de l’annulation</label><textarea id="reason" placeholder="Expliquez votre situation…" required></textarea>
+<div id="fileBlock"><label for="file">Justificatif confidentiel</label><input id="file" type="file" required><small id="fileHint">La pièce est obligatoire. Elle sera consultable uniquement par l’administration habilitée. Cette maquette ne téléverse aucun fichier.</small></div>
+<button class="primary" type="submit">Transmettre pour examen</button></form>
+<p class="status" id="pstatus" aria-live="polite">Aucune demande envoyée</p>
+
+<div id="appeal" hidden><label for="appealText">Contester la décision</label><textarea id="appealText" placeholder="Expliquez pourquoi vous demandez un réexamen"></textarea><p class="error" id="appealError" hidden>Expliquez votre contestation.</p><button class="secondary primary" id="challenge">Envoyer la contestation</button></div>
+</section>
+<section class="card"><span class="tag">Espace administration</span><h2>Annulation à examiner</h2><div class="row"><span>Convoyeur</span><strong>PART-TEST</strong></div><div class="row"><span>Rémunération initiale</span><strong id="gross">50,00 €</strong></div><div class="row"><span>Justificatif</span><strong id="attachment">En attente</strong></div>
+<p class="muted" id="reasonReview">Le motif apparaît après transmission.</p>
+<label for="decision">Motif du refus</label>
+<select id="decision" disabled><option value="">Choisir un motif…</option><option value="insuffisant">Justificatif insuffisant</option><option value="incomplet">Justificatif incomplet ou illisible</option><option value="date">Justificatif sans lien avec la date de la mission</option><option value="autre">Autre motif (à préciser)</option></select>
+<label for="detail">Précision (facultative)</label><textarea id="detail" placeholder="Ajouter une précision si nécessaire" disabled></textarea>
+<p class="error" id="decisionError" hidden role="alert">Choisissez un motif de refus. Pour « Autre motif », ajoutez une précision.</p>
+<div id="mailPreview" class="notice" hidden><strong>Message automatique au convoyeur</strong><p id="mailBody"></p><small>Aperçu de recette · aucun e-mail réel envoyé.</small></div>
+<div class="buttons"><button id="accept" disabled>Accepter le justificatif</button><button id="reject" disabled>Refuser et appliquer la pénalité de 50 €</button></div>
+<p class="status" id="astatus" aria-live="polite">En attente du dossier</p>
+<div class="notice" id="financeNotice">Aucune pénalité appliquée. Si le justificatif est refusé, le convoyeur sera informé de la décision et pourra la contester.</div>
+</section>
+<section class="card"><span class="tag">Annulation par HelixCar ou le client</span><h2>Indemnité à préparer</h2>
+<div class="row"><span>Départ planifié</span><strong id="planned">5 janvier 2027, 08 h 30</strong></div>
+<label for="cancelDate">Date et heure d’annulation (recette uniquement)</label>
+<input id="cancelDate" type="datetime-local" value="2027-01-04T20:30" step="60">
+<small>Heure de Paris. En exploitation, l’heure d’annulation sera enregistrée automatiquement par le serveur. Aucun choix du taux.</small>
+<div class="row"><span>Délai avant départ</span><strong id="lead">12 heures</strong></div>
+<div class="row"><span>Rémunération initiale</span><strong>50,00 €</strong></div>
+<div class="row"><span>Taux calculé</span><strong id="rate">80 %</strong></div>
+<div class="summary"><span>Indemnité de la mission annulée<br><small id="rule">Moins de 24 h avant le départ</small></span><strong id="comp">40,00 €</strong></div>
+<div class="notice" id="compNotice">Une ligne d’indemnité séparée sera préparée pour le dossier de facturation. La mission reste annulée et non exécutée. Aucun virement réel.</div>
+</section>
+<section class="card"><span class="tag">Simulation du futur règlement</span><h2>Report sur les prochains règlements</h2>
+<div class="notice" id="repNotice">Le report n’est pas encore autorisé. L’exemple ci-dessous simule une dette de 50 € une fois toutes les conditions vérifiées.</div>
+<table><thead><tr><th>Mission</th><th>Facture brute</th><th>Déduction</th><th>À verser</th><th>Reste dû</th></tr></thead><tbody><tr><td>1</td><td>30 €</td><td>−30 €</td><td>0 €</td><td>20 €</td></tr><tr><td>2</td><td>80 €</td><td>−20 €</td><td>60 €</td><td>0 €</td></tr></tbody></table>
+<p class="muted">La facture reste intacte. Lorsque la dette est reconnue, arrivée à échéance et non contestée, le report se calcule automatiquement sur le prochain règlement autorisé. Le convoyeur reçoit le détail de la déduction.</p>
+<p><strong>Aucun effet financier réel dans la maquette.</strong></p>
+</section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const gross=5000;
+const eur=c=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(c/100);
+const eurosEntiers=c=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(c/100);
+$('gross').textContent=eur(gross);
+$('reject').textContent='Refuser et appliquer la pénalité de '+eurosEntiers(gross);
+let state='initial';
+const messages={
+ insuffisant:'Les éléments transmis ne permettent pas de justifier votre annulation tardive au regard de votre contrat.',
+ incomplet:'Le document transmis est incomplet ou illisible et ne permet pas de vérifier le motif de votre annulation.',
+ date:'Le justificatif transmis ne permet pas d’établir un empêchement à la date ou à l’heure de la mission.',
+ autre:''
+};
+function decisionText(){
+ const key=$('decision').value,detail=$('detail').value.trim();
+ if(!Object.hasOwn(messages,key)||(key==='autre'&&!detail))return '';
+ return [messages[key],detail].filter(Boolean).join(' ');
+}
+function preview(){
+ const reason=decisionText();$('mailPreview').hidden=!reason;
+ $('mailBody').textContent=reason?'Bonjour Camille, après examen de votre demande, votre justificatif n’a pas été retenu. '+reason+' Une pénalité contractuelle de '+eur(gross)+' a été appliquée à votre dossier. Vous pouvez consulter la décision et transmettre vos observations depuis votre espace. Aucun prélèvement n’est effectué à ce stade. L’équipe HelixCar.':'';
+ $('decisionError').hidden=true;
+}
+$('decision').onchange=preview;$('detail').oninput=preview;
+$('proof').onsubmit=e=>{e.preventDefault();if(state!=='initial'||!$('reason').value.trim()||!$('file').files.length)return;
+ state='examen';$('pstatus').textContent='Demande complète transmise · en cours d’examen';$('attachment').textContent='Pièce reçue (fictive)';$('accept').disabled=$('reject').disabled=$('decision').disabled=$('detail').disabled=false;$('astatus').textContent='Justificatif à examiner';$('reasonReview').textContent=$('reason').value;$('proof').hidden=true;
+};
+function decide(ok){if(state!=='examen')return;const reason=ok?'Justificatif accepté après examen.':decisionText();
+ if(!reason){$('decisionError').hidden=false;$('decision').focus();return;}
+ $('decisionError').hidden=true;state=ok?'accepte':'refuse';$('accept').disabled=$('reject').disabled=$('decision').disabled=$('detail').disabled=true;
+ if(ok){$('mailPreview').hidden=true;}else{preview();}
+ $('astatus').textContent=ok?'Justificatif accepté · aucune pénalité':'Pénalité de '+eur(gross)+' appliquée à la décision · déduction bloquée';
+ $('pstatus').textContent=(ok?'Votre justificatif est accepté. Aucune pénalité.':'Votre justificatif n’a pas été retenu. Pénalité de '+eur(gross)+' décidée. Aucun montant ne sera déduit pour le moment.')+' Motif : '+reason;
+ $('financeNotice').textContent=ok?'Le dossier est clôturé sans pénalité.':'Notification de décision simulée. La déduction reste bloquée tant que le contrat et la dette ne sont pas validés, que le montant n’est pas payable ou qu’une contestation est en cours.';
+ $('financeNotice').className=ok?'notice good':'notice warn';$('appeal').hidden=ok;
+ $('repNotice').textContent=ok?'Aucune pénalité à reporter pour ce dossier. Le tableau est un simple exemple fictif.':'Pénalité décidée, mais report bloqué. Le tableau montre uniquement l’exemple après validation de toutes les conditions.';
+}
+$('accept').onclick=()=>decide(true);$('reject').onclick=()=>decide(false);
+$('challenge').onclick=()=>{if(state!=='refuse')return;if(!$('appealText').value.trim()){$('appealError').hidden=false;return}
+ $('appealError').hidden=true;state='contestee';$('pstatus').textContent='Contestation enregistrée · aucun montant ne sera déduit';$('astatus').textContent='Pénalité contestée · à réexaminer';$('financeNotice').textContent='La déduction est bloquée pendant le réexamen de la contestation.';$('repNotice').textContent='Report bloqué : contestation en cours. Aucun prélèvement ni retenue.';$('challenge').disabled=$('appealText').disabled=true;};
+function calculate(){
+ // Fixture d'hiver (Paris UTC+1); le vrai calcul doit utiliser des instants serveur UTC et Europe/Paris pour l'affichage.
+ const raw=$('cancelDate').value;const planned=Date.parse('2027-01-05T07:30:00Z'); const cancelled=Date.parse(raw+':00+01:00');
+ const minutes=(planned-cancelled)/60000;
+ let rate=null,rule='';
+ if(!Number.isFinite(minutes)){rule='Date d’annulation requise';}
+ else if(minutes<=0){rule='Annulation après le début prévu : examen manuel';}
+ else if(minutes>48*60){rate=0;rule='Plus de 48 h avant le départ';}
+ else if(minutes>=24*60){rate=40;rule='De 24 h à 48 h incluses';}
+ else{rate=80;rule='Moins de 24 h avant le départ';}
+ const h=Math.floor(minutes/60), m=minutes%60;
+ $('lead').textContent=Number.isFinite(minutes)?(minutes>0?h+' h'+(m?' '+String(m).padStart(2,'0'):''):'Départ atteint ou dépassé'):'Non renseigné';
+ $('rate').textContent=rate===null?'À examiner':rate+' %'; $('comp').textContent=rate===null?'—':eur(Math.round(gross*rate/100));
+ $('rule').textContent=rule;$('compNotice').textContent=rate===null?'Aucune indemnité calculée automatiquement : dossier à examiner.':(rate===0?'Aucune indemnité à préparer selon le délai.':'Une ligne d’indemnité séparée sera préparée pour le dossier de facturation.')+' La mission reste annulée et non exécutée. Aucun virement réel.';
+}
+$('cancelDate').oninput=calculate;calculate();
+</script></body></html>
