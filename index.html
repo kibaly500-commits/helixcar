@@ -24342,6 +24342,17 @@ body:not(.hc-integre) #fidelite .track-progress{
  }
 }
 </style>
+<style id="hc-vitrine-forced-colors-v281" media="screen">
+/* Accessibilité système : Windows High Contrast peut supprimer les fonds
+   dégradés, mais pas le remplissage transparent. Afficher des glyphes pleins. */
+@media (forced-colors:active){
+ body:not(.hc-integre) :is(#accueil .hero2-h1>em,#fidelite>.section-tag,#devis>.section-tag,#renfort-ponctuel .renfort-tag,#recontact .section-tag,#accueil .hero2-panel-stat-num,#convoyeurs .podium-1 .podium-amount,#convoyeurs .convoyeur-text>.section-h2>span){
+  background-image:none!important;
+  color:CanvasText!important;
+  -webkit-text-fill-color:CanvasText!important;
+ }
+}
+</style>
 </body>
 
 </html>
