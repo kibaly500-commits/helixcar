@@ -5516,6 +5516,1563 @@ body.hc-modal-open > *:not(.modal-overlay)::after {
 })();
 </script>
 <style>.hc-retour-destination{display:flex;align-items:flex-start;gap:10px;margin:14px 0;font-size:.86rem;line-height:1.5;cursor:pointer}.hc-retour-destination input{width:18px;height:18px;flex-shrink:0;margin-top:2px;accent-color:#ac3945}.hc-retour-resume{padding:12px;background:#f4f5f4;border-radius:6px;font-size:.85rem;line-height:1.5}#modal-client .hc-retour-resume{margin:12px 0 16px!important}#modal-client .hc-retour-question{font-weight:700}#modal-client .hc-retour-contact-row{align-items:end}</style>
+
+<!-- V37 : styles statiques disponibles avant le premier affichage ; ordre de cascade préservé. -->
+<style>#completer-envoyer:disabled{background:#e5e7eb!important;color:#606772!important;border-color:#e5e7eb!important;cursor:not-allowed;opacity:1}</style>
+<style id="hc-v50-41-premium-corrections">
+/* V50.41 — corrections validées Devenir client, sans changement métier */
+#modal-client .modal { background:#F0ECE4 !important; }
+#modal-client label.radio-opt > input[type="radio"] {
+  width:18px !important; height:18px !important; min-width:18px !important; min-height:18px !important;
+  max-width:18px !important; max-height:18px !important; flex:0 0 18px !important; aspect-ratio:1/1 !important;
+  border-radius:999px !important; padding:0 !important; margin:0 !important; line-height:18px !important;
+}
+/* Select personnalisé : le select natif reste la source de vérité, donc aucune donnée/validation n'est modifiée. */
+#modal-client .hc-select-wrap { position:relative; width:100%; }
+#modal-convoyeur .hc-select-wrap { position:relative; width:100%; }
+#modal-client .hc-select-wrap > select { position:absolute !important; inset:0 !important; opacity:0 !important; pointer-events:none !important; width:1px !important; height:1px !important; min-height:0 !important; }
+#modal-convoyeur .hc-select-wrap > select { position:absolute !important; inset:0 !important; opacity:0 !important; pointer-events:none !important; width:1px !important; height:1px !important; min-height:0 !important; }
+#modal-client .hc-select-btn { width:100%; min-height:52px; padding:13px 44px 13px 16px; border:1px solid rgba(23,28,33,.13); border-radius:11px; background:#fff; color:#171C21; font:500 .92rem var(--font-body); text-align:left; cursor:pointer; position:relative; }
+#modal-convoyeur .hc-select-btn { width:100%; min-height:52px; padding:13px 44px 13px 16px; border:1px solid rgba(23,28,33,.13); border-radius:11px; background:#fff; color:#171C21; font:500 .92rem var(--font-body); text-align:left; cursor:pointer; position:relative; }
+#modal-client .hc-select-btn:after { content:'⌄'; position:absolute; right:16px; top:50%; transform:translateY(-56%); color:#6D7378; font-size:1rem; }
+#modal-convoyeur .hc-select-btn:after { content:'⌄'; position:absolute; right:16px; top:50%; transform:translateY(-56%); color:#6D7378; font-size:1rem; }
+#modal-client .hc-select-wrap.open .hc-select-btn { border-color:rgba(158,63,70,.72); box-shadow:0 0 0 4px rgba(158,63,70,.08); }
+#modal-convoyeur .hc-select-wrap.open .hc-select-btn { border-color:rgba(158,63,70,.72); box-shadow:0 0 0 4px rgba(158,63,70,.08); }
+#modal-client .hc-select-menu { display:none; position:absolute; z-index:80; left:0; right:0; top:calc(100% + 6px); padding:6px; background:#fff; border:1px solid rgba(23,28,33,.12); border-radius:11px; box-shadow:0 18px 45px rgba(23,28,33,.16); max-height:260px; overflow:auto; }
+#modal-convoyeur .hc-select-menu { display:none; position:absolute; z-index:80; left:0; right:0; top:calc(100% + 6px); padding:6px; background:#fff; border:1px solid rgba(23,28,33,.12); border-radius:11px; box-shadow:0 18px 45px rgba(23,28,33,.16); max-height:260px; overflow:auto; }
+#modal-client .hc-select-wrap.open .hc-select-menu { display:block; }
+/* La motorisation en bas d'accordéon doit agrandir le bloc ouvert :
+   un menu absolu serait coupé par ses bordures (overflow:hidden). */
+#modal-client .hc-select-wrap:has(> select[id$="-motorisation"]) > .hc-select-menu {
+  position:relative; top:auto; left:auto; right:auto; margin-top:6px;
+  box-sizing:border-box; width:100%;
+}
+#modal-convoyeur .hc-select-wrap.open .hc-select-menu { display:block; }
+#modal-client .hc-select-option { display:block; width:100%; border:0; border-radius:7px; background:#fff; color:#171C21; padding:10px 11px; text-align:left; font:500 .88rem var(--font-body); cursor:pointer; }
+#modal-convoyeur .hc-select-option { display:block; width:100%; border:0; border-radius:7px; background:#fff; color:#171C21; padding:10px 11px; text-align:left; font:500 .88rem var(--font-body); cursor:pointer; }
+#modal-client .hc-select-option:hover { background:#F4F0EA; }
+#modal-convoyeur .hc-select-option:hover { background:#F4F0EA; }
+#modal-client .hc-select-option.selected { background:rgba(158,63,70,.09); color:var(--accent); font-weight:650; }
+#modal-convoyeur .hc-select-option.selected { background:rgba(158,63,70,.09); color:var(--accent); font-weight:650; }
+/* Nouveau picker horaire compact à flèches */
+.hp-stepper { display:flex; align-items:center; justify-content:center; gap:12px; margin:14px auto 8px; }
+.hp-step-unite { display:grid; grid-template-rows:28px 58px 28px; align-items:center; justify-items:center; min-width:70px; }
+.hp-step-btn { width:38px; height:26px; border:0; border-radius:8px; background:#F3F0EB; color:#565C61; font-size:.72rem; cursor:pointer; line-height:1; }
+.hp-step-btn:hover { background:rgba(158,63,70,.10); color:var(--accent); }
+.hp-step-val { min-width:66px; text-align:center; font-family:'Syne',sans-serif; font-size:2rem; line-height:58px; font-weight:700; color:#171C21; }
+.hp-step-sep { font-family:'Syne',sans-serif; font-size:1.8rem; font-weight:700; color:#171C21; transform:translateY(1px); }
+.hp-picker { width:310px; border-radius:16px; padding:18px 18px 14px; }
+.hp-picker--creneau { width:430px; }
+@media(max-width:520px){ .hp-picker--creneau{width:calc(100vw - 24px)} .hp-groupes{gap:8px} .hp-step-unite{min-width:55px}.hp-step-val{min-width:52px;font-size:1.65rem}.hp-stepper{gap:5px} }
+</style>
+<style id="hc-v50-42-final-pass">
+/* Palette : fond minéral neutre + cartes/champs blancs ; rouge existant inchangé. */
+#modal-client .modal { background:#E7E7E4 !important; }
+#modal-client .form-step,
+#modal-client .modal-form-group { color:var(--ink); }
+#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]),
+#modal-client .modal-form-group textarea,
+#modal-client .modal-form-group select,
+#modal-client .hc-select-btn,
+#modal-convoyeur .hc-select-btn,
+#modal-client input[type="date"],
+#modal-client input[type="time"] {
+  background:#fff !important;
+  border-color:rgba(23,28,33,.14) !important;
+  box-shadow:0 1px 1px rgba(16,24,32,.018);
+}
+#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]):focus,
+#modal-client .modal-form-group textarea:focus,
+#modal-client .hc-select-wrap.open .hc-select-btn,
+#modal-convoyeur .hc-select-wrap.open .hc-select-btn {
+  background:#fff !important;
+  border-color:rgba(158,63,70,.62) !important;
+  box-shadow:0 0 0 3px rgba(158,63,70,.07) !important;
+}
+/* Les cartes de choix restent blanches ; le rouge sert seulement à l'état actif. */
+#modal-client label.radio-opt,
+#modal-client label.radio-opt:hover,
+#modal-client label.radio-opt:has(input[type="radio"]:checked),
+#modal-client label.radio-opt.selected { background:#fff !important; }
+/* L'ancien service caché reste VRAIMENT caché malgré display:grid !important.
+   (#client-plateau a été retiré : le mode de transport est porté par
+   chaque véhicule.) */
+#modal-client label.radio-opt:has(#client-urgence) { display:none !important; }
+#modal-client .hc-delai-group { margin-top:30px !important; padding-top:6px; }
+#modal-client .hc-delai-group > label:first-child { margin-bottom:12px !important; display:block; }
+/* Sous-accordéons véhicule : deux actions équilibrées. */
+/* LOT D4 — les styles des cartes « vehicule » du parcours
+   Professionnel ont ete supprimes avec la rubrique elle-meme. */
+
+#modal-client .veh-sous-ok { gap:9px; align-items:center; }
+/* ══════════════════════════════════════════════════════════════
+   LOT E3 — « EFFACER / OK », TOUJOURS LE MEME COUPLE DE BOUTONS
+   ══════════════════════════════════════════════════════════════
+   CE QUI ETAIT CONSTATE : sous l'identite d'un vehicule, ces deux
+   boutons apparaissaient en HTML brut, colles a gauche.
+   CAUSE : le style n'etait pose que sur `.veh-sous-ok .veh-sous-*`.
+   Les cartes qui utilisaient un AUTRE conteneur (`.veh-sous-actions`)
+   n'heritaient donc de rien du tout.
+   Le style suit desormais la CLASSE DU BOUTON, quel que soit son
+   conteneur : le couple ne peut plus se retrouver non style. Et tout
+   conteneur d'actions aligne a droite, comme le composant de
+   reference. */
+#modal-client .veh-sous-ok,
+#modal-client .veh-sous-actions {
+  display:flex; justify-content:flex-end; gap:9px; align-items:center; margin-top:14px;
+}
+#modal-client .veh-sous-effacer,
+#modal-client .veh-sous-valider {
+  border:0; border-radius:8px; padding:10px 18px;
+  font:600 .8rem var(--font-body); cursor:pointer;
+}
+#modal-client .veh-sous-effacer { background:transparent !important; color:#676D72 !important; border:1px solid rgba(23,28,33,.14) !important; }
+#modal-client .veh-sous-valider { background:var(--ink) !important; color:#fff !important; }
+#modal-client .veh-sous-valider:hover { opacity:.9; }
+
+/* ══════════════════════════════════════════════════════════════
+   LOT E2 — LE FOND BLEU DE L'AUTOREMPLISSAGE
+   ══════════════════════════════════════════════════════════════
+   Quand le navigateur propose une adresse enregistree, il peint
+   LUI-MEME un fond bleu (ou jaune) sur le champ, par-dessus le style
+   HelixCar. `background-clip: text` limite ce fond aux seules
+   glyphes : il devient invisible, et le fond de l'auteur reprend la
+   main. La longue transition couvre le bref instant ou certains
+   navigateurs repeignent malgre tout.
+
+   Ce qui n'est PAS fait, volontairement : desactiver
+   l'autocompletion, masquer les suggestions ou gener un gestionnaire
+   de mots de passe. Seule la couleur est neutralisee. Le contour de
+   focus clavier reste intact — il est defini ailleurs et n'est pas
+   touche ici. */
+#modal-client input:-webkit-autofill,
+#modal-client input:-webkit-autofill:hover,
+#modal-client input:-webkit-autofill:focus,
+#modal-client input:-webkit-autofill:active,
+#modal-connexion input:-webkit-autofill,
+#modal-connexion input:-webkit-autofill:hover,
+#modal-connexion input:-webkit-autofill:focus,
+#modal-connexion input:-webkit-autofill:active,
+#modal-reinit input:-webkit-autofill,
+#modal-reinit input:-webkit-autofill:hover,
+#modal-reinit input:-webkit-autofill:focus,
+#modal-reinit input:-webkit-autofill:active,
+#modal-completer input:-webkit-autofill,
+#modal-completer input:-webkit-autofill:hover,
+#modal-completer input:-webkit-autofill:focus,
+#modal-completer input:-webkit-autofill:active {
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: #3A3F45;
+  caret-color: #3A3F45;
+  transition: background-color 100000s ease-in-out 0s;
+}
+/* Firefox : meme intention, propriete standardisee. */
+#modal-client input:autofill,
+#modal-connexion input:autofill,
+#modal-reinit input:autofill,
+#modal-completer input:autofill {
+  background-clip: text;
+  -webkit-text-fill-color: #3A3F45;
+}
+#modal-client .veh-sous-accordeon:not(.termine) > .veh-sous-barre .veh-sous-num { background:#f4eeee !important; color:var(--accent) !important; }
+#modal-client .hc-group-error { outline:1px solid rgba(158,63,70,.48); outline-offset:4px; border-radius:10px; }
+/* Accordéons de l'étape 02 */
+#modal-client .hc-step2-acc { margin:12px 0; border:1px solid rgba(23,28,33,.10); border-radius:14px; background:#fff; overflow:hidden; box-shadow:0 5px 18px rgba(16,24,32,.025); }
+#modal-client .hc-step2-acc-head { width:100%; border:0; background:#fff; padding:16px 18px; display:flex; align-items:center; gap:12px; cursor:pointer; text-align:left; font-family:var(--font-body); }
+#modal-client .hc-step2-acc-index { width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#f4eeee;color:var(--accent);font-size:.7rem;font-weight:700;flex:0 0 25px; }
+#modal-client .hc-step2-acc-title { flex:1; color:var(--ink); font-size:.9rem; font-weight:680; }
+#modal-client .hc-step2-acc-chevron { color:#8A8F93; font-size:1.15rem; transform:rotate(90deg); transition:transform .18s ease; }
+#modal-client .hc-step2-acc.open > .hc-step2-acc-head .hc-step2-acc-chevron { transform:rotate(-90deg); }
+#modal-client .hc-step2-acc-body { display:none; padding:2px 18px 18px; border-top:1px solid rgba(23,28,33,.07); }
+#modal-client .hc-step2-acc.open > .hc-step2-acc-body { display:block; }
+#modal-client #bloc-stockage { background:transparent !important; padding:0 !important; border-radius:0 !important; }
+#modal-client #bloc-nb-vehicules.hc-step2-acc { padding:0 !important; }
+#modal-client #bloc-stockage .hc-step2-acc .chrono-section { display:none; }
+#modal-client #info-lieu-stockage { background:#F3F3F1 !important; border:1px solid rgba(23,28,33,.07); }
+/* Étape 03 visuellement insérée uniquement si elle est métier-applicable. */
+#modal-client #client-step-indicator .hc-step-hidden { display:none !important; }
+#modal-client #client-step-indicator .hc-step-insert { animation:hcStepInsert .28s ease both; }
+@keyframes hcStepInsert { from{opacity:0;transform:scale(.72)} to{opacity:1;transform:scale(1)} }
+</style>
+<style id="hc-v50-43-polish">
+/* V50.43 — passe UI/UX finale Devenir client. Rouge HelixCar inchangé. */
+#modal-client .modal{
+  background:linear-gradient(145deg,#fffdfa 0%,#f8f3ee 54%,#fffaf7 100%) !important;
+  box-shadow:0 28px 80px rgba(13,18,23,.24) !important;
+}
+/* Barre d'étapes plus large, plus présente, icônes au lieu des numéros. */
+#modal-client #client-step-indicator{
+  width:100% !important; max-width:none !important; margin:28px 0 34px !important;
+  padding:0 8px !important; gap:8px !important; align-items:center !important;
+}
+#modal-client #client-step-indicator .step-indicator-item{width:42px !important;min-width:42px !important;height:42px !important;}
+#modal-client #client-step-indicator .step-indicator-num{
+  width:42px !important;height:42px !important;min-width:42px !important;border-radius:50% !important;
+  display:grid !important;place-items:center !important;padding:0 !important;
+}
+#modal-client #client-step-indicator .step-indicator-num svg{width:19px;height:19px;display:block;stroke:currentColor;pointer-events:none;}
+/* Bug 3 (V50.47) — cette règle réimposait flex:1 1 70px + min-width:34px
+   sur les lignes, EXACTEMENT le plancher incompressible déjà identifié
+   comme cause de débordement (V50.46) — mais cette fois-ci active sur
+   DESKTOP SANS media query, donc jamais couverte par le correctif
+   précédent qui ne ciblait que le mobile étroit. Rendue adaptative ici
+   pour être cohérente à TOUS les paliers (desktop, 650px, 480px). */
+#modal-client #client-step-indicator .step-indicator-line{height:1px !important;flex:1 1 auto !important;min-width:4px !important;}
+/* Hiérarchie : zones de contenu blanches, champs avec un très léger dégradé chaud. */
+#modal-client .hc-step2-acc,
+#modal-client .veh-sous-accordeon,
+#modal-client .veh-contenu,
+#modal-client .veh-message,
+#modal-client .hc-intro-card{background:#fff !important;}
+#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]),
+#modal-client .modal-form-group textarea,
+#modal-client .hc-select-btn,
+#modal-convoyeur .hc-select-btn,
+#modal-client input[type="date"],
+#modal-client input[type="time"]{
+  background:linear-gradient(135deg,#ffffff 0%,#ffffff 55%,#fbf6f1 100%) !important;
+  border:1px solid rgba(21,27,33,.13) !important;
+  box-shadow:0 2px 8px rgba(21,27,33,.025) !important;
+}
+#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]):focus,
+#modal-client .modal-form-group textarea:focus,
+#modal-client .hc-select-wrap.open .hc-select-btn,
+#modal-convoyeur .hc-select-wrap.open .hc-select-btn{
+  background:linear-gradient(135deg,#fff 0%,#fff 60%,#fbf6f1 100%) !important;
+  border-color:rgba(158,63,70,.62) !important;
+  box-shadow:0 0 0 3px rgba(158,63,70,.07) !important;
+}
+/* Texte d'introduction clairement séparé du formulaire. */
+#modal-client .veh-message{
+  padding:16px 18px !important;border:1px solid rgba(21,27,33,.08) !important;
+  border-left:3px solid var(--accent) !important;border-radius:12px !important;
+  color:#555d63 !important;line-height:1.62 !important;margin:0 0 24px !important;
+  box-shadow:0 7px 22px rgba(21,27,33,.035) !important;
+}
+/* Accordéons étape 02 : icône au lieu du numéro et suppression du titre doublonné. */
+#modal-client .hc-step2-acc-index{
+  width:32px !important;height:32px !important;min-width:32px !important;border-radius:10px !important;
+  background:rgba(158,63,70,.075) !important;color:var(--accent) !important;
+  display:grid !important;place-items:center !important;
+}
+#modal-client .hc-step2-acc-index svg{width:17px;height:17px;stroke:currentColor;}
+#modal-client #bloc-nb-vehicules .hc-step2-acc-body > .modal-section-title:first-child{display:none !important;}
+#modal-client .hc-step2-acc-head{padding:17px 18px !important;}
+#modal-client .hc-step2-acc-body{background:#fff !important;padding:8px 20px 22px !important;}
+/* Aides « i » : position homogène et centrée sur le libellé. */
+#modal-client .hc-help-btn{
+  display:inline-grid !important;place-items:center !important;vertical-align:middle !important;
+  width:19px !important;height:19px !important;min-width:19px !important;margin:0 4px 0 7px !important;
+  padding:0 !important;border-radius:50% !important;transform:translateY(-1px) !important;
+  line-height:1 !important;font-size:.69rem !important;
+}
+#modal-client .field-required{display:inline-block;vertical-align:middle;line-height:1;}
+/* Délai souhaité : respiration forte et uniquement les deux niveaux utiles. */
+#modal-client .hc-delai-group{margin-top:42px !important;padding-top:16px !important;border-top:1px solid rgba(21,27,33,.08) !important;}
+#modal-client #client-urgence{display:none !important;}
+/* Créneau : rendu plus lisible. */
+.hp-picker--creneau{width:460px !important;}
+.hp-groupe-label{text-align:center;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:700;margin-bottom:4px;}
+.hp-step-btn{background:#f5f0eb !important;}
+/* Calendrier : 3 opérations le même jour = camembert 3 couleurs. */
+.hc-cal-jour--triple{
+  background:conic-gradient(var(--accent) 0 33.333%,#6B1E3C 33.333% 66.666%,#C89E62 66.666% 100%) !important;
+  color:#fff !important;border-color:rgba(255,255,255,.65) !important;
+}
+@media(max-width:650px){
+  #modal-client #client-step-indicator .step-indicator-item,
+  #modal-client #client-step-indicator .step-indicator-num{width:36px !important;min-width:36px !important;height:36px !important;}
+  #modal-client #client-step-indicator .step-indicator-num svg{width:17px;height:17px;}
+  #modal-client #client-step-indicator{gap:5px !important;padding:0 !important;}
+}
+</style>
+<style id="hc-v50-44-finitions">
+/* 1/2 — Fond général et états validés : blanc stable, jamais beige. */
+#modal-client .modal{
+  background:#fff !important;
+  border-radius:20px !important;
+  overflow:visible !important;
+}
+/* Point 1 (V58) — même règle exacte, dupliquée pour convoyeur : la
+   valeur #F0ECE4 précédemment dupliquée lors du redesign initial était
+   une valeur intermédiaire côté client, depuis écrasée par celle-ci
+   (#fff, confirmée comme la vraie valeur finale par test réel du
+   navigateur) — jamais mise à jour côté convoyeur jusqu'ici. */
+#modal-convoyeur .modal{
+  background:#fff !important;
+  border-radius:20px !important;
+  overflow:visible !important;
+}
+#modal-client .form-step,
+#modal-client .hc-step2-acc,
+#modal-client .hc-step2-acc-body,
+#modal-client .veh-sous-accordeon,
+#modal-client .veh-sous-barre,
+#modal-client .veh-sous-contenu,
+#modal-client .veh-contenu,
+#modal-client .veh-message,
+#modal-client .hc-intro-card{background:#fff !important;}
+
+/* Dégradé léger : la teinte commence désormais à GAUCHE puis disparaît vers la droite. */
+#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]),
+#modal-client .modal-form-group textarea,
+#modal-client .hc-select-btn,
+#modal-convoyeur .hc-select-btn,
+#modal-client input[type="date"],
+#modal-client input[type="time"]{
+  background:linear-gradient(90deg,#fbf6f1 0%,#fff 42%,#fff 100%) !important;
+}
+#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]):focus,
+#modal-client .modal-form-group textarea:focus,
+#modal-client .hc-select-wrap.open .hc-select-btn,
+#modal-convoyeur .hc-select-wrap.open .hc-select-btn{
+  background:linear-gradient(90deg,#fbf6f1 0%,#fff 42%,#fff 100%) !important;
+}
+/* Les réponses sélectionnées gardent le rouge très léger à gauche. */
+#modal-client label.radio-opt:has(input[type="radio"]:checked),
+#modal-client label.radio-opt.selected{
+  background:linear-gradient(90deg,rgba(158,63,70,.09) 0%,rgba(255,255,255,.96) 48%,#fff 100%) !important;
+}
+
+/* 3 — Calendrier : carte blanche nette. */
+.hc-cal{background:#fff !important;border:1px solid rgba(23,28,33,.10) !important;border-radius:14px !important;}
+.hc-cal-entete,.hc-cal-joursemaine,.hc-cal-grille,.hc-cal-legende,.hc-cal-actions{background:#fff !important;}
+
+/* 4 — Étapeur (CORRIGÉ) : la règle précédente ("plus large") élargissait
+   le conteneur au-delà de sa largeur normale via width:calc(100%+28px)
+   + marges négatives -14px, en conflit direct avec la correction de
+   centrage déjà appliquée plus haut (qui vise width:100%, sans marge
+   négative). Trouvé et confirmé par MESURE RÉELLE dans un navigateur
+   (Playwright) : cette règle, bien que symétrique en apparence,
+   coexistait avec d'autres règles produisant un résultat mesuré
+   asymétrique (39px à gauche contre 67px à droite). Supprimée : la
+   largeur normale (100%, sans marge négative) suffit, le flex
+   (justify-content:space-between) centre déjà correctement le tout. */
+#modal-client .modal-close{top:20px !important;right:24px !important;}
+
+/* 6/7 — Raccords premium : mêmes rayons, contours continus, aucune impression de bloc collé. */
+#modal-client .veh-sous-accordeon{
+  border:1px solid rgba(23,28,33,.11) !important;
+  border-radius:15px !important;
+  overflow:hidden !important;
+  box-shadow:0 4px 16px rgba(17,22,27,.025) !important;
+  margin:12px 0 !important;
+}
+#modal-client .veh-sous-barre{border-radius:14px !important;}
+#modal-client .veh-sous-accordeon.ouvert>.veh-sous-barre{border-radius:14px 14px 0 0 !important;}
+#modal-client .veh-sous-contenu{
+  border-radius:0 0 14px 14px !important;
+  border-top:1px solid rgba(23,28,33,.07) !important;
+}
+#modal-client .veh-sous-accordeon.termine,
+#modal-client .veh-sous-accordeon.termine>.veh-sous-barre,
+#modal-client .veh-sous-accordeon.termine>.veh-sous-contenu{background:#fff !important;}
+#modal-client .hc-step2-acc{border-radius:16px !important;overflow:hidden !important;}
+#modal-client .hc-step2-acc-head{border-radius:15px !important;}
+#modal-client .hc-step2-acc.ouvert .hc-step2-acc-head{border-radius:15px 15px 0 0 !important;}
+#modal-client .hc-step2-acc-body{border-radius:0 0 15px 15px !important;}
+@media(max-width:650px){
+  #modal-client #client-step-indicator{width:100% !important;margin-left:0 !important;margin-right:0 !important;}
+  #modal-client .modal-close{top:16px !important;right:16px !important;}
+}
+</style>
+<style id="hc-v50-45-lock">
+/* Référence visuelle UNIQUE : même champ, même rendu avant/pendant/après saisie et après OK. */
+#modal-client{
+  --hc-field-bg:linear-gradient(90deg,#fbf6f1 0%,#fff 42%,#fff 100%);
+  --hc-field-border:rgba(23,28,33,.13);
+  color-scheme:light;
+}
+#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]),
+#modal-client textarea,
+#modal-client select,
+#modal-client .hc-select-btn,
+#modal-convoyeur .hc-select-btn,
+#modal-client .veh-sous-accordeon.termine input:not([type="radio"]):not([type="checkbox"]),
+#modal-client .veh-sous-accordeon.termine textarea,
+#modal-client .veh-sous-accordeon.termine select{
+  background-color:#fff !important;
+  background-image:var(--hc-field-bg) !important;
+  border:1px solid var(--hc-field-border) !important;
+  border-radius:10px !important;
+  box-shadow:0 2px 8px rgba(21,27,33,.025) !important;
+  color:#2b3034 !important;
+  -webkit-text-fill-color:#2b3034 !important;
+  caret-color:var(--accent) !important;
+  accent-color:var(--accent) !important;
+}
+#modal-client input:not([type="radio"]):not([type="checkbox"]):focus,
+#modal-client textarea:focus,
+#modal-client select:focus,
+#modal-client .hc-select-wrap.open .hc-select-btn,
+#modal-convoyeur .hc-select-wrap.open .hc-select-btn{
+  background-color:#fff !important;
+  background-image:var(--hc-field-bg) !important;
+  border-color:rgba(158,63,70,.58) !important;
+  outline:none !important;
+  box-shadow:0 0 0 3px rgba(158,63,70,.065) !important;
+}
+#modal-client input:-webkit-autofill,
+#modal-client input:-webkit-autofill:hover,
+#modal-client input:-webkit-autofill:focus,
+#modal-client input:autofill,
+#modal-client textarea:-webkit-autofill,
+#modal-client select:-webkit-autofill{
+  -webkit-text-fill-color:#2b3034 !important;
+  box-shadow:0 0 0 1000px #fff inset !important;
+  -webkit-box-shadow:0 0 0 1000px #fff inset !important;
+  transition:background-color 99999s ease-out 0s !important;
+}
+#modal-client button, #modal-client .veh-entete {
+  -webkit-user-select: none;
+  user-select: none;
+}
+#modal-client ::selection{background:rgba(80,130,180,.18) !important;color:inherit !important;}
+#modal-client input[type="radio"],#modal-client input[type="checkbox"]{accent-color:var(--accent) !important;}
+/* Les boutons Oui/Non gardent une seule teinte HelixCar, jamais bleu natif. */
+#modal-client label.radio-opt:has(input:checked),#modal-client label.radio-opt.selected{
+  background:linear-gradient(90deg,rgba(158,63,70,.085) 0%,rgba(255,255,255,.98) 46%,#fff 100%) !important;
+  border-color:rgba(158,63,70,.45) !important;
+}
+
+/* Étapeur — CAUSE RACINE du décentrage : ce bloc étirait le conteneur
+   au-delà de sa largeur normale via des marges NÉGATIVES ASYMÉTRIQUES
+   (-8px à gauche, -66px à droite) — d'où la pastille de droite qui
+   semblait sortir et l'ensemble jamais centré, indépendamment de la
+   logique interne des pastilles (déjà en flex, saine). Supprimé : le
+   conteneur utilise sa largeur normale (100%, sans marge négative), le
+   flex (justify-content:space-between, déjà en place) centre alors
+   naturellement et symétriquement le tout. Les grid-template-columns
+   par hc-step-count-4/5 ci-dessous sont INERTES depuis le passage à
+   display:flex — supprimées pour ne garder qu'UNE seule logique.
+   AUCUN changement au nombre d'étapes, aux icônes ou au parcours :
+   uniquement les dimensions du conteneur lui-même. */
+#modal-client #client-step-indicator{
+  width:100% !important;
+  padding:0 !important;
+}
+#modal-client .modal-close{top:12px !important;right:20px !important;}
+@media(max-width:720px){
+  body:not(.hc-integre) #modal-client-form > .modal-close{
+    top:0 !important;right:0 !important;width:44px;height:44px;padding:0;line-height:1;
+  }
+  body:not(.hc-integre) #client-modal-titre{padding-right:56px;min-height:44px;box-sizing:border-box;}
+}
+@media(max-width:720px){
+  #modal-client #client-step-indicator{width:100% !important;margin-left:0 !important;margin-right:0 !important;}
+}
+
+/* Stockage : le nombre de véhicules est intégré DANS Période de stockage. */
+#modal-client #bloc-nb-vehicules.hc-stock-inline{
+  display:block !important;background:transparent !important;border:0 !important;box-shadow:none !important;
+  margin:0 0 18px !important;padding:0 !important;border-radius:0 !important;overflow:visible !important;
+}
+#modal-client #bloc-nb-vehicules.hc-stock-inline>.hc-step2-acc-head{display:none !important;}
+#modal-client #bloc-nb-vehicules.hc-stock-inline>.hc-step2-acc-body{display:block !important;padding:0 !important;background:transparent !important;border:0 !important;}
+#modal-client #bloc-nb-vehicules .chrono-section{display:none !important;}
+#modal-client #bloc-nb-vehicules:not(.hc-stock-inline) .hc-step2-acc-title{font-size:0 !important;}
+#modal-client #bloc-nb-vehicules:not(.hc-stock-inline) .hc-step2-acc-title:after{content:'Vos véhicules';font-size:.92rem !important;}
+
+/* L'encart du lieu de stockage fait partie du composant, pas un rectangle ajouté. */
+#modal-client #info-lieu-stockage{
+  background:linear-gradient(90deg,rgba(158,63,70,.055),rgba(255,255,255,.97) 48%,#fff) !important;
+  border:1px solid rgba(158,63,70,.12) !important;
+  border-left:3px solid rgba(158,63,70,.55) !important;
+  border-radius:13px !important;
+  padding:14px 16px !important;
+  box-shadow:0 5px 16px rgba(20,25,30,.025) !important;
+}
+
+/* Calendrier définitivement blanc + double/triple événement visible immédiatement. */
+.hc-cal,.hc-cal-entete,.hc-cal-joursemaine,.hc-cal-grille,.hc-cal-legende,.hc-cal-actions{background:#fff !important;}
+.hc-cal{border-radius:15px !important;box-shadow:0 18px 50px rgba(15,20,25,.14) !important;}
+.hc-cal-jour--double{
+  background:conic-gradient(var(--accent) 0 50%,#6B1E3C 50% 100%) !important;
+  color:#fff !important;border-color:rgba(92,35,41,.34) !important;
+}
+.hc-cal-jour--triple{
+  background:conic-gradient(var(--accent) 0 33.333%,#6B1E3C 33.333% 66.666%,#C89E62 66.666% 100%) !important;
+  color:#fff !important;border-color:rgba(92,35,41,.34) !important;
+}
+
+/* Sous-accordéons : raccords stables, aucune couleur d'état sur les champs. */
+#modal-client .veh-sous-accordeon{border-radius:15px !important;overflow:hidden !important;background:#fff !important;}
+#modal-client .veh-sous-barre,#modal-client .veh-sous-contenu{background:#fff !important;}
+#modal-client .veh-sous-accordeon.termine,#modal-client .veh-sous-accordeon.termine>.veh-sous-barre,#modal-client .veh-sous-accordeon.termine>.veh-sous-contenu{background:#fff !important;}
+
+/* ══════════════════════════════════════════════════════════════
+   PASSE VISUELLE — UNIFORMISATION FINALE DE TOUS LES CHAMPS
+   Placé en toute dernière position de la cascade pour garantir la
+   priorité sur tous les blocs précédents, sans les modifier ni les
+   supprimer. Purement visuel : aucun id, aucun name, aucun attribut
+   fonctionnel, aucune logique JS n'est touché ici.
+
+   CAUSE IDENTIFIÉE : les <select> natifs (Type de client, Comment
+   avez-vous connu HelixCar, etc.) n'étaient jamais inclus dans les
+   règles de dégradé qui ciblaient uniquement input/textarea/
+   .hc-select-btn — ils recevaient un simple fond plat (var(--paper)),
+   d'où la rupture visuelle perçue par endroits. Corrigé ci-dessous en
+   les ajoutant explicitement à la même règle, avec le MÊME dégradé
+   déjà utilisé sur l'étape 1 (celui de la dernière règle en cascade
+   ligne ~13057, pris comme référence officielle).
+   ══════════════════════════════════════════════════════════════ */
+#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]):not([type="file"]),
+#modal-client .modal-form-group select,
+#modal-client .modal-form-group textarea,
+#modal-client .hc-select-btn,
+#modal-convoyeur .hc-select-btn,
+#modal-client input[type="date"],
+#modal-client input[type="time"] {
+  background: linear-gradient(90deg,#fbf6f1 0%,#fff 42%,#fff 100%) !important;
+  border: 1.5px solid rgba(16,24,32,.18) !important;
+  border-radius: 8px !important;
+  color: var(--ink) !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+/* <select> natif : conserve son chevron de déroulement, on ajoute
+   juste un espace à droite pour qu'il ne chevauche jamais le texte. */
+#modal-client .modal-form-group select {
+  padding-right: 34px !important;
+}
+#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]):not([type="file"]):focus,
+#modal-client .modal-form-group select:focus,
+#modal-client .modal-form-group textarea:focus,
+#modal-client .hc-select-wrap.open .hc-select-btn,
+#modal-convoyeur .hc-select-wrap.open .hc-select-btn {
+  background: linear-gradient(90deg,#fbf6f1 0%,#fff 42%,#fff 100%) !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px rgba(158,63,70,.10) !important;
+  outline: none !important;
+}
+/* Neutralise le style natif d'autofill du navigateur (fond bleu/jaune
+   système) : le fond HelixCar reste visuellement identique avant,
+   pendant et après l'autofill. Technique standard, sans incidence sur
+   la valeur réellement soumise par le champ. */
+#modal-client .modal-form-group input:-webkit-autofill,
+#modal-client .modal-form-group input:-webkit-autofill:hover,
+#modal-client .modal-form-group input:-webkit-autofill:focus,
+#modal-client .modal-form-group input:-webkit-autofill:active,
+#modal-client .modal-form-group input:autofill {
+  -webkit-text-fill-color: var(--ink) !important;
+  -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
+  box-shadow: 0 0 0 1000px #fff inset !important;
+  transition: background-color 999999s ease-in-out 0s;
+}
+
+/* Barre d'étapes : garantit qu'elle reste toujours contenue dans la
+   largeur du formulaire, y compris avec un nombre d'étapes élevé sur
+   petit écran. flex:1 (déjà présent sur .step-indicator-item et
+   .step-indicator-line) redistribue déjà l'espace automatiquement à
+   nombre d'étapes variable — le seul risque de débordement venait des
+   dimensions FIXES (42px) imposées par ailleurs sur mobile. Réduites
+   ici uniquement sous 480px, où plusieurs étapes peuvent autrement
+   dépasser à droite. Aucun changement à la logique déterminant quelles
+   étapes sont affichées. */
+@media (max-width: 480px) {
+  #modal-client #client-step-indicator .step-indicator-item {
+    width: 30px !important; min-width: 30px !important; height: 30px !important;
+  }
+  #modal-client #client-step-indicator .step-indicator-num {
+    width: 30px !important; height: 30px !important; min-width: 30px !important;
+  }
+  #modal-client #client-step-indicator .step-indicator-num svg {
+    width: 14px; height: 14px;
+  }
+  #modal-client #client-step-indicator { gap: 4px !important; padding: 0 4px !important; }
+  /* Bug 5 (V50.46) — CAUSE EXACTE trouvée : la règle générale (hors
+     media query) impose aux lignes flex:1 1 70px + min-width:34px
+     !important — un PLANCHER INCOMPRESSIBLE. Avec 4-5 étapes (3-4
+     lignes), la somme des planchers (cercles + lignes) dépasse déjà la
+     largeur d'un iPhone SE (320px), garantissant un débordement quelle
+     que soit la justesse de la répartition flex — aucune valeur de
+     flex-grow ne peut compresser sous un min-width. Réduit ici à un
+     plancher réellement compressible (4px) : flex-grow redistribue
+     alors la totalité de l'espace disponible sans jamais forcer de
+     dépassement, quel que soit le nombre d'étapes. */
+  #modal-client #client-step-indicator .step-indicator-line {
+    flex: 1 1 auto !important; min-width: 4px !important;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   BUG 1 (V50.47) — CONSOLIDATION FINALE, dernière règle de toute la
+   cascade. Plusieurs blocs autofill/focus antérieurs coexistaient
+   (certains utilisant -webkit-box-shadow seul — propriété ignorée par
+   les navigateurs modernes, qui n'utilisent que box-shadow — d'autres
+   exigeant la présence de .modal-form-group). Plutôt que d'empiler un
+   16e correctif, CE bloc est VOLONTAIREMENT le plus large possible
+   (simple #modal-client input, sans exiger .modal-form-group) et le
+   plus TARDIF : il l'emporte par construction sur tout ce qui précède,
+   quelle que soit l'origine exacte du bleu résiduel (focus natif,
+   autofill, :valid). Couvre input/select/textarea, tous types, tous
+   états. Aucune règle antérieure n'est supprimée (risque de régression
+   sur un usage annexe non identifié) mais toutes deviennent sans effet
+   visuel par construction. UNE seule source de vérité désormais. */
+#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]),
+#modal-client select,
+#modal-client textarea {
+  background: linear-gradient(90deg,#fbf6f1 0%,#fff 42%,#fff 100%) !important;
+  outline: none !important;
+}
+#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):focus,
+#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):active,
+#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):valid,
+#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):invalid,
+#modal-client select:focus, #modal-client select:valid, #modal-client select:invalid,
+#modal-client textarea:focus, #modal-client textarea:valid, #modal-client textarea:invalid {
+  background: linear-gradient(90deg,#fbf6f1 0%,#fff 42%,#fff 100%) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(229,72,77,.12) !important;
+}
+/* CAUSE RACINE DÉFINITIVE (prouvée par forçage réel de :autofill via le
+   protocole DevTools de Chrome) : la règle :focus juste au-dessus utilise
+   de nombreux :not() qui gonflent sa spécificité CSS au-delà de celle de
+   cette règle autofill (qui en avait moins). Résultat mesuré : quand un
+   champ est À LA FOIS autofillé ET encore actif (focus) — un cas très
+   courant, Chrome garde souvent le focus juste après avoir rempli un
+   champ — c'est l'anneau rouge de :focus qui gagnait pour box-shadow,
+   pas le cache blanc de 1000px. Le bleu natif de Chrome restait donc
+   entièrement visible dessous, exactement comme observé en usage réel.
+   Corrigé en ajoutant les MÊMES exclusions :not() ici, pour égaler la
+   spécificité de la règle :focus et garantir que cette règle l'emporte
+   systématiquement dans la combinaison autofill+focus. */
+#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):-webkit-autofill,
+#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):-webkit-autofill:hover,
+#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):-webkit-autofill:focus,
+#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):-webkit-autofill:active,
+#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):autofill,
+#modal-client select:-webkit-autofill,
+#modal-client textarea:-webkit-autofill {
+  background: #fff !important;
+  -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
+  box-shadow: 0 0 0 1000px #fff inset !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  transition: background-color 999999s ease-in-out 0s !important;
+  /* Déclenche l'écouteur JS ci-dessous dès que Chrome marque ce champ
+     comme autofillé — filet de sécurité en complément du CSS seul. */
+  animation-name: hcAutofillDetecte;
+}
+
+/* Partenaire — neutralisation définitive du bleu navigateur. Le champ reste
+   ivoire/blanc ; l'erreur est portée par le contour et la carte sous le
+   champ, jamais par un aplat bleu. */
+#modal-convoyeur input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]),
+#modal-convoyeur select,
+#modal-convoyeur textarea {
+  background: linear-gradient(90deg,#fbf6f1 0%,#fff 42%,#fff 100%) !important;
+  color: var(--ink) !important;
+  outline: none !important;
+}
+#modal-convoyeur input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):-webkit-autofill,
+#modal-convoyeur input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):-webkit-autofill:hover,
+#modal-convoyeur input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):-webkit-autofill:focus,
+#modal-convoyeur input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):-webkit-autofill:active,
+#modal-convoyeur input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):autofill {
+  background: #fff !important;
+  -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
+  box-shadow: 0 0 0 1000px #fff inset !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  caret-color: var(--ink) !important;
+  transition: background-color 999999s ease-in-out 0s !important;
+}
+#modal-convoyeur #conv-email.field-error,
+#modal-convoyeur #conv-email.field-error:focus,
+#modal-client #client-email.field-error,
+#modal-client #client-email.field-error:focus {
+  background: linear-gradient(90deg,#fff8f3 0%,#fff 52%,#fff 100%) !important;
+  border-color: #A84448 !important;
+  box-shadow: 0 0 0 3px rgba(168,68,72,.10) !important;
+}
+#modal-convoyeur .field-error-msg.hc-email-existe,
+#modal-client .field-error-msg.hc-email-existe {
+  display: none;
+  position: relative;
+  margin-top: 9px;
+  padding: 11px 13px 11px 15px;
+  background: #fff8f3;
+  border: 1px solid rgba(168,68,72,.24);
+  border-left: 3px solid #A84448;
+  border-radius: 10px;
+  box-shadow: 0 5px 16px rgba(16,24,32,.08);
+  color: #713238;
+  font-size: .78rem;
+  line-height: 1.4;
+}
+#modal-convoyeur .field-error-msg.hc-email-existe.visible,
+#modal-client .field-error-msg.hc-email-existe.visible {
+  display: grid !important;
+  gap: 2px;
+  animation: hcBulleErreur .16s ease both;
+}
+#modal-convoyeur .field-error-msg.hc-email-existe strong,
+#modal-client .field-error-msg.hc-email-existe strong {
+  color: #7f3037;
+  font-size: .82rem;
+}
+#modal-convoyeur .field-error-msg.hc-email-existe span,
+#modal-client .field-error-msg.hc-email-existe span { color: #6b5254; }
+@keyframes hcAutofillDetecte { from {} to {} }
+</style>
+<style id="hc-v50-placeholder-clair">
+/* Distinction placeholder / texte réel — aucune règle n'existait pour
+   ce modal, les placeholders héritaient du gris par défaut du
+   navigateur, trop proche visuellement du texte anthracite réellement
+   saisi. Cause probable de la confusion "je pensais avoir rempli un
+   champ". Rendu explicitement plus clair et nettement distinct. */
+#modal-client input::placeholder,
+#modal-client textarea::placeholder,
+#modal-convoyeur input::placeholder,
+#modal-convoyeur textarea::placeholder,
+#modal-parrainage input::placeholder,
+#modal-parrainage textarea::placeholder,
+#modal-connexion input::placeholder,
+#modal-connexion textarea::placeholder {
+  color: #6F767D !important;
+  -webkit-text-fill-color: #6F767D !important;
+  opacity: .18 !important;
+}
+/* Point 14 (V52) — texte réellement saisi rendu en anthracite plus
+   doux et premium, uniquement dans les champs de ce modal. La variable
+   globale --ink (utilisée pour toute l'identité visuelle du site,
+   titres compris) n'est volontairement pas modifiée — seule cette
+   règle ciblée, dernière de la cascade, change la couleur du texte
+   tapé. Reste nettement plus foncé que les placeholders ci-dessus. */
+#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]),
+#modal-client textarea,
+#modal-client select,
+#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]),
+#modal-client .modal-form-group textarea,
+#modal-client .modal-form-group select {
+  color: #3A3F45 !important;
+}
+#modal-convoyeur input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]),
+#modal-convoyeur textarea,
+#modal-convoyeur select,
+#modal-convoyeur .modal-form-group input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]),
+#modal-convoyeur .modal-form-group textarea,
+#modal-convoyeur .modal-form-group select {
+  color: #3A3F45 !important;
+}
+</style>
+<style id="hc-pr6-corrections-mobile-20260915">
+/* Toutes les règles de ce lot sont strictement mobiles. */
+@media (max-width: 900px), (pointer: coarse) {
+  /* Conserve le défilement et le pincement, mais supprime le zoom parasite
+     déclenché par un double toucher. */
+  html, body, body * { touch-action: manipulation; }
+}
+
+@keyframes hc-mobile-route-dot-2 {
+  0%,29.9%,100% {
+    background:#202a33; border-color:rgba(245,242,234,.52);
+    opacity:.5; box-shadow:0 0 0 4px rgba(245,242,234,.04);
+  }
+  30%,94% {
+    background:var(--paper); border-color:var(--accent); opacity:1;
+    box-shadow:0 0 0 4px rgba(229,72,77,.16),0 0 9px rgba(255,255,255,.35);
+  }
+}
+@keyframes hc-mobile-route-dot-3 {
+  0%,59.9%,100% {
+    background:#202a33; border-color:rgba(245,242,234,.52);
+    opacity:.5; box-shadow:0 0 0 4px rgba(245,242,234,.04);
+  }
+  60%,94% {
+    background:var(--paper); border-color:var(--accent); opacity:1;
+    box-shadow:0 0 0 4px rgba(229,72,77,.16),0 0 9px rgba(255,255,255,.35);
+  }
+}
+@keyframes hc-mobile-route-line-1 {
+  0%,6% { transform:scaleX(0); opacity:.65; }
+  30%,94% { transform:scaleX(1); opacity:1; }
+  96%,100% { transform:scaleX(0); opacity:0; }
+}
+@keyframes hc-mobile-route-line-2 {
+  0%,30% { transform:scaleX(0); opacity:.65; }
+  60%,94% { transform:scaleX(1); opacity:1; }
+  96%,100% { transform:scaleX(0); opacity:0; }
+}
+
+@media (max-width: 900px) {
+  .hero2-panel .hero2-route-line {
+    min-width:34px;
+    margin-left:6px;
+    margin-right:6px;
+    overflow:visible;
+  }
+  .hero2-panel .hero2-route-line::after {
+    background:linear-gradient(90deg,var(--accent) 0%,var(--accent) 68%,rgba(255,255,255,.98) 86%,var(--accent) 100%);
+    filter:drop-shadow(0 0 5px rgba(229,72,77,.7));
+    transform:scaleX(0);
+    transform-origin:left center;
+    animation:hc-mobile-route-line-1 8.5s linear infinite;
+  }
+  .hero2-panel .hero2-route-line:nth-child(4)::after {
+    animation-name:hc-mobile-route-line-2;
+  }
+  .hero2-panel .hero2-route-point:nth-child(3) .hero2-route-dot {
+    animation:hc-mobile-route-dot-2 8.5s linear infinite;
+  }
+  .hero2-panel .hero2-route-point:nth-child(5) .hero2-route-dot {
+    animation:hc-mobile-route-dot-3 8.5s linear infinite;
+  }
+  .hero2-panel .hero2-route-dot {
+    box-sizing:border-box;
+    width:9px;
+    height:9px;
+    border:2px solid var(--accent);
+  }
+  .hero2-panel .hero2-route-point:first-child .hero2-route-dot {
+    background:var(--paper);
+    opacity:1;
+    box-shadow:0 0 0 4px rgba(229,72,77,.16),0 0 9px rgba(255,255,255,.35);
+  }
+}
+
+@media (max-width: 560px) {
+  /* Aucun trait sous « Renfort » : seul le repère horizontal placé avant
+     le libellé est conservé. */
+  .renfort-tag {
+    text-decoration:none !important;
+    text-decoration-line:none !important;
+    border-bottom:0 !important;
+  }
+  .renfort-tag::after { content:none !important; display:none !important; }
+
+  .pricing-note-inner {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    align-items:stretch;
+    gap:18px;
+    padding:24px 20px;
+  }
+  .pricing-note-inner > div:first-child {
+    width:100%;
+    min-width:0;
+    font-size:.88rem;
+    line-height:1.62;
+  }
+  .pricing-note-inner .btn {
+    width:100%;
+    min-width:0;
+    justify-content:center;
+    text-align:center;
+    white-space:normal;
+    line-height:1.35;
+  }
+  .hero2-panel { padding:32px 20px; }
+  .hero2-panel .hero2-route-label { font-size:.6rem; }
+}
+
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+  .hero2-panel .hero2-route-dot.is-muted {
+    animation:none;
+    background:var(--paper);
+    border-color:var(--accent);
+    opacity:1;
+    box-shadow:0 0 0 4px rgba(229,72,77,.16),0 0 9px rgba(255,255,255,.35);
+  }
+  .hero2-panel .hero2-route-line::after {
+    animation:none;
+    transform:scaleX(1);
+  }
+}
+</style>
+<style id="hc-pr6-validation-vehicules">
+#modal-client .veh-btn-valider:disabled {
+  opacity:.42 !important; cursor:default !important; pointer-events:none !important;
+  box-shadow:none !important; transform:none !important;
+}
+#modal-client .veh-sous-accordeon.incomplet > .veh-sous-barre .veh-sous-num {
+  background:#FCE8E8 !important; color:#C62828 !important;
+}
+#modal-client .veh-sous-accordeon.termine > .veh-sous-barre .veh-sous-num {
+  background:#E8F4EC !important; color:#247443 !important;
+}
+
+#modal-client label.hc-identite-type-requis::after {
+  content:' *'; color:#B5313E; font-weight:700;
+}
+</style>
+<style id="hc-calendrier-retours-20260926">
+.hc-cal-grille { gap:3px; }
+.hc-cal-jour--p1-borne { background:#9F2943; }
+.hc-cal-jour--fin { background:#C66B82; color:#fff !important; }
+.hc-cal-jour--p1-inter { background:#F5E3E8; border-radius:50%; color:var(--ink); }
+.hc-cal-jour--p2-inter { border-radius:50%; }
+.hc-cal-legende { flex-direction:row; flex-wrap:wrap; gap:6px 14px; }
+.hc-cal-legende .p1 { background:#9F2943; }
+.hc-cal-legende .fin { background:#C66B82; }
+.hc-cal-instruction { flex-basis:100%; }
+.hc-cal-jour--double { background:conic-gradient(#9F2943 0 50%,#C66B82 50% 100%) !important; }
+.hc-cal-jour--triple { background:conic-gradient(#9F2943 0 33.333%,#C66B82 33.333% 66.666%,#6B1E3C 66.666% 100%) !important; }
+#modal-client .hc-recuperation-resume p { margin:6px 0 !important; line-height:1.45 !important; }
+#modal-client .hc-recuperation-resume .veh-sstitre { margin-bottom:8px; }
+#modal-client p.hc-date-origine { margin:9px 0 0 !important; line-height:1.45 !important; }
+</style>
+<style id="hc-mobile-form-20261004">
+#modal-client .hc-reprise-explication{font-size:.88rem;line-height:1.5;color:#606772;margin:6px 0 12px;}
+#modal-client [id$="-restit-active-group"]{grid-template-columns:1fr;flex-direction:column;}
+#modal-client [id$="-restit-active-group"] .radio-opt{width:100%;box-sizing:border-box;}
+.hc-cal-jour:disabled:not([data-hc-repere]){pointer-events:none;color:rgba(16,24,32,.25) !important;background:transparent !important;}
+@media(max-width:720px){
+  /* 16px évite le zoom automatique iOS, sans désactiver le zoom utilisateur. */
+  #modal-client input:not([type="radio"]):not([type="checkbox"]),
+  #modal-client select,#modal-client textarea,#modal-client .hc-select-btn,
+  #modal-convoyeur input:not([type="radio"]):not([type="checkbox"]),
+  #modal-convoyeur select,#modal-convoyeur textarea,#modal-convoyeur .hc-select-btn{
+    font-size:16px !important;min-height:44px;padding-top:10px !important;padding-bottom:10px !important;
+  }
+  #modal-client .modal,#modal-convoyeur .modal{padding:24px 16px;}
+  #modal-client .modal-form-group,#modal-convoyeur .modal-form-group{margin-bottom:14px;}
+  #modal-client .modal-form-group>label,#modal-convoyeur .modal-form-group>label{margin-bottom:6px;}
+  #modal-client .veh-sous-contenu{padding:12px !important;}
+  #modal-client .hc-step2-acc-head{padding:13px 12px !important;}
+  #modal-client .hc-step2-acc-body{padding:8px 12px 14px !important;}
+  #modal-client .radio-opt{min-height:44px;padding:10px 12px;}
+}
+</style>
+<link rel="stylesheet" href="assets/pr6-mobile-form.css">
+<style>.hc-chrono-note{font-size:12px;line-height:1.45;color:#686d73;margin:10px 0;text-align:left}.hc-cal-jour[data-hc-repere]:disabled{cursor:default;pointer-events:none}</style>
+<style id="hc-connexion-palette-v27" media="screen">
+/* HelixCar • transition d’identité vers les espaces connectés.
+   Uniquement la connexion publique : ni vitrine commerciale, ni demande, ni devis/PDF. */
+body:not(.hc-integre) a.nav-account-action { color:#18549a !important; }
+body:not(.hc-integre) a.nav-account-action:is(:hover,:focus-visible) { color:#123d70 !important; }
+body:not(.hc-integre) #modal-connexion .modal::before {
+  background:linear-gradient(90deg,#153f78,#2874c3 58%,#18549a) !important;
+}
+body:not(.hc-integre) #modal-connexion #modal-connexion-form button.btn-primary {
+  background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 52%),linear-gradient(105deg,#18549a 0%,#28416f 45%,#a43b48 100%) !important;
+  border-color:#324e7d !important;
+  color:#fff !important;
+  box-shadow:0 9px 24px rgba(24,62,115,.19) !important;
+}
+body:not(.hc-integre) #modal-connexion #modal-connexion-form button.btn-primary:not(:disabled):hover {
+  background:linear-gradient(180deg,rgba(255,255,255,.06),transparent 52%),linear-gradient(105deg,#123d70 0%,#24385f 45%,#92313f 100%) !important;
+  border-color:#24385f !important;
+  box-shadow:0 12px 28px rgba(24,62,115,.24) !important;
+}
+body:not(.hc-integre) #modal-connexion .modal-form-group input:focus {
+  border-color:#2664b4 !important;
+  box-shadow:0 0 0 3px rgba(38,100,180,.14) !important;
+}
+body:not(.hc-integre) #modal-connexion .hc-forgot-link:hover { color:#18549a !important; }
+</style>
+<style id="hc-vitrine-palette-v29" media="screen">
+/* V29 — HelixCar vitrine. Palette froide, hiérarchie colorée, sans refonte
+   structurelle. La page intégrée, le devis et ses PDF ne sont pas concernés. */
+body:not(.hc-integre) > :is(nav, section, footer, #site-menu-panel, .cta-band, #info-convoyage, #info-rewards) {
+  --hc-night:#102038;
+  --hc-night-deep:#0B182B;
+  --hc-blue:#18549A;
+  --hc-blue-light:#9CC8FF;
+  --hc-red:#B53245;
+  --hc-red-light:#FF8995;
+  --hc-white:#FFFFFF;
+  --hc-fog:#F2F5F9;
+  --hc-border:#D8E1EC;
+  --hc-muted:#52647A;
+  --hc-muted-dark:#BCCADD;
+  --ink:var(--hc-night); --navy:var(--hc-night); --black:var(--hc-night);
+  --paper:#F6F9FF; --silver:#BBC9D9;
+  --accent:var(--hc-red); --accent-light:var(--hc-red-light);
+  --charcoal:#284565; --blue:var(--hc-blue); --blue-mid:var(--hc-blue);
+  --gray-light:var(--hc-border); --neutral-light:var(--hc-fog);
+  --font-display:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  --font-body:var(--font-display);
+  color:var(--hc-night);
+  font-family:var(--font-body);
+}
+/* Une seule famille sans empattement, y compris les anciens styles Fraunces
+   déclarés directement. Les tailles, les marges et la grille restent en place. */
+body:not(.hc-integre) > :is(nav, section, footer, #site-menu-panel, .cta-band, #info-convoyage, #info-rewards)
+  :is(h1,h2,h3,h4,.hero2-switcher-label,.hero2-panel-progress-city,.hero2-panel-km,.hero2-panel-stat-num,.section-tag,.step-title,.pricing-price span,.node-km,.podium-place,.podium-amount,.nav-menu-label,.services-showcase-caption strong,.services-showcase-caption span,.btn,button,input,textarea,select) {
+  font-family:var(--font-body)!important;
+}
+body:not(.hc-integre) > :is(section,.cta-band,#info-convoyage,#info-rewards) :is(h1,h2,h3,.step-title) {
+  font-weight:700; letter-spacing:-.025em; font-style:normal;
+}
+body:not(.hc-integre) > :is(section,.cta-band) :is(h1,h2,h3) em {
+  font-family:var(--font-body)!important; font-style:normal; font-weight:inherit;
+}
+/* Blanc / gris froid en alternance, bleu nuit sur les grandes sections. */
+body:not(.hc-integre) > :is(#services,.extras){background:#fff!important}
+body:not(.hc-integre) > :is(#stockage-automobile,#convoyeurs,#faq){background:var(--hc-fog)!important}
+body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band,footer){
+  --accent:var(--hc-blue-light); --accent-light:var(--hc-blue-light);
+  background:var(--hc-night)!important; color:var(--hc-white);
+}
+body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel){background:linear-gradient(145deg,#172E4B 0%,#102038 65%,#0B182B 100%)!important}
+body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band,footer) :is(h1,h2,h3,.hero2-switcher-label,.hero2-panel-progress-city,.hero2-panel-km){color:#F6F9FF}
+body:not(.hc-integre) > :is(#services,#stockage-automobile,#convoyeurs,#faq) :is(.section-tag,.section-h2>span){color:var(--hc-blue)}
+body:not(.hc-integre) > :is(#services,#stockage-automobile,#convoyeurs,#faq) :is(.section-sub,.step-desc,.step-desc strong,.faq-answer){color:var(--hc-muted)}
+body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band) :is(.hero2-h1>em,.section-tag,.renfort-tag,.hero2-panel-stat-num){color:var(--hc-blue-light)!important}
+body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band) :is(.section-sub,.hero2-sub,.renfort-text,.hero2-panel-meta,.renfort-scan){color:var(--hc-muted-dark)!important}
+body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band) :is(.hero2-panel,.renfort-match,.renfort-card,.loyalty-card){border-color:rgba(188,202,221,.23)}
+body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel) :is(.hero2-panel,.renfort-match){background:rgba(11,24,43,.32)}
+body:not(.hc-integre) > #convoyeurs .convoyeur-challenge{--accent:#9CC8FF;--accent-light:#9CC8FF;background:var(--hc-night);color:#fff}
+body:not(.hc-integre) > #convoyeurs :is(.podium-label,.podium-place){color:#BCCADD;opacity:1}
+body:not(.hc-integre) > #convoyeurs .podium-1 .podium-amount{color:var(--hc-blue-light)}
+body:not(.hc-integre) > #convoyeurs .podium-1{border-top-color:var(--hc-red-light)}
+/* Services : une seule teinte de carte claire, et le convoyage à l'honneur. */
+body:not(.hc-integre) > #services .service-card{
+  background:#F2F5F9!important; color:var(--hc-night); border-color:var(--hc-border)!important;
+}
+body:not(.hc-integre) > #services .service-card .service-icon{color:var(--hc-blue)}
+body:not(.hc-integre) > #services .service-card::after{color:#586B84;font-family:var(--font-body);font-weight:600}
+body:not(.hc-integre) > #services .service-card .service-title{color:inherit;font-weight:700}
+body:not(.hc-integre) > #services .service-card .service-desc{color:var(--hc-muted)}
+body:not(.hc-integre) > #services .service-card:nth-child(1){background:linear-gradient(145deg,#1B3858,#102038)!important;color:#F6F9FF;border-color:#263E5B!important}
+body:not(.hc-integre) > #services .service-card:nth-child(1) :is(.service-desc,.service-icon){color:#D1DEEF}
+body:not(.hc-integre) > #services .service-card:nth-child(1)::after{color:#BCCADD}
+body:not(.hc-integre) > #services .service-card:hover{border-color:var(--hc-blue)!important}
+body:not(.hc-integre) > #services .service-card::before{background:var(--hc-red)}
+/* Tarifs publics — les chiffres et les textes restent inchangés. */
+body:not(.hc-integre) > #devis :is(.pricing-card,.pricing-note-inner){
+  --accent:#18549A; background:var(--hc-fog)!important; border-color:#CFDBE9!important; color:var(--hc-night);
+}
+body:not(.hc-integre) > #devis .pricing-card--featured{border-color:#9CC8FF!important}
+body:not(.hc-integre) > #devis .pricing-card:hover{border-color:var(--hc-blue)!important}
+body:not(.hc-integre) > #devis :is(.pricing-distance,.pricing-price,.pricing-example,.pricing-includes li,.pricing-note-inner>div:first-child,.pricing-note-inner strong){color:var(--hc-muted)}
+body:not(.hc-integre) > #devis .pricing-price span{color:var(--hc-blue);font-weight:750}
+body:not(.hc-integre) > #devis .pricing-badge{background:var(--hc-blue);color:#fff}
+body:not(.hc-integre) > :is(#faq,.extras) :is(.faq-item,.extra-card){border-color:var(--hc-border)}
+body:not(.hc-integre) > .extras .extra-card{background:var(--hc-fog);color:var(--hc-night)}
+/* Actions : bleu continu et non multicolore, rouge comme signature graphique. */
+body:not(.hc-integre) > :is(section,.cta-band,#info-convoyage,#info-rewards) :is(.btn-primary,.btn-yellow,.btn-dark,.renfort-cta){
+  background:#18549A!important; color:#fff!important; border-color:#18549A!important;
+}
+body:not(.hc-integre) > :is(section,.cta-band,#info-convoyage,#info-rewards) :is(.btn-primary,.btn-yellow,.btn-dark,.renfort-cta):hover{
+  background:#123D70!important; border-color:#123D70!important;
+}
+body:not(.hc-integre) > :is(#accueil,.cta-band) .btn-outline{color:#F6F9FF;border-color:#BCCADD}
+body:not(.hc-integre) > :is(#services,.extras,#info-convoyage,#info-rewards) .btn-outline{color:var(--hc-blue);border-color:#9CB3D0}
+body:not(.hc-integre) > #convoyeurs .step::before{background:var(--hc-blue);color:#fff;font-family:var(--font-body)}
+body:not(.hc-integre) > #convoyeurs .step{border-left-color:#B8CCE5}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-card-icon{background:rgba(156,200,255,.13);color:var(--hc-blue-light)}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-confirm-icon{background:var(--hc-blue);color:#fff}
+body:not(.hc-integre) > #stockage-automobile .stockage-step-dot{color:var(--hc-blue);border-color:#A1BDE1}
+body:not(.hc-integre) > #fidelite :is(.node-km,.node-nom,.loyalty-card p){color:#BCCADD}
+body:not(.hc-integre) > #fidelite .loyalty-card strong{color:var(--hc-blue-light)}
+body:not(.hc-integre) > nav :is(.nav-contact-link,.nav-quote-action,.nav-menu-trigger,.nav-menu-label){color:var(--hc-night)}
+body:not(.hc-integre) > nav .nav-contact-plus{color:var(--hc-red)}
+body:not(.hc-integre) > #site-menu-panel{background:#fff;color:var(--hc-night)}
+body:not(.hc-integre) > #site-menu-panel :is(.site-menu-kicker,.site-menu-links a){color:var(--hc-night)}
+body:not(.hc-integre) > #site-menu-panel :is(.site-menu-links a:hover,.site-menu-close:hover){color:var(--hc-blue)}
+body:not(.hc-integre) > footer :is(.footer-signature,p,h4,a:not(.logo)){color:#BCCADD}
+body:not(.hc-integre) > footer a:hover{color:#fff}
+/* Dégradé signature de petite taille uniquement : ni titres ni cartes. */
+body:not(.hc-integre) > :is(section,.cta-band) :is(.section-tag,.renfort-tag)::before{
+  background:#B53245!important;
+}
+body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band) :is(.section-tag,.renfort-tag)::before{background:#FF8995!important}
+body:not(.hc-integre) > #accueil .hero2-route-line::after,
+body:not(.hc-integre) > #renfort-ponctuel .renfort-scan-line::after,
+body:not(.hc-integre) > #fidelite .track-line::after{
+  background:linear-gradient(90deg,transparent,#80B4F1,#E5EEFC,#CC5263,transparent)!important;
+}
+body:not(.hc-integre) > #accueil .hero2-panel-progress-fill,
+body:not(.hc-integre) > #fidelite .track-line::before,
+body:not(.hc-integre) > #fidelite .track-progress,
+body:not(.hc-integre) > #stockage-automobile .stockage-steps-line-fill{
+  background:linear-gradient(90deg,#397BC3,#B53245)!important;
+}
+body:not(.hc-integre) > #accueil .hero2-panel-status{color:var(--hc-blue-light)}
+body:not(.hc-integre) > #accueil .hero2-panel-progress-fill{filter:drop-shadow(0 0 4px rgba(111,174,255,.35))}
+body:not(.hc-integre) > #fidelite .track-line::after{filter:drop-shadow(0 0 4px rgba(111,174,255,.35))}
+@media (forced-colors:active){
+ body:not(.hc-integre) > :is(section,.cta-band) :is(.section-tag,.hero2-h1>em,.hero2-panel-stat-num,.renfort-tag){color:CanvasText!important}
+}
+/* Formulaires publics : seule la couche de marque suit la vitrine.
+   Ne pas appliquer aux formulaires intégrés aux espaces, à la validation
+   des données, aux alertes ni au document devis. La connexion V27 reste. */
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) :is(h2,h3,.modal-section-title,.hc-parr-groupe-titre){
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;
+ color:#102038; font-style:normal;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit) .btn-primary:not(:disabled):not([aria-disabled="true"]){
+ background:#18549A!important; color:#fff!important; border-color:#18549A!important;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit) .btn-primary:not(:disabled):not([aria-disabled="true"]):hover{
+ background:#123D70!important; border-color:#123D70!important;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur) .step-indicator-item.active .step-indicator-num{
+ background:#18549A!important; border-color:#18549A!important; color:#fff!important;
+}
+</style>
+<style id="hc-vitrine-finitions-v30" media="screen">
+/* V30 : finitions de la vitrine approuvée V29, sans toucher les espaces,
+   le devis, les documents, les médias ni le contenu des animations. */
+body:not(.hc-integre) > nav {
+  background:#fff!important;
+  border-bottom-color:#D8E1EC!important;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+body:not(.hc-integre) > nav .logo img { mix-blend-mode:multiply; }
+
+/* Le bandeau d'expertises garde ses groupes, libellés, cadence et mouvement.
+   Le fond de transition clair s'accorde aux cartes et au bleu de la vitrine. */
+body:not(.hc-integre) > .slogan-band {
+  background:#EAF1F8;
+  border-top-color:#D8E1EC;
+  border-bottom-color:#D8E1EC;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+}
+body:not(.hc-integre) > .slogan-band::before {background:linear-gradient(90deg,#EAF1F8,rgba(234,241,248,0));}
+body:not(.hc-integre) > .slogan-band::after {background:linear-gradient(-90deg,#EAF1F8,rgba(234,241,248,0));}
+body:not(.hc-integre) > .slogan-band .slogan-group {border-right-color:#C6D5E6;}
+body:not(.hc-integre) > .slogan-band .slogan-group-label {
+  color:#18549A; font-family:inherit; font-weight:700;
+}
+body:not(.hc-integre) > .slogan-band .slogan-group-label::before {background:#B53245;}
+body:not(.hc-integre) > .slogan-band :is(.slogan-item,.slogan-group--brands .slogan-item,.slogan-group--services .slogan-item,.slogan-group--commitments .slogan-item) {
+  color:#102038; font-family:inherit; font-weight:600;
+}
+body:not(.hc-integre) > .slogan-band .slogan-separator {background:#91A7C0;}
+body:not(.hc-integre) > .slogan-band .slogan-dot {border-color:#B53245;}
+@media (max-width:560px){
+  body:not(.hc-integre) > .slogan-band::before, body:not(.hc-integre) > .slogan-band::after {width:24px;}
+}
+
+/* Affiche intégralement tous les libellés de la scène de mise en relation,
+   y compris sur les petits écrans et pendant la confirmation animée. */
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profiles {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profile :is(strong,span) {
+  white-space:normal; overflow:visible; text-overflow:clip;
+  overflow-wrap:anywhere; hyphens:auto; line-height:1.32;
+}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profile span {
+  color:#BCCADD;
+}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-confirm > span:last-child {
+  min-width:0; flex:1 1 0; display:grid;
+  grid-template-columns:minmax(0,1fr); align-content:center; gap:3px;
+  white-space:normal; overflow-wrap:anywhere; line-height:1.35;
+}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-confirm strong::after {content:none;}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-confirm span span {
+  color:#BCCADD; min-width:0; white-space:normal;
+}
+</style>
+<style id="hc-vitrine-finitions-v31" media="screen">
+/* V31 — ultime retouche de la vitrine validée, aucun changement des espaces,
+   de la connexion elle-même, du logo, des documents ou des médias. */
+body:not(.hc-integre) > nav a.nav-account-action,
+body:not(.hc-integre) > nav a.nav-account-action:is(:hover,:focus-visible) {
+  color:#102038!important;
+}
+body:not(.hc-integre) > #services .service-card:nth-child(1) .btn-outline {
+  color:#fff!important; border-color:#fff!important;
+}
+body:not(.hc-integre) > #services .service-card:nth-child(1) .btn-outline:is(:hover,:focus-visible) {
+  color:#fff!important; border-color:#fff!important; background:rgba(255,255,255,.09);
+}
+
+/* Mission type : même déplacement et même marqueur lumineux sur les deux
+   représentations. Le parcours à étapes est synchronisé sur la barre
+   Paris/Lyon : 0–44 %, puis 44–88 %, et extinction simultanée. */
+body:not(.hc-integre) > #accueil .hero2-panel-progress-marker {
+  background:#F6F9FF; border-color:#9CC8FF;
+  box-shadow:0 0 0 3px rgba(156,200,255,.15),0 0 8px rgba(156,200,255,.55);
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line {
+  height:2px; overflow:visible; border-radius:2px;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line::after {
+  left:0; right:auto; top:0; bottom:0; width:0; border-radius:inherit;
+  background:linear-gradient(90deg,#397BC3,#B53245)!important;
+  transform:none; filter:drop-shadow(0 0 4px rgba(111,174,255,.35));
+  animation:hc-v31-route-fill-first 8.5s linear infinite;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(4)::after {
+  animation-name:hc-v31-route-fill-second;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line::before {
+  content:""; position:absolute; z-index:3; top:50%; left:0;
+  width:9px; height:9px; box-sizing:border-box; border-radius:50%;
+  border:2px solid #9CC8FF; background:#F6F9FF;
+  transform:translate(-50%,-50%); pointer-events:none;
+  box-shadow:0 0 0 3px rgba(156,200,255,.15),0 0 8px rgba(156,200,255,.55);
+  animation:hc-v31-route-marker-first 8.5s linear infinite;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(4)::before {
+  animation-name:hc-v31-route-marker-second;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot {
+  width:9px; height:9px; box-sizing:border-box; border:2px solid #9CC8FF;
+  background:#F6F9FF; opacity:1;
+  box-shadow:0 0 0 3px rgba(156,200,255,.12),0 0 8px rgba(156,200,255,.35);
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot.is-muted {
+  background:#20344A; border-color:#7088A2; opacity:.72; box-shadow:none;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(3) .hero2-route-dot {
+  animation:hc-v31-route-stage-middle 8.5s linear infinite;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(5) .hero2-route-dot {
+  animation:hc-v31-route-stage-end 8.5s linear infinite;
+}
+@keyframes hc-v31-route-fill-first {
+  0% {width:0;opacity:.65;} 44%,88% {width:100%;opacity:1;} 96%,100% {width:100%;opacity:0;}
+}
+@keyframes hc-v31-route-fill-second {
+  0%,44% {width:0;opacity:.65;} 88% {width:100%;opacity:1;} 96%,100% {width:100%;opacity:0;}
+}
+@keyframes hc-v31-route-marker-first {
+  0% {left:0;opacity:.65;} 43.99% {left:100%;opacity:1;} 44%,100% {left:100%;opacity:0;}
+}
+@keyframes hc-v31-route-marker-second {
+  0%,43.99% {left:0;opacity:0;} 44% {left:0;opacity:1;} 88% {left:100%;opacity:1;} 96%,100% {left:100%;opacity:0;}
+}
+@keyframes hc-v31-route-stage-middle {
+  0%,43.99%,100% {background:#20344A;border-color:#7088A2;opacity:.72;box-shadow:none;}
+  44%,94% {background:#F6F9FF;border-color:#9CC8FF;opacity:1;box-shadow:0 0 0 3px rgba(156,200,255,.12);}
+}
+@keyframes hc-v31-route-stage-end {
+  0%,87.99%,100% {background:#20344A;border-color:#7088A2;opacity:.72;box-shadow:none;}
+  88%,94% {background:#F6F9FF;border-color:#9CC8FF;opacity:1;box-shadow:0 0 0 3px rgba(156,200,255,.12);}
+}
+
+/* Mise en relation : indications bleu doux, sans gros encadrements rouges.
+   Les instants exacts d'apparition et les mouvements de V30 sont gardés. */
+body:not(.hc-integre) > #renfort-ponctuel .renfort-match::before {
+  background:rgba(82,137,205,.07);
+}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profile {
+  border-color:rgba(156,200,255,.19); background:rgba(156,200,255,.035);
+}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(1){animation-name:hc-v31-criterion-1;}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(2){animation-name:hc-v31-criterion-2;}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(3){animation-name:hc-v31-criterion-3;}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-avatar {
+  background:rgba(156,200,255,.13);color:#fff;
+}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-avatar:nth-child(1) {color:#fff;}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(1) .renfort-avatar{animation-name:hc-v31-check-1;}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(2) .renfort-avatar{animation-name:hc-v31-check-2;}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(3) .renfort-avatar{animation-name:hc-v31-check-3;}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-confirm {
+  background:#142D49;border-color:rgba(156,200,255,.32);box-shadow:none;
+}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-live {
+  box-shadow:0 0 0 0 rgba(156,200,255,.4);animation-name:hc-v31-renfort-pulse;
+}
+@keyframes hc-v31-renfort-pulse {
+  70% {box-shadow:0 0 0 8px rgba(156,200,255,0);}
+  100% {box-shadow:0 0 0 0 rgba(156,200,255,0);}
+}
+@keyframes hc-v31-criterion-1 {
+  0%,7%,94%,100% {opacity:.55;border-color:rgba(156,200,255,.13);background:rgba(156,200,255,.03);transform:translateY(4px);}
+  12%,86% {opacity:1;border-color:rgba(156,200,255,.32);background:rgba(90,145,211,.10);transform:none;}
+}
+@keyframes hc-v31-criterion-2 {
+  0%,25%,94%,100% {opacity:.55;border-color:rgba(156,200,255,.13);background:rgba(156,200,255,.03);transform:translateY(4px);}
+  30%,86% {opacity:1;border-color:rgba(156,200,255,.32);background:rgba(90,145,211,.10);transform:none;}
+}
+@keyframes hc-v31-criterion-3 {
+  0%,43%,94%,100% {opacity:.55;border-color:rgba(156,200,255,.13);background:rgba(156,200,255,.03);transform:translateY(4px);}
+  48%,86% {opacity:1;border-color:rgba(156,200,255,.32);background:rgba(90,145,211,.10);transform:none;}
+}
+@keyframes hc-v31-check-1 {
+  0%,7%,94%,100% {background:rgba(156,200,255,.13);box-shadow:none;}
+  12%,86% {background:#18549A;box-shadow:0 0 0 3px rgba(156,200,255,.10);}
+}
+@keyframes hc-v31-check-2 {
+  0%,25%,94%,100% {background:rgba(156,200,255,.13);box-shadow:none;}
+  30%,86% {background:#18549A;box-shadow:0 0 0 3px rgba(156,200,255,.10);}
+}
+@keyframes hc-v31-check-3 {
+  0%,43%,94%,100% {background:rgba(156,200,255,.13);box-shadow:none;}
+  48%,86% {background:#18549A;box-shadow:0 0 0 3px rgba(156,200,255,.10);}
+}
+/* Respect du réglage système : repères statiques et lisibles, sans effet
+   mouvant ni régression pour les personnes sensibles au mouvement. */
+@media (prefers-reduced-motion:reduce) {
+  body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line::before {animation:none!important;display:none;}
+  body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line::after {animation:none!important;width:100%;opacity:1;transform:none;}
+  body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot {animation:none!important;background:#F6F9FF;border-color:#9CC8FF;opacity:1;}
+  body:not(.hc-integre) > #renfort-ponctuel :is(.renfort-profile,.renfort-avatar,.renfort-live) {animation:none!important;opacity:1;transform:none;}
+  body:not(.hc-integre) > #renfort-ponctuel .renfort-profile {border-color:rgba(156,200,255,.32);background:rgba(90,145,211,.10);}
+  body:not(.hc-integre) > #renfort-ponctuel .renfort-avatar {background:#18549A;}
+}
+/* Le repère médian de la barre Paris/Lyon s'illumine à la même étape
+   et de la même façon que le repère « Suivi en direct ». */
+body:not(.hc-integre) > #accueil .hero2-panel-progress-stage {
+  animation:hc-v31-route-stage-middle 8.5s linear infinite;
+}
+@media (prefers-reduced-motion:reduce) {
+  body:not(.hc-integre) > #accueil .hero2-panel-progress-stage {
+    animation:none!important;background:#F6F9FF;border-color:#9CC8FF;opacity:1;
+    box-shadow:0 0 0 3px rgba(156,200,255,.12);
+  }
+}
+</style>
+<style id="hc-vitrine-comete-v32" media="screen">
+/* V32 : une seule horloge CSS rapproche les deux étoiles filantes.
+   Aucun marqueur mobile ; seuls les jalons immobiles s'illuminent au passage.
+   Portée : illustration « Mission type » de la vitrine, et rien d'autre. */
+@property --hc-v32-course {
+  syntax:"<number>";
+  inherits:true;
+  initial-value:0;
+}
+@keyframes hc-v32-comete-cycle {
+  0% { --hc-v32-course:0; }
+  88% { --hc-v32-course:100; }
+  100% { --hc-v32-course:134; }
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-scenario.is-active {
+  animation:hero2-scenario-fade .3s ease both,hc-v32-comete-cycle 8.5s linear infinite;
+  --hc-v32-comete-gradient:linear-gradient(90deg,transparent 0%,rgba(57,123,195,.15) 16%,#397BC3 42%,#B53245 78%,#EED1DD 95%,#F6F9FF 100%);
+}
+
+/* Barre Paris/Lyon : le remplissage est désormais un rail de découpe.
+   Le point mobile de V31 n'est plus affiché. */
+body:not(.hc-integre) > #accueil .hero2-panel-progress-marker {
+  display:none!important; animation:none!important;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-fill {
+  inset:0; width:100%; height:100%; opacity:1;
+  background:none!important; filter:none; transform:none;
+  animation:none!important; overflow:hidden; border-radius:0;
+}
+
+/* La deuxième ligne n'est plus deux animations séparées : un rail continu
+   relie exactement le centre des trois repères fixes, même en mobile. */
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:end; position:relative; isolation:isolate; width:100%;
+}
+body:not(.hc-integre) > #accueil .hero2-panel [data-scenario="convoyage"] .hero2-route {
+  margin-bottom:16px;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point {
+  grid-row:1; min-width:0; max-width:none; width:100%; position:relative; z-index:2;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(1){grid-column:1;}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(3){grid-column:2;}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(5){grid-column:3;}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(4) {display:none!important;}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(2) {
+  position:absolute; z-index:1; left:16.6666667%; right:16.6666667%;
+  bottom:3.5px; height:2px; min-width:0; width:auto; margin:0;
+  background:rgba(188,202,221,.23); overflow:hidden; border-radius:0;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line::before {
+  content:none!important; display:none!important; animation:none!important;
+}
+/* Les deux traînées prennent leur position auprès de la même valeur héritée
+   de leur scénario. À course 0, tête au départ ; à 100, tête à l'arrivée.
+   La queue s'efface ensuite au-delà du rail exactement au même instant. */
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-fill::after,
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(2)::after {
+  content:""; position:absolute; top:0; bottom:0; right:auto;
+  left:calc((var(--hc-v32-course) - 34) * 1%); width:34%; height:2px;
+  opacity:1; transform:none; border:0; border-radius:0;
+  background:var(--hc-v32-comete-gradient)!important;
+  animation:none!important; filter:none; box-shadow:none; pointer-events:none;
+}
+
+/* Ronds fixes : état d'attente discret, puis surbrillance au seul passage
+   de la tête de la traînée, avec la même valeur de progression. */
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot,
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-stage {
+  box-sizing:border-box; width:9px; height:9px;
+  border:2px solid #7088A2; border-radius:50%;
+  background:#20344A; opacity:1; box-shadow:none;
+  animation:none!important; --hc-v32-seuil:50;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot {position:relative;}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:first-child .hero2-route-dot {
+  background:#20344A; border-color:#7088A2; box-shadow:none; --hc-v32-seuil:0;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(3) .hero2-route-dot {
+  --hc-v32-seuil:50;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(5) .hero2-route-dot {
+  --hc-v32-seuil:100;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot::after,
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-stage::after {
+  content:""; position:absolute; inset:-2px; border-radius:50%; box-sizing:border-box;
+  background:#F6F9FF; border:2px solid #9CC8FF;
+  box-shadow:0 0 0 3px rgba(156,200,255,.13),0 0 7px rgba(156,200,255,.36);
+  opacity:clamp(0,calc((var(--hc-v32-course) - var(--hc-v32-seuil) + .25) * 4),1);
+  pointer-events:none;
+}
+
+/* Au réglage de réduction des mouvements : présentation statique complète,
+   aucun ancien marqueur mobile ressuscité par les règles précédentes. */
+@media (prefers-reduced-motion:reduce) {
+  body:not(.hc-integre) > #accueil .hero2-panel .hero2-scenario.is-active {
+    animation:none!important; --hc-v32-course:100;
+  }
+  body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-fill::after,
+  body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(2)::after {
+    left:0; width:100%; background:linear-gradient(90deg,#397BC3,#B53245)!important;
+  }
+}
+</style>
+<style id="hc-vitrine-desktop-v33" media="screen">
+/* V33 — retouches demandées sur ordinateur uniquement.
+   La version iPhone validée, la vidéo, les animations, les devis et les
+   espaces connectés restent identiques. */
+@media (min-width:901px){
+  body:not(.hc-integre) > #services {
+    background:linear-gradient(180deg,#E8F1FC 0%,#F1F6FC 58%,#F7FAFD 100%)!important;
+  }
+  body:not(.hc-integre) > #services .section-h2 {
+    color:#18549A;
+  }
+  body:not(.hc-integre) > #services .section-sub {
+    color:#3C5677;
+  }
+  body:not(.hc-integre) > #services .service-card:not(:nth-child(1)) {
+    background:#fff!important; border-color:#D0DEEF!important;
+  }
+  body:not(.hc-integre) > #services .service-card:not(:nth-child(1)):hover {
+    border-color:#18549A!important;
+  }
+  body:not(.hc-integre) > #renfort-ponctuel .renfort-match {
+    grid-column:2; grid-row:1 / span 3;
+    align-self:center; justify-self:stretch; min-width:0;
+  }
+}
+</style>
+<style id="hc-vitrine-desktop-v34" media="screen">
+/* V34 — uniquement la vitrine ordinateur.
+   Mettre le film en scène avec un fond de section bleu nuit/ardoise, puis
+   revenir au fond bleu clair approuvé pour les cartes de prestation.
+   Le fichier vidéo, le poster, la légende et les contrôles ne changent pas. */
+@media (min-width:901px){
+  body:not(.hc-integre) > #services {
+    background:
+      linear-gradient(155deg,#102038 0%,#1B3657 56%,#254B72 100%) top center / 100% clamp(340px,42vw,650px) no-repeat,
+      linear-gradient(180deg,#E8F1FC 0%,#F1F6FC 58%,#F7FAFD 100%)!important;
+  }
+  body:not(.hc-integre) > #services .services-intro .section-h2 {
+    color:#F6F9FF;
+  }
+  body:not(.hc-integre) > #services .services-intro .section-tag {
+    color:#9CC8FF;
+  }
+  body:not(.hc-integre) > #services .services-intro .section-tag::before {
+    background:#FF8995!important;
+  }
+  body:not(.hc-integre) > #services .services-intro .section-sub {
+    color:#CCD9EB;
+  }
+
+  /* Rapprocher les deux choix de contact sans remplir artificiellement
+     l'espace de texte ou de décor. Le formulaire reste inchangé. */
+  body:not(.hc-integre) > .cta-band {
+    padding-top:80px; padding-bottom:36px;
+  }
+  body:not(.hc-integre) > #recontact {
+    padding-top:20px!important; padding-bottom:56px!important;
+  }
+  /* Un trait clair fin entre le formulaire et les liens du pied de page. */
+  body:not(.hc-integre) > footer#contact {
+    border-top:1px solid rgba(230,240,255,.32);
+  }
+}
+</style>
+<style id="hc-vitrine-integration-v35" media="screen">
+/* V35 : uniquement l'expérience sur ordinateur. La bande défilante fait
+   visuellement partie du même ensemble que l'accueil et le film.
+   Le mobile, les animations, le média et les autres blocs restent intacts. */
+@media (min-width:901px){
+  body:not(.hc-integre) > .slogan-band {
+    background:linear-gradient(180deg,#0B182B,#102038);
+    border-top:0; border-bottom:0; padding:5px 0;
+  }
+  body:not(.hc-integre) > .slogan-band::before {
+    background:linear-gradient(90deg,#102038,rgba(16,32,56,0));
+  }
+  body:not(.hc-integre) > .slogan-band::after {
+    background:linear-gradient(-90deg,#102038,rgba(16,32,56,0));
+  }
+  body:not(.hc-integre) > .slogan-band .slogan-group {
+    border-right-color:rgba(188,202,221,.13);
+  }
+  body:not(.hc-integre) > .slogan-band .slogan-group-label {
+    color:#9CC8FF;
+  }
+  body:not(.hc-integre) > .slogan-band .slogan-group-label::before {
+    background:#C86A79;
+  }
+  body:not(.hc-integre) > .slogan-band :is(.slogan-item,.slogan-group--brands .slogan-item,.slogan-group--services .slogan-item,.slogan-group--commitments .slogan-item) {
+    color:#BDCCDE;
+  }
+  body:not(.hc-integre) > .slogan-band .slogan-separator {
+    background:#7388A5;
+  }
+  body:not(.hc-integre) > .slogan-band .slogan-dot {
+    border-color:#C86A79;
+  }
+
+  /* Pas de cassure entre deux fonds : la dernière teinte du dégradé est
+     exactement celle de la surface derrière les cartes. Le fondu se fait
+     progressivement à la hauteur du film. */
+  body:not(.hc-integre) > #services {
+    background:
+      linear-gradient(180deg,#102038 0%,#1B3657 30%,#416386 53%,#A8BCD5 76%,#F2F6FB 100%) top center / 100% clamp(520px,calc(220px + 39vw),970px) no-repeat,
+      #F2F6FB!important;
+  }
+  body:not(.hc-integre) > #services .services-intro .section-h2 {
+    color:#F6F9FF;
+  }
+  body:not(.hc-integre) > #services .services-intro .section-sub {
+    color:#D5E1F0;
+  }
+  /* Fin cadre à deux niveaux : intégré au bleu de la section, pas d'ombre
+     flottante. Bordures externes sans modification des dimensions du film,
+     du caption, de son poster ni de ses contrôles. */
+  body:not(.hc-integre) > #services .services-showcase {
+    box-shadow:0 0 0 6px #1B3657,0 0 0 7px #829CB9,0 0 0 10px rgba(27,54,87,.09);
+  }
+}
+</style>
+<style id="hc-vitrine-separateur-v361" media="screen">
+/* V36.1 : deux liserés blancs, exclusivement sur ordinateur.
+   Le bandeau conserve son fond, ses libellés, son défilement et sa hauteur intérieure. */
+@media (min-width:901px) and (min-height:501px), (min-width:901px) and (hover:hover) and (pointer:fine) {
+  body:not(.hc-integre) > .slogan-band {
+    border-top:1px solid #fff;
+    border-bottom:1px solid #fff;
+  }
+}
+</style>
+<style id="hc-recontact-v37" media="screen">
+/* Un statut supplémentaire, des choix compacts et les deux CTA de fin de page. */
+body:not(.hc-integre) > #recontact :is(#rc-client-label,#rc-convoyeur-label,#rc-prospect-label) {
+  max-width:100%; min-width:0; padding:9px 12px!important; gap:7px!important;
+  white-space:normal; line-height:1.35; box-sizing:border-box;
+}
+body:not(.hc-integre) > #recontact input[name="rc-profil"] {
+  flex:0 0 auto; accent-color:#9CC8FF!important;
+}
+@media (min-width:901px) and (min-height:501px), (min-width:901px) and (hover:hover) and (pointer:fine) {
+  body:not(.hc-integre) > .cta-band #hc-cta-client,
+  body:not(.hc-integre) > #recontact #rc-btn {
+    background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 52%),linear-gradient(105deg,#18549a 0%,#28416f 45%,#a43b48 100%)!important;
+    border-color:#324e7d!important; color:#fff!important;
+    box-shadow:0 9px 24px rgba(24,62,115,.19)!important;
+  }
+  body:not(.hc-integre) > .cta-band #hc-cta-client:hover,
+  body:not(.hc-integre) > #recontact #rc-btn:not(:disabled):hover {
+    background:linear-gradient(180deg,rgba(255,255,255,.06),transparent 52%),linear-gradient(105deg,#123d70 0%,#24385f 45%,#92313f 100%)!important;
+    border-color:#24385f!important;
+    box-shadow:0 12px 28px rgba(24,62,115,.23)!important;
+  }
+}
+</style>
 </head>
 
 <body>
@@ -6492,7 +8049,7 @@ body.hc-modal-open > *:not(.modal-overlay)::after {
 
   <div class="cta-band-btns">
 
-    <a href="#" class="btn btn-primary" onclick="openModal('client')">Devenir client →</a>
+    <a href="#" id="hc-cta-client" class="btn btn-primary" onclick="openModal('client')">Devenir client →</a>
 
     <a href="#" class="btn btn-outline" style="border-color:rgba(245,242,234,.4);color:var(--paper)" onclick="openModal('convoyeur')">Devenir partenaire HelixCar →</a>
 
@@ -6589,6 +8146,12 @@ body.hc-modal-open > *:not(.modal-overlay)::after {
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:rgba(255,255,255,0.06);border:1.5px solid rgba(255,255,255,0.15);border-radius:2px;padding:10px 16px;font-size:0.88rem;color:var(--white);transition:all 0.2s" id="rc-convoyeur-label">
 
             <input type="radio" name="rc-profil" value="convoyeur" onchange="selectRCProfil('convoyeur')" style="accent-color:var(--yellow)"> Partenaire HelixCar
+
+          </label>
+
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:rgba(255,255,255,0.06);border:1.5px solid rgba(255,255,255,0.15);border-radius:2px;padding:10px 16px;font-size:0.88rem;color:var(--white);transition:all 0.2s" id="rc-prospect-label">
+
+            <input type="radio" name="rc-profil" value="prospect" onchange="selectRCProfil('prospect')" style="accent-color:var(--yellow)"> Pas encore inscrit
 
           </label>
 
@@ -8073,7 +9636,7 @@ body.hc-modal-open > *:not(.modal-overlay)::after {
     </form>
 
     <p id="completer-guide" role="status" aria-live="polite" style="font-size:.85rem;line-height:1.5;margin:16px 0;color:#4B5563"></p>
-    <style>#completer-envoyer:disabled{background:#e5e7eb!important;color:#606772!important;border-color:#e5e7eb!important;cursor:not-allowed;opacity:1}</style>
+    
     <button type="button" id="completer-envoyer" class="btn btn-primary" disabled aria-describedby="completer-guide"
             style="width:100%;justify-content:center;font-size:.92rem"
             onclick="envoyerInformationsCompletees()">Valider les informations</button>
@@ -19944,6 +21507,7 @@ function selectRCProfil(val) {
   document.getElementById('rc-client-label').style.borderColor = val === 'client' ? 'var(--yellow)' : 'rgba(255,255,255,0.15)';
 
   document.getElementById('rc-convoyeur-label').style.borderColor = val === 'convoyeur' ? 'var(--yellow)' : 'rgba(255,255,255,0.15)';
+  document.getElementById('rc-prospect-label').style.borderColor = val === 'prospect' ? 'var(--yellow)' : 'rgba(255,255,255,0.15)';
 
 }
 
@@ -22309,52 +23873,7 @@ document.addEventListener('click', function (e) {
 });
 </script>
 
-<style id="hc-v50-41-premium-corrections">
-/* V50.41 — corrections validées Devenir client, sans changement métier */
-#modal-client .modal { background:#F0ECE4 !important; }
-#modal-client label.radio-opt > input[type="radio"] {
-  width:18px !important; height:18px !important; min-width:18px !important; min-height:18px !important;
-  max-width:18px !important; max-height:18px !important; flex:0 0 18px !important; aspect-ratio:1/1 !important;
-  border-radius:999px !important; padding:0 !important; margin:0 !important; line-height:18px !important;
-}
-/* Select personnalisé : le select natif reste la source de vérité, donc aucune donnée/validation n'est modifiée. */
-#modal-client .hc-select-wrap { position:relative; width:100%; }
-#modal-convoyeur .hc-select-wrap { position:relative; width:100%; }
-#modal-client .hc-select-wrap > select { position:absolute !important; inset:0 !important; opacity:0 !important; pointer-events:none !important; width:1px !important; height:1px !important; min-height:0 !important; }
-#modal-convoyeur .hc-select-wrap > select { position:absolute !important; inset:0 !important; opacity:0 !important; pointer-events:none !important; width:1px !important; height:1px !important; min-height:0 !important; }
-#modal-client .hc-select-btn { width:100%; min-height:52px; padding:13px 44px 13px 16px; border:1px solid rgba(23,28,33,.13); border-radius:11px; background:#fff; color:#171C21; font:500 .92rem var(--font-body); text-align:left; cursor:pointer; position:relative; }
-#modal-convoyeur .hc-select-btn { width:100%; min-height:52px; padding:13px 44px 13px 16px; border:1px solid rgba(23,28,33,.13); border-radius:11px; background:#fff; color:#171C21; font:500 .92rem var(--font-body); text-align:left; cursor:pointer; position:relative; }
-#modal-client .hc-select-btn:after { content:'⌄'; position:absolute; right:16px; top:50%; transform:translateY(-56%); color:#6D7378; font-size:1rem; }
-#modal-convoyeur .hc-select-btn:after { content:'⌄'; position:absolute; right:16px; top:50%; transform:translateY(-56%); color:#6D7378; font-size:1rem; }
-#modal-client .hc-select-wrap.open .hc-select-btn { border-color:rgba(158,63,70,.72); box-shadow:0 0 0 4px rgba(158,63,70,.08); }
-#modal-convoyeur .hc-select-wrap.open .hc-select-btn { border-color:rgba(158,63,70,.72); box-shadow:0 0 0 4px rgba(158,63,70,.08); }
-#modal-client .hc-select-menu { display:none; position:absolute; z-index:80; left:0; right:0; top:calc(100% + 6px); padding:6px; background:#fff; border:1px solid rgba(23,28,33,.12); border-radius:11px; box-shadow:0 18px 45px rgba(23,28,33,.16); max-height:260px; overflow:auto; }
-#modal-convoyeur .hc-select-menu { display:none; position:absolute; z-index:80; left:0; right:0; top:calc(100% + 6px); padding:6px; background:#fff; border:1px solid rgba(23,28,33,.12); border-radius:11px; box-shadow:0 18px 45px rgba(23,28,33,.16); max-height:260px; overflow:auto; }
-#modal-client .hc-select-wrap.open .hc-select-menu { display:block; }
-/* La motorisation en bas d'accordéon doit agrandir le bloc ouvert :
-   un menu absolu serait coupé par ses bordures (overflow:hidden). */
-#modal-client .hc-select-wrap:has(> select[id$="-motorisation"]) > .hc-select-menu {
-  position:relative; top:auto; left:auto; right:auto; margin-top:6px;
-  box-sizing:border-box; width:100%;
-}
-#modal-convoyeur .hc-select-wrap.open .hc-select-menu { display:block; }
-#modal-client .hc-select-option { display:block; width:100%; border:0; border-radius:7px; background:#fff; color:#171C21; padding:10px 11px; text-align:left; font:500 .88rem var(--font-body); cursor:pointer; }
-#modal-convoyeur .hc-select-option { display:block; width:100%; border:0; border-radius:7px; background:#fff; color:#171C21; padding:10px 11px; text-align:left; font:500 .88rem var(--font-body); cursor:pointer; }
-#modal-client .hc-select-option:hover { background:#F4F0EA; }
-#modal-convoyeur .hc-select-option:hover { background:#F4F0EA; }
-#modal-client .hc-select-option.selected { background:rgba(158,63,70,.09); color:var(--accent); font-weight:650; }
-#modal-convoyeur .hc-select-option.selected { background:rgba(158,63,70,.09); color:var(--accent); font-weight:650; }
-/* Nouveau picker horaire compact à flèches */
-.hp-stepper { display:flex; align-items:center; justify-content:center; gap:12px; margin:14px auto 8px; }
-.hp-step-unite { display:grid; grid-template-rows:28px 58px 28px; align-items:center; justify-items:center; min-width:70px; }
-.hp-step-btn { width:38px; height:26px; border:0; border-radius:8px; background:#F3F0EB; color:#565C61; font-size:.72rem; cursor:pointer; line-height:1; }
-.hp-step-btn:hover { background:rgba(158,63,70,.10); color:var(--accent); }
-.hp-step-val { min-width:66px; text-align:center; font-family:'Syne',sans-serif; font-size:2rem; line-height:58px; font-weight:700; color:#171C21; }
-.hp-step-sep { font-family:'Syne',sans-serif; font-size:1.8rem; font-weight:700; color:#171C21; transform:translateY(1px); }
-.hp-picker { width:310px; border-radius:16px; padding:18px 18px 14px; }
-.hp-picker--creneau { width:430px; }
-@media(max-width:520px){ .hp-picker--creneau{width:calc(100vw - 24px)} .hp-groupes{gap:8px} .hp-step-unite{min-width:55px}.hp-step-val{min-width:52px;font-size:1.65rem}.hp-stepper{gap:5px} }
-</style>
+
 <script id="hc-v50-41-premium-behavior">
 (function(){
   function fire(el,type){try{el.dispatchEvent(new Event(type,{bubbles:true}));}catch(e){}}
@@ -22480,136 +23999,7 @@ document.addEventListener('click', function (e) {
 </script>
 
 
-<style id="hc-v50-42-final-pass">
-/* Palette : fond minéral neutre + cartes/champs blancs ; rouge existant inchangé. */
-#modal-client .modal { background:#E7E7E4 !important; }
-#modal-client .form-step,
-#modal-client .modal-form-group { color:var(--ink); }
-#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]),
-#modal-client .modal-form-group textarea,
-#modal-client .modal-form-group select,
-#modal-client .hc-select-btn,
-#modal-convoyeur .hc-select-btn,
-#modal-client input[type="date"],
-#modal-client input[type="time"] {
-  background:#fff !important;
-  border-color:rgba(23,28,33,.14) !important;
-  box-shadow:0 1px 1px rgba(16,24,32,.018);
-}
-#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]):focus,
-#modal-client .modal-form-group textarea:focus,
-#modal-client .hc-select-wrap.open .hc-select-btn,
-#modal-convoyeur .hc-select-wrap.open .hc-select-btn {
-  background:#fff !important;
-  border-color:rgba(158,63,70,.62) !important;
-  box-shadow:0 0 0 3px rgba(158,63,70,.07) !important;
-}
-/* Les cartes de choix restent blanches ; le rouge sert seulement à l'état actif. */
-#modal-client label.radio-opt,
-#modal-client label.radio-opt:hover,
-#modal-client label.radio-opt:has(input[type="radio"]:checked),
-#modal-client label.radio-opt.selected { background:#fff !important; }
-/* L'ancien service caché reste VRAIMENT caché malgré display:grid !important.
-   (#client-plateau a été retiré : le mode de transport est porté par
-   chaque véhicule.) */
-#modal-client label.radio-opt:has(#client-urgence) { display:none !important; }
-#modal-client .hc-delai-group { margin-top:30px !important; padding-top:6px; }
-#modal-client .hc-delai-group > label:first-child { margin-bottom:12px !important; display:block; }
-/* Sous-accordéons véhicule : deux actions équilibrées. */
-/* LOT D4 — les styles des cartes « vehicule » du parcours
-   Professionnel ont ete supprimes avec la rubrique elle-meme. */
 
-#modal-client .veh-sous-ok { gap:9px; align-items:center; }
-/* ══════════════════════════════════════════════════════════════
-   LOT E3 — « EFFACER / OK », TOUJOURS LE MEME COUPLE DE BOUTONS
-   ══════════════════════════════════════════════════════════════
-   CE QUI ETAIT CONSTATE : sous l'identite d'un vehicule, ces deux
-   boutons apparaissaient en HTML brut, colles a gauche.
-   CAUSE : le style n'etait pose que sur `.veh-sous-ok .veh-sous-*`.
-   Les cartes qui utilisaient un AUTRE conteneur (`.veh-sous-actions`)
-   n'heritaient donc de rien du tout.
-   Le style suit desormais la CLASSE DU BOUTON, quel que soit son
-   conteneur : le couple ne peut plus se retrouver non style. Et tout
-   conteneur d'actions aligne a droite, comme le composant de
-   reference. */
-#modal-client .veh-sous-ok,
-#modal-client .veh-sous-actions {
-  display:flex; justify-content:flex-end; gap:9px; align-items:center; margin-top:14px;
-}
-#modal-client .veh-sous-effacer,
-#modal-client .veh-sous-valider {
-  border:0; border-radius:8px; padding:10px 18px;
-  font:600 .8rem var(--font-body); cursor:pointer;
-}
-#modal-client .veh-sous-effacer { background:transparent !important; color:#676D72 !important; border:1px solid rgba(23,28,33,.14) !important; }
-#modal-client .veh-sous-valider { background:var(--ink) !important; color:#fff !important; }
-#modal-client .veh-sous-valider:hover { opacity:.9; }
-
-/* ══════════════════════════════════════════════════════════════
-   LOT E2 — LE FOND BLEU DE L'AUTOREMPLISSAGE
-   ══════════════════════════════════════════════════════════════
-   Quand le navigateur propose une adresse enregistree, il peint
-   LUI-MEME un fond bleu (ou jaune) sur le champ, par-dessus le style
-   HelixCar. `background-clip: text` limite ce fond aux seules
-   glyphes : il devient invisible, et le fond de l'auteur reprend la
-   main. La longue transition couvre le bref instant ou certains
-   navigateurs repeignent malgre tout.
-
-   Ce qui n'est PAS fait, volontairement : desactiver
-   l'autocompletion, masquer les suggestions ou gener un gestionnaire
-   de mots de passe. Seule la couleur est neutralisee. Le contour de
-   focus clavier reste intact — il est defini ailleurs et n'est pas
-   touche ici. */
-#modal-client input:-webkit-autofill,
-#modal-client input:-webkit-autofill:hover,
-#modal-client input:-webkit-autofill:focus,
-#modal-client input:-webkit-autofill:active,
-#modal-connexion input:-webkit-autofill,
-#modal-connexion input:-webkit-autofill:hover,
-#modal-connexion input:-webkit-autofill:focus,
-#modal-connexion input:-webkit-autofill:active,
-#modal-reinit input:-webkit-autofill,
-#modal-reinit input:-webkit-autofill:hover,
-#modal-reinit input:-webkit-autofill:focus,
-#modal-reinit input:-webkit-autofill:active,
-#modal-completer input:-webkit-autofill,
-#modal-completer input:-webkit-autofill:hover,
-#modal-completer input:-webkit-autofill:focus,
-#modal-completer input:-webkit-autofill:active {
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: #3A3F45;
-  caret-color: #3A3F45;
-  transition: background-color 100000s ease-in-out 0s;
-}
-/* Firefox : meme intention, propriete standardisee. */
-#modal-client input:autofill,
-#modal-connexion input:autofill,
-#modal-reinit input:autofill,
-#modal-completer input:autofill {
-  background-clip: text;
-  -webkit-text-fill-color: #3A3F45;
-}
-#modal-client .veh-sous-accordeon:not(.termine) > .veh-sous-barre .veh-sous-num { background:#f4eeee !important; color:var(--accent) !important; }
-#modal-client .hc-group-error { outline:1px solid rgba(158,63,70,.48); outline-offset:4px; border-radius:10px; }
-/* Accordéons de l'étape 02 */
-#modal-client .hc-step2-acc { margin:12px 0; border:1px solid rgba(23,28,33,.10); border-radius:14px; background:#fff; overflow:hidden; box-shadow:0 5px 18px rgba(16,24,32,.025); }
-#modal-client .hc-step2-acc-head { width:100%; border:0; background:#fff; padding:16px 18px; display:flex; align-items:center; gap:12px; cursor:pointer; text-align:left; font-family:var(--font-body); }
-#modal-client .hc-step2-acc-index { width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#f4eeee;color:var(--accent);font-size:.7rem;font-weight:700;flex:0 0 25px; }
-#modal-client .hc-step2-acc-title { flex:1; color:var(--ink); font-size:.9rem; font-weight:680; }
-#modal-client .hc-step2-acc-chevron { color:#8A8F93; font-size:1.15rem; transform:rotate(90deg); transition:transform .18s ease; }
-#modal-client .hc-step2-acc.open > .hc-step2-acc-head .hc-step2-acc-chevron { transform:rotate(-90deg); }
-#modal-client .hc-step2-acc-body { display:none; padding:2px 18px 18px; border-top:1px solid rgba(23,28,33,.07); }
-#modal-client .hc-step2-acc.open > .hc-step2-acc-body { display:block; }
-#modal-client #bloc-stockage { background:transparent !important; padding:0 !important; border-radius:0 !important; }
-#modal-client #bloc-nb-vehicules.hc-step2-acc { padding:0 !important; }
-#modal-client #bloc-stockage .hc-step2-acc .chrono-section { display:none; }
-#modal-client #info-lieu-stockage { background:#F3F3F1 !important; border:1px solid rgba(23,28,33,.07); }
-/* Étape 03 visuellement insérée uniquement si elle est métier-applicable. */
-#modal-client #client-step-indicator .hc-step-hidden { display:none !important; }
-#modal-client #client-step-indicator .hc-step-insert { animation:hcStepInsert .28s ease both; }
-@keyframes hcStepInsert { from{opacity:0;transform:scale(.72)} to{opacity:1;transform:scale(1)} }
-</style>
 <script id="hc-v50-42-behavior">
 (function(){
   function fire(el,type){try{el.dispatchEvent(new Event(type,{bubbles:true}));}catch(e){}}
@@ -22747,98 +24137,7 @@ document.addEventListener('click', function (e) {
 </script>
 
 
-<style id="hc-v50-43-polish">
-/* V50.43 — passe UI/UX finale Devenir client. Rouge HelixCar inchangé. */
-#modal-client .modal{
-  background:linear-gradient(145deg,#fffdfa 0%,#f8f3ee 54%,#fffaf7 100%) !important;
-  box-shadow:0 28px 80px rgba(13,18,23,.24) !important;
-}
-/* Barre d'étapes plus large, plus présente, icônes au lieu des numéros. */
-#modal-client #client-step-indicator{
-  width:100% !important; max-width:none !important; margin:28px 0 34px !important;
-  padding:0 8px !important; gap:8px !important; align-items:center !important;
-}
-#modal-client #client-step-indicator .step-indicator-item{width:42px !important;min-width:42px !important;height:42px !important;}
-#modal-client #client-step-indicator .step-indicator-num{
-  width:42px !important;height:42px !important;min-width:42px !important;border-radius:50% !important;
-  display:grid !important;place-items:center !important;padding:0 !important;
-}
-#modal-client #client-step-indicator .step-indicator-num svg{width:19px;height:19px;display:block;stroke:currentColor;pointer-events:none;}
-/* Bug 3 (V50.47) — cette règle réimposait flex:1 1 70px + min-width:34px
-   sur les lignes, EXACTEMENT le plancher incompressible déjà identifié
-   comme cause de débordement (V50.46) — mais cette fois-ci active sur
-   DESKTOP SANS media query, donc jamais couverte par le correctif
-   précédent qui ne ciblait que le mobile étroit. Rendue adaptative ici
-   pour être cohérente à TOUS les paliers (desktop, 650px, 480px). */
-#modal-client #client-step-indicator .step-indicator-line{height:1px !important;flex:1 1 auto !important;min-width:4px !important;}
-/* Hiérarchie : zones de contenu blanches, champs avec un très léger dégradé chaud. */
-#modal-client .hc-step2-acc,
-#modal-client .veh-sous-accordeon,
-#modal-client .veh-contenu,
-#modal-client .veh-message,
-#modal-client .hc-intro-card{background:#fff !important;}
-#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]),
-#modal-client .modal-form-group textarea,
-#modal-client .hc-select-btn,
-#modal-convoyeur .hc-select-btn,
-#modal-client input[type="date"],
-#modal-client input[type="time"]{
-  background:linear-gradient(135deg,#ffffff 0%,#ffffff 55%,#fbf6f1 100%) !important;
-  border:1px solid rgba(21,27,33,.13) !important;
-  box-shadow:0 2px 8px rgba(21,27,33,.025) !important;
-}
-#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]):focus,
-#modal-client .modal-form-group textarea:focus,
-#modal-client .hc-select-wrap.open .hc-select-btn,
-#modal-convoyeur .hc-select-wrap.open .hc-select-btn{
-  background:linear-gradient(135deg,#fff 0%,#fff 60%,#fbf6f1 100%) !important;
-  border-color:rgba(158,63,70,.62) !important;
-  box-shadow:0 0 0 3px rgba(158,63,70,.07) !important;
-}
-/* Texte d'introduction clairement séparé du formulaire. */
-#modal-client .veh-message{
-  padding:16px 18px !important;border:1px solid rgba(21,27,33,.08) !important;
-  border-left:3px solid var(--accent) !important;border-radius:12px !important;
-  color:#555d63 !important;line-height:1.62 !important;margin:0 0 24px !important;
-  box-shadow:0 7px 22px rgba(21,27,33,.035) !important;
-}
-/* Accordéons étape 02 : icône au lieu du numéro et suppression du titre doublonné. */
-#modal-client .hc-step2-acc-index{
-  width:32px !important;height:32px !important;min-width:32px !important;border-radius:10px !important;
-  background:rgba(158,63,70,.075) !important;color:var(--accent) !important;
-  display:grid !important;place-items:center !important;
-}
-#modal-client .hc-step2-acc-index svg{width:17px;height:17px;stroke:currentColor;}
-#modal-client #bloc-nb-vehicules .hc-step2-acc-body > .modal-section-title:first-child{display:none !important;}
-#modal-client .hc-step2-acc-head{padding:17px 18px !important;}
-#modal-client .hc-step2-acc-body{background:#fff !important;padding:8px 20px 22px !important;}
-/* Aides « i » : position homogène et centrée sur le libellé. */
-#modal-client .hc-help-btn{
-  display:inline-grid !important;place-items:center !important;vertical-align:middle !important;
-  width:19px !important;height:19px !important;min-width:19px !important;margin:0 4px 0 7px !important;
-  padding:0 !important;border-radius:50% !important;transform:translateY(-1px) !important;
-  line-height:1 !important;font-size:.69rem !important;
-}
-#modal-client .field-required{display:inline-block;vertical-align:middle;line-height:1;}
-/* Délai souhaité : respiration forte et uniquement les deux niveaux utiles. */
-#modal-client .hc-delai-group{margin-top:42px !important;padding-top:16px !important;border-top:1px solid rgba(21,27,33,.08) !important;}
-#modal-client #client-urgence{display:none !important;}
-/* Créneau : rendu plus lisible. */
-.hp-picker--creneau{width:460px !important;}
-.hp-groupe-label{text-align:center;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:700;margin-bottom:4px;}
-.hp-step-btn{background:#f5f0eb !important;}
-/* Calendrier : 3 opérations le même jour = camembert 3 couleurs. */
-.hc-cal-jour--triple{
-  background:conic-gradient(var(--accent) 0 33.333%,#6B1E3C 33.333% 66.666%,#C89E62 66.666% 100%) !important;
-  color:#fff !important;border-color:rgba(255,255,255,.65) !important;
-}
-@media(max-width:650px){
-  #modal-client #client-step-indicator .step-indicator-item,
-  #modal-client #client-step-indicator .step-indicator-num{width:36px !important;min-width:36px !important;height:36px !important;}
-  #modal-client #client-step-indicator .step-indicator-num svg{width:17px;height:17px;}
-  #modal-client #client-step-indicator{gap:5px !important;padding:0 !important;}
-}
-</style>
+
 <script id="hc-v50-43-behavior">
 (function(){
   var GAP=15*60*1000;
@@ -23009,96 +24308,7 @@ document.addEventListener('click', function (e) {
 
 
 <!-- V50.44 — finitions ciblées Devenir client (05/09/2026) -->
-<style id="hc-v50-44-finitions">
-/* 1/2 — Fond général et états validés : blanc stable, jamais beige. */
-#modal-client .modal{
-  background:#fff !important;
-  border-radius:20px !important;
-  overflow:visible !important;
-}
-/* Point 1 (V58) — même règle exacte, dupliquée pour convoyeur : la
-   valeur #F0ECE4 précédemment dupliquée lors du redesign initial était
-   une valeur intermédiaire côté client, depuis écrasée par celle-ci
-   (#fff, confirmée comme la vraie valeur finale par test réel du
-   navigateur) — jamais mise à jour côté convoyeur jusqu'ici. */
-#modal-convoyeur .modal{
-  background:#fff !important;
-  border-radius:20px !important;
-  overflow:visible !important;
-}
-#modal-client .form-step,
-#modal-client .hc-step2-acc,
-#modal-client .hc-step2-acc-body,
-#modal-client .veh-sous-accordeon,
-#modal-client .veh-sous-barre,
-#modal-client .veh-sous-contenu,
-#modal-client .veh-contenu,
-#modal-client .veh-message,
-#modal-client .hc-intro-card{background:#fff !important;}
 
-/* Dégradé léger : la teinte commence désormais à GAUCHE puis disparaît vers la droite. */
-#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]),
-#modal-client .modal-form-group textarea,
-#modal-client .hc-select-btn,
-#modal-convoyeur .hc-select-btn,
-#modal-client input[type="date"],
-#modal-client input[type="time"]{
-  background:linear-gradient(90deg,#fbf6f1 0%,#fff 42%,#fff 100%) !important;
-}
-#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]):focus,
-#modal-client .modal-form-group textarea:focus,
-#modal-client .hc-select-wrap.open .hc-select-btn,
-#modal-convoyeur .hc-select-wrap.open .hc-select-btn{
-  background:linear-gradient(90deg,#fbf6f1 0%,#fff 42%,#fff 100%) !important;
-}
-/* Les réponses sélectionnées gardent le rouge très léger à gauche. */
-#modal-client label.radio-opt:has(input[type="radio"]:checked),
-#modal-client label.radio-opt.selected{
-  background:linear-gradient(90deg,rgba(158,63,70,.09) 0%,rgba(255,255,255,.96) 48%,#fff 100%) !important;
-}
-
-/* 3 — Calendrier : carte blanche nette. */
-.hc-cal{background:#fff !important;border:1px solid rgba(23,28,33,.10) !important;border-radius:14px !important;}
-.hc-cal-entete,.hc-cal-joursemaine,.hc-cal-grille,.hc-cal-legende,.hc-cal-actions{background:#fff !important;}
-
-/* 4 — Étapeur (CORRIGÉ) : la règle précédente ("plus large") élargissait
-   le conteneur au-delà de sa largeur normale via width:calc(100%+28px)
-   + marges négatives -14px, en conflit direct avec la correction de
-   centrage déjà appliquée plus haut (qui vise width:100%, sans marge
-   négative). Trouvé et confirmé par MESURE RÉELLE dans un navigateur
-   (Playwright) : cette règle, bien que symétrique en apparence,
-   coexistait avec d'autres règles produisant un résultat mesuré
-   asymétrique (39px à gauche contre 67px à droite). Supprimée : la
-   largeur normale (100%, sans marge négative) suffit, le flex
-   (justify-content:space-between) centre déjà correctement le tout. */
-#modal-client .modal-close{top:20px !important;right:24px !important;}
-
-/* 6/7 — Raccords premium : mêmes rayons, contours continus, aucune impression de bloc collé. */
-#modal-client .veh-sous-accordeon{
-  border:1px solid rgba(23,28,33,.11) !important;
-  border-radius:15px !important;
-  overflow:hidden !important;
-  box-shadow:0 4px 16px rgba(17,22,27,.025) !important;
-  margin:12px 0 !important;
-}
-#modal-client .veh-sous-barre{border-radius:14px !important;}
-#modal-client .veh-sous-accordeon.ouvert>.veh-sous-barre{border-radius:14px 14px 0 0 !important;}
-#modal-client .veh-sous-contenu{
-  border-radius:0 0 14px 14px !important;
-  border-top:1px solid rgba(23,28,33,.07) !important;
-}
-#modal-client .veh-sous-accordeon.termine,
-#modal-client .veh-sous-accordeon.termine>.veh-sous-barre,
-#modal-client .veh-sous-accordeon.termine>.veh-sous-contenu{background:#fff !important;}
-#modal-client .hc-step2-acc{border-radius:16px !important;overflow:hidden !important;}
-#modal-client .hc-step2-acc-head{border-radius:15px !important;}
-#modal-client .hc-step2-acc.ouvert .hc-step2-acc-head{border-radius:15px 15px 0 0 !important;}
-#modal-client .hc-step2-acc-body{border-radius:0 0 15px 15px !important;}
-@media(max-width:650px){
-  #modal-client #client-step-indicator{width:100% !important;margin-left:0 !important;margin-right:0 !important;}
-  #modal-client .modal-close{top:16px !important;right:16px !important;}
-}
-</style>
 <script id="hc-v50-44-behavior">
 (function(){
   function iconBesoin(){
@@ -23146,344 +24356,7 @@ document.addEventListener('click', function (e) {
 
 
 <!-- V50.45 — VERROUILLAGE Devenir client : styles/états/chronologie stabilisés -->
-<style id="hc-v50-45-lock">
-/* Référence visuelle UNIQUE : même champ, même rendu avant/pendant/après saisie et après OK. */
-#modal-client{
-  --hc-field-bg:linear-gradient(90deg,#fbf6f1 0%,#fff 42%,#fff 100%);
-  --hc-field-border:rgba(23,28,33,.13);
-  color-scheme:light;
-}
-#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]),
-#modal-client textarea,
-#modal-client select,
-#modal-client .hc-select-btn,
-#modal-convoyeur .hc-select-btn,
-#modal-client .veh-sous-accordeon.termine input:not([type="radio"]):not([type="checkbox"]),
-#modal-client .veh-sous-accordeon.termine textarea,
-#modal-client .veh-sous-accordeon.termine select{
-  background-color:#fff !important;
-  background-image:var(--hc-field-bg) !important;
-  border:1px solid var(--hc-field-border) !important;
-  border-radius:10px !important;
-  box-shadow:0 2px 8px rgba(21,27,33,.025) !important;
-  color:#2b3034 !important;
-  -webkit-text-fill-color:#2b3034 !important;
-  caret-color:var(--accent) !important;
-  accent-color:var(--accent) !important;
-}
-#modal-client input:not([type="radio"]):not([type="checkbox"]):focus,
-#modal-client textarea:focus,
-#modal-client select:focus,
-#modal-client .hc-select-wrap.open .hc-select-btn,
-#modal-convoyeur .hc-select-wrap.open .hc-select-btn{
-  background-color:#fff !important;
-  background-image:var(--hc-field-bg) !important;
-  border-color:rgba(158,63,70,.58) !important;
-  outline:none !important;
-  box-shadow:0 0 0 3px rgba(158,63,70,.065) !important;
-}
-#modal-client input:-webkit-autofill,
-#modal-client input:-webkit-autofill:hover,
-#modal-client input:-webkit-autofill:focus,
-#modal-client input:autofill,
-#modal-client textarea:-webkit-autofill,
-#modal-client select:-webkit-autofill{
-  -webkit-text-fill-color:#2b3034 !important;
-  box-shadow:0 0 0 1000px #fff inset !important;
-  -webkit-box-shadow:0 0 0 1000px #fff inset !important;
-  transition:background-color 99999s ease-out 0s !important;
-}
-#modal-client button, #modal-client .veh-entete {
-  -webkit-user-select: none;
-  user-select: none;
-}
-#modal-client ::selection{background:rgba(80,130,180,.18) !important;color:inherit !important;}
-#modal-client input[type="radio"],#modal-client input[type="checkbox"]{accent-color:var(--accent) !important;}
-/* Les boutons Oui/Non gardent une seule teinte HelixCar, jamais bleu natif. */
-#modal-client label.radio-opt:has(input:checked),#modal-client label.radio-opt.selected{
-  background:linear-gradient(90deg,rgba(158,63,70,.085) 0%,rgba(255,255,255,.98) 46%,#fff 100%) !important;
-  border-color:rgba(158,63,70,.45) !important;
-}
 
-/* Étapeur — CAUSE RACINE du décentrage : ce bloc étirait le conteneur
-   au-delà de sa largeur normale via des marges NÉGATIVES ASYMÉTRIQUES
-   (-8px à gauche, -66px à droite) — d'où la pastille de droite qui
-   semblait sortir et l'ensemble jamais centré, indépendamment de la
-   logique interne des pastilles (déjà en flex, saine). Supprimé : le
-   conteneur utilise sa largeur normale (100%, sans marge négative), le
-   flex (justify-content:space-between, déjà en place) centre alors
-   naturellement et symétriquement le tout. Les grid-template-columns
-   par hc-step-count-4/5 ci-dessous sont INERTES depuis le passage à
-   display:flex — supprimées pour ne garder qu'UNE seule logique.
-   AUCUN changement au nombre d'étapes, aux icônes ou au parcours :
-   uniquement les dimensions du conteneur lui-même. */
-#modal-client #client-step-indicator{
-  width:100% !important;
-  padding:0 !important;
-}
-#modal-client .modal-close{top:12px !important;right:20px !important;}
-@media(max-width:720px){
-  body:not(.hc-integre) #modal-client-form > .modal-close{
-    top:0 !important;right:0 !important;width:44px;height:44px;padding:0;line-height:1;
-  }
-  body:not(.hc-integre) #client-modal-titre{padding-right:56px;min-height:44px;box-sizing:border-box;}
-}
-@media(max-width:720px){
-  #modal-client #client-step-indicator{width:100% !important;margin-left:0 !important;margin-right:0 !important;}
-}
-
-/* Stockage : le nombre de véhicules est intégré DANS Période de stockage. */
-#modal-client #bloc-nb-vehicules.hc-stock-inline{
-  display:block !important;background:transparent !important;border:0 !important;box-shadow:none !important;
-  margin:0 0 18px !important;padding:0 !important;border-radius:0 !important;overflow:visible !important;
-}
-#modal-client #bloc-nb-vehicules.hc-stock-inline>.hc-step2-acc-head{display:none !important;}
-#modal-client #bloc-nb-vehicules.hc-stock-inline>.hc-step2-acc-body{display:block !important;padding:0 !important;background:transparent !important;border:0 !important;}
-#modal-client #bloc-nb-vehicules .chrono-section{display:none !important;}
-#modal-client #bloc-nb-vehicules:not(.hc-stock-inline) .hc-step2-acc-title{font-size:0 !important;}
-#modal-client #bloc-nb-vehicules:not(.hc-stock-inline) .hc-step2-acc-title:after{content:'Vos véhicules';font-size:.92rem !important;}
-
-/* L'encart du lieu de stockage fait partie du composant, pas un rectangle ajouté. */
-#modal-client #info-lieu-stockage{
-  background:linear-gradient(90deg,rgba(158,63,70,.055),rgba(255,255,255,.97) 48%,#fff) !important;
-  border:1px solid rgba(158,63,70,.12) !important;
-  border-left:3px solid rgba(158,63,70,.55) !important;
-  border-radius:13px !important;
-  padding:14px 16px !important;
-  box-shadow:0 5px 16px rgba(20,25,30,.025) !important;
-}
-
-/* Calendrier définitivement blanc + double/triple événement visible immédiatement. */
-.hc-cal,.hc-cal-entete,.hc-cal-joursemaine,.hc-cal-grille,.hc-cal-legende,.hc-cal-actions{background:#fff !important;}
-.hc-cal{border-radius:15px !important;box-shadow:0 18px 50px rgba(15,20,25,.14) !important;}
-.hc-cal-jour--double{
-  background:conic-gradient(var(--accent) 0 50%,#6B1E3C 50% 100%) !important;
-  color:#fff !important;border-color:rgba(92,35,41,.34) !important;
-}
-.hc-cal-jour--triple{
-  background:conic-gradient(var(--accent) 0 33.333%,#6B1E3C 33.333% 66.666%,#C89E62 66.666% 100%) !important;
-  color:#fff !important;border-color:rgba(92,35,41,.34) !important;
-}
-
-/* Sous-accordéons : raccords stables, aucune couleur d'état sur les champs. */
-#modal-client .veh-sous-accordeon{border-radius:15px !important;overflow:hidden !important;background:#fff !important;}
-#modal-client .veh-sous-barre,#modal-client .veh-sous-contenu{background:#fff !important;}
-#modal-client .veh-sous-accordeon.termine,#modal-client .veh-sous-accordeon.termine>.veh-sous-barre,#modal-client .veh-sous-accordeon.termine>.veh-sous-contenu{background:#fff !important;}
-
-/* ══════════════════════════════════════════════════════════════
-   PASSE VISUELLE — UNIFORMISATION FINALE DE TOUS LES CHAMPS
-   Placé en toute dernière position de la cascade pour garantir la
-   priorité sur tous les blocs précédents, sans les modifier ni les
-   supprimer. Purement visuel : aucun id, aucun name, aucun attribut
-   fonctionnel, aucune logique JS n'est touché ici.
-
-   CAUSE IDENTIFIÉE : les <select> natifs (Type de client, Comment
-   avez-vous connu HelixCar, etc.) n'étaient jamais inclus dans les
-   règles de dégradé qui ciblaient uniquement input/textarea/
-   .hc-select-btn — ils recevaient un simple fond plat (var(--paper)),
-   d'où la rupture visuelle perçue par endroits. Corrigé ci-dessous en
-   les ajoutant explicitement à la même règle, avec le MÊME dégradé
-   déjà utilisé sur l'étape 1 (celui de la dernière règle en cascade
-   ligne ~13057, pris comme référence officielle).
-   ══════════════════════════════════════════════════════════════ */
-#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]):not([type="file"]),
-#modal-client .modal-form-group select,
-#modal-client .modal-form-group textarea,
-#modal-client .hc-select-btn,
-#modal-convoyeur .hc-select-btn,
-#modal-client input[type="date"],
-#modal-client input[type="time"] {
-  background: linear-gradient(90deg,#fbf6f1 0%,#fff 42%,#fff 100%) !important;
-  border: 1.5px solid rgba(16,24,32,.18) !important;
-  border-radius: 8px !important;
-  color: var(--ink) !important;
-  -webkit-appearance: none;
-  appearance: none;
-}
-/* <select> natif : conserve son chevron de déroulement, on ajoute
-   juste un espace à droite pour qu'il ne chevauche jamais le texte. */
-#modal-client .modal-form-group select {
-  padding-right: 34px !important;
-}
-#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]):not([type="file"]):focus,
-#modal-client .modal-form-group select:focus,
-#modal-client .modal-form-group textarea:focus,
-#modal-client .hc-select-wrap.open .hc-select-btn,
-#modal-convoyeur .hc-select-wrap.open .hc-select-btn {
-  background: linear-gradient(90deg,#fbf6f1 0%,#fff 42%,#fff 100%) !important;
-  border-color: var(--accent) !important;
-  box-shadow: 0 0 0 3px rgba(158,63,70,.10) !important;
-  outline: none !important;
-}
-/* Neutralise le style natif d'autofill du navigateur (fond bleu/jaune
-   système) : le fond HelixCar reste visuellement identique avant,
-   pendant et après l'autofill. Technique standard, sans incidence sur
-   la valeur réellement soumise par le champ. */
-#modal-client .modal-form-group input:-webkit-autofill,
-#modal-client .modal-form-group input:-webkit-autofill:hover,
-#modal-client .modal-form-group input:-webkit-autofill:focus,
-#modal-client .modal-form-group input:-webkit-autofill:active,
-#modal-client .modal-form-group input:autofill {
-  -webkit-text-fill-color: var(--ink) !important;
-  -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
-  box-shadow: 0 0 0 1000px #fff inset !important;
-  transition: background-color 999999s ease-in-out 0s;
-}
-
-/* Barre d'étapes : garantit qu'elle reste toujours contenue dans la
-   largeur du formulaire, y compris avec un nombre d'étapes élevé sur
-   petit écran. flex:1 (déjà présent sur .step-indicator-item et
-   .step-indicator-line) redistribue déjà l'espace automatiquement à
-   nombre d'étapes variable — le seul risque de débordement venait des
-   dimensions FIXES (42px) imposées par ailleurs sur mobile. Réduites
-   ici uniquement sous 480px, où plusieurs étapes peuvent autrement
-   dépasser à droite. Aucun changement à la logique déterminant quelles
-   étapes sont affichées. */
-@media (max-width: 480px) {
-  #modal-client #client-step-indicator .step-indicator-item {
-    width: 30px !important; min-width: 30px !important; height: 30px !important;
-  }
-  #modal-client #client-step-indicator .step-indicator-num {
-    width: 30px !important; height: 30px !important; min-width: 30px !important;
-  }
-  #modal-client #client-step-indicator .step-indicator-num svg {
-    width: 14px; height: 14px;
-  }
-  #modal-client #client-step-indicator { gap: 4px !important; padding: 0 4px !important; }
-  /* Bug 5 (V50.46) — CAUSE EXACTE trouvée : la règle générale (hors
-     media query) impose aux lignes flex:1 1 70px + min-width:34px
-     !important — un PLANCHER INCOMPRESSIBLE. Avec 4-5 étapes (3-4
-     lignes), la somme des planchers (cercles + lignes) dépasse déjà la
-     largeur d'un iPhone SE (320px), garantissant un débordement quelle
-     que soit la justesse de la répartition flex — aucune valeur de
-     flex-grow ne peut compresser sous un min-width. Réduit ici à un
-     plancher réellement compressible (4px) : flex-grow redistribue
-     alors la totalité de l'espace disponible sans jamais forcer de
-     dépassement, quel que soit le nombre d'étapes. */
-  #modal-client #client-step-indicator .step-indicator-line {
-    flex: 1 1 auto !important; min-width: 4px !important;
-  }
-}
-
-/* ══════════════════════════════════════════════════════════════
-   BUG 1 (V50.47) — CONSOLIDATION FINALE, dernière règle de toute la
-   cascade. Plusieurs blocs autofill/focus antérieurs coexistaient
-   (certains utilisant -webkit-box-shadow seul — propriété ignorée par
-   les navigateurs modernes, qui n'utilisent que box-shadow — d'autres
-   exigeant la présence de .modal-form-group). Plutôt que d'empiler un
-   16e correctif, CE bloc est VOLONTAIREMENT le plus large possible
-   (simple #modal-client input, sans exiger .modal-form-group) et le
-   plus TARDIF : il l'emporte par construction sur tout ce qui précède,
-   quelle que soit l'origine exacte du bleu résiduel (focus natif,
-   autofill, :valid). Couvre input/select/textarea, tous types, tous
-   états. Aucune règle antérieure n'est supprimée (risque de régression
-   sur un usage annexe non identifié) mais toutes deviennent sans effet
-   visuel par construction. UNE seule source de vérité désormais. */
-#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]),
-#modal-client select,
-#modal-client textarea {
-  background: linear-gradient(90deg,#fbf6f1 0%,#fff 42%,#fff 100%) !important;
-  outline: none !important;
-}
-#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):focus,
-#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):active,
-#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):valid,
-#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):invalid,
-#modal-client select:focus, #modal-client select:valid, #modal-client select:invalid,
-#modal-client textarea:focus, #modal-client textarea:valid, #modal-client textarea:invalid {
-  background: linear-gradient(90deg,#fbf6f1 0%,#fff 42%,#fff 100%) !important;
-  outline: none !important;
-  box-shadow: 0 0 0 3px rgba(229,72,77,.12) !important;
-}
-/* CAUSE RACINE DÉFINITIVE (prouvée par forçage réel de :autofill via le
-   protocole DevTools de Chrome) : la règle :focus juste au-dessus utilise
-   de nombreux :not() qui gonflent sa spécificité CSS au-delà de celle de
-   cette règle autofill (qui en avait moins). Résultat mesuré : quand un
-   champ est À LA FOIS autofillé ET encore actif (focus) — un cas très
-   courant, Chrome garde souvent le focus juste après avoir rempli un
-   champ — c'est l'anneau rouge de :focus qui gagnait pour box-shadow,
-   pas le cache blanc de 1000px. Le bleu natif de Chrome restait donc
-   entièrement visible dessous, exactement comme observé en usage réel.
-   Corrigé en ajoutant les MÊMES exclusions :not() ici, pour égaler la
-   spécificité de la règle :focus et garantir que cette règle l'emporte
-   systématiquement dans la combinaison autofill+focus. */
-#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):-webkit-autofill,
-#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):-webkit-autofill:hover,
-#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):-webkit-autofill:focus,
-#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):-webkit-autofill:active,
-#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):autofill,
-#modal-client select:-webkit-autofill,
-#modal-client textarea:-webkit-autofill {
-  background: #fff !important;
-  -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
-  box-shadow: 0 0 0 1000px #fff inset !important;
-  -webkit-text-fill-color: var(--ink) !important;
-  transition: background-color 999999s ease-in-out 0s !important;
-  /* Déclenche l'écouteur JS ci-dessous dès que Chrome marque ce champ
-     comme autofillé — filet de sécurité en complément du CSS seul. */
-  animation-name: hcAutofillDetecte;
-}
-
-/* Partenaire — neutralisation définitive du bleu navigateur. Le champ reste
-   ivoire/blanc ; l'erreur est portée par le contour et la carte sous le
-   champ, jamais par un aplat bleu. */
-#modal-convoyeur input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]),
-#modal-convoyeur select,
-#modal-convoyeur textarea {
-  background: linear-gradient(90deg,#fbf6f1 0%,#fff 42%,#fff 100%) !important;
-  color: var(--ink) !important;
-  outline: none !important;
-}
-#modal-convoyeur input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):-webkit-autofill,
-#modal-convoyeur input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):-webkit-autofill:hover,
-#modal-convoyeur input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):-webkit-autofill:focus,
-#modal-convoyeur input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):-webkit-autofill:active,
-#modal-convoyeur input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]):autofill {
-  background: #fff !important;
-  -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
-  box-shadow: 0 0 0 1000px #fff inset !important;
-  -webkit-text-fill-color: var(--ink) !important;
-  caret-color: var(--ink) !important;
-  transition: background-color 999999s ease-in-out 0s !important;
-}
-#modal-convoyeur #conv-email.field-error,
-#modal-convoyeur #conv-email.field-error:focus,
-#modal-client #client-email.field-error,
-#modal-client #client-email.field-error:focus {
-  background: linear-gradient(90deg,#fff8f3 0%,#fff 52%,#fff 100%) !important;
-  border-color: #A84448 !important;
-  box-shadow: 0 0 0 3px rgba(168,68,72,.10) !important;
-}
-#modal-convoyeur .field-error-msg.hc-email-existe,
-#modal-client .field-error-msg.hc-email-existe {
-  display: none;
-  position: relative;
-  margin-top: 9px;
-  padding: 11px 13px 11px 15px;
-  background: #fff8f3;
-  border: 1px solid rgba(168,68,72,.24);
-  border-left: 3px solid #A84448;
-  border-radius: 10px;
-  box-shadow: 0 5px 16px rgba(16,24,32,.08);
-  color: #713238;
-  font-size: .78rem;
-  line-height: 1.4;
-}
-#modal-convoyeur .field-error-msg.hc-email-existe.visible,
-#modal-client .field-error-msg.hc-email-existe.visible {
-  display: grid !important;
-  gap: 2px;
-  animation: hcBulleErreur .16s ease both;
-}
-#modal-convoyeur .field-error-msg.hc-email-existe strong,
-#modal-client .field-error-msg.hc-email-existe strong {
-  color: #7f3037;
-  font-size: .82rem;
-}
-#modal-convoyeur .field-error-msg.hc-email-existe span,
-#modal-client .field-error-msg.hc-email-existe span { color: #6b5254; }
-@keyframes hcAutofillDetecte { from {} to {} }
-</style>
 <script id="hc-v50-autofill-filet">
 // Filet de sécurité complémentaire au CSS ci-dessus (technique standard
 // contre l'autofill Chrome) : quand un champ devient autofillé, Chrome
@@ -23508,47 +24381,7 @@ document.addEventListener('animationstart', function (e) {
   }
 }, true);
 </script>
-<style id="hc-v50-placeholder-clair">
-/* Distinction placeholder / texte réel — aucune règle n'existait pour
-   ce modal, les placeholders héritaient du gris par défaut du
-   navigateur, trop proche visuellement du texte anthracite réellement
-   saisi. Cause probable de la confusion "je pensais avoir rempli un
-   champ". Rendu explicitement plus clair et nettement distinct. */
-#modal-client input::placeholder,
-#modal-client textarea::placeholder,
-#modal-convoyeur input::placeholder,
-#modal-convoyeur textarea::placeholder,
-#modal-parrainage input::placeholder,
-#modal-parrainage textarea::placeholder,
-#modal-connexion input::placeholder,
-#modal-connexion textarea::placeholder {
-  color: #6F767D !important;
-  -webkit-text-fill-color: #6F767D !important;
-  opacity: .18 !important;
-}
-/* Point 14 (V52) — texte réellement saisi rendu en anthracite plus
-   doux et premium, uniquement dans les champs de ce modal. La variable
-   globale --ink (utilisée pour toute l'identité visuelle du site,
-   titres compris) n'est volontairement pas modifiée — seule cette
-   règle ciblée, dernière de la cascade, change la couleur du texte
-   tapé. Reste nettement plus foncé que les placeholders ci-dessus. */
-#modal-client input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]),
-#modal-client textarea,
-#modal-client select,
-#modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]),
-#modal-client .modal-form-group textarea,
-#modal-client .modal-form-group select {
-  color: #3A3F45 !important;
-}
-#modal-convoyeur input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]),
-#modal-convoyeur textarea,
-#modal-convoyeur select,
-#modal-convoyeur .modal-form-group input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]),
-#modal-convoyeur .modal-form-group textarea,
-#modal-convoyeur .modal-form-group select {
-  color: #3A3F45 !important;
-}
-</style>
+
 <script id="hc-version-marqueur">
 // Marqueur de version : permet de vérifier en une seconde quelle
 // version est RÉELLEMENT chargée dans le navigateur (console : tapez
@@ -23854,130 +24687,7 @@ console.log('HelixCar ' + window.HC_VERSION);
 })();
 </script>
 
-<style id="hc-pr6-corrections-mobile-20260915">
-/* Toutes les règles de ce lot sont strictement mobiles. */
-@media (max-width: 900px), (pointer: coarse) {
-  /* Conserve le défilement et le pincement, mais supprime le zoom parasite
-     déclenché par un double toucher. */
-  html, body, body * { touch-action: manipulation; }
-}
 
-@keyframes hc-mobile-route-dot-2 {
-  0%,29.9%,100% {
-    background:#202a33; border-color:rgba(245,242,234,.52);
-    opacity:.5; box-shadow:0 0 0 4px rgba(245,242,234,.04);
-  }
-  30%,94% {
-    background:var(--paper); border-color:var(--accent); opacity:1;
-    box-shadow:0 0 0 4px rgba(229,72,77,.16),0 0 9px rgba(255,255,255,.35);
-  }
-}
-@keyframes hc-mobile-route-dot-3 {
-  0%,59.9%,100% {
-    background:#202a33; border-color:rgba(245,242,234,.52);
-    opacity:.5; box-shadow:0 0 0 4px rgba(245,242,234,.04);
-  }
-  60%,94% {
-    background:var(--paper); border-color:var(--accent); opacity:1;
-    box-shadow:0 0 0 4px rgba(229,72,77,.16),0 0 9px rgba(255,255,255,.35);
-  }
-}
-@keyframes hc-mobile-route-line-1 {
-  0%,6% { transform:scaleX(0); opacity:.65; }
-  30%,94% { transform:scaleX(1); opacity:1; }
-  96%,100% { transform:scaleX(0); opacity:0; }
-}
-@keyframes hc-mobile-route-line-2 {
-  0%,30% { transform:scaleX(0); opacity:.65; }
-  60%,94% { transform:scaleX(1); opacity:1; }
-  96%,100% { transform:scaleX(0); opacity:0; }
-}
-
-@media (max-width: 900px) {
-  .hero2-panel .hero2-route-line {
-    min-width:34px;
-    margin-left:6px;
-    margin-right:6px;
-    overflow:visible;
-  }
-  .hero2-panel .hero2-route-line::after {
-    background:linear-gradient(90deg,var(--accent) 0%,var(--accent) 68%,rgba(255,255,255,.98) 86%,var(--accent) 100%);
-    filter:drop-shadow(0 0 5px rgba(229,72,77,.7));
-    transform:scaleX(0);
-    transform-origin:left center;
-    animation:hc-mobile-route-line-1 8.5s linear infinite;
-  }
-  .hero2-panel .hero2-route-line:nth-child(4)::after {
-    animation-name:hc-mobile-route-line-2;
-  }
-  .hero2-panel .hero2-route-point:nth-child(3) .hero2-route-dot {
-    animation:hc-mobile-route-dot-2 8.5s linear infinite;
-  }
-  .hero2-panel .hero2-route-point:nth-child(5) .hero2-route-dot {
-    animation:hc-mobile-route-dot-3 8.5s linear infinite;
-  }
-  .hero2-panel .hero2-route-dot {
-    box-sizing:border-box;
-    width:9px;
-    height:9px;
-    border:2px solid var(--accent);
-  }
-  .hero2-panel .hero2-route-point:first-child .hero2-route-dot {
-    background:var(--paper);
-    opacity:1;
-    box-shadow:0 0 0 4px rgba(229,72,77,.16),0 0 9px rgba(255,255,255,.35);
-  }
-}
-
-@media (max-width: 560px) {
-  /* Aucun trait sous « Renfort » : seul le repère horizontal placé avant
-     le libellé est conservé. */
-  .renfort-tag {
-    text-decoration:none !important;
-    text-decoration-line:none !important;
-    border-bottom:0 !important;
-  }
-  .renfort-tag::after { content:none !important; display:none !important; }
-
-  .pricing-note-inner {
-    display:grid;
-    grid-template-columns:minmax(0,1fr);
-    align-items:stretch;
-    gap:18px;
-    padding:24px 20px;
-  }
-  .pricing-note-inner > div:first-child {
-    width:100%;
-    min-width:0;
-    font-size:.88rem;
-    line-height:1.62;
-  }
-  .pricing-note-inner .btn {
-    width:100%;
-    min-width:0;
-    justify-content:center;
-    text-align:center;
-    white-space:normal;
-    line-height:1.35;
-  }
-  .hero2-panel { padding:32px 20px; }
-  .hero2-panel .hero2-route-label { font-size:.6rem; }
-}
-
-@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
-  .hero2-panel .hero2-route-dot.is-muted {
-    animation:none;
-    background:var(--paper);
-    border-color:var(--accent);
-    opacity:1;
-    box-shadow:0 0 0 4px rgba(229,72,77,.16),0 0 9px rgba(255,255,255,.35);
-  }
-  .hero2-panel .hero2-route-line::after {
-    animation:none;
-    transform:scaleX(1);
-  }
-}
-</style>
 
 <script id="hc-vitrine-section-order">
 /* Ordre éditorial de la vitrine : les quatre blocs principaux suivent
@@ -23998,22 +24708,7 @@ console.log('HelixCar ' + window.HC_VERSION);
 })();
 </script>
 
-<style id="hc-pr6-validation-vehicules">
-#modal-client .veh-btn-valider:disabled {
-  opacity:.42 !important; cursor:default !important; pointer-events:none !important;
-  box-shadow:none !important; transform:none !important;
-}
-#modal-client .veh-sous-accordeon.incomplet > .veh-sous-barre .veh-sous-num {
-  background:#FCE8E8 !important; color:#C62828 !important;
-}
-#modal-client .veh-sous-accordeon.termine > .veh-sous-barre .veh-sous-num {
-  background:#E8F4EC !important; color:#247443 !important;
-}
 
-#modal-client label.hc-identite-type-requis::after {
-  content:' *'; color:#B5313E; font-weight:700;
-}
-</style>
 <script id="hc-pr6-validation-vehicules">
 (function () {
   // La couleur, le compteur et l'état global sont dérivés des données
@@ -24158,22 +24853,7 @@ console.log('HelixCar ' + window.HC_VERSION);
 <script src="assets/pr6-ui-sync-v32.js"></script>
 <script src="assets/pr6-delai-mission.js"></script>
 
-<style id="hc-calendrier-retours-20260926">
-.hc-cal-grille { gap:3px; }
-.hc-cal-jour--p1-borne { background:#9F2943; }
-.hc-cal-jour--fin { background:#C66B82; color:#fff !important; }
-.hc-cal-jour--p1-inter { background:#F5E3E8; border-radius:50%; color:var(--ink); }
-.hc-cal-jour--p2-inter { border-radius:50%; }
-.hc-cal-legende { flex-direction:row; flex-wrap:wrap; gap:6px 14px; }
-.hc-cal-legende .p1 { background:#9F2943; }
-.hc-cal-legende .fin { background:#C66B82; }
-.hc-cal-instruction { flex-basis:100%; }
-.hc-cal-jour--double { background:conic-gradient(#9F2943 0 50%,#C66B82 50% 100%) !important; }
-.hc-cal-jour--triple { background:conic-gradient(#9F2943 0 33.333%,#C66B82 33.333% 66.666%,#6B1E3C 66.666% 100%) !important; }
-#modal-client .hc-recuperation-resume p { margin:6px 0 !important; line-height:1.45 !important; }
-#modal-client .hc-recuperation-resume .veh-sstitre { margin-bottom:8px; }
-#modal-client p.hc-date-origine { margin:9px 0 0 !important; line-height:1.45 !important; }
-</style>
+
 
 <script>
 (function () {
@@ -24223,646 +24903,22 @@ console.log('HelixCar ' + window.HC_VERSION);
 </script>
 
 
-<style id="hc-mobile-form-20261004">
-#modal-client .hc-reprise-explication{font-size:.88rem;line-height:1.5;color:#606772;margin:6px 0 12px;}
-#modal-client [id$="-restit-active-group"]{grid-template-columns:1fr;flex-direction:column;}
-#modal-client [id$="-restit-active-group"] .radio-opt{width:100%;box-sizing:border-box;}
-.hc-cal-jour:disabled:not([data-hc-repere]){pointer-events:none;color:rgba(16,24,32,.25) !important;background:transparent !important;}
-@media(max-width:720px){
-  /* 16px évite le zoom automatique iOS, sans désactiver le zoom utilisateur. */
-  #modal-client input:not([type="radio"]):not([type="checkbox"]),
-  #modal-client select,#modal-client textarea,#modal-client .hc-select-btn,
-  #modal-convoyeur input:not([type="radio"]):not([type="checkbox"]),
-  #modal-convoyeur select,#modal-convoyeur textarea,#modal-convoyeur .hc-select-btn{
-    font-size:16px !important;min-height:44px;padding-top:10px !important;padding-bottom:10px !important;
-  }
-  #modal-client .modal,#modal-convoyeur .modal{padding:24px 16px;}
-  #modal-client .modal-form-group,#modal-convoyeur .modal-form-group{margin-bottom:14px;}
-  #modal-client .modal-form-group>label,#modal-convoyeur .modal-form-group>label{margin-bottom:6px;}
-  #modal-client .veh-sous-contenu{padding:12px !important;}
-  #modal-client .hc-step2-acc-head{padding:13px 12px !important;}
-  #modal-client .hc-step2-acc-body{padding:8px 12px 14px !important;}
-  #modal-client .radio-opt{min-height:44px;padding:10px 12px;}
-}
-</style>
 
-<link rel="stylesheet" href="assets/pr6-mobile-form.css">
+
+
 <script src="assets/pr6-mobile-form.js"></script>
 <script src="assets/pr6-chronologie.js"></script>
-<style>.hc-chrono-note{font-size:12px;line-height:1.45;color:#686d73;margin:10px 0;text-align:left}.hc-cal-jour[data-hc-repere]:disabled{cursor:default;pointer-events:none}</style>
-<style id="hc-connexion-palette-v27" media="screen">
-/* HelixCar • transition d’identité vers les espaces connectés.
-   Uniquement la connexion publique : ni vitrine commerciale, ni demande, ni devis/PDF. */
-body:not(.hc-integre) a.nav-account-action { color:#18549a !important; }
-body:not(.hc-integre) a.nav-account-action:is(:hover,:focus-visible) { color:#123d70 !important; }
-body:not(.hc-integre) #modal-connexion .modal::before {
-  background:linear-gradient(90deg,#153f78,#2874c3 58%,#18549a) !important;
-}
-body:not(.hc-integre) #modal-connexion #modal-connexion-form button.btn-primary {
-  background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 52%),linear-gradient(105deg,#18549a 0%,#28416f 45%,#a43b48 100%) !important;
-  border-color:#324e7d !important;
-  color:#fff !important;
-  box-shadow:0 9px 24px rgba(24,62,115,.19) !important;
-}
-body:not(.hc-integre) #modal-connexion #modal-connexion-form button.btn-primary:not(:disabled):hover {
-  background:linear-gradient(180deg,rgba(255,255,255,.06),transparent 52%),linear-gradient(105deg,#123d70 0%,#24385f 45%,#92313f 100%) !important;
-  border-color:#24385f !important;
-  box-shadow:0 12px 28px rgba(24,62,115,.24) !important;
-}
-body:not(.hc-integre) #modal-connexion .modal-form-group input:focus {
-  border-color:#2664b4 !important;
-  box-shadow:0 0 0 3px rgba(38,100,180,.14) !important;
-}
-body:not(.hc-integre) #modal-connexion .hc-forgot-link:hover { color:#18549a !important; }
-</style>
-<style id="hc-vitrine-palette-v29" media="screen">
-/* V29 — HelixCar vitrine. Palette froide, hiérarchie colorée, sans refonte
-   structurelle. La page intégrée, le devis et ses PDF ne sont pas concernés. */
-body:not(.hc-integre) > :is(nav, section, footer, #site-menu-panel, .cta-band, #info-convoyage, #info-rewards) {
-  --hc-night:#102038;
-  --hc-night-deep:#0B182B;
-  --hc-blue:#18549A;
-  --hc-blue-light:#9CC8FF;
-  --hc-red:#B53245;
-  --hc-red-light:#FF8995;
-  --hc-white:#FFFFFF;
-  --hc-fog:#F2F5F9;
-  --hc-border:#D8E1EC;
-  --hc-muted:#52647A;
-  --hc-muted-dark:#BCCADD;
-  --ink:var(--hc-night); --navy:var(--hc-night); --black:var(--hc-night);
-  --paper:#F6F9FF; --silver:#BBC9D9;
-  --accent:var(--hc-red); --accent-light:var(--hc-red-light);
-  --charcoal:#284565; --blue:var(--hc-blue); --blue-mid:var(--hc-blue);
-  --gray-light:var(--hc-border); --neutral-light:var(--hc-fog);
-  --font-display:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
-  --font-body:var(--font-display);
-  color:var(--hc-night);
-  font-family:var(--font-body);
-}
-/* Une seule famille sans empattement, y compris les anciens styles Fraunces
-   déclarés directement. Les tailles, les marges et la grille restent en place. */
-body:not(.hc-integre) > :is(nav, section, footer, #site-menu-panel, .cta-band, #info-convoyage, #info-rewards)
-  :is(h1,h2,h3,h4,.hero2-switcher-label,.hero2-panel-progress-city,.hero2-panel-km,.hero2-panel-stat-num,.section-tag,.step-title,.pricing-price span,.node-km,.podium-place,.podium-amount,.nav-menu-label,.services-showcase-caption strong,.services-showcase-caption span,.btn,button,input,textarea,select) {
-  font-family:var(--font-body)!important;
-}
-body:not(.hc-integre) > :is(section,.cta-band,#info-convoyage,#info-rewards) :is(h1,h2,h3,.step-title) {
-  font-weight:700; letter-spacing:-.025em; font-style:normal;
-}
-body:not(.hc-integre) > :is(section,.cta-band) :is(h1,h2,h3) em {
-  font-family:var(--font-body)!important; font-style:normal; font-weight:inherit;
-}
-/* Blanc / gris froid en alternance, bleu nuit sur les grandes sections. */
-body:not(.hc-integre) > :is(#services,.extras){background:#fff!important}
-body:not(.hc-integre) > :is(#stockage-automobile,#convoyeurs,#faq){background:var(--hc-fog)!important}
-body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band,footer){
-  --accent:var(--hc-blue-light); --accent-light:var(--hc-blue-light);
-  background:var(--hc-night)!important; color:var(--hc-white);
-}
-body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel){background:linear-gradient(145deg,#172E4B 0%,#102038 65%,#0B182B 100%)!important}
-body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band,footer) :is(h1,h2,h3,.hero2-switcher-label,.hero2-panel-progress-city,.hero2-panel-km){color:#F6F9FF}
-body:not(.hc-integre) > :is(#services,#stockage-automobile,#convoyeurs,#faq) :is(.section-tag,.section-h2>span){color:var(--hc-blue)}
-body:not(.hc-integre) > :is(#services,#stockage-automobile,#convoyeurs,#faq) :is(.section-sub,.step-desc,.step-desc strong,.faq-answer){color:var(--hc-muted)}
-body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band) :is(.hero2-h1>em,.section-tag,.renfort-tag,.hero2-panel-stat-num){color:var(--hc-blue-light)!important}
-body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band) :is(.section-sub,.hero2-sub,.renfort-text,.hero2-panel-meta,.renfort-scan){color:var(--hc-muted-dark)!important}
-body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band) :is(.hero2-panel,.renfort-match,.renfort-card,.loyalty-card){border-color:rgba(188,202,221,.23)}
-body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel) :is(.hero2-panel,.renfort-match){background:rgba(11,24,43,.32)}
-body:not(.hc-integre) > #convoyeurs .convoyeur-challenge{--accent:#9CC8FF;--accent-light:#9CC8FF;background:var(--hc-night);color:#fff}
-body:not(.hc-integre) > #convoyeurs :is(.podium-label,.podium-place){color:#BCCADD;opacity:1}
-body:not(.hc-integre) > #convoyeurs .podium-1 .podium-amount{color:var(--hc-blue-light)}
-body:not(.hc-integre) > #convoyeurs .podium-1{border-top-color:var(--hc-red-light)}
-/* Services : une seule teinte de carte claire, et le convoyage à l'honneur. */
-body:not(.hc-integre) > #services .service-card{
-  background:#F2F5F9!important; color:var(--hc-night); border-color:var(--hc-border)!important;
-}
-body:not(.hc-integre) > #services .service-card .service-icon{color:var(--hc-blue)}
-body:not(.hc-integre) > #services .service-card::after{color:#586B84;font-family:var(--font-body);font-weight:600}
-body:not(.hc-integre) > #services .service-card .service-title{color:inherit;font-weight:700}
-body:not(.hc-integre) > #services .service-card .service-desc{color:var(--hc-muted)}
-body:not(.hc-integre) > #services .service-card:nth-child(1){background:linear-gradient(145deg,#1B3858,#102038)!important;color:#F6F9FF;border-color:#263E5B!important}
-body:not(.hc-integre) > #services .service-card:nth-child(1) :is(.service-desc,.service-icon){color:#D1DEEF}
-body:not(.hc-integre) > #services .service-card:nth-child(1)::after{color:#BCCADD}
-body:not(.hc-integre) > #services .service-card:hover{border-color:var(--hc-blue)!important}
-body:not(.hc-integre) > #services .service-card::before{background:var(--hc-red)}
-/* Tarifs publics — les chiffres et les textes restent inchangés. */
-body:not(.hc-integre) > #devis :is(.pricing-card,.pricing-note-inner){
-  --accent:#18549A; background:var(--hc-fog)!important; border-color:#CFDBE9!important; color:var(--hc-night);
-}
-body:not(.hc-integre) > #devis .pricing-card--featured{border-color:#9CC8FF!important}
-body:not(.hc-integre) > #devis .pricing-card:hover{border-color:var(--hc-blue)!important}
-body:not(.hc-integre) > #devis :is(.pricing-distance,.pricing-price,.pricing-example,.pricing-includes li,.pricing-note-inner>div:first-child,.pricing-note-inner strong){color:var(--hc-muted)}
-body:not(.hc-integre) > #devis .pricing-price span{color:var(--hc-blue);font-weight:750}
-body:not(.hc-integre) > #devis .pricing-badge{background:var(--hc-blue);color:#fff}
-body:not(.hc-integre) > :is(#faq,.extras) :is(.faq-item,.extra-card){border-color:var(--hc-border)}
-body:not(.hc-integre) > .extras .extra-card{background:var(--hc-fog);color:var(--hc-night)}
-/* Actions : bleu continu et non multicolore, rouge comme signature graphique. */
-body:not(.hc-integre) > :is(section,.cta-band,#info-convoyage,#info-rewards) :is(.btn-primary,.btn-yellow,.btn-dark,.renfort-cta){
-  background:#18549A!important; color:#fff!important; border-color:#18549A!important;
-}
-body:not(.hc-integre) > :is(section,.cta-band,#info-convoyage,#info-rewards) :is(.btn-primary,.btn-yellow,.btn-dark,.renfort-cta):hover{
-  background:#123D70!important; border-color:#123D70!important;
-}
-body:not(.hc-integre) > :is(#accueil,.cta-band) .btn-outline{color:#F6F9FF;border-color:#BCCADD}
-body:not(.hc-integre) > :is(#services,.extras,#info-convoyage,#info-rewards) .btn-outline{color:var(--hc-blue);border-color:#9CB3D0}
-body:not(.hc-integre) > #convoyeurs .step::before{background:var(--hc-blue);color:#fff;font-family:var(--font-body)}
-body:not(.hc-integre) > #convoyeurs .step{border-left-color:#B8CCE5}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-card-icon{background:rgba(156,200,255,.13);color:var(--hc-blue-light)}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-confirm-icon{background:var(--hc-blue);color:#fff}
-body:not(.hc-integre) > #stockage-automobile .stockage-step-dot{color:var(--hc-blue);border-color:#A1BDE1}
-body:not(.hc-integre) > #fidelite :is(.node-km,.node-nom,.loyalty-card p){color:#BCCADD}
-body:not(.hc-integre) > #fidelite .loyalty-card strong{color:var(--hc-blue-light)}
-body:not(.hc-integre) > nav :is(.nav-contact-link,.nav-quote-action,.nav-menu-trigger,.nav-menu-label){color:var(--hc-night)}
-body:not(.hc-integre) > nav .nav-contact-plus{color:var(--hc-red)}
-body:not(.hc-integre) > #site-menu-panel{background:#fff;color:var(--hc-night)}
-body:not(.hc-integre) > #site-menu-panel :is(.site-menu-kicker,.site-menu-links a){color:var(--hc-night)}
-body:not(.hc-integre) > #site-menu-panel :is(.site-menu-links a:hover,.site-menu-close:hover){color:var(--hc-blue)}
-body:not(.hc-integre) > footer :is(.footer-signature,p,h4,a:not(.logo)){color:#BCCADD}
-body:not(.hc-integre) > footer a:hover{color:#fff}
-/* Dégradé signature de petite taille uniquement : ni titres ni cartes. */
-body:not(.hc-integre) > :is(section,.cta-band) :is(.section-tag,.renfort-tag)::before{
-  background:#B53245!important;
-}
-body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band) :is(.section-tag,.renfort-tag)::before{background:#FF8995!important}
-body:not(.hc-integre) > #accueil .hero2-route-line::after,
-body:not(.hc-integre) > #renfort-ponctuel .renfort-scan-line::after,
-body:not(.hc-integre) > #fidelite .track-line::after{
-  background:linear-gradient(90deg,transparent,#80B4F1,#E5EEFC,#CC5263,transparent)!important;
-}
-body:not(.hc-integre) > #accueil .hero2-panel-progress-fill,
-body:not(.hc-integre) > #fidelite .track-line::before,
-body:not(.hc-integre) > #fidelite .track-progress,
-body:not(.hc-integre) > #stockage-automobile .stockage-steps-line-fill{
-  background:linear-gradient(90deg,#397BC3,#B53245)!important;
-}
-body:not(.hc-integre) > #accueil .hero2-panel-status{color:var(--hc-blue-light)}
-body:not(.hc-integre) > #accueil .hero2-panel-progress-fill{filter:drop-shadow(0 0 4px rgba(111,174,255,.35))}
-body:not(.hc-integre) > #fidelite .track-line::after{filter:drop-shadow(0 0 4px rgba(111,174,255,.35))}
-@media (forced-colors:active){
- body:not(.hc-integre) > :is(section,.cta-band) :is(.section-tag,.hero2-h1>em,.hero2-panel-stat-num,.renfort-tag){color:CanvasText!important}
-}
-/* Formulaires publics : seule la couche de marque suit la vitrine.
-   Ne pas appliquer aux formulaires intégrés aux espaces, à la validation
-   des données, aux alertes ni au document devis. La connexion V27 reste. */
-body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) :is(h2,h3,.modal-section-title,.hc-parr-groupe-titre){
- font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;
- color:#102038; font-style:normal;
-}
-body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit) .btn-primary:not(:disabled):not([aria-disabled="true"]){
- background:#18549A!important; color:#fff!important; border-color:#18549A!important;
-}
-body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit) .btn-primary:not(:disabled):not([aria-disabled="true"]):hover{
- background:#123D70!important; border-color:#123D70!important;
-}
-body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur) .step-indicator-item.active .step-indicator-num{
- background:#18549A!important; border-color:#18549A!important; color:#fff!important;
-}
-</style>
-<style id="hc-vitrine-finitions-v30" media="screen">
-/* V30 : finitions de la vitrine approuvée V29, sans toucher les espaces,
-   le devis, les documents, les médias ni le contenu des animations. */
-body:not(.hc-integre) > nav {
-  background:#fff!important;
-  border-bottom-color:#D8E1EC!important;
-  backdrop-filter:none;
-  -webkit-backdrop-filter:none;
-}
-body:not(.hc-integre) > nav .logo img { mix-blend-mode:multiply; }
 
-/* Le bandeau d'expertises garde ses groupes, libellés, cadence et mouvement.
-   Le fond de transition clair s'accorde aux cartes et au bleu de la vitrine. */
-body:not(.hc-integre) > .slogan-band {
-  background:#EAF1F8;
-  border-top-color:#D8E1EC;
-  border-bottom-color:#D8E1EC;
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
-}
-body:not(.hc-integre) > .slogan-band::before {background:linear-gradient(90deg,#EAF1F8,rgba(234,241,248,0));}
-body:not(.hc-integre) > .slogan-band::after {background:linear-gradient(-90deg,#EAF1F8,rgba(234,241,248,0));}
-body:not(.hc-integre) > .slogan-band .slogan-group {border-right-color:#C6D5E6;}
-body:not(.hc-integre) > .slogan-band .slogan-group-label {
-  color:#18549A; font-family:inherit; font-weight:700;
-}
-body:not(.hc-integre) > .slogan-band .slogan-group-label::before {background:#B53245;}
-body:not(.hc-integre) > .slogan-band :is(.slogan-item,.slogan-group--brands .slogan-item,.slogan-group--services .slogan-item,.slogan-group--commitments .slogan-item) {
-  color:#102038; font-family:inherit; font-weight:600;
-}
-body:not(.hc-integre) > .slogan-band .slogan-separator {background:#91A7C0;}
-body:not(.hc-integre) > .slogan-band .slogan-dot {border-color:#B53245;}
-@media (max-width:560px){
-  body:not(.hc-integre) > .slogan-band::before, body:not(.hc-integre) > .slogan-band::after {width:24px;}
-}
 
-/* Affiche intégralement tous les libellés de la scène de mise en relation,
-   y compris sur les petits écrans et pendant la confirmation animée. */
-body:not(.hc-integre) > #renfort-ponctuel .renfort-profiles {
-  grid-template-columns:repeat(3,minmax(0,1fr));
-}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-profile :is(strong,span) {
-  white-space:normal; overflow:visible; text-overflow:clip;
-  overflow-wrap:anywhere; hyphens:auto; line-height:1.32;
-}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-profile span {
-  color:#BCCADD;
-}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-confirm > span:last-child {
-  min-width:0; flex:1 1 0; display:grid;
-  grid-template-columns:minmax(0,1fr); align-content:center; gap:3px;
-  white-space:normal; overflow-wrap:anywhere; line-height:1.35;
-}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-confirm strong::after {content:none;}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-confirm span span {
-  color:#BCCADD; min-width:0; white-space:normal;
-}
-</style>
-<style id="hc-vitrine-finitions-v31" media="screen">
-/* V31 — ultime retouche de la vitrine validée, aucun changement des espaces,
-   de la connexion elle-même, du logo, des documents ou des médias. */
-body:not(.hc-integre) > nav a.nav-account-action,
-body:not(.hc-integre) > nav a.nav-account-action:is(:hover,:focus-visible) {
-  color:#102038!important;
-}
-body:not(.hc-integre) > #services .service-card:nth-child(1) .btn-outline {
-  color:#fff!important; border-color:#fff!important;
-}
-body:not(.hc-integre) > #services .service-card:nth-child(1) .btn-outline:is(:hover,:focus-visible) {
-  color:#fff!important; border-color:#fff!important; background:rgba(255,255,255,.09);
-}
 
-/* Mission type : même déplacement et même marqueur lumineux sur les deux
-   représentations. Le parcours à étapes est synchronisé sur la barre
-   Paris/Lyon : 0–44 %, puis 44–88 %, et extinction simultanée. */
-body:not(.hc-integre) > #accueil .hero2-panel-progress-marker {
-  background:#F6F9FF; border-color:#9CC8FF;
-  box-shadow:0 0 0 3px rgba(156,200,255,.15),0 0 8px rgba(156,200,255,.55);
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line {
-  height:2px; overflow:visible; border-radius:2px;
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line::after {
-  left:0; right:auto; top:0; bottom:0; width:0; border-radius:inherit;
-  background:linear-gradient(90deg,#397BC3,#B53245)!important;
-  transform:none; filter:drop-shadow(0 0 4px rgba(111,174,255,.35));
-  animation:hc-v31-route-fill-first 8.5s linear infinite;
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(4)::after {
-  animation-name:hc-v31-route-fill-second;
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line::before {
-  content:""; position:absolute; z-index:3; top:50%; left:0;
-  width:9px; height:9px; box-sizing:border-box; border-radius:50%;
-  border:2px solid #9CC8FF; background:#F6F9FF;
-  transform:translate(-50%,-50%); pointer-events:none;
-  box-shadow:0 0 0 3px rgba(156,200,255,.15),0 0 8px rgba(156,200,255,.55);
-  animation:hc-v31-route-marker-first 8.5s linear infinite;
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(4)::before {
-  animation-name:hc-v31-route-marker-second;
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot {
-  width:9px; height:9px; box-sizing:border-box; border:2px solid #9CC8FF;
-  background:#F6F9FF; opacity:1;
-  box-shadow:0 0 0 3px rgba(156,200,255,.12),0 0 8px rgba(156,200,255,.35);
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot.is-muted {
-  background:#20344A; border-color:#7088A2; opacity:.72; box-shadow:none;
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(3) .hero2-route-dot {
-  animation:hc-v31-route-stage-middle 8.5s linear infinite;
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(5) .hero2-route-dot {
-  animation:hc-v31-route-stage-end 8.5s linear infinite;
-}
-@keyframes hc-v31-route-fill-first {
-  0% {width:0;opacity:.65;} 44%,88% {width:100%;opacity:1;} 96%,100% {width:100%;opacity:0;}
-}
-@keyframes hc-v31-route-fill-second {
-  0%,44% {width:0;opacity:.65;} 88% {width:100%;opacity:1;} 96%,100% {width:100%;opacity:0;}
-}
-@keyframes hc-v31-route-marker-first {
-  0% {left:0;opacity:.65;} 43.99% {left:100%;opacity:1;} 44%,100% {left:100%;opacity:0;}
-}
-@keyframes hc-v31-route-marker-second {
-  0%,43.99% {left:0;opacity:0;} 44% {left:0;opacity:1;} 88% {left:100%;opacity:1;} 96%,100% {left:100%;opacity:0;}
-}
-@keyframes hc-v31-route-stage-middle {
-  0%,43.99%,100% {background:#20344A;border-color:#7088A2;opacity:.72;box-shadow:none;}
-  44%,94% {background:#F6F9FF;border-color:#9CC8FF;opacity:1;box-shadow:0 0 0 3px rgba(156,200,255,.12);}
-}
-@keyframes hc-v31-route-stage-end {
-  0%,87.99%,100% {background:#20344A;border-color:#7088A2;opacity:.72;box-shadow:none;}
-  88%,94% {background:#F6F9FF;border-color:#9CC8FF;opacity:1;box-shadow:0 0 0 3px rgba(156,200,255,.12);}
-}
 
-/* Mise en relation : indications bleu doux, sans gros encadrements rouges.
-   Les instants exacts d'apparition et les mouvements de V30 sont gardés. */
-body:not(.hc-integre) > #renfort-ponctuel .renfort-match::before {
-  background:rgba(82,137,205,.07);
-}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-profile {
-  border-color:rgba(156,200,255,.19); background:rgba(156,200,255,.035);
-}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(1){animation-name:hc-v31-criterion-1;}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(2){animation-name:hc-v31-criterion-2;}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(3){animation-name:hc-v31-criterion-3;}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-avatar {
-  background:rgba(156,200,255,.13);color:#fff;
-}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-avatar:nth-child(1) {color:#fff;}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(1) .renfort-avatar{animation-name:hc-v31-check-1;}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(2) .renfort-avatar{animation-name:hc-v31-check-2;}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(3) .renfort-avatar{animation-name:hc-v31-check-3;}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-confirm {
-  background:#142D49;border-color:rgba(156,200,255,.32);box-shadow:none;
-}
-body:not(.hc-integre) > #renfort-ponctuel .renfort-live {
-  box-shadow:0 0 0 0 rgba(156,200,255,.4);animation-name:hc-v31-renfort-pulse;
-}
-@keyframes hc-v31-renfort-pulse {
-  70% {box-shadow:0 0 0 8px rgba(156,200,255,0);}
-  100% {box-shadow:0 0 0 0 rgba(156,200,255,0);}
-}
-@keyframes hc-v31-criterion-1 {
-  0%,7%,94%,100% {opacity:.55;border-color:rgba(156,200,255,.13);background:rgba(156,200,255,.03);transform:translateY(4px);}
-  12%,86% {opacity:1;border-color:rgba(156,200,255,.32);background:rgba(90,145,211,.10);transform:none;}
-}
-@keyframes hc-v31-criterion-2 {
-  0%,25%,94%,100% {opacity:.55;border-color:rgba(156,200,255,.13);background:rgba(156,200,255,.03);transform:translateY(4px);}
-  30%,86% {opacity:1;border-color:rgba(156,200,255,.32);background:rgba(90,145,211,.10);transform:none;}
-}
-@keyframes hc-v31-criterion-3 {
-  0%,43%,94%,100% {opacity:.55;border-color:rgba(156,200,255,.13);background:rgba(156,200,255,.03);transform:translateY(4px);}
-  48%,86% {opacity:1;border-color:rgba(156,200,255,.32);background:rgba(90,145,211,.10);transform:none;}
-}
-@keyframes hc-v31-check-1 {
-  0%,7%,94%,100% {background:rgba(156,200,255,.13);box-shadow:none;}
-  12%,86% {background:#18549A;box-shadow:0 0 0 3px rgba(156,200,255,.10);}
-}
-@keyframes hc-v31-check-2 {
-  0%,25%,94%,100% {background:rgba(156,200,255,.13);box-shadow:none;}
-  30%,86% {background:#18549A;box-shadow:0 0 0 3px rgba(156,200,255,.10);}
-}
-@keyframes hc-v31-check-3 {
-  0%,43%,94%,100% {background:rgba(156,200,255,.13);box-shadow:none;}
-  48%,86% {background:#18549A;box-shadow:0 0 0 3px rgba(156,200,255,.10);}
-}
-/* Respect du réglage système : repères statiques et lisibles, sans effet
-   mouvant ni régression pour les personnes sensibles au mouvement. */
-@media (prefers-reduced-motion:reduce) {
-  body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line::before {animation:none!important;display:none;}
-  body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line::after {animation:none!important;width:100%;opacity:1;transform:none;}
-  body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot {animation:none!important;background:#F6F9FF;border-color:#9CC8FF;opacity:1;}
-  body:not(.hc-integre) > #renfort-ponctuel :is(.renfort-profile,.renfort-avatar,.renfort-live) {animation:none!important;opacity:1;transform:none;}
-  body:not(.hc-integre) > #renfort-ponctuel .renfort-profile {border-color:rgba(156,200,255,.32);background:rgba(90,145,211,.10);}
-  body:not(.hc-integre) > #renfort-ponctuel .renfort-avatar {background:#18549A;}
-}
-/* Le repère médian de la barre Paris/Lyon s'illumine à la même étape
-   et de la même façon que le repère « Suivi en direct ». */
-body:not(.hc-integre) > #accueil .hero2-panel-progress-stage {
-  animation:hc-v31-route-stage-middle 8.5s linear infinite;
-}
-@media (prefers-reduced-motion:reduce) {
-  body:not(.hc-integre) > #accueil .hero2-panel-progress-stage {
-    animation:none!important;background:#F6F9FF;border-color:#9CC8FF;opacity:1;
-    box-shadow:0 0 0 3px rgba(156,200,255,.12);
-  }
-}
-</style>
-<style id="hc-vitrine-comete-v32" media="screen">
-/* V32 : une seule horloge CSS rapproche les deux étoiles filantes.
-   Aucun marqueur mobile ; seuls les jalons immobiles s'illuminent au passage.
-   Portée : illustration « Mission type » de la vitrine, et rien d'autre. */
-@property --hc-v32-course {
-  syntax:"<number>";
-  inherits:true;
-  initial-value:0;
-}
-@keyframes hc-v32-comete-cycle {
-  0% { --hc-v32-course:0; }
-  88% { --hc-v32-course:100; }
-  100% { --hc-v32-course:134; }
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-scenario.is-active {
-  animation:hero2-scenario-fade .3s ease both,hc-v32-comete-cycle 8.5s linear infinite;
-  --hc-v32-comete-gradient:linear-gradient(90deg,transparent 0%,rgba(57,123,195,.15) 16%,#397BC3 42%,#B53245 78%,#EED1DD 95%,#F6F9FF 100%);
-}
 
-/* Barre Paris/Lyon : le remplissage est désormais un rail de découpe.
-   Le point mobile de V31 n'est plus affiché. */
-body:not(.hc-integre) > #accueil .hero2-panel-progress-marker {
-  display:none!important; animation:none!important;
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-fill {
-  inset:0; width:100%; height:100%; opacity:1;
-  background:none!important; filter:none; transform:none;
-  animation:none!important; overflow:hidden; border-radius:0;
-}
 
-/* La deuxième ligne n'est plus deux animations séparées : un rail continu
-   relie exactement le centre des trois repères fixes, même en mobile. */
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route {
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
-  align-items:end; position:relative; isolation:isolate; width:100%;
-}
-body:not(.hc-integre) > #accueil .hero2-panel [data-scenario="convoyage"] .hero2-route {
-  margin-bottom:16px;
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point {
-  grid-row:1; min-width:0; max-width:none; width:100%; position:relative; z-index:2;
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(1){grid-column:1;}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(3){grid-column:2;}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(5){grid-column:3;}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(4) {display:none!important;}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(2) {
-  position:absolute; z-index:1; left:16.6666667%; right:16.6666667%;
-  bottom:3.5px; height:2px; min-width:0; width:auto; margin:0;
-  background:rgba(188,202,221,.23); overflow:hidden; border-radius:0;
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line::before {
-  content:none!important; display:none!important; animation:none!important;
-}
-/* Les deux traînées prennent leur position auprès de la même valeur héritée
-   de leur scénario. À course 0, tête au départ ; à 100, tête à l'arrivée.
-   La queue s'efface ensuite au-delà du rail exactement au même instant. */
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-fill::after,
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(2)::after {
-  content:""; position:absolute; top:0; bottom:0; right:auto;
-  left:calc((var(--hc-v32-course) - 34) * 1%); width:34%; height:2px;
-  opacity:1; transform:none; border:0; border-radius:0;
-  background:var(--hc-v32-comete-gradient)!important;
-  animation:none!important; filter:none; box-shadow:none; pointer-events:none;
-}
 
-/* Ronds fixes : état d'attente discret, puis surbrillance au seul passage
-   de la tête de la traînée, avec la même valeur de progression. */
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot,
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-stage {
-  box-sizing:border-box; width:9px; height:9px;
-  border:2px solid #7088A2; border-radius:50%;
-  background:#20344A; opacity:1; box-shadow:none;
-  animation:none!important; --hc-v32-seuil:50;
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot {position:relative;}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:first-child .hero2-route-dot {
-  background:#20344A; border-color:#7088A2; box-shadow:none; --hc-v32-seuil:0;
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(3) .hero2-route-dot {
-  --hc-v32-seuil:50;
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(5) .hero2-route-dot {
-  --hc-v32-seuil:100;
-}
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot::after,
-body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-stage::after {
-  content:""; position:absolute; inset:-2px; border-radius:50%; box-sizing:border-box;
-  background:#F6F9FF; border:2px solid #9CC8FF;
-  box-shadow:0 0 0 3px rgba(156,200,255,.13),0 0 7px rgba(156,200,255,.36);
-  opacity:clamp(0,calc((var(--hc-v32-course) - var(--hc-v32-seuil) + .25) * 4),1);
-  pointer-events:none;
-}
 
-/* Au réglage de réduction des mouvements : présentation statique complète,
-   aucun ancien marqueur mobile ressuscité par les règles précédentes. */
-@media (prefers-reduced-motion:reduce) {
-  body:not(.hc-integre) > #accueil .hero2-panel .hero2-scenario.is-active {
-    animation:none!important; --hc-v32-course:100;
-  }
-  body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-fill::after,
-  body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(2)::after {
-    left:0; width:100%; background:linear-gradient(90deg,#397BC3,#B53245)!important;
-  }
-}
-</style>
-<style id="hc-vitrine-desktop-v33" media="screen">
-/* V33 — retouches demandées sur ordinateur uniquement.
-   La version iPhone validée, la vidéo, les animations, les devis et les
-   espaces connectés restent identiques. */
-@media (min-width:901px){
-  body:not(.hc-integre) > #services {
-    background:linear-gradient(180deg,#E8F1FC 0%,#F1F6FC 58%,#F7FAFD 100%)!important;
-  }
-  body:not(.hc-integre) > #services .section-h2 {
-    color:#18549A;
-  }
-  body:not(.hc-integre) > #services .section-sub {
-    color:#3C5677;
-  }
-  body:not(.hc-integre) > #services .service-card:not(:nth-child(1)) {
-    background:#fff!important; border-color:#D0DEEF!important;
-  }
-  body:not(.hc-integre) > #services .service-card:not(:nth-child(1)):hover {
-    border-color:#18549A!important;
-  }
-  body:not(.hc-integre) > #renfort-ponctuel .renfort-match {
-    grid-column:2; grid-row:1 / span 3;
-    align-self:center; justify-self:stretch; min-width:0;
-  }
-}
-</style>
-<style id="hc-vitrine-desktop-v34" media="screen">
-/* V34 — uniquement la vitrine ordinateur.
-   Mettre le film en scène avec un fond de section bleu nuit/ardoise, puis
-   revenir au fond bleu clair approuvé pour les cartes de prestation.
-   Le fichier vidéo, le poster, la légende et les contrôles ne changent pas. */
-@media (min-width:901px){
-  body:not(.hc-integre) > #services {
-    background:
-      linear-gradient(155deg,#102038 0%,#1B3657 56%,#254B72 100%) top center / 100% clamp(340px,42vw,650px) no-repeat,
-      linear-gradient(180deg,#E8F1FC 0%,#F1F6FC 58%,#F7FAFD 100%)!important;
-  }
-  body:not(.hc-integre) > #services .services-intro .section-h2 {
-    color:#F6F9FF;
-  }
-  body:not(.hc-integre) > #services .services-intro .section-tag {
-    color:#9CC8FF;
-  }
-  body:not(.hc-integre) > #services .services-intro .section-tag::before {
-    background:#FF8995!important;
-  }
-  body:not(.hc-integre) > #services .services-intro .section-sub {
-    color:#CCD9EB;
-  }
 
-  /* Rapprocher les deux choix de contact sans remplir artificiellement
-     l'espace de texte ou de décor. Le formulaire reste inchangé. */
-  body:not(.hc-integre) > .cta-band {
-    padding-top:80px; padding-bottom:36px;
-  }
-  body:not(.hc-integre) > #recontact {
-    padding-top:20px!important; padding-bottom:56px!important;
-  }
-  /* Un trait clair fin entre le formulaire et les liens du pied de page. */
-  body:not(.hc-integre) > footer#contact {
-    border-top:1px solid rgba(230,240,255,.32);
-  }
-}
-</style>
-<style id="hc-vitrine-integration-v35" media="screen">
-/* V35 : uniquement l'expérience sur ordinateur. La bande défilante fait
-   visuellement partie du même ensemble que l'accueil et le film.
-   Le mobile, les animations, le média et les autres blocs restent intacts. */
-@media (min-width:901px){
-  body:not(.hc-integre) > .slogan-band {
-    background:linear-gradient(180deg,#0B182B,#102038);
-    border-top:0; border-bottom:0; padding:5px 0;
-  }
-  body:not(.hc-integre) > .slogan-band::before {
-    background:linear-gradient(90deg,#102038,rgba(16,32,56,0));
-  }
-  body:not(.hc-integre) > .slogan-band::after {
-    background:linear-gradient(-90deg,#102038,rgba(16,32,56,0));
-  }
-  body:not(.hc-integre) > .slogan-band .slogan-group {
-    border-right-color:rgba(188,202,221,.13);
-  }
-  body:not(.hc-integre) > .slogan-band .slogan-group-label {
-    color:#9CC8FF;
-  }
-  body:not(.hc-integre) > .slogan-band .slogan-group-label::before {
-    background:#C86A79;
-  }
-  body:not(.hc-integre) > .slogan-band :is(.slogan-item,.slogan-group--brands .slogan-item,.slogan-group--services .slogan-item,.slogan-group--commitments .slogan-item) {
-    color:#BDCCDE;
-  }
-  body:not(.hc-integre) > .slogan-band .slogan-separator {
-    background:#7388A5;
-  }
-  body:not(.hc-integre) > .slogan-band .slogan-dot {
-    border-color:#C86A79;
-  }
 
-  /* Pas de cassure entre deux fonds : la dernière teinte du dégradé est
-     exactement celle de la surface derrière les cartes. Le fondu se fait
-     progressivement à la hauteur du film. */
-  body:not(.hc-integre) > #services {
-    background:
-      linear-gradient(180deg,#102038 0%,#1B3657 30%,#416386 53%,#A8BCD5 76%,#F2F6FB 100%) top center / 100% clamp(520px,calc(220px + 39vw),970px) no-repeat,
-      #F2F6FB!important;
-  }
-  body:not(.hc-integre) > #services .services-intro .section-h2 {
-    color:#F6F9FF;
-  }
-  body:not(.hc-integre) > #services .services-intro .section-sub {
-    color:#D5E1F0;
-  }
-  /* Fin cadre à deux niveaux : intégré au bleu de la section, pas d'ombre
-     flottante. Bordures externes sans modification des dimensions du film,
-     du caption, de son poster ni de ses contrôles. */
-  body:not(.hc-integre) > #services .services-showcase {
-    box-shadow:0 0 0 6px #1B3657,0 0 0 7px #829CB9,0 0 0 10px rgba(27,54,87,.09);
-  }
-}
-</style>
-<style id="hc-vitrine-separateur-v361" media="screen">
-/* V36.1 : deux liserés blancs, exclusivement sur ordinateur.
-   Le bandeau conserve son fond, ses libellés, son défilement et sa hauteur intérieure. */
-@media (min-width:901px) and (min-height:501px), (min-width:901px) and (hover:hover) and (pointer:fine) {
-  body:not(.hc-integre) > .slogan-band {
-    border-top:1px solid #fff;
-    border-bottom:1px solid #fff;
-  }
-}
-</style>
+
 </body>
 
 </html>
