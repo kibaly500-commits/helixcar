@@ -1,0 +1,341 @@
+/* Client, écrans connectés uniquement. Palette de coque ; exceptions devis et formulaire. */
+#app.visible .page[id^="page-client-"]:not(#page-client-devis,#page-client-nouvelle-demande) :is(.card-sub,.detail-label,.fid-chiffre-label,.fidelite-labels,.fid-palier-seuil,.critere-max,.fid-note){color:var(--hc-shell-muted)!important}
+#app.visible #page-client-notation :is(.card [style*="color:var(--gray)"],.critere-max){color:var(--hc-shell-muted)!important}
+#app.visible #page-client-notation .star-btn{color:var(--hc-shell-muted);background:var(--hc-shell-surface);border-color:var(--hc-shell-line)}
+#app.visible #page-client-notation .star-btn.active{background:#18549a;border-color:#18549a;color:#fff}
+#app.visible #page-client-notation .star-btn:focus-visible{outline:2px solid var(--hc-shell-focus);outline-offset:2px}
+#app.visible :is(#page-client-dashboard,#page-client-fidelite) .fid-chiffre{background:var(--hc-shell-selected);border-color:var(--hc-shell-line)}
+#app.visible #page-client-fidelite .fid-palier--a-atteindre{opacity:1}
+#app.visible #page-client-fidelite .fid-palier--courant{border-color:var(--hc-shell-blue)}
+#app.visible #page-client-fidelite .fid-palier--courant :is(.fid-palier-icone,.fid-palier-etat){color:var(--hc-shell-blue);border-color:var(--hc-shell-blue);background:var(--hc-shell-selected)}
+.hc-mode-sombre #app.visible #page-client-dashboard :is(.hc-demandes-groupe,.hc-demande-card,.hc-demandes-vide,.hc-demandes-conseil){background:var(--hc-shell-surface)!important;border-color:var(--hc-shell-line)!important;color:var(--hc-shell-navy)!important}
+.hc-mode-sombre #app.visible #page-client-dashboard :is(.hc-demandes-description,.hc-demande-meta,.hc-demande-date,.hc-demandes-accordeon>summary h3::after,.hc-demande-details summary,.hc-demandes-vide){color:var(--hc-shell-muted)!important}
+.hc-mode-sombre #app.visible #page-client-dashboard .hc-demandes-compteur{background:var(--hc-shell-selected);color:var(--hc-shell-blue)}
+.hc-mode-sombre #app.visible :is(#page-client-dashboard,#page-client-infos) .hc-info-neutre{background:#344258!important;color:#e3edf8!important}
+.hc-mode-sombre #app.visible :is(#page-client-dashboard,#page-client-infos) .hc-info-orange{background:#493c2a!important;color:#f6d69d!important}
+.hc-mode-sombre #app.visible :is(#page-client-dashboard,#page-client-infos) .hc-info-bleu{background:#294466!important;color:#b8dcff!important}
+.hc-mode-sombre #app.visible :is(#page-client-dashboard,#page-client-infos) .hc-info-vert{background:#244439!important;color:#adf0c2!important}
+.hc-mode-sombre #app.visible :is(#page-client-dashboard,#page-client-infos) .hc-info-violet{background:#443650!important;color:#e0c8ff!important}
+.hc-mode-sombre #app.visible #page-client-infos :is([style*="color:#333"],[style*="color:#444"],[style*="color:#555"],[style*="color:#666"]){color:var(--hc-shell-muted)!important}
+.hc-mode-sombre #app.visible #page-client-notation .star-btn.active{background:#294466!important;color:#d4e9ff!important;border-color:#79b9ff}
+.hc-mode-sombre #app.visible #page-client-notation .note-global{color:#a7d1ff}
+.hc-mode-sombre #app.visible #page-client-parametres :is(details,textarea,input,select){background:var(--hc-shell-surface);color:var(--hc-shell-navy);border-color:var(--hc-shell-line)}
+/* Récapitulatif mission uniquement, distinct de la demande et du devis. */
+.hc-mode-sombre #modal-recap-mission-client .modal{background:var(--hc-shell-surface)!important;color:var(--hc-shell-navy)!important;border-color:var(--hc-shell-line)!important}
+.hc-mode-sombre #modal-recap-mission-client .modal-header{background:var(--hc-shell-surface)!important;border-color:var(--hc-shell-divider)!important;color:var(--hc-shell-navy)!important}
+.hc-mode-sombre #modal-recap-mission-client :is(.modal-close,.hc-recap-identite,.hc-client-etape-num){background:var(--hc-shell-selected)!important;color:var(--hc-shell-blue)!important;border-color:var(--hc-shell-line)!important}
+.hc-mode-sombre #modal-recap-mission-client :is(.hc-recap-identite h3,.hc-recap-bloc h3,.hc-client-etapes h3,.hc-client-etapes strong,.hc-recap-champs dd){color:var(--hc-shell-navy)!important}
+.hc-mode-sombre #modal-recap-mission-client :is(.hc-recap-champs dt,.hc-recap-identite small,.hc-recap-bloc p,.hc-client-etapes p,.hc-client-etapes small,.hc-client-etapes b){color:var(--hc-shell-muted)!important}
+.hc-mode-sombre #modal-recap-mission-client :is(.hc-recap-bloc,.hc-client-etapes){background:var(--hc-shell-bg);border-color:var(--hc-shell-line)!important}
+.hc-mode-sombre #modal-recap-mission-client .hc-client-etapes li:not(:last-child)::after{border-color:var(--hc-shell-line)}
+.hc-mode-sombre #modal-recap-mission-client .hc-client-etapes li[data-etat=effectuee] :is(.hc-client-etape-num,b){color:#adf0c2!important}
+.hc-mode-sombre #modal-recap-mission-client .hc-client-etapes li[data-etat=effectuee] .hc-client-etape-num{background:#244439!important}
+.hc-mode-sombre #modal-recap-mission-client .hc-client-etapes li:is([data-etat=en-cours],[data-etat=a-confirmer]) :is(.hc-client-etape-num,b){color:#f6d69d!important}
+.hc-mode-sombre #modal-recap-mission-client .hc-client-etapes li:is([data-etat=en-cours],[data-etat=a-confirmer]) .hc-client-etape-num{background:#493c2a!important}
+.hc-mode-sombre #modal-recap-mission-client .hc-recap-documents .btn-outline{background:var(--hc-shell-selected)!important;color:var(--hc-shell-blue)!important;border-color:var(--hc-shell-line)!important}
+#app.visible #page-client-dashboard #client-numero-permanent strong{color:var(--hc-shell-blue)!important;background:var(--hc-shell-selected)!important;border-color:var(--hc-shell-line)!important}
+#app.visible #page-client-missions .hc-client-missions-grid th,#app.visible #page-client-planning .hcp-kicker{color:var(--hc-shell-muted)!important}
+#app.visible #page-client-dashboard .hc-btn-devis{color:#fff!important;background:#18549a!important;border-color:#18549a!important}
+#app.visible #page-client-dashboard .hc-btn-devis:hover{background:#123d70!important;border-color:#123d70!important}
+.hc-mode-sombre #app.visible #page-client-dashboard .hc-btn-devis{color:#fff!important}
+#app.visible :is(#page-client-dashboard,#page-client-fidelite) .fidelite-bar-track{background:var(--hc-shell-divider)}
+#app.visible :is(#page-client-dashboard,#page-client-fidelite) .fidelite-bar-fill{background:linear-gradient(90deg,#18549a,#418de0)}
+#app.visible #page-client-fidelite .fid-palier--courant{box-shadow:0 0 0 2px #2664b422}
+#app.visible #page-client-fidelite .fid-palier--courant :is(.fid-palier-icone,.fid-palier-etat){color:var(--hc-shell-blue)!important;background:var(--hc-shell-selected)!important;border-color:var(--hc-shell-blue)!important}
+.hc-mode-sombre #app.visible #page-client-dashboard .hc-nouveau{color:#d4e9ff;border-color:#79b9ff;background:#294466}
+#app.visible #page-client-parametres [data-suppression] button[type=submit]{background:#9e3941!important;color:#fff!important;border-color:#9e3941!important}
+#app.visible #page-client-parametres [data-suppression] button[type=submit]:hover{background:#812730!important}
+/* La fenêtre est sœur de #app ; elle doit posséder les mêmes jetons avant usage. */
+.hc-mode-sombre #modal-recap-mission-client{
+ --hc-shell-navy:#e3edf8;--hc-shell-muted:#c4d2e6;--hc-shell-line:#485b72;--hc-shell-divider:#3a4b60;
+ --hc-shell-bg:#111b29;--hc-shell-surface:#1b2839;--hc-shell-selected:#294466;--hc-shell-blue:#a7d1ff;--hc-shell-focus:#79b9ff;
+}
+/* V26 — audit espace partenaire uniquement. Contrastes, palette bleue et
+   petits écrans. Aucune règle applicable aux PDF/vitrine/devis. */
+@media screen {
+#app.visible>.main>.content .page[id^="page-convoyeur-"],
+body:has(#app.visible .page.active[id^="page-convoyeur-"]) :is(dialog.hc-com-dialog,dialog.hc-signal-dialog,#modal-frais,#modal-photos-mission,#modal-video-candidature,#modal-quitter-espace,#modal-confirm,#modal-opportunite) {
+ --hp-ink:#17283d;--hp-muted:#53657d;--hp-surface:#fff;--hp-bg:#f5f8fc;--hp-blue:#18549a;--hp-selected:#edf5ff;
+ --hp-primary:#18549a;--hp-focus:#2664b4;--hp-line:#dce3eb;
+ --hp-green:#27643f;--hp-green-bg:#edf7ef;--hp-green-line:#cde6d4;
+ --hp-amber:#785018;--hp-amber-bg:#fff7e7;--hp-amber-line:#e6d3ac;
+ --hp-red:#9e3941;--hp-red-bg:#fff2f3;--hp-red-line:#e4bfc4;
+}
+.hc-mode-sombre #app.visible>.main>.content .page[id^="page-convoyeur-"],
+.hc-mode-sombre body:has(#app.visible .page.active[id^="page-convoyeur-"]) :is(dialog.hc-com-dialog,dialog.hc-signal-dialog,#modal-frais,#modal-photos-mission,#modal-video-candidature,#modal-quitter-espace,#modal-confirm,#modal-opportunite) {
+ --hp-ink:#e3edf8;--hp-muted:#c4d2e6;--hp-surface:#1b2839;--hp-bg:#111b29;--hp-blue:#a7d1ff;--hp-selected:#294466;
+ --hp-primary:#18549a;--hp-focus:#79b9ff;--hp-line:#485b72;
+ --hp-green:#adf0c2;--hp-green-bg:#244439;--hp-green-line:#416852;
+ --hp-amber:#f6d69d;--hp-amber-bg:#493c2a;--hp-amber-line:#806742;
+ --hp-red:#ffd2d4;--hp-red-bg:#53323a;--hp-red-line:#94626c;
+}
+/* Pages et textes de données réelles : contrastes et états. */
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions,#page-convoyeur-planning,#page-convoyeur-facturation,#page-convoyeur-opportunites,#page-convoyeur-historique,#page-convoyeur-profil,#page-convoyeur-communications,#page-convoyeur-challenge,#page-convoyeur-parametres)
+:is(.card-sub,.detail-label,.stat-label,.hstat-label,.hc-pm-metas dt,.hc-pm-ref,.hc-pm-vehicule,.hc-pm-vide,.hc-dossier-muted,.hcp-kicker,.hc-com-meta,thead th,[style*="color:#888"],[style*="color:#777"],[style*="color:#666"],[style*="color:#555"],[style*="color:#333"]) {
+ color:var(--hp-muted)!important;
+}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions,#page-convoyeur-opportunites,#page-convoyeur-profil) .hc-dossier-alerte:not([hidden]){
+ background:var(--hp-amber-bg)!important;border-color:var(--hp-amber-line)!important;color:var(--hp-amber)!important;
+}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions,#page-convoyeur-opportunites,#page-convoyeur-profil) .hc-dossier-alerte:not([hidden]) :is(strong,p){color:var(--hp-amber)!important}
+#app.visible>.main>.content #page-convoyeur-profil .hc-dossier-attendu {background:var(--hp-amber-bg)!important;color:var(--hp-amber)!important}
+#app.visible>.main>.content #page-convoyeur-profil .hc-dossier-ok {color:var(--hp-green)!important}
+#app.visible>.main>.content #page-convoyeur-profil :is(.hc-dossier-piece,.profil-badges-section){border-color:var(--hp-line)!important}
+#app.visible>.main>.content #page-convoyeur-profil #profil-badges-choix .badge-metier-choix{
+ background:var(--hp-surface)!important;color:var(--hp-ink)!important;border-color:var(--hp-line)!important;
+}
+#app.visible>.main>.content #page-convoyeur-profil #profil-badges-choix .badge-metier-choix:has(input:checked){
+ background:var(--hp-selected)!important;border-color:var(--hp-focus)!important;color:var(--hp-blue)!important;
+}
+#app.visible>.main>.content #page-convoyeur-profil #profil-badges-choix .badge-metier-choix input[type=checkbox]{accent-color:var(--hp-primary)}
+#app.visible>.main>.content #page-convoyeur-profil #profil-badges-choix .badge-metier-choix:focus-within{outline-color:var(--hp-focus)}
+/* Signalements en cartes et statuts ; le danger reste identifiable. */
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions) .hc-signal-summary-title{color:var(--hp-blue)!important}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions) .hc-signal-card{
+ background:var(--hp-selected)!important;color:var(--hp-ink)!important;border-color:var(--hp-line)!important;
+}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions) .hc-signal-card :is(strong,.hc-signal-message){color:var(--hp-ink)!important}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions) .hc-signal-muted{color:var(--hp-muted)!important}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions) :is(.hc-signal-pending,.hc-signal-normal){background:var(--hp-surface)!important;color:var(--hp-blue)!important}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions) .hc-signal-urgent{background:var(--hp-red-bg)!important;color:var(--hp-red)!important}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions) .hc-signal-urgent-past{background:var(--hp-bg)!important;color:var(--hp-muted)!important}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions,#page-convoyeur-profil,#page-convoyeur-facturation,#page-convoyeur-opportunites,#page-convoyeur-parametres) .hc-note.visible{
+ background:var(--hp-selected)!important;color:var(--hp-ink)!important;border-color:var(--hp-line)!important;
+}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions,#page-convoyeur-profil,#page-convoyeur-facturation,#page-convoyeur-opportunites,#page-convoyeur-parametres) .hc-note.visible.hc-note--succes{
+ background:var(--hp-green-bg)!important;color:var(--hp-green)!important;border-color:var(--hp-green-line)!important;
+}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions,#page-convoyeur-profil,#page-convoyeur-facturation,#page-convoyeur-opportunites,#page-convoyeur-parametres) .hc-note.visible:not(.hc-note--succes,.hc-note--info){
+ background:var(--hp-red-bg)!important;color:var(--hp-red)!important;border-color:var(--hp-red-line)!important;
+}
+/* Échéances/états métiers et montants. */
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions) .hc-pm-precisions{color:var(--hp-amber)!important}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions) .hc-pm-badge[data-state=a_venir]{background:var(--hp-selected)!important;color:var(--hp-blue)!important}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions) .hc-pm-badge[data-state=en_cours]{background:var(--hp-green-bg)!important;color:var(--hp-green)!important}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions) .hc-pm-badge[data-state=historique]{background:var(--hp-bg)!important;color:var(--hp-muted)!important}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions) .hc-pm-badge[data-regul=true]{background:var(--hp-amber-bg)!important;color:var(--hp-amber)!important}
+#app.visible>.main>.content #page-convoyeur-missions .hc-pm-onglet[aria-pressed=true] .hc-pm-nombre{
+ background:var(--hp-selected)!important;color:var(--hp-blue)!important;
+}
+#app.visible>.main>.content #page-convoyeur-missions .hc-pm-onglet[aria-pressed=true]{background:var(--hp-selected)!important;color:var(--hp-blue)!important;border-color:var(--hp-focus)!important}
+#app.visible>.main>.content #page-convoyeur-missions .hc-pm-onglets{background:var(--hp-bg)!important;border:1px solid var(--hp-line)}
+#app.visible>.main>.content #page-convoyeur-opportunites .opp-carte :is(.badge-service,.badge-progress,.detail-val .badge-pending){background:var(--hp-selected)!important;color:var(--hp-blue)!important}
+#app.visible>.main>.content #page-convoyeur-facturation :is(.badge-pending,#fc-conv-blocage-msg){background:var(--hp-amber-bg)!important;color:var(--hp-amber)!important;border-color:var(--hp-amber-line)!important}
+#app.visible>.main>.content #page-convoyeur-facturation :is([style*="color:#A65E22"],[style*="color:#a65e22"]){color:var(--hp-amber)!important}
+#app.visible>.main>.content #page-convoyeur-facturation #fc-conv-missions-list>div[style*="opacity:.55"]{opacity:1!important;background:var(--hp-bg);border-radius:8px;padding-inline:8px!important;margin-block:3px}
+#app.visible>.main>.content #page-convoyeur-facturation #fc-conv-missions-list>div{border-color:var(--hp-line)!important;gap:12px;min-width:0;overflow-wrap:anywhere}
+#app.visible>.main>.content #page-convoyeur-facturation #fc-conv-missions-list>div>div:first-child{min-width:0}
+#app.visible>.main>.content #page-convoyeur-facturation #fc-conv-missions-list>div>div:last-child{flex-shrink:0}
+#app.visible>.main>.content #page-convoyeur-facturation #fc-conv-missions-list strong[style*="var(--green)"],#app.visible>.main>.content #page-convoyeur-facturation #fc-conv-total,#app.visible>.main>.content #page-convoyeur-facturation td[style*="var(--green)"]{color:var(--hp-green)!important}
+#app.visible>.main>.content #page-convoyeur-facturation .fc-conv-check{accent-color:var(--hp-primary)!important}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions,#page-convoyeur-facturation,#page-convoyeur-opportunites,#page-convoyeur-profil,#page-convoyeur-historique) :is(.badge-done,.badge-active){background:var(--hp-green-bg)!important;color:var(--hp-green)!important}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions,#page-convoyeur-facturation,#page-convoyeur-opportunites,#page-convoyeur-profil,#page-convoyeur-historique) .badge-refused{background:var(--hp-red-bg)!important;color:var(--hp-red)!important}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions) .hc-pm-remun dd{color:var(--hp-green)!important}
+/* Planning : sélection et date actuelle bleues, points du calendrier sémantiques. */
+#app.visible>.main>.content #page-convoyeur-planning :is(.hcp-day.today,.hcp-day.selected){border-color:var(--hp-focus)!important}
+#app.visible>.main>.content #page-convoyeur-planning .hcp-day.selected{background:var(--hp-selected)!important;color:var(--hp-blue)!important}
+#app.visible>.main>.content #page-convoyeur-planning .hcp-day.selected strong{color:var(--hp-blue)!important}
+#app.visible>.main>.content #page-convoyeur-planning :is(.hcp-dots,.hcp-legend) [data-state=prevu]{background:var(--hp-focus)!important}
+#app.visible>.main>.content #page-convoyeur-planning .hcp-status[data-state=prevu]{background:var(--hp-selected)!important;color:var(--hp-blue)!important}
+#app.visible>.main>.content #page-convoyeur-planning .hcp-status[data-state=encours]{background:var(--hp-amber-bg)!important;color:var(--hp-amber)!important}
+#app.visible>.main>.content #page-convoyeur-planning .hcp-status[data-state=termine]{background:var(--hp-green-bg)!important;color:var(--hp-green)!important}
+#app.visible>.main>.content #page-convoyeur-planning .hcp-controls button:hover{background:var(--hp-selected)!important;color:var(--hp-blue)!important}
+#app.visible>.main>.content #page-convoyeur-planning :is(.hcp-week,.hcp-legend,.hcp-day-head>p:last-child,.hcp-event p,.hcp-event-top small,.hcp-zero,.hcp-dots small){color:var(--hp-muted)!important}
+/* Challenge : trois cartes stables, plus de statistiques rouges ni débordement. */
+#app.visible>.main>.content :is(#page-convoyeur-challenge,#page-convoyeur-dashboard) .hc-podium{
+ grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:100%;
+}
+#app.visible>.main>.content :is(#page-convoyeur-challenge,#page-convoyeur-dashboard) .hc-podium>div{
+ background:var(--hp-selected)!important;border-color:var(--hp-line)!important;color:var(--hp-muted)!important;padding:13px 10px;min-width:0;overflow-wrap:anywhere;line-height:1.35;
+}
+#app.visible>.main>.content :is(#page-convoyeur-challenge,#page-convoyeur-dashboard) .hc-podium strong{color:var(--hp-blue)!important;font-variant-numeric:tabular-nums;font-size:clamp(1.05rem,3vw,1.55rem)}
+/* Paramètres : seule la suppression définitive est une action destructrice. */
+#app.visible>.main>.content #page-convoyeur-parametres [data-suppression] summary{color:var(--hp-red)!important}
+#app.visible>.main>.content #page-convoyeur-parametres [data-suppression] .btn-primary{
+ background:#9e3941!important;color:#fff!important;border-color:#9e3941!important;
+}
+#app.visible>.main>.content #page-convoyeur-parametres [data-parcours-contenu] select{color:var(--hp-ink)!important;background:var(--hp-surface)!important;border-color:var(--hp-line)!important}
+#app.visible>.main>.content #page-convoyeur-parametres [data-suppression]{border-color:var(--hp-line)}
+/* Dialogues secondaires du partenaire, en dehors de #app et donc non couverts
+   par les anciennes variables de la coque. Les documents ont leur propre CSS. */
+body:has(#app.visible .page.active[id^="page-convoyeur-"]) :is(dialog.hc-com-dialog,dialog.hc-signal-dialog,#modal-frais .modal,#modal-photos-mission .modal,#modal-video-candidature .modal,#modal-quitter-espace .modal,#modal-confirm .modal,#modal-opportunite .modal){
+ background:var(--hp-surface)!important;color:var(--hp-ink)!important;border-color:var(--hp-line)!important;
+ font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+}
+body:has(#app.visible .page.active[id^="page-convoyeur-"]) :is(dialog.hc-com-dialog,dialog.hc-signal-dialog,#modal-frais,#modal-photos-mission,#modal-video-candidature,#modal-quitter-espace,#modal-confirm,#modal-opportunite) :is(h2,h3,h4,strong,label){
+ color:var(--hp-ink)!important;font-family:inherit;
+}
+body:has(#app.visible .page.active[id^="page-convoyeur-"]) :is(dialog.hc-com-dialog,dialog.hc-signal-dialog,#modal-frais,#modal-photos-mission,#modal-video-candidature,#modal-quitter-espace,#modal-confirm,#modal-opportunite) :is(p,.hc-com-meta,.hc-signal-muted,[style*="color:#888"],.upload-zone,.detail-label){
+ color:var(--hp-muted)!important;
+}
+body:has(#app.visible .page.active[id^="page-convoyeur-"]) :is(dialog.hc-com-dialog,dialog.hc-signal-dialog,#modal-frais,#modal-photos-mission,#modal-video-candidature,#modal-quitter-espace,#modal-confirm,#modal-opportunite) :is(.btn-primary,.btn-dark){
+ background:var(--hp-primary)!important;color:#fff!important;border-color:var(--hp-primary)!important;
+}
+body:has(#app.visible .page.active[id^="page-convoyeur-"]) :is(dialog.hc-com-dialog,dialog.hc-signal-dialog,#modal-frais,#modal-photos-mission,#modal-video-candidature,#modal-quitter-espace,#modal-confirm,#modal-opportunite) :is(.btn-outline,.btn-secondary,.modal-close,.hc-com-close){
+ background:var(--hp-surface)!important;color:var(--hp-blue)!important;border:1px solid var(--hp-line)!important;
+}
+body:has(#app.visible .page.active[id^="page-convoyeur-"]) :is(dialog.hc-com-dialog,dialog.hc-signal-dialog,#modal-frais,#modal-photos-mission,#modal-video-candidature,#modal-quitter-espace,#modal-confirm,#modal-opportunite) :is(.btn,button):focus-visible{outline:2px solid var(--hp-focus);outline-offset:2px}
+body:has(#app.visible .page.active[id^="page-convoyeur-"]) :is(dialog.hc-signal-dialog,#modal-frais,#modal-opportunite) :is(input:not([type=checkbox],[type=radio]),select,textarea,.upload-zone){
+ background:var(--hp-bg)!important;color:var(--hp-ink)!important;border-color:var(--hp-line)!important;
+}
+body:has(#app.visible .page.active[id^="page-convoyeur-"]) .hc-signal-dialog .hc-signal-card{background:var(--hp-selected)!important;color:var(--hp-ink)!important;border-color:var(--hp-line)!important}
+body:has(#app.visible .page.active[id^="page-convoyeur-"]) .hc-signal-dialog .hc-signal-message{color:var(--hp-ink)!important}
+body:has(#app.visible .page.active[id^="page-convoyeur-"]) .hc-signal-dialog :is(.hc-signal-urgent,.hc-signal-status){background:var(--hp-red-bg)!important;color:var(--hp-red)!important}
+body:has(#app.visible .page.active[id^="page-convoyeur-"]) .hc-signal-dialog .hc-signal-pending{background:var(--hp-selected)!important;color:var(--hp-blue)!important}
+body:has(#app.visible .page.active[id^="page-convoyeur-"]) .hc-signal-dialog .hc-signal-badge{background:var(--hp-green-bg)!important;color:var(--hp-green)!important}
+body:has(#app.visible .page.active[id^="page-convoyeur-"]) .hc-signal-dialog .hc-signal-normal{background:var(--hp-selected)!important;color:var(--hp-blue)!important}
+@media(max-width:600px){
+ #app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-challenge) .hc-podium{gap:6px}
+ #app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-challenge) .hc-podium>div{font-size:.76rem;padding:10px 5px}
+ #app.visible>.main>.content #page-convoyeur-profil .hc-dossier-piece-head{flex-wrap:wrap}
+}
+}
+@media screen {
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions,#page-convoyeur-planning,#page-convoyeur-facturation,#page-convoyeur-opportunites,#page-convoyeur-historique,#page-convoyeur-profil,#page-convoyeur-communications,#page-convoyeur-challenge,#page-convoyeur-parametres)
+:is(.card-title,h2,h3,h4){font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.hc-mode-sombre #app.visible>.main>.content #page-convoyeur-opportunites .opp-carte .detail-val .badge-pending{background:var(--hp-selected)!important;color:var(--hp-blue)!important}
+}
+@media screen {
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions,#page-convoyeur-planning,#page-convoyeur-facturation,#page-convoyeur-opportunites,#page-convoyeur-historique,#page-convoyeur-profil,#page-convoyeur-communications,#page-convoyeur-challenge,#page-convoyeur-parametres) .btn-outline:not([disabled]){
+ background:var(--hp-surface)!important;color:var(--hp-blue)!important;border-color:var(--hp-line)!important;
+}
+#app.visible>.main>.content :is(#page-convoyeur-dashboard,#page-convoyeur-missions,#page-convoyeur-planning,#page-convoyeur-facturation,#page-convoyeur-opportunites,#page-convoyeur-historique,#page-convoyeur-profil,#page-convoyeur-communications,#page-convoyeur-challenge,#page-convoyeur-parametres) .btn-outline:not([disabled]):hover{
+ background:var(--hp-selected)!important;color:var(--hp-blue)!important;
+}
+#app.visible>.main>.content #page-convoyeur-parametres [data-parcours-contenu]{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#app.visible>.main>.content #page-convoyeur-parametres [data-suppression] .btn-primary{white-space:normal;overflow-wrap:anywhere;max-width:100%;min-height:44px}
+#app.visible>.main>.content #page-convoyeur-parametres [data-suppression] :is(input,textarea){min-width:0;max-width:100%;box-sizing:border-box}
+.hc-mode-sombre #app.visible>.main>.content #page-convoyeur-planning .hcp-day.selected{background:var(--hp-selected)!important;color:var(--hp-blue)!important;transition:none}
+.hc-mode-sombre #app.visible>.main>.content #page-convoyeur-planning .hcp-day.selected strong{color:var(--hp-blue)!important}
+body:has(#app.visible .page.active[id^="page-convoyeur-"]) #modal-quitter-espace .btn{transition:none}
+}
+@media screen {
+body:has(#app.visible .page.active[id^="page-convoyeur-"]) :is(dialog.hc-signal-dialog,#modal-frais,#modal-opportunite) :is(input,textarea)::placeholder{
+ color:var(--hp-muted)!important;opacity:1;
+}
+}
+/* V25.2 • Audit administration, contrôles et contrastes.
+   Portée admin seulement, écran seulement. Jamais fiche devis, PDF, iframe,
+   vitrine, formulaire d'état des lieux ni données métier. */
+#app.visible .page[id^=page-admin-]{
+ --hc-admin-ink:var(--hc-shell-navy);--hc-admin-muted:var(--hc-shell-muted);
+ --hc-admin-line:var(--hc-shell-line);--hc-admin-surface:var(--hc-shell-surface);
+ --hc-admin-tint:var(--hc-shell-selected);--hc-admin-blue:var(--hc-shell-blue);
+}
+#app.visible .page[id^=page-admin-] :is(.card-sub,.detail-label,.stat-label,.ai-muted,.ai-client small,.ai-vehicle,.ai-live,.hc-annuaire-muted,.hm-muted,.hc-com-meta){
+ color:var(--hc-admin-muted)
+}
+#app.visible .page[id^=page-admin-] :is(td,p,div,small,span)[style*="color:#888"],
+#app.visible .page[id^=page-admin-] :is(td,p,div,small,span)[style*="color:#999"],
+#app.visible .page[id^=page-admin-] :is(td,p,div,small,span)[style*="color:#666"]{
+ color:var(--hc-admin-muted)!important
+}
+#app.visible .page[id^=page-admin-] thead th{color:var(--hc-admin-muted);border-color:var(--hc-admin-line)}
+#app.visible .page[id^=page-admin-] .badge-pending{background:#fff1dc;color:#80501b}
+#app.visible .page[id^=page-admin-] .badge-active,#app.visible .page[id^=page-admin-] .badge-done{background:#e8f4ec;color:#23613e}
+#app.visible .page[id^=page-admin-] .badge-refused{background:#f8e4e6;color:#9e3941}
+#app.visible .page[id^=page-admin-] .btn-green:not([disabled]),#app.visible #page-admin-infos .ai-validate:not([disabled]){
+ background:#18549a;border-color:#18549a;color:#fff
+}
+#app.visible .page[id^=page-admin-] .btn-green:hover,#app.visible #page-admin-infos .ai-validate:hover{background:#123d70;color:#fff}
+#app.visible #page-admin-infos .ai-client.selected{border-color:var(--hc-shell-focus);box-shadow:0 0 0 2px var(--hc-shell-selected)}
+#app.visible #page-admin-operations .hm-tab[aria-selected=true] span{background:var(--hm-bg);color:var(--hm-color)}
+/* Liste des demandes admin (pas le devis, son contenu, impression/PDF). */
+#app.visible #page-admin-devis #hc-payes-banner{background:var(--hc-admin-tint);border:1px solid var(--hc-admin-line);border-left:3px solid var(--hc-shell-focus);color:var(--hc-admin-ink)}
+#app.visible #page-admin-devis #hc-payes-banner :is(h2,p,.hc-paid-kicker){color:var(--hc-admin-ink)}
+#app.visible #page-admin-devis #hc-payes-banner h2 strong{background:var(--hc-shell-icon-bg);color:var(--hc-admin-blue)}
+#app.visible #page-admin-devis :is(#hc-payes-banner,#hc-paid-cards) .btn-primary{background:#18549a;color:#fff;border-color:#18549a}
+#app.visible #page-admin-devis :is(#hc-payes-banner,#hc-paid-cards) .btn-primary:hover{background:#123d70;color:#fff}
+#app.visible #page-admin-devis #hc-paid-cards .hc-paid-card{border-color:var(--hc-admin-line);background:var(--hc-admin-surface);color:var(--hc-admin-ink)}
+#app.visible #page-admin-devis #hc-paid-cards :is(h3,.hc-paid-card-head,.hc-paid-service,.hc-paid-loading){color:var(--hc-admin-ink)}
+#app.visible #page-admin-devis #table-demandes-devis .hc-devis-email{color:var(--hc-admin-muted)}
+#app.visible #page-admin-devis .card-sub{color:var(--hc-admin-muted)}
+.hc-mode-sombre #app.visible #page-admin-devis #hc-payes-banner,
+.hc-mode-sombre #app.visible #page-admin-devis #hc-paid-cards .hc-paid-card{background:var(--hc-admin-tint)!important;color:var(--hc-admin-ink)!important}
+.hc-mode-sombre #app.visible #page-admin-devis :is(.hc-paid-money,.hc-paid-state.review,.hc-paid-state.missing,.hc-paid-state.unknown,.hc-etat-info){
+ border:1px solid var(--hc-admin-line)
+}
+.hc-mode-sombre #app.visible #page-admin-devis :is(.hc-paid-money,.hc-etat-info--vert){background:#244439;color:#adf0c2}
+.hc-mode-sombre #app.visible #page-admin-devis :is(.hc-paid-state.review,.hc-paid-state.missing,.hc-etat-info--orange){background:#493c2a;color:#f6d69d}
+.hc-mode-sombre #app.visible #page-admin-devis .hc-etat-info--violet{background:#443650;color:#e0c8ff}
+.hc-mode-sombre #app.visible #page-admin-devis :is(.hc-paid-state.unknown,.hc-etat-info--bleu,.hc-etat-info--neutre){background:#294466;color:#c4d2e6}
+.hc-mode-sombre #app.visible #page-admin-devis .hc-devis-table-zone :is(td,th){color:var(--hc-admin-ink)}
+.hc-mode-sombre #app.visible #page-admin-devis #table-demandes-devis tr:hover{background:#25364a}
+.hc-mode-sombre #app.visible #page-admin-devis #table-demandes-devis tr.demande-non-lue{background:var(--hc-admin-tint)}
+.hc-mode-sombre #app.visible #page-admin-devis :is(.badge-pending,.badge-active,.badge-done,.badge-refused){border-color:var(--hc-admin-line)}
+.hc-mode-sombre #app.visible #page-admin-devis .badge-pending{background:#493c2a;color:#f6d69d}
+.hc-mode-sombre #app.visible #page-admin-devis :is(.badge-active,.badge-done){background:#244439;color:#adf0c2}
+.hc-mode-sombre #app.visible #page-admin-devis .badge-refused{background:#53323a;color:#ffd2d4}
+/* Dialogues secondaires identifiés, seulement si l'espace admin connecté
+   est réellement courant. Aucun sélecteur pour une fiche demande / devis. */
+body:has(#app.visible .main[data-hc-page^=admin-]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp) .modal,
+body:has(#app.visible .main[data-hc-page^=admin-]) dialog.hc-com-admin-dialog{
+ --hc-dialog-ink:#17283d;--hc-dialog-muted:#53657d;--hc-dialog-line:#dce3eb;--hc-dialog-surface:#fff;--hc-dialog-tint:#edf5ff;--hc-dialog-blue:#18549a;--hc-dialog-alert:#fff1dc;
+}
+body:has(#app.visible .main[data-hc-page^=admin-]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp) .modal :is(.detail-label,.hc-annuaire-muted,.hm-muted,.hc-com-meta,.card-sub,small){color:var(--hc-dialog-muted)}
+body:has(#app.visible .main[data-hc-page^=admin-]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp) .modal .btn-primary,
+body:has(#app.visible .main[data-hc-page^=admin-]) dialog.hc-com-admin-dialog .btn-primary{background:#18549a;border-color:#18549a;color:#fff}
+body:has(#app.visible .main[data-hc-page^=admin-]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp) .modal .btn-green{background:#18549a;border-color:#18549a;color:#fff}
+body:has(#app.visible .main[data-hc-page^=admin-]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp) .modal .badge-pending{background:#fff1dc;color:#80501b}
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp) .modal,
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) dialog.hc-com-admin-dialog{
+ --hc-dialog-ink:#e3edf8;--hc-dialog-muted:#c4d2e6;--hc-dialog-line:#485b72;--hc-dialog-surface:#1b2839;--hc-dialog-tint:#294466;--hc-dialog-blue:#a7d1ff;--hc-dialog-alert:#493c2a;
+ background:var(--hc-dialog-surface)!important;color:var(--hc-dialog-ink)!important;border-color:var(--hc-dialog-line)!important
+}
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp) .modal :is(p,label,.detail-label,.hc-annuaire-muted,.hm-muted,.hc-admin-kicker,.hc-admin-search+small,.card-sub){color:var(--hc-dialog-muted)!important}
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp) .modal :is(.hc-profil-entete,.hm-hero,.hm-money-grid>div,.hm-partner,.hm-candidate,.hc-admin-identity,.validation-metier,.hc-avis-partenaire,.detail-row,.opp-card,.hc-note){
+ border-color:var(--hc-dialog-line);background:var(--hc-dialog-surface);color:var(--hc-dialog-ink)
+}
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp) .modal :is(.hm-money-grid span,.hm-money-grid small,.hm-hero p,.hm-facts dt,.hm-extra summary,summary,small){color:var(--hc-dialog-muted)!important}
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp) .modal :is(.hm-facts dd,.detail-val,.hm-detail-tab,.modal-close,.btn-oeil){
+ color:var(--hc-dialog-ink);border-color:var(--hc-dialog-line)
+}
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp) .modal :is(.btn-outline,.btn-secondary,.modal-close,.hm-detail-tab){background:var(--hc-dialog-surface);border-color:var(--hc-dialog-line);color:var(--hc-dialog-blue)}
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp) .modal :is(.btn-dark,.hm-detail-tab[aria-selected=true]){background:var(--hc-dialog-tint);color:var(--hc-dialog-blue);border-color:var(--hc-dialog-line)}
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp) .modal :is(.btn-red,.hm-danger){background:#9a3540;color:#fff!important;border-color:#9a3540}
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp) .modal .badge-pending{background:#493c2a;color:#f6d69d}
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) :is(#modal-dossier,#modal-new-mission,#modal-opportunite,#modal-mission-gestion,#modal-split,#modal-photos-mission,#modal-video-candidature,#modal-frais,#modal-confirm,#modal-quitter-espace,#modal-reinit-mdp) .modal :is(.badge-active,.badge-done){background:#244439;color:#adf0c2}
+body:has(#app.visible .main[data-hc-page^=admin-]) :is(#modal-photos-mission,#modal-video-candidature) .modal [style*="color:#888"],
+body:has(#app.visible .main[data-hc-page^=admin-]) #modal-frais .modal .upload-zone{color:var(--hc-dialog-muted)!important}
+body:has(#app.visible .main[data-hc-page^=admin-]) #modal-new-mission .hc-admin-kicker{color:var(--hc-dialog-blue)}
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) #modal-new-mission #admin-client-recherche{
+ background:var(--hc-dialog-surface);border-color:var(--hc-dialog-line);color:var(--hc-dialog-ink)
+}
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) #modal-frais .modal .upload-zone{
+ background:var(--hc-dialog-tint);border-color:var(--hc-dialog-line)
+}
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) #modal-reinit-mdp #reinit-annuler{color:var(--hc-dialog-blue)}
+#app.visible #page-admin-acquisition #acq-graphique div[style*="color:#555"],
+#app.visible #page-admin-acquisition #acq-tbody td[style*="color:#bbb"]{color:var(--hc-admin-muted)!important}
+#app.visible #page-admin-acquisition #acq-graphique div[style*="background:#EFEBE0"]{background:var(--hc-admin-line)!important}
+#app.visible #page-admin-acquisition #acq-graphique div[style*="background:#E5484D"]{background:#18549a!important}
+#app.visible #page-admin-acquisition #acq-graphique div[style*="background:#101820"]{background:#8cafd7!important}
+@media(max-width:600px){
+ #app.visible #page-admin-acquisition #acq-graphique>div{display:grid!important;grid-template-columns:minmax(0,1fr) 40px;gap:6px 10px!important;align-items:center}
+ #app.visible #page-admin-acquisition #acq-graphique>div>div:first-child{grid-column:1/-1;min-width:0!important}
+}
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) #modal-reinit-mdp #reinit-aide{color:var(--hc-dialog-muted)!important}
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) #modal-reinit-mdp #reinit-annuler{color:var(--hc-dialog-blue)!important}
+/* Contrastes constatés également sur les entrées live : libellés mobiles
+   générés des tableaux et alerte attente (le sens orange reste intact). */
+#app.visible .page[id^=page-admin-] tbody td[data-label]::before{color:var(--hc-admin-muted)!important}
+#app.visible .page[id^=page-admin-] .alert-warning{background:#fff1dc;color:#80501b;border-color:#e4c9a3}
+.hc-mode-sombre #app.visible .page[id^=page-admin-] .alert-warning{background:#493c2a;color:#f6d69d;border-color:#806742}
+/* Coque commune aux trois espaces, screen-only. Aucun document PDF/devis. */
+#app.visible .hc-notifs-panel .hc-notifs-copy time,
+#app.visible .hc-notifs-panel .hc-notifs-empty-card .hc-notifs-empty-aide{color:var(--hc-shell-muted)!important}
+#app.visible .hc-notifs-panel :is(.hc-notifs-head h2,.hc-notifs-empty-card h3){font-family:inherit;color:var(--hc-shell-navy)}
+.hc-mode-sombre #app.visible .hc-notifs-panel .hc-notifs-icon{background:var(--hc-shell-selected);color:var(--hc-shell-blue)}
+.hc-mode-sombre #app.visible .hc-notifs-panel .hc-notifs-empty-icon{background:#244439;color:#adf0c2}
+/* Dialogue de sortie du client ; les deux boutons n'entraînent aucune suppression. */
+body:has(#app.visible .page.active[id^="page-client-"]) #modal-quitter-espace .modal .btn-primary{background:#18549a;color:#fff;border-color:#18549a}
+body:has(#app.visible .page.active[id^="page-client-"]) #modal-quitter-espace .modal .btn-primary:hover{background:#123d70;border-color:#123d70}
+.hc-mode-sombre body:has(#app.visible .page.active[id^="page-client-"]) #modal-quitter-espace .modal{background:#1b2839!important;color:#e3edf8!important;border-color:#485b72!important}
+.hc-mode-sombre body:has(#app.visible .page.active[id^="page-client-"]) #modal-quitter-espace .modal :is(h3,p){color:#e3edf8!important}
+.hc-mode-sombre body:has(#app.visible .page.active[id^="page-client-"]) #modal-quitter-espace .modal .btn-secondary{background:#1b2839!important;color:#b8dcff!important;border-color:#485b72!important}
+/* Menu sombre sur tous les espaces ; badge de notification reste une alerte rouge. */
+#app.visible .sidebar .nav-badge,#mobile-menu-overlay .nav-badge{background:#18549a!important;color:#fff!important}
+/* Placeholders lisibles sans modifier les champs des demandes/devis. */
+.hc-mode-sombre #app.visible #page-admin-devis :is(input,textarea)::placeholder,
+.hc-mode-sombre body:has(#app.visible .main[data-hc-page^=admin-]) #modal-new-mission input::placeholder{color:#c4d2e6!important;opacity:1}
+.hc-mode-sombre #app.visible .page[id^=page-admin-] tbody td{border-color:var(--hc-shell-divider)!important}
