@@ -24276,81 +24276,146 @@ body:not(.hc-integre) #modal-connexion .modal-form-group input:focus {
 }
 body:not(.hc-integre) #modal-connexion .hc-forgot-link:hover { color:#18549a !important; }
 </style>
-<style id="hc-vitrine-palette-v28" media="screen">
-/* V28 • Vitrine publique seulement : grands accents choisis.
-   Aucune règle sur les modales, devis, formulaires, logos hors accents non demandés.
-   Dégradé des CTA identique au bouton de connexion V27. */
-body:not(.hc-integre) :is(#accueil #hero-btn-devis,#renfort-ponctuel .renfort-cta,#convoyeurs .convoyeur-text>a.btn-primary,.cta-band .cta-band-btns>a.btn-primary,#devis .pricing-note-inner>a.btn-yellow),
-body:not(.hc-integre) #convoyeurs .steps>.step[data-n]::before{
- background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 52%),linear-gradient(105deg,#18549a 0%,#28416f 45%,#a43b48 100%) !important;
- color:#fff !important;
+<style id="hc-vitrine-palette-v29" media="screen">
+/* V29 — HelixCar vitrine. Palette froide, hiérarchie colorée, sans refonte
+   structurelle. La page intégrée, le devis et ses PDF ne sont pas concernés. */
+body:not(.hc-integre) > :is(nav, section, footer, #site-menu-panel, .cta-band, #info-convoyage, #info-rewards) {
+  --hc-night:#102038;
+  --hc-night-deep:#0B182B;
+  --hc-blue:#18549A;
+  --hc-blue-light:#9CC8FF;
+  --hc-red:#B53245;
+  --hc-red-light:#FF8995;
+  --hc-white:#FFFFFF;
+  --hc-fog:#F2F5F9;
+  --hc-border:#D8E1EC;
+  --hc-muted:#52647A;
+  --hc-muted-dark:#BCCADD;
+  --ink:var(--hc-night); --navy:var(--hc-night); --black:var(--hc-night);
+  --paper:#F6F9FF; --silver:#BBC9D9;
+  --accent:var(--hc-red); --accent-light:var(--hc-red-light);
+  --charcoal:#284565; --blue:var(--hc-blue); --blue-mid:var(--hc-blue);
+  --gray-light:var(--hc-border); --neutral-light:var(--hc-fog);
+  --font-display:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  --font-body:var(--font-display);
+  color:var(--hc-night);
+  font-family:var(--font-body);
 }
-body:not(.hc-integre) :is(#accueil #hero-btn-devis,#renfort-ponctuel .renfort-cta,#convoyeurs .convoyeur-text>a.btn-primary,.cta-band .cta-band-btns>a.btn-primary,#devis .pricing-note-inner>a.btn-yellow){border-color:#324e7d !important;}
-/* Le dégradé exact des boutons est trop sombre pour de petits caractères
-   sur noir. Version lumineuse dédiée aux textes sur fond sombre. */
-body:not(.hc-integre) :is(#accueil .hero2-h1>em,#fidelite>.section-tag,#devis>.section-tag,#renfort-ponctuel .renfort-tag,#recontact .section-tag,#accueil .hero2-panel-stat-num,#convoyeurs .podium-1 .podium-amount){
- color:#90bbff !important;
+/* Une seule famille sans empattement, y compris les anciens styles Fraunces
+   déclarés directement. Les tailles, les marges et la grille restent en place. */
+body:not(.hc-integre) > :is(nav, section, footer, #site-menu-panel, .cta-band, #info-convoyage, #info-rewards)
+  :is(h1,h2,h3,h4,.hero2-switcher-label,.hero2-panel-progress-city,.hero2-panel-km,.hero2-panel-stat-num,.section-tag,.step-title,.pricing-price span,.node-km,.podium-place,.podium-amount,.nav-menu-label,.services-showcase-caption strong,.services-showcase-caption span,.btn,button,input,textarea,select) {
+  font-family:var(--font-body)!important;
 }
-body:not(.hc-integre) #convoyeurs .convoyeur-text>.section-h2>span{
- color:#18549a !important;
+body:not(.hc-integre) > :is(section,.cta-band,#info-convoyage,#info-rewards) :is(h1,h2,h3,.step-title) {
+  font-weight:700; letter-spacing:-.025em; font-style:normal;
 }
-@supports ((background-clip:text) or (-webkit-background-clip:text)){
- body:not(.hc-integre) :is(#accueil .hero2-h1>em,#fidelite>.section-tag,#devis>.section-tag,#renfort-ponctuel .renfort-tag,#recontact .section-tag,#accueil .hero2-panel-stat-num,#convoyeurs .podium-1 .podium-amount){
-  background-image:linear-gradient(105deg,#70b4ff 0%,#b1b8ed 45%,#f27b87 100%) !important;
-  background-clip:text;
-  -webkit-background-clip:text;
-  -webkit-text-fill-color:transparent;
-  color:transparent !important;
- }
- /* Le titre partenaire est sur fond clair : variante plus profonde. */
- body:not(.hc-integre) #convoyeurs .convoyeur-text>.section-h2>span{
-  background-image:linear-gradient(105deg,#18549a 0%,#28416f 45%,#a43b48 100%) !important;
-  background-clip:text;
-  -webkit-background-clip:text;
-  -webkit-text-fill-color:transparent;
-  color:transparent !important;
- }
+body:not(.hc-integre) > :is(section,.cta-band) :is(h1,h2,h3) em {
+  font-family:var(--font-body)!important; font-style:normal; font-weight:inherit;
 }
-
-/* Dernier accord : nuances décoratives, sans modifier forme, durée,
-   transform, largeur, opacité ou comportement d'une seule animation. */
-body:not(.hc-integre) :is(#services,#fidelite,#devis,#convoyeurs,#faq,#recontact,#stockage-automobile,#info-convoyage,#info-rewards) .section-tag::before,
-body:not(.hc-integre) #renfort-ponctuel .renfort-tag::before{
- background:linear-gradient(90deg,#397bc3 0%,#a43b48 100%) !important;
+/* Blanc / gris froid en alternance, bleu nuit sur les grandes sections. */
+body:not(.hc-integre) > :is(#services,.extras){background:#fff!important}
+body:not(.hc-integre) > :is(#stockage-automobile,#convoyeurs,#faq){background:var(--hc-fog)!important}
+body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band,footer){
+  --accent:var(--hc-blue-light); --accent-light:var(--hc-blue-light);
+  background:var(--hc-night)!important; color:var(--hc-white);
 }
-body:not(.hc-integre) #accueil .hero2-route-line::after,
-body:not(.hc-integre) #renfort-ponctuel .renfort-scan-line::after,
-body:not(.hc-integre) #fidelite .track-line::after{
- background:linear-gradient(90deg,transparent,#397bc3,rgba(255,255,255,.9),#c35060,transparent) !important;
+body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel){background:linear-gradient(145deg,#172E4B 0%,#102038 65%,#0B182B 100%)!important}
+body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band,footer) :is(h1,h2,h3,.hero2-switcher-label,.hero2-panel-progress-city,.hero2-panel-km){color:#F6F9FF}
+body:not(.hc-integre) > :is(#services,#stockage-automobile,#convoyeurs,#faq) :is(.section-tag,.section-h2>span){color:var(--hc-blue)}
+body:not(.hc-integre) > :is(#services,#stockage-automobile,#convoyeurs,#faq) :is(.section-sub,.step-desc,.step-desc strong,.faq-answer){color:var(--hc-muted)}
+body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band) :is(.hero2-h1>em,.section-tag,.renfort-tag,.hero2-panel-stat-num){color:var(--hc-blue-light)!important}
+body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band) :is(.section-sub,.hero2-sub,.renfort-text,.hero2-panel-meta,.renfort-scan){color:var(--hc-muted-dark)!important}
+body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band) :is(.hero2-panel,.renfort-match,.renfort-card,.loyalty-card){border-color:rgba(188,202,221,.23)}
+body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel) :is(.hero2-panel,.renfort-match){background:rgba(11,24,43,.32)}
+body:not(.hc-integre) > #convoyeurs .convoyeur-challenge{--accent:#9CC8FF;--accent-light:#9CC8FF;background:var(--hc-night);color:#fff}
+body:not(.hc-integre) > #convoyeurs :is(.podium-label,.podium-place){color:#BCCADD;opacity:1}
+body:not(.hc-integre) > #convoyeurs .podium-1 .podium-amount{color:var(--hc-blue-light)}
+body:not(.hc-integre) > #convoyeurs .podium-1{border-top-color:var(--hc-red-light)}
+/* Services : une seule teinte de carte claire, et le convoyage à l'honneur. */
+body:not(.hc-integre) > #services .service-card{
+  background:#F2F5F9!important; color:var(--hc-night); border-color:var(--hc-border)!important;
 }
-body:not(.hc-integre) #accueil .hero2-panel-progress-fill{
- background:linear-gradient(90deg,#3274bf 0%,#536b9a 48%,#b8485a 68%,rgba(255,255,255,.98) 86%,#a43b48 100%) !important;
+body:not(.hc-integre) > #services .service-card .service-icon{color:var(--hc-blue)}
+body:not(.hc-integre) > #services .service-card::after{color:#586B84;font-family:var(--font-body);font-weight:600}
+body:not(.hc-integre) > #services .service-card .service-title{color:inherit;font-weight:700}
+body:not(.hc-integre) > #services .service-card .service-desc{color:var(--hc-muted)}
+body:not(.hc-integre) > #services .service-card:nth-child(1){background:linear-gradient(145deg,#1B3858,#102038)!important;color:#F6F9FF;border-color:#263E5B!important}
+body:not(.hc-integre) > #services .service-card:nth-child(1) :is(.service-desc,.service-icon){color:#D1DEEF}
+body:not(.hc-integre) > #services .service-card:nth-child(1)::after{color:#BCCADD}
+body:not(.hc-integre) > #services .service-card:hover{border-color:var(--hc-blue)!important}
+body:not(.hc-integre) > #services .service-card::before{background:var(--hc-red)}
+/* Tarifs publics — les chiffres et les textes restent inchangés. */
+body:not(.hc-integre) > #devis :is(.pricing-card,.pricing-note-inner){
+  --accent:#18549A; background:var(--hc-fog)!important; border-color:#CFDBE9!important; color:var(--hc-night);
 }
-body:not(.hc-integre) #stockage-automobile .stockage-steps-line-fill,
-body:not(.hc-integre) #fidelite .track-line::before,
-body:not(.hc-integre) #fidelite .track-progress{
- background:linear-gradient(90deg,#397bc3 0%,#536b9a 48%,#a43b48 100%) !important;
+body:not(.hc-integre) > #devis .pricing-card--featured{border-color:#9CC8FF!important}
+body:not(.hc-integre) > #devis .pricing-card:hover{border-color:var(--hc-blue)!important}
+body:not(.hc-integre) > #devis :is(.pricing-distance,.pricing-price,.pricing-example,.pricing-includes li,.pricing-note-inner>div:first-child,.pricing-note-inner strong){color:var(--hc-muted)}
+body:not(.hc-integre) > #devis .pricing-price span{color:var(--hc-blue);font-weight:750}
+body:not(.hc-integre) > #devis .pricing-badge{background:var(--hc-blue);color:#fff}
+body:not(.hc-integre) > :is(#faq,.extras) :is(.faq-item,.extra-card){border-color:var(--hc-border)}
+body:not(.hc-integre) > .extras .extra-card{background:var(--hc-fog);color:var(--hc-night)}
+/* Actions : bleu continu et non multicolore, rouge comme signature graphique. */
+body:not(.hc-integre) > :is(section,.cta-band,#info-convoyage,#info-rewards) :is(.btn-primary,.btn-yellow,.btn-dark,.renfort-cta){
+  background:#18549A!important; color:#fff!important; border-color:#18549A!important;
 }
-@media (max-width:900px){
- body:not(.hc-integre) #accueil .hero2-panel .hero2-route-line::after{
-  background:linear-gradient(90deg,#3274bf 0%,#536b9a 48%,#b8485a 68%,rgba(255,255,255,.98) 86%,#a43b48 100%) !important;
- }
+body:not(.hc-integre) > :is(section,.cta-band,#info-convoyage,#info-rewards) :is(.btn-primary,.btn-yellow,.btn-dark,.renfort-cta):hover{
+  background:#123D70!important; border-color:#123D70!important;
 }
-@media (prefers-reduced-motion:reduce){
- body:not(.hc-integre) #accueil .hero2-route-line::after{
-  background:linear-gradient(90deg,#397bc3,#a43b48) !important;
- }
+body:not(.hc-integre) > :is(#accueil,.cta-band) .btn-outline{color:#F6F9FF;border-color:#BCCADD}
+body:not(.hc-integre) > :is(#services,.extras,#info-convoyage,#info-rewards) .btn-outline{color:var(--hc-blue);border-color:#9CB3D0}
+body:not(.hc-integre) > #convoyeurs .step::before{background:var(--hc-blue);color:#fff;font-family:var(--font-body)}
+body:not(.hc-integre) > #convoyeurs .step{border-left-color:#B8CCE5}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-card-icon{background:rgba(156,200,255,.13);color:var(--hc-blue-light)}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-confirm-icon{background:var(--hc-blue);color:#fff}
+body:not(.hc-integre) > #stockage-automobile .stockage-step-dot{color:var(--hc-blue);border-color:#A1BDE1}
+body:not(.hc-integre) > #fidelite :is(.node-km,.node-nom,.loyalty-card p){color:#BCCADD}
+body:not(.hc-integre) > #fidelite .loyalty-card strong{color:var(--hc-blue-light)}
+body:not(.hc-integre) > nav :is(.nav-contact-link,.nav-quote-action,.nav-menu-trigger,.nav-menu-label){color:var(--hc-night)}
+body:not(.hc-integre) > nav .nav-contact-plus{color:var(--hc-red)}
+body:not(.hc-integre) > #site-menu-panel{background:#fff;color:var(--hc-night)}
+body:not(.hc-integre) > #site-menu-panel :is(.site-menu-kicker,.site-menu-links a){color:var(--hc-night)}
+body:not(.hc-integre) > #site-menu-panel :is(.site-menu-links a:hover,.site-menu-close:hover){color:var(--hc-blue)}
+body:not(.hc-integre) > footer :is(.footer-signature,p,h4,a:not(.logo)){color:#BCCADD}
+body:not(.hc-integre) > footer a:hover{color:#fff}
+/* Dégradé signature de petite taille uniquement : ni titres ni cartes. */
+body:not(.hc-integre) > :is(section,.cta-band) :is(.section-tag,.renfort-tag)::before{
+  background:#B53245!important;
 }
-</style>
-<style id="hc-vitrine-forced-colors-v281" media="screen">
-/* Accessibilité système : Windows High Contrast peut supprimer les fonds
-   dégradés, mais pas le remplissage transparent. Afficher des glyphes pleins. */
+body:not(.hc-integre) > :is(#accueil,#renfort-ponctuel,#fidelite,#devis,#recontact,.cta-band) :is(.section-tag,.renfort-tag)::before{background:#FF8995!important}
+body:not(.hc-integre) > #accueil .hero2-route-line::after,
+body:not(.hc-integre) > #renfort-ponctuel .renfort-scan-line::after,
+body:not(.hc-integre) > #fidelite .track-line::after{
+  background:linear-gradient(90deg,transparent,#80B4F1,#E5EEFC,#CC5263,transparent)!important;
+}
+body:not(.hc-integre) > #accueil .hero2-panel-progress-fill,
+body:not(.hc-integre) > #fidelite .track-line::before,
+body:not(.hc-integre) > #fidelite .track-progress,
+body:not(.hc-integre) > #stockage-automobile .stockage-steps-line-fill{
+  background:linear-gradient(90deg,#397BC3,#B53245)!important;
+}
+body:not(.hc-integre) > #accueil .hero2-panel-status{color:var(--hc-blue-light)}
+body:not(.hc-integre) > #accueil .hero2-panel-progress-fill{filter:drop-shadow(0 0 4px rgba(111,174,255,.35))}
+body:not(.hc-integre) > #fidelite .track-line::after{filter:drop-shadow(0 0 4px rgba(111,174,255,.35))}
 @media (forced-colors:active){
- body:not(.hc-integre) :is(#accueil .hero2-h1>em,#fidelite>.section-tag,#devis>.section-tag,#renfort-ponctuel .renfort-tag,#recontact .section-tag,#accueil .hero2-panel-stat-num,#convoyeurs .podium-1 .podium-amount,#convoyeurs .convoyeur-text>.section-h2>span){
-  background-image:none!important;
-  color:CanvasText!important;
-  -webkit-text-fill-color:CanvasText!important;
- }
+ body:not(.hc-integre) > :is(section,.cta-band) :is(.section-tag,.hero2-h1>em,.hero2-panel-stat-num,.renfort-tag){color:CanvasText!important}
+}
+/* Formulaires publics : seule la couche de marque suit la vitrine.
+   Ne pas appliquer aux formulaires intégrés aux espaces, à la validation
+   des données, aux alertes ni au document devis. La connexion V27 reste. */
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit,#modal-connexion) :is(h2,h3,.modal-section-title,.hc-parr-groupe-titre){
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;
+ color:#102038; font-style:normal;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit) .btn-primary:not(:disabled):not([aria-disabled="true"]){
+ background:#18549A!important; color:#fff!important; border-color:#18549A!important;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur,#modal-parrainage,#modal-reinit) .btn-primary:not(:disabled):not([aria-disabled="true"]):hover{
+ background:#123D70!important; border-color:#123D70!important;
+}
+body:not(.hc-integre) > :is(#modal-client,#modal-convoyeur) .step-indicator-item.active .step-indicator-num{
+ background:#18549A!important; border-color:#18549A!important; color:#fff!important;
 }
 </style>
 </body>
