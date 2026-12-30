@@ -1496,7 +1496,7 @@ body.scroll-verrouille { overflow: hidden; }
       <div class="page" id="page-admin-dashboard">
         <section class="card" id="hc-email-recette-card" style="display:none;margin-bottom:16px">
           <div class="card-header"><div><div class="card-title">Suivi des e-mails</div><div class="card-sub">Mode test uniquement · aucun e-mail réel aux clients</div></div><button type="button" class="btn btn-outline btn-sm" onclick="chargerCourrielsRecetteAdmin()">Actualiser</button></div>
-          <div class="card-sub" style="padding:0 16px 8px;line-height:1.55">Pour chaque destinataire, deux étapes : envoi et réception. « Mail reçu » signifie que sa messagerie l’a accepté, pas forcément qu’il a été lu.</div>
+          <div class="card-sub" style="padding:0 16px 8px;line-height:1.55">Chaque demande doit avoir deux mails : un au client et un à HelixCar. « Mail reçu » signifie que la messagerie l’a accepté, pas qu’il a été lu.</div>
           <div class="card-body" id="hc-email-recette-liste" role="status" aria-live="polite"></div>
         </section>
 
@@ -9044,18 +9044,19 @@ async function chargerCourrielsRecetteAdmin(){
       qa_statut_remise:['À HelixCar Pro','Test technique de réception']
     };
     var problemes={bounced:'Adresse refusée',complained:'Signalé comme indésirable',failed:'Livraison échouée',suppressed:'Envoi bloqué'};
-    r.data.forEach(function(row){
+    function estRecu(row){return row.etat==='accepted'&&!problemes[row.remise]&&(row.remise==='delivered'||!!row.reception_verifiee);}
+    function ligneMail(row,conteneur){
        var bloc=document.createElement('div');bloc.style.cssText='display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 14px;padding:14px 0;border-bottom:1px solid var(--border,#d8dfe8)';
        var txt=document.createElement('div');txt.style.cssText='min-width:0;flex:1 1 190px;overflow-wrap:anywhere';
        var type=types[row.type]||['Destinataire','E-mail de test'];
        var nom=document.createElement('strong');nom.textContent=type[0];txt.appendChild(nom);
        var objet=document.createElement('div');objet.textContent=type[1];objet.style.cssText='font-size:.92rem;margin:3px 0';txt.appendChild(objet);
-       var meta=document.createElement('div');meta.className='card-sub';meta.textContent=(row.reference||'')+' · '+Number(row.tentatives||0)+' tentative(s)';txt.appendChild(meta);
+       var meta=document.createElement('div');meta.className='card-sub';meta.textContent=Number(row.tentatives||0)>1?Number(row.tentatives)+' tentatives d’envoi':'';if(meta.textContent)txt.appendChild(meta);
        var statut=document.createElement('div');statut.style.cssText='font-size:.86rem;font-weight:650;overflow-wrap:anywhere;flex:0 1 255px;min-width:0;display:grid;gap:5px';
        var envoye=row.etat==='accepted', probleme=problemes[row.remise];
-       var recu=envoye&&!probleme&&(row.remise==='delivered'||!!row.reception_verifiee);
+       var recu=estRecu(row);
        var envoi=document.createElement('div');
-       envoi.textContent=envoye?'✓ Mail envoyé':row.etat==='failed'?'✕ Mail non envoyé':row.etat==='retry'?'↻ Nouvel envoi prévu':row.etat==='reconcile'?'? Envoi à vérifier':row.etat==='sending'?'… Envoi en cours':'… Mail à envoyer';
+       envoi.textContent=envoye?'✓ Mail envoyé':['failed','missing'].includes(row.etat)?'✕ Mail non envoyé':row.etat==='retry'?'↻ Nouvel envoi prévu':row.etat==='reconcile'?'? Envoi à vérifier':row.etat==='sending'?'… Envoi en cours':'… Mail à envoyer';
        statut.appendChild(envoi);
        var reception=document.createElement('div');
        reception.textContent=recu?'✓ Mail reçu':probleme?'✕ Problème de réception':row.etat==='failed'?'✕ Mail non reçu':row.remise==='delayed'?'… Réception retardée':envoye?'… Réception à confirmer':'… Réception en attente';
@@ -9063,11 +9064,23 @@ async function chargerCourrielsRecetteAdmin(){
        var detail=document.createElement('div');detail.className='card-sub';detail.style.cssText='font-weight:400;margin-top:3px';
        if(probleme){detail.textContent=probleme+' : à vérifier avant toute relance';}
        else if(recu){detail.textContent=row.remise==='delivered'?'Confirmé par la messagerie':'Vérifié en boîte de réception';}
+       else if(row.etat==='missing'){detail.textContent='Aucun envoi enregistré pour cette demande';}
        else if(row.etat==='failed'){detail.textContent='Problème d’envoi : à traiter';}
        else if(row.etat==='accepted'&&row.remise==='unknown'){detail.textContent='Pas encore de confirmation automatique';}
        if(detail.textContent)statut.appendChild(detail);
-       bloc.append(txt,statut);zone.appendChild(bloc);
+       bloc.append(txt,statut);conteneur.appendChild(bloc);
+    }
+    var groupes=new Map(),diagnostics=[];
+    r.data.forEach(function(row){if(row.type==='qa_statut_remise'){diagnostics.push(row);return;}var ref=row.reference||'Demande de test';if(!groupes.has(ref))groupes.set(ref,[]);groupes.get(ref).push(row);});
+    groupes.forEach(function(rows,reference){
+       var groupe=document.createElement('section');groupe.style.cssText='border:1px solid var(--border,#d8dfe8);border-radius:12px;padding:12px 14px;margin:6px 0 14px';
+       var titre=document.createElement('strong');titre.textContent='Demande '+reference;groupe.appendChild(titre);
+       var env=rows.filter(function(r){return r.etat==='accepted';}).length,rec=rows.filter(estRecu).length;
+       var compteur=document.createElement('div');compteur.className='card-sub';compteur.style.cssText='margin-top:5px;font-weight:650';compteur.textContent=env+'/'+rows.length+' mails envoyés · '+rec+'/'+rows.length+' mails reçus';groupe.appendChild(compteur);
+       if(env<rows.length||rec<rows.length){var alerte=document.createElement('div');alerte.style.cssText='font-size:.88rem;font-weight:650;margin-top:8px';var nonEnv=rows.filter(function(r){return ['missing','failed'].includes(r.etat);}).length;alerte.textContent=nonEnv?'⚠ '+nonEnv+' mail(s) non envoyé(s) — à vérifier':'Suivi à vérifier : '+(rows.length-rec)+' réception(s) non confirmée(s)';groupe.appendChild(alerte);}
+       rows.forEach(function(row){ligneMail(row,groupe);});zone.appendChild(groupe);
     });
+    if(diagnostics.length){var d=document.createElement('details');d.style.cssText='padding:8px 0';var resume=document.createElement('summary');resume.style.cssText='cursor:pointer;font-size:.86rem';resume.textContent='Test technique (hors demandes clients)';d.appendChild(resume);diagnostics.forEach(function(row){ligneMail(row,d);});zone.appendChild(d);}
   }catch(e){if(!valide())return;card.style.display='';zone.textContent='Suivi des e-mails momentanément indisponible. Actualisez pour réessayer.';}
 }
 function chargerAccueilAdmin() {
