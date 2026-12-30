@@ -7228,7 +7228,9 @@ body:not(.hc-integre) #modal-client:is(.hc-client-envoi,.hc-client-confirme) {
 }
 body:not(.hc-integre) #modal-client.hc-client-envoi #modal-client-form {display:none!important}
 body:not(.hc-integre) #modal-client.hc-client-envoi #modal-client-attente {display:block!important}
-#modal-client-attente {display:none;text-align:center;padding:24px 12px}
+#modal-client-attente {display:none;text-align:center;padding:22px 4px;box-sizing:border-box;width:100%;max-width:100%;margin:0 auto;overflow-wrap:break-word}
+body:not(.hc-integre) #modal-client.hc-client-envoi #modal-client-attente h2 {color:#102038;}
+body:not(.hc-integre) #modal-client .hc-confirmation-merci {font-size:.94rem;font-weight:650;color:#173D6B;margin:0 0 16px;line-height:1.45;}
 #modal-client-attente h2 {margin:14px 0 8px;font-size:1.35rem}
 #modal-client-attente p {color:#465A72;font-size:.93rem;line-height:1.5;margin:0}
 .hc-client-envoi-spinner {width:40px;height:40px;border:3px solid #DCE7F4;border-top-color:#18549A;border-radius:50%;margin:0 auto;animation:hc-client-envoi-spin .85s linear infinite}
@@ -9502,12 +9504,12 @@ body:not(.hc-integre) #modal-client .hc-succes-btn {margin-top:20px;min-height:4
 
       </div>
 
-    </div>
+      <div id="modal-client-attente" role="status" aria-live="polite">
+        <div class="hc-client-envoi-spinner" aria-hidden="true"></div>
+        <h2>Enregistrement en cours</h2>
+        <p>Un instant, nous enregistrons votre demande.</p>
+      </div>
 
-    <div id="modal-client-attente" role="status" aria-live="polite">
-      <div class="hc-client-envoi-spinner" aria-hidden="true"></div>
-      <h2>Enregistrement en cours</h2>
-      <p>Un instant, nous enregistrons vos informations.</p>
     </div>
 
     <div id="modal-client-success" style="display:none">
@@ -18885,6 +18887,11 @@ function _hcClientAffichageEnvoi(actif) {
   var form = document.getElementById('modal-client-form');
   var bouton = document.getElementById('client-submit-btn');
   if (!overlay || !form) return;
+  // Le message d'attente et le formulaire doivent partager la même carte.
+  // Défense contre un ancien DOM rétabli depuis le balisage de la modale.
+  var panneau = overlay.querySelector(':scope > .modal');
+  var attente = document.getElementById('modal-client-attente');
+  if (panneau && attente && attente.parentElement !== panneau) panneau.appendChild(attente);
   overlay.classList.toggle('hc-client-envoi', !!actif);
   form.inert = !!actif;
   if (bouton) {
@@ -19657,14 +19664,14 @@ async function _submitClientFormInterne() {
 
       var titre = document.getElementById('client-success-titre');
       if (titre) titre.textContent = missionReelle ? 'Votre demande est enregistrée' : 'Votre inscription est enregistrée';
-      var html = '<div class="hc-confirmation-references">';
+      var html = '<p class="hc-confirmation-merci">' + (missionReelle ? 'Merci d’avoir choisi HelixCar !' : 'Bienvenue chez HelixCar, merci de votre confiance !') + '</p><div class="hc-confirmation-references">';
       if (/^CLI-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(_numeroCompte || '')) {
         html += '<div class="hc-confirmation-ref"><span>Numéro client</span><strong>' + _attr(_numeroCompte) + '</strong></div>';
       }
       html += '<div class="hc-confirmation-ref"><span>' + (missionReelle ? 'N° de demande' : 'Référence') + '</span><strong>' + _attr(_numeroReel) + '</strong></div></div>';
 
       if (missionReelle) {
-        html += '<p class="hc-confirmation-devis">Vous recevrez votre devis par&nbsp;e-mail <strong>sous 1 heure</strong>.</p>';
+        html += '<p class="hc-confirmation-devis">Notre équipe vous transmettra votre devis par&nbsp;e-mail <strong>sous une heure</strong>.</p>';
       }
       if (_compteEtat === 'cree' && !_rattachee) {
         html += '<div class="hc-confirmation-action"><strong>Activez votre espace client</strong>Cliquez sur le lien reçu par e-mail.</div>'
