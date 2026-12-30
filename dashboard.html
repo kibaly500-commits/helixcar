@@ -1697,9 +1697,9 @@ body.scroll-verrouille { overflow: hidden; }
       <div class="page" id="page-admin-devis">
         <div id="devis-alerte-table" class="alert alert-warning" style="margin-bottom:14px;display:none"></div>
         <div class="card">
-          <div class="card-header">
+          <div class="card-header hc-devis-en-tete">
             <div><div class="card-title">Demandes de devis</div><div class="card-sub">Toutes les prestations · suivi des devis et des informations</div></div>
-            <input type="text" id="recherche-devis" placeholder="Rechercher (nom, email, ville…)" oninput="filtrerDemandesDevis(this.value)" style="padding:8px 12px;border:1px solid #ddd;border-radius:6px;font-size:.85rem;min-width:240px">
+            
           </div>
           <div id="filtre-client-devis" class="filtre-client-devis" hidden>
             <div>
@@ -1708,7 +1708,24 @@ body.scroll-verrouille { overflow: hidden; }
             </div>
             <button type="button" class="btn btn-sm btn-outline" onclick="afficherToutesDemandesAdmin()">Afficher toutes les demandes</button>
           </div>
-          <div style="overflow-x:auto">
+          <div class="hc-devis-toolbar" aria-label="Recherche et filtres de demandes">
+            <div class="hc-devis-recherche">
+              <label for="recherche-devis">Rechercher</label>
+              <input type="search" id="recherche-devis" placeholder="Nom, e-mail, ville, référence…" oninput="filtrerDemandesDevis(this.value)">
+              <!-- Le filtre Suivi des dossiers existant est inséré après cette recherche par missions-admin.js. -->
+              <label class="hc-devis-suivi-label" for="hm-devis-suivi">Suivi des dossiers</label>
+            </div>
+            <div class="hc-devis-filtres">
+              <label>Statut<select id="filtre-statut-devis" aria-label="Filtrer par statut du devis" onchange="filtrerDemandesDevis(document.getElementById('recherche-devis').value)">
+                    <option value="">Tous les statuts</option><option value="nouveau">Nouvelle demande</option><option value="genere">Devis généré</option><option value="envoye">Devis envoyé</option><option value="consulte">Devis consulté</option><option value="accepte">Devis accepté</option><option value="paye">Devis payé</option><option value="refuse">Devis refusé</option>
+                  </select></label>
+              <label>Informations<select id="filtre-informations-devis" aria-label="Filtrer par état des informations" onchange="filtrerDemandesDevis(document.getElementById('recherche-devis').value)">
+                    <option value="">Toutes les informations</option><option value="a_verifier">À vérifier par HelixCar</option><option value="nouvelles">Informations reçues</option><option value="modifications">Informations modifiées</option><option value="corrections">Corrections reçues</option><option value="attente_client">En attente du client</option><option value="manquantes">Champs manquants</option><option value="a_corriger">Corrections demandées</option><option value="confirmation">Confirmation client attendue</option><option value="complet">Dossier complet</option><option value="indisponible">État indisponible</option>
+                  </select></label>
+              <button type="button" class="btn btn-outline hc-actualiser-infos" onclick="loadDemandesDevis(true)">Actualiser</button>
+            </div>
+          </div>
+          <div class="hc-devis-table-zone" style="overflow-x:auto">
             <table class="table" id="table-demandes-devis">
               <thead>
                 <tr>
@@ -1720,12 +1737,8 @@ body.scroll-verrouille { overflow: hidden; }
                   <th>Trajet</th>
                   <th>Véhicule</th>
                   <th>Date souhaitée</th>
-                  <th><select id="filtre-statut-devis" aria-label="Filtrer par statut du devis" onchange="filtrerDemandesDevis(document.getElementById('recherche-devis').value)" style="font:inherit;font-size:14px;max-width:170px;padding:7px 24px 7px 8px;border:1px solid #d8dde3;border-radius:5px;background:#fff;color:#29323d">
-                    <option value="">Statut : tous</option><option value="nouveau">Nouvelle demande</option><option value="genere">Devis généré</option><option value="envoye">Devis envoyé</option><option value="consulte">Devis consulté</option><option value="accepte">Devis accepté</option><option value="paye">Devis payé</option><option value="refuse">Devis refusé</option>
-                  </select></th>
-                  <th><select id="filtre-informations-devis" aria-label="Filtrer par état des informations" onchange="filtrerDemandesDevis(document.getElementById('recherche-devis').value)">
-                    <option value="">Informations : toutes</option><option value="a_verifier">À vérifier par HelixCar</option><option value="nouvelles">Informations reçues</option><option value="modifications">Informations modifiées</option><option value="corrections">Corrections reçues</option><option value="attente_client">En attente du client</option><option value="manquantes">Champs manquants</option><option value="a_corriger">Corrections demandées</option><option value="confirmation">Confirmation client attendue</option><option value="complet">Dossier complet</option><option value="indisponible">État indisponible</option>
-                  </select><button type="button" class="hc-actualiser-infos" onclick="loadDemandesDevis(true)">Actualiser</button></th>
+                  <th scope="col">Statut</th>
+                  <th scope="col">Informations</th>
                   <th></th>
                 </tr>
               </thead>
@@ -3713,22 +3726,43 @@ async function ouvrirRecapMissionClient(id) {
     const r=await sbAuth.from('v_mes_missions').select('*').eq('id',id).single();
     if(generation!==recapMissionClientGeneration)return;
     if(r.error||!r.data)throw Error('indisponible');
-    const m=r.data,surPlace=missionSurPlace(m);
-    const champs=[['Référence',referenceMission(m)],['Prestation',_suiviMissionClient(m).retour?'Livraison et restitution':_missionPrestationClient(m)],['Statut',_phaseMissionClient(m)]];
+    const m=r.data,surPlace=missionSurPlace(m),transport=_estTransportClient(m),suivi=_suiviMissionClient(m);
+    const valeur=v=>v!==null&&v!==undefined&&String(v).trim()!=='';
+    // N'afficher que les données effectivement présentes dans la vue client.
+    const adresse=(rue,ville)=>{
+      const a=String(rue||'').trim(),b=String(ville||'').trim();
+      if(!a||!b)return a||b;
+      const normal=v=>v.toLocaleLowerCase('fr-FR').replace(/[,;\s]+$/,'').replace(/\s+/g,' ');
+      const na=normal(a),nb=normal(b);
+      // L'adresse est parfois déjà complète, code postal et commune inclus.
+      return na===nb||na.endsWith(', '+nb)||na.endsWith(','+nb)||(/\b\d{5}\s/.test(na)&&na.endsWith(' '+nb))?a:a+', '+b;
+    };
+    const bloc=(titre,champs)=>{
+      const valides=champs.filter(c=>valeur(c[1]));
+      if(!valides.length)return '';
+      return '<section class="hc-recap-bloc"><h3>'+escapeHtml(titre)+'</h3><dl class="hc-recap-champs">'+valides.map(([libelle,v])=>'<div><dt>'+escapeHtml(libelle)+'</dt><dd>'+escapeHtml(String(v))+'</dd></div>').join('')+'</dl></section>';
+    };
+    const prestation=suivi.retour?'Livraison et restitution':_missionPrestationClient(m);
+    const clos=m.statut==='terminee'||m.validee_paiement===true||['annule','annulee'].includes(m.statut);
+    let vehicules='',rendezVous='';
     if(surPlace){
-      champs.push(['Lieu',[m.adresse_intervention,m.ville_intervention].filter(Boolean).join(', ')],['Période',[_dvDate(m.date_intervention),m.date_fin_intervention?_dvDate(m.date_fin_intervention):''].filter(Boolean).join(' au ')],['Horaires',m.heure_intervention||[m.heure_debut_intervention,m.heure_fin_intervention].filter(Boolean).join(' – ')],['Nombre de véhicules',m.nb_vehicules]);
-    }else if(_estTransportClient(m)){
-      champs.push(['Véhicule',[m.marque_modele,m.immatriculation].filter(Boolean).join(' · ')],['Départ',[m.adresse_depart,m.ville_depart].filter(Boolean).join(', ')],['Arrivée',[m.adresse_arrivee,m.ville_arrivee].filter(Boolean).join(', ')]);
+      vehicules=bloc('Détails de la prestation',[['Nombre de véhicules',m.nb_vehicules]]);
+      rendezVous=bloc('Rendez-vous et adresse',[
+        ['Lieu d’intervention',adresse(m.adresse_intervention,m.ville_intervention)],
+        ['Période',[m.date_intervention?_dvDate(m.date_intervention):'',m.date_fin_intervention&&m.date_fin_intervention!==m.date_intervention?_dvDate(m.date_fin_intervention):''].filter(Boolean).join(' au ')],
+        ['Horaires',m.heure_intervention||[m.heure_debut_intervention,m.heure_fin_intervention].filter(Boolean).join(' – ')]]);
+    }else if(transport){
+      const vehicule=[m.marque_modele,m.immatriculation].filter(Boolean).join(' · ');
+      const autre=[m.restit_marque_modele,m.restit_immatriculation].filter(Boolean).join(' · ');
+      vehicules=bloc('Véhicule'+(suivi.retour&&autre&&autre!==vehicule?'s':''),[['Véhicule concerné',vehicule],['Véhicule à restituer',suivi.retour&&autre!==vehicule?autre:'']]);
+      rendezVous=bloc('Adresses de rendez-vous',[['Prise en charge',adresse(m.adresse_depart,m.ville_depart)],['Livraison',adresse(m.adresse_arrivee,m.ville_arrivee)],['Restitution',suivi.retour?m.adresse_restitution:'']]);
+    }else{
+      rendezVous=bloc('Rendez-vous et adresse',[['Lieu',_missionLieuClient(m)],['Date prévue',_missionDateClient(m)]]);
     }
-    else {champs.push(['Lieu',_missionLieuClient(m)],['Date prévue',_missionDateClient(m)]);}
-    if(!surPlace&&_suiviMissionClient(m).retour){
-      champs.push(['Adresse de restitution',m.adresse_restitution]);
-      const autreVehicule=[m.restit_marque_modele,m.restit_immatriculation].filter(Boolean).join(' · ');
-      if(autreVehicule&&autreVehicule!==[m.marque_modele,m.immatriculation].filter(Boolean).join(' · '))champs.push(['Véhicule à restituer',autreVehicule]);
-    }
-    if(m.consignes)champs.push(['Consignes',m.consignes]);
-    zone.innerHTML=_etapesMissionClient(m)+champs.filter(c=>c[1]!==null&&c[1]!==undefined&&c[1]!=='').map(c=>'<div class="detail-row"><span class="detail-label">'+escapeHtml(c[0])+'</span><span class="detail-val" style="white-space:pre-line">'+escapeHtml(String(c[1]))+'</span></div>').join('');
-    zone.insertAdjacentHTML('beforeend','<button class="btn btn-outline" data-suivi-docs="'+escapeHtml(id)+'">Documents de la mission</button>');
+    zone.innerHTML='<section class="hc-recap-identite"><div><small>Mission · '+escapeHtml(referenceMission(m)||'Référence à confirmer')+'</small><h3>'+escapeHtml(prestation)+'</h3></div><span class="hc-recap-statut" data-etat="'+escapeHtml(suivi.groupe)+'">'+escapeHtml(suivi.texte)+'</span></section>'+
+      _etapesMissionClient(m)+vehicules+rendezVous+
+      (valeur(m.consignes)?'<section class="hc-recap-bloc hc-recap-consignes"><h3>Consignes</h3><p>'+escapeHtml(String(m.consignes))+'</p></section>':'')+
+      '<section class="hc-recap-bloc hc-recap-documents"><h3>Documents</h3><p>'+ (clos?'Les documents de cette mission restent consultables.':'Retrouvez et transmettez les documents liés à cette mission.') +'</p><button type="button" class="btn btn-outline" data-suivi-docs="'+escapeHtml(id)+'">'+(clos?'Consulter les documents':'Documents de la mission')+'</button></section>';
     // Une réouverture doit toujours montrer le parcours, non l'ancien scroll.
     const modalZone=zone.closest('.modal');if(modalZone)modalZone.scrollTop=0;
     const overlay=zone.closest('.modal-overlay');if(overlay)overlay.scrollTop=0;
@@ -4033,12 +4067,12 @@ async function loadEvaluationsClient() {
   zoneH.innerHTML = evaluations.length
     ? evaluations.map(function (e) {
         const m = parMission[String(e.mission_id)] || {};
-        return '<div class="detail-row" data-evaluation="' + escapeHtml(e.id) + '">'
-          + '<span class="detail-label">' + escapeHtml(referenceMission(m) || 'Mission') + ' · ' + escapeHtml(_dvDate(e.created_at))
-          + (m.convoyeur_prenom ? ' · ' + escapeHtml(m.convoyeur_prenom) : '') + '</span>'
-          + '<span class="detail-val"><span class="badge badge-done">' + escapeHtml(String(e.note_totale)) + '/20</span>'
-          + (e.commentaire ? '<div style="font-size:.8rem;color:#555;margin-top:4px">' + escapeHtml(e.commentaire) + '</div>' : '')
-          + '</span></div>';
+        return '<article class="hc-client-avis" data-evaluation="' + escapeHtml(e.id) + '">'
+          + '<div class="hc-client-avis-identite"><strong>' + escapeHtml(referenceMission(m) || 'Mission') + '</strong>'
+          + '<small>' + escapeHtml(_dvDate(e.created_at)) + (m.convoyeur_prenom ? ' · ' + escapeHtml(m.convoyeur_prenom) : '') + '</small></div>'
+          + '<span class="badge badge-done hc-client-avis-note">' + escapeHtml(String(e.note_totale)) + '/20</span>'
+          + (e.commentaire ? '<p class="hc-client-avis-commentaire">' + escapeHtml(e.commentaire) + '</p>' : '')
+          + '</article>';
       }).join('')
     : '<div class="fid-note" id="client-evaluations-historique-vide">Aucune évaluation envoyée pour l\'instant.</div>';
 }
@@ -11606,20 +11640,20 @@ function _rendreTableDemandesDevis(liste) {
     var trajet = _resumeTrajetListe(c);
     var vehicule = c.marque_modele ? c.marque_modele : _dv(c.type_vehicule);
     var nonLue = !c.vue_admin_at;
-    html += '<tr' + (nonLue ? ' class="demande-non-lue"' : '') + '>' +
-      '<td>' + _dvDate(c.created_at) + '</td>' +
-      '<td><b>' + _escapeHtml(_dv(c.numero_client)) + '</b></td>' +
-      '<td>' + (nonLue ? '<span class="pastille-non-lue" title="Non lu"></span><span style="color:#9F2943;font-size:.7rem;font-weight:700;margin-right:5px">Non lu</span>' : '') +
+    html += '<tr class="hc-devis-ligne'+(nonLue?' demande-non-lue':'')+'">' +
+      '<td class="hc-devis-recue" data-label="Reçue le">' + _dvDate(c.created_at) + '</td>' +
+      '<td class="hc-devis-numero" data-label="N° client"><b>' + _escapeHtml(_dv(c.numero_client)) + '</b></td>' +
+      '<td class="hc-devis-identite" data-label="Client">' + (nonLue ? '<span class="hc-devis-nonlu"><span class="hc-devis-notif-icon" aria-hidden="true">!</span>Non lu</span>' : '') +
         '<span class="nom-client">' + _escapeHtml(_hcIdentiteClient(c)) + '</span>' +
-        '<div style="font-size:.75rem;color:#888">' + _escapeHtml(_dv(c.email)) + '</div></td>' +
-      '<td>' + _escapeHtml(c.type_client === 'pro' ? 'Pro' : 'Particulier') + '</td>' +
-      '<td><span class="badge-service">' + _escapeHtml(_libelleService(c)) + '</span></td>' +
-      '<td>' + _escapeHtml(trajet) + '</td>' +
-      '<td>' + _escapeHtml(_dv(vehicule)) + '</td>' +
-      '<td>' + _dvDate(_dateSouhaiteeListe(c)) + '</td>' +
-      '<td>' + _statutDevisBadge(statut, d) + '</td>' +
-      '<td>' + _badgesInfosDemande(c.id) + (window.HCMissions?HCMissions.badge(c.id):'') + '</td>' +
-      '<td><button class="btn btn-sm btn-primary" ' + actionHtml('ouvrirFicheDemande', [c.id]) + '>Ouvrir</button></td>' +
+        '<div class="hc-devis-email">' + _escapeHtml(_dv(c.email)) + '</div></td>' +
+      '<td class="hc-devis-type" data-label="Type">' + _escapeHtml(c.type_client === 'pro' ? 'Pro' : 'Particulier') + '</td>' +
+      '<td class="hc-devis-service" data-label="Service"><span class="badge-service">' + _escapeHtml(_libelleService(c)) + '</span></td>' +
+      '<td class="hc-devis-trajet" data-label="Trajet">' + _escapeHtml(trajet) + '</td>' +
+      '<td class="hc-devis-vehicule" data-label="Véhicule">' + _escapeHtml(_dv(vehicule)) + '</td>' +
+      '<td class="hc-devis-date" data-label="Date souhaitée">' + _dvDate(_dateSouhaiteeListe(c)) + '</td>' +
+      '<td class="hc-devis-cell-statut" data-label="Statut">' + _statutDevisBadge(statut, d) + '</td>' +
+      '<td class="hc-devis-informations" data-label="Informations">' + _badgesInfosDemande(c.id) + (window.HCMissions?HCMissions.badge(c.id):'') + '</td>' +
+      '<td class="hc-devis-action"><button class="btn btn-sm btn-primary" ' + actionHtml('ouvrirFicheDemande', [c.id]) + '>Ouvrir</button></td>' +
       '</tr>';
   });
   tbody.innerHTML = html;
@@ -16223,6 +16257,7 @@ function declencherChampFichier(id) {
 <script src="assets/suivi-final.js"></script>
 <script src="assets/notifications-espaces.js"></script>
 <link rel="stylesheet" href="assets/parcours-comptes.css">
+<link rel="stylesheet" href="assets/presentation-v23.css">
 <link rel="stylesheet" href="assets/signalements.css">
 <script src="assets/signalements.js"></script>
 </body>
