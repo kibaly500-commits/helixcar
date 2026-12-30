@@ -1495,7 +1495,8 @@ body.scroll-verrouille { overflow: hidden; }
       <!-- ADMIN: Dashboard -->
       <div class="page" id="page-admin-dashboard">
         <section class="card" id="hc-email-recette-card" style="display:none;margin-bottom:16px">
-          <div class="card-header"><div><div class="card-title">Suivi des e-mails</div><div class="card-sub">Recette Resend · adresses de test uniquement</div></div><button type="button" class="btn btn-outline btn-sm" onclick="chargerCourrielsRecetteAdmin()">Actualiser</button></div>
+          <div class="card-header"><div><div class="card-title">Suivi des e-mails</div><div class="card-sub">Mode test uniquement · aucun e-mail réel aux clients</div></div><button type="button" class="btn btn-outline btn-sm" onclick="chargerCourrielsRecetteAdmin()">Actualiser</button></div>
+          <div class="card-sub" style="padding:0 16px 8px;line-height:1.55">Suivez séparément le mail destiné au client et celui destiné à HelixCar. Une remise confirmée signifie que la messagerie l’a accepté, pas qu’il a été lu.</div>
           <div class="card-body" id="hc-email-recette-liste" role="status" aria-live="polite"></div>
         </section>
 
@@ -9037,16 +9038,28 @@ async function chargerCourrielsRecetteAdmin(){
     if(r.error||!Array.isArray(r.data))throw Error('lecture');
     if(!r.data.length){card.style.display='none';zone.replaceChildren();return;}
     card.style.display='';zone.replaceChildren();
-    var labels={pending:'À envoyer',sending:'En cours',retry:'Nouvelle tentative prévue',failed:'Échec à traiter',reconcile:'À rapprocher',accepted:'Accepté par Resend'};
-    var remises={sent:'Envoyé',delivered:'Remis au serveur destinataire',delayed:'Livraison retardée',bounced:'Adresse refusée',complained:'Signalé comme indésirable',failed:'Échec de livraison',suppressed:'Envoi bloqué'};
+    var labels={pending:'À envoyer',sending:'Envoi en cours',retry:'Nouvelle tentative prévue',failed:'Échec d’envoi · à traiter',reconcile:'Envoi à vérifier',accepted:'Envoyé · remise non confirmée'};
+    var remises={sent:'Envoyé · remise en attente',delivered:'Remise confirmée',delayed:'En retard · livraison en cours',bounced:'Adresse refusée · à traiter',complained:'Signalé comme indésirable · à traiter',failed:'Échec de livraison · à traiter',suppressed:'Envoi bloqué · à traiter'};
+    var types={
+      qa_admin_demande:['À HelixCar','Notification de nouvelle demande'],
+      qa_client_confirmation:['Au client','Confirmation de demande'],
+      qa_statut_remise:['À HelixCar Pro','Test technique de remise']
+    };
     r.data.forEach(function(row){
-       var bloc=document.createElement('div');bloc.style.cssText='display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:12px 0;border-bottom:1px solid var(--border,#d8dfe8)';
+       var bloc=document.createElement('div');bloc.style.cssText='display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 14px;padding:14px 0;border-bottom:1px solid var(--border,#d8dfe8)';
        var txt=document.createElement('div');txt.style.cssText='min-width:0;flex:1 1 190px;overflow-wrap:anywhere';
-       var nom=document.createElement('strong');nom.textContent=row.type==='qa_admin_demande'?'Notification admin':'Confirmation client';txt.appendChild(nom);
+       var type=types[row.type]||['Destinataire','E-mail de test'];
+       var nom=document.createElement('strong');nom.textContent=type[0];txt.appendChild(nom);
+       var objet=document.createElement('div');objet.textContent=type[1];objet.style.cssText='font-size:.92rem;margin:3px 0';txt.appendChild(objet);
        var meta=document.createElement('div');meta.className='card-sub';meta.textContent=(row.reference||'')+' · '+Number(row.tentatives||0)+' tentative(s)';txt.appendChild(meta);
-       var statut=document.createElement('div');statut.style.cssText='font-size:.86rem;font-weight:650;overflow-wrap:anywhere';
-       statut.textContent=remises[row.remise]||labels[row.etat]||'État indisponible';
-       if(row.erreur&&row.etat==='accepted'&&!remises[row.remise])statut.textContent+=' · vérification en attente';
+       var statut=document.createElement('div');statut.style.cssText='font-size:.86rem;font-weight:650;overflow-wrap:anywhere;flex:0 1 255px;min-width:0';
+       var titre=document.createElement('div');titre.textContent=remises[row.remise]||labels[row.etat]||'État indisponible';statut.appendChild(titre);
+       var detail=document.createElement('div');detail.className='card-sub';detail.style.cssText='font-weight:400;margin-top:3px';
+       if(row.remise==='delivered'){detail.textContent='Accepté par la messagerie destinataire';}
+       else if(row.etat==='accepted'&&!remises[row.remise]){detail.textContent=row.type==='qa_statut_remise'?'En attente du retour de livraison':'Ancien test : suivi automatique non disponible';}
+       else if(['bounced','failed','suppressed','complained'].includes(row.remise)||row.etat==='failed'){detail.textContent='Vérifier le motif et l’adresse du destinataire';}
+       else if(row.remise==='delayed'){detail.textContent='Surveiller la remise avant toute relance';}
+       if(detail.textContent)statut.appendChild(detail);
        bloc.append(txt,statut);zone.appendChild(bloc);
     });
   }catch(e){if(!valide())return;card.style.display='';zone.textContent='Suivi des e-mails momentanément indisponible. Actualisez pour réessayer.';}
