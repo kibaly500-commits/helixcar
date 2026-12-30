@@ -24797,6 +24797,62 @@ body:not(.hc-integre) > #accueil .hero2-panel .hero2-panel-progress-stage::after
   }
 }
 </style>
+<style id="hc-vitrine-integration-v35" media="screen">
+/* V35 : uniquement l'expérience sur ordinateur. La bande défilante fait
+   visuellement partie du même ensemble que l'accueil et le film.
+   Le mobile, les animations, le média et les autres blocs restent intacts. */
+@media (min-width:901px){
+  body:not(.hc-integre) > .slogan-band {
+    background:linear-gradient(180deg,#0B182B,#102038);
+    border-top:0; border-bottom:0; padding:5px 0;
+  }
+  body:not(.hc-integre) > .slogan-band::before {
+    background:linear-gradient(90deg,#102038,rgba(16,32,56,0));
+  }
+  body:not(.hc-integre) > .slogan-band::after {
+    background:linear-gradient(-90deg,#102038,rgba(16,32,56,0));
+  }
+  body:not(.hc-integre) > .slogan-band .slogan-group {
+    border-right-color:rgba(188,202,221,.13);
+  }
+  body:not(.hc-integre) > .slogan-band .slogan-group-label {
+    color:#9CC8FF;
+  }
+  body:not(.hc-integre) > .slogan-band .slogan-group-label::before {
+    background:#C86A79;
+  }
+  body:not(.hc-integre) > .slogan-band :is(.slogan-item,.slogan-group--brands .slogan-item,.slogan-group--services .slogan-item,.slogan-group--commitments .slogan-item) {
+    color:#BDCCDE;
+  }
+  body:not(.hc-integre) > .slogan-band .slogan-separator {
+    background:#7388A5;
+  }
+  body:not(.hc-integre) > .slogan-band .slogan-dot {
+    border-color:#C86A79;
+  }
+
+  /* Pas de cassure entre deux fonds : la dernière teinte du dégradé est
+     exactement celle de la surface derrière les cartes. Le fondu se fait
+     progressivement à la hauteur du film. */
+  body:not(.hc-integre) > #services {
+    background:
+      linear-gradient(180deg,#102038 0%,#1B3657 30%,#416386 53%,#A8BCD5 76%,#F2F6FB 100%) top center / 100% clamp(520px,calc(220px + 39vw),970px) no-repeat,
+      #F2F6FB!important;
+  }
+  body:not(.hc-integre) > #services .services-intro .section-h2 {
+    color:#F6F9FF;
+  }
+  body:not(.hc-integre) > #services .services-intro .section-sub {
+    color:#D5E1F0;
+  }
+  /* Fin cadre à deux niveaux : intégré au bleu de la section, pas d'ombre
+     flottante. Bordures externes sans modification des dimensions du film,
+     du caption, de son poster ni de ses contrôles. */
+  body:not(.hc-integre) > #services .services-showcase {
+    box-shadow:0 0 0 6px #1B3657,0 0 0 7px #829CB9,0 0 0 10px rgba(27,54,87,.09);
+  }
+}
+</style>
 </body>
 
 </html>
