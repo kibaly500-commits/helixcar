@@ -5635,7 +5635,6 @@ body.hc-modal-open > *:not(.modal-overlay)::after {
 
           <div class="hero2-panel-km">463<span> km</span></div>
           <div class="hero2-panel-tagline">Une mission. Zéro détour.</div>
-          <div class="hero2-panel-meta">Véhicule de luxe · Suivi temps réel</div>
 
           <div class="hero2-route">
             <div class="hero2-route-point">
@@ -24473,6 +24472,159 @@ body:not(.hc-integre) > #renfort-ponctuel .renfort-confirm > span:last-child {
 body:not(.hc-integre) > #renfort-ponctuel .renfort-confirm strong::after {content:none;}
 body:not(.hc-integre) > #renfort-ponctuel .renfort-confirm span span {
   color:#BCCADD; min-width:0; white-space:normal;
+}
+</style>
+<style id="hc-vitrine-finitions-v31" media="screen">
+/* V31 — ultime retouche de la vitrine validée, aucun changement des espaces,
+   de la connexion elle-même, du logo, des documents ou des médias. */
+body:not(.hc-integre) > nav a.nav-account-action,
+body:not(.hc-integre) > nav a.nav-account-action:is(:hover,:focus-visible) {
+  color:#102038!important;
+}
+body:not(.hc-integre) > #services .service-card:nth-child(1) .btn-outline {
+  color:#fff!important; border-color:#fff!important;
+}
+body:not(.hc-integre) > #services .service-card:nth-child(1) .btn-outline:is(:hover,:focus-visible) {
+  color:#fff!important; border-color:#fff!important; background:rgba(255,255,255,.09);
+}
+
+/* Mission type : même déplacement et même marqueur lumineux sur les deux
+   représentations. Le parcours à étapes est synchronisé sur la barre
+   Paris/Lyon : 0–44 %, puis 44–88 %, et extinction simultanée. */
+body:not(.hc-integre) > #accueil .hero2-panel-progress-marker {
+  background:#F6F9FF; border-color:#9CC8FF;
+  box-shadow:0 0 0 3px rgba(156,200,255,.15),0 0 8px rgba(156,200,255,.55);
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line {
+  height:2px; overflow:visible; border-radius:2px;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line::after {
+  left:0; right:auto; top:0; bottom:0; width:0; border-radius:inherit;
+  background:linear-gradient(90deg,#397BC3,#B53245)!important;
+  transform:none; filter:drop-shadow(0 0 4px rgba(111,174,255,.35));
+  animation:hc-v31-route-fill-first 8.5s linear infinite;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(4)::after {
+  animation-name:hc-v31-route-fill-second;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line::before {
+  content:""; position:absolute; z-index:3; top:50%; left:0;
+  width:9px; height:9px; box-sizing:border-box; border-radius:50%;
+  border:2px solid #9CC8FF; background:#F6F9FF;
+  transform:translate(-50%,-50%); pointer-events:none;
+  box-shadow:0 0 0 3px rgba(156,200,255,.15),0 0 8px rgba(156,200,255,.55);
+  animation:hc-v31-route-marker-first 8.5s linear infinite;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line:nth-child(4)::before {
+  animation-name:hc-v31-route-marker-second;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot {
+  width:9px; height:9px; box-sizing:border-box; border:2px solid #9CC8FF;
+  background:#F6F9FF; opacity:1;
+  box-shadow:0 0 0 3px rgba(156,200,255,.12),0 0 8px rgba(156,200,255,.35);
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot.is-muted {
+  background:#20344A; border-color:#7088A2; opacity:.72; box-shadow:none;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(3) .hero2-route-dot {
+  animation:hc-v31-route-stage-middle 8.5s linear infinite;
+}
+body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-point:nth-child(5) .hero2-route-dot {
+  animation:hc-v31-route-stage-end 8.5s linear infinite;
+}
+@keyframes hc-v31-route-fill-first {
+  0% {width:0;opacity:.65;} 44%,88% {width:100%;opacity:1;} 96%,100% {width:100%;opacity:0;}
+}
+@keyframes hc-v31-route-fill-second {
+  0%,44% {width:0;opacity:.65;} 88% {width:100%;opacity:1;} 96%,100% {width:100%;opacity:0;}
+}
+@keyframes hc-v31-route-marker-first {
+  0% {left:0;opacity:.65;} 43.99% {left:100%;opacity:1;} 44%,100% {left:100%;opacity:0;}
+}
+@keyframes hc-v31-route-marker-second {
+  0%,43.99% {left:0;opacity:0;} 44% {left:0;opacity:1;} 88% {left:100%;opacity:1;} 96%,100% {left:100%;opacity:0;}
+}
+@keyframes hc-v31-route-stage-middle {
+  0%,43.99%,100% {background:#20344A;border-color:#7088A2;opacity:.72;box-shadow:none;}
+  44%,94% {background:#F6F9FF;border-color:#9CC8FF;opacity:1;box-shadow:0 0 0 3px rgba(156,200,255,.12);}
+}
+@keyframes hc-v31-route-stage-end {
+  0%,87.99%,100% {background:#20344A;border-color:#7088A2;opacity:.72;box-shadow:none;}
+  88%,94% {background:#F6F9FF;border-color:#9CC8FF;opacity:1;box-shadow:0 0 0 3px rgba(156,200,255,.12);}
+}
+
+/* Mise en relation : indications bleu doux, sans gros encadrements rouges.
+   Les instants exacts d'apparition et les mouvements de V30 sont gardés. */
+body:not(.hc-integre) > #renfort-ponctuel .renfort-match::before {
+  background:rgba(82,137,205,.07);
+}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profile {
+  border-color:rgba(156,200,255,.19); background:rgba(156,200,255,.035);
+}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(1){animation-name:hc-v31-criterion-1;}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(2){animation-name:hc-v31-criterion-2;}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(3){animation-name:hc-v31-criterion-3;}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-avatar {
+  background:rgba(156,200,255,.13);color:#fff;
+}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-avatar:nth-child(1) {color:#fff;}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(1) .renfort-avatar{animation-name:hc-v31-check-1;}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(2) .renfort-avatar{animation-name:hc-v31-check-2;}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-profile:nth-child(3) .renfort-avatar{animation-name:hc-v31-check-3;}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-confirm {
+  background:#142D49;border-color:rgba(156,200,255,.32);box-shadow:none;
+}
+body:not(.hc-integre) > #renfort-ponctuel .renfort-live {
+  box-shadow:0 0 0 0 rgba(156,200,255,.4);animation-name:hc-v31-renfort-pulse;
+}
+@keyframes hc-v31-renfort-pulse {
+  70% {box-shadow:0 0 0 8px rgba(156,200,255,0);}
+  100% {box-shadow:0 0 0 0 rgba(156,200,255,0);}
+}
+@keyframes hc-v31-criterion-1 {
+  0%,7%,94%,100% {opacity:.55;border-color:rgba(156,200,255,.13);background:rgba(156,200,255,.03);transform:translateY(4px);}
+  12%,86% {opacity:1;border-color:rgba(156,200,255,.32);background:rgba(90,145,211,.10);transform:none;}
+}
+@keyframes hc-v31-criterion-2 {
+  0%,25%,94%,100% {opacity:.55;border-color:rgba(156,200,255,.13);background:rgba(156,200,255,.03);transform:translateY(4px);}
+  30%,86% {opacity:1;border-color:rgba(156,200,255,.32);background:rgba(90,145,211,.10);transform:none;}
+}
+@keyframes hc-v31-criterion-3 {
+  0%,43%,94%,100% {opacity:.55;border-color:rgba(156,200,255,.13);background:rgba(156,200,255,.03);transform:translateY(4px);}
+  48%,86% {opacity:1;border-color:rgba(156,200,255,.32);background:rgba(90,145,211,.10);transform:none;}
+}
+@keyframes hc-v31-check-1 {
+  0%,7%,94%,100% {background:rgba(156,200,255,.13);box-shadow:none;}
+  12%,86% {background:#18549A;box-shadow:0 0 0 3px rgba(156,200,255,.10);}
+}
+@keyframes hc-v31-check-2 {
+  0%,25%,94%,100% {background:rgba(156,200,255,.13);box-shadow:none;}
+  30%,86% {background:#18549A;box-shadow:0 0 0 3px rgba(156,200,255,.10);}
+}
+@keyframes hc-v31-check-3 {
+  0%,43%,94%,100% {background:rgba(156,200,255,.13);box-shadow:none;}
+  48%,86% {background:#18549A;box-shadow:0 0 0 3px rgba(156,200,255,.10);}
+}
+/* Respect du réglage système : repères statiques et lisibles, sans effet
+   mouvant ni régression pour les personnes sensibles au mouvement. */
+@media (prefers-reduced-motion:reduce) {
+  body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line::before {animation:none!important;display:none;}
+  body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-line::after {animation:none!important;width:100%;opacity:1;transform:none;}
+  body:not(.hc-integre) > #accueil .hero2-panel .hero2-route-dot {animation:none!important;background:#F6F9FF;border-color:#9CC8FF;opacity:1;}
+  body:not(.hc-integre) > #renfort-ponctuel :is(.renfort-profile,.renfort-avatar,.renfort-live) {animation:none!important;opacity:1;transform:none;}
+  body:not(.hc-integre) > #renfort-ponctuel .renfort-profile {border-color:rgba(156,200,255,.32);background:rgba(90,145,211,.10);}
+  body:not(.hc-integre) > #renfort-ponctuel .renfort-avatar {background:#18549A;}
+}
+/* Le repère médian de la barre Paris/Lyon s'illumine à la même étape
+   et de la même façon que le repère « Suivi en direct ». */
+body:not(.hc-integre) > #accueil .hero2-panel-progress-stage {
+  animation:hc-v31-route-stage-middle 8.5s linear infinite;
+}
+@media (prefers-reduced-motion:reduce) {
+  body:not(.hc-integre) > #accueil .hero2-panel-progress-stage {
+    animation:none!important;background:#F6F9FF;border-color:#9CC8FF;opacity:1;
+    box-shadow:0 0 0 3px rgba(156,200,255,.12);
+  }
 }
 </style>
 </body>
