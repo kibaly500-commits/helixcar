@@ -3276,8 +3276,11 @@ function ouvrirNouvelleDemande() {
   if (!cadre) { window.location.href = 'index.html?nouvelle-demande=1'; return; }
   // Rechargé à chaque ouverture : le brouillon et la reprise restent
   // ceux du formulaire lui-même, jamais un état gardé ici.
-  if (cadre.getAttribute('src') !== 'index.html?nouvelle-demande=1&integre=1') {
-    cadre.setAttribute('src', 'index.html?nouvelle-demande=1&integre=1');
+  const qaRun = new URLSearchParams(location.search).get('hc_qa_request') || '';
+  const qaActif = location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(qaRun);
+  const srcDemande = 'index.html?nouvelle-demande=1&integre=1' + (qaActif ? '&hc_qa_request='+encodeURIComponent(qaRun) : '');
+  if (cadre.getAttribute('src') !== srcDemande) {
+    cadre.setAttribute('src', srcDemande);
   }
   window._hcCadreMode = 'demande';
   const titre = document.getElementById('client-cadre-titre');
