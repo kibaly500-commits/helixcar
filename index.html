@@ -20432,8 +20432,25 @@ function _hcDestinationApresConnexion() {
   if (params.get('connexion') === '1' && /^[A-Za-z0-9_-]{20,256}$/.test(lien || '')) return 'devis.html#token=' + encodeURIComponent(lien);
   return 'dashboard.html';
 }
+// Un lien de parrainage ne contient qu'un code public canonique, jamais une
+// identité, un lien externe ou un déclenchement de devis/compte. Un brouillon
+// ou un code déjà saisi est conservé : le destinataire reste libre du choix.
+function _hcOuvrirLienParrainage(params) {
+  if (params.has('connexion') || params.has('nouvelle-demande') || params.has('admin-client')) return false;
+  var codes = params.getAll('parrainage');
+  if (codes.length !== 1 || !/^HC[0-9]{4}$/.test(codes[0])) return false;
+  openModal('client');
+  var champ = document.getElementById('parr-code-input');
+  if (champ && !String(champ.value || '').trim()) {
+    champ.value = codes[0];
+    champ.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  return true;
+}
 window.addEventListener('DOMContentLoaded', function () {
-  if (new URLSearchParams(window.location.search || '').get('connexion') === '1') ouvrirEspaceOuConnexion();
+  var params = new URLSearchParams(window.location.search || '');
+  if (params.get('connexion') === '1') ouvrirEspaceOuConnexion();
+  else _hcOuvrirLienParrainage(params);
   var p = document.getElementById('hc-passkey-login');
   if (p && window.HCAuthSession.canPasskeys(_sb)) p.style.display = 'block';
 });

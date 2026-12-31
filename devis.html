@@ -353,6 +353,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/auth-session.js"></script>
+<script src="assets/contracts-recette-v58.js"></script>
 <script>
 (function () {
   "use strict";
@@ -806,6 +807,7 @@
     if(stripeQa && devis.paiement_statut==='paye') html+='<section class="paiement-recette"><h2>Votre document de paiement</h2><p>Document TEST sans valeur fiscale.</p><button class="bouton bouton-pdf" id="document-paiement-test">Ouvrir le document TEST</button><p id="document-message" role="status"></p></section>';
 
     zone.innerHTML = html;
+    if(window.HCContractsRecipe) window.HCContractsRecipe.quote(zone,devis);
     afficherToutesLesPagesSurMobile(devis);
 
     var boutonAccepter = document.getElementById('bouton-accepter-devis');
@@ -833,6 +835,7 @@
   }
 
   async function payerStripe(id){
+    if(window.HCContractsRecipe){var v=await window.HCContractsRecipe.request({action:"simulate_payment",quoteId:id});var msg=document.getElementById("stripe-resultat");if(msg)msg.textContent=v.message;return;}
     if(enCoursTraitement)return;
     enCoursTraitement=true;
     var bouton=document.getElementById('bouton-payer-stripe'),sortie=document.getElementById('stripe-resultat');
@@ -851,6 +854,7 @@
   }
 
   async function simulerPaiement(devis,scenario){
+    if(window.HCContractsRecipe){var v=await window.HCContractsRecipe.request({action:"simulate_payment",quoteId:devis.id,scenario:scenario});var msg=document.getElementById("paiement-recette-resultat");if(msg)msg.textContent=v.message;return;}
     if(enCoursTraitement)return; enCoursTraitement=true;
     var boutons=Array.from(document.querySelectorAll('[data-scenario]'));boutons.forEach(function(b){b.disabled=true;});
     var sortie=document.getElementById('paiement-recette-resultat');if(sortie)sortie.textContent='Simulation en cours…';
@@ -934,6 +938,10 @@
     zone.querySelector('.etat-simple').appendChild(lien);
   }
   async function requeteAuthentifiee(options) {
+    if(window.HCContractsRecipe) {
+      var simulation=await window.HCContractsRecipe.request({action:"quote_action",quote:JSON.parse(options.body)});
+      return new Response(JSON.stringify(simulation),{status:simulation.ok?200:409,headers:{"Content-Type":"application/json"}});
+    }
     var session = null;
     try { var res = authDevis && await authDevis.auth.getSession(); session = res && res.data && res.data.session; } catch (e) {}
     stripeQa = String(session && session.user && session.user.email || '').trim().toLowerCase() === 'helixcarpro+qa-final01@gmail.com' && [

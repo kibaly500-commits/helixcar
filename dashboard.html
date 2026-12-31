@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>HelixCar</title>
 <script src="assets/documents-mission.js"></script>
+<script src="assets/contracts-recette-v58.js"></script>
 <script src="assets/mission-faits.js"></script>
 <script src="assets/missions-partenaire.js"></script>
 <script src="assets/fin-mission-suivi.js"></script>
@@ -3770,6 +3771,7 @@ async function ouvrirRecapMissionClient(id) {
     zone.innerHTML='<section class="hc-recap-identite"><div><small>Mission · '+escapeHtml(referenceMission(m)||'Référence à confirmer')+'</small><h3>'+escapeHtml(prestation)+'</h3></div><span class="hc-recap-statut" data-etat="'+escapeHtml(suivi.groupe)+'">'+escapeHtml(suivi.texte)+'</span></section>'+
       _etapesMissionClient(m)+vehicules+rendezVous+
       (valeur(m.consignes)?'<section class="hc-recap-bloc hc-recap-consignes"><h3>Consignes</h3><p>'+escapeHtml(String(m.consignes))+'</p></section>':'')+
+      (window.HCAnnulationRecette?.active()?window.HCAnnulationRecette.button(m,'client'):'')+
       '<section class="hc-recap-bloc hc-recap-documents"><h3>Documents</h3><p>'+ (clos?'Les documents de cette mission restent consultables.':'Retrouvez et transmettez les documents liés à cette mission.') +'</p><button type="button" class="btn btn-outline" data-suivi-docs="'+escapeHtml(id)+'">'+(clos?'Consulter les documents':'Documents de la mission')+'</button></section>';
     // Une réouverture doit toujours montrer le parcours, non l'ancien scroll.
     const modalZone=zone.closest('.modal');if(modalZone)modalZone.scrollTop=0;
@@ -4721,7 +4723,14 @@ async function chargerFideliteClient() {
     .select('id, points, motif, detail, created_at')
     .order('created_at', { ascending: false }).limit(50);
   if (hist.error) throw new Error(hist.error.message);
-  return { fidelite: (vue.data || [])[0] || null, mouvements: hist.data || [], recompenses: boxes.data || [] };
+  // Lecture optionnelle du compte Auth, sans paramètre ni déduction locale.
+  // Une panne de parrainage ne masque pas les points et box déjà validés.
+  var codeParrainage = null;
+  try {
+    var parrainage = await sbAuth.rpc('hc_mon_code_parrainage');
+    if (!parrainage.error && typeof parrainage.data === 'string' && /^HC[0-9]{4}$/.test(parrainage.data)) codeParrainage = parrainage.data;
+  } catch (_) {}
+  return { fidelite: (vue.data || [])[0] || null, mouvements: hist.data || [], recompenses: boxes.data || [], codeParrainage: codeParrainage };
 }
 
 // Les valeurs serveur, contrôlées une fois pour toutes. null si la
@@ -4851,6 +4860,28 @@ function _fidHtmlHistorique(mouvements) {
   }).filter(Boolean));
 }
 
+// L'origine de partage est exclusivement une origine HelixCar vérifiée.
+// En recette, ne jamais envoyer le lien vers la production ou un domaine étranger.
+function _fidLienParrainage(code) {
+  if (typeof code !== 'string' || !/^HC[0-9]{4}$/.test(code)) return null;
+  try {
+    var o = window.location.origin;
+    if (['https://helixcar.vercel.app','https://helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'].indexOf(o) === -1) return null;
+    var u = new URL('/',o);
+    u.searchParams.set('parrainage',code);
+    return u.href;
+  } catch (_) { return null; }
+}
+function _fidHtmlParrainage(code) {
+  if (typeof code !== 'string' || !/^HC[0-9]{4}$/.test(code)) return '';
+  var lien = _fidLienParrainage(code);
+  var html = '<div class="detail-row"><span class="detail-label">Votre code de parrainage</span><strong class="detail-val">' + escapeHtml(code) + '</strong></div>'
+    + '<p class="fid-note">Partagez ce code pour que votre filleul puisse le saisir lors de sa demande.</p>';
+  if (lien) html += '<button type="button" class="btn btn-outline btn-sm" id="fid-parrainage-copier" style="min-height:44px">Copier mon lien</button>'
+    + '<p class="fid-note" id="fid-parrainage-resultat" role="status"></p>';
+  return html;
+}
+
 function rendreFidelitePage(donnees) {
   var zone = document.getElementById('client-fidelite-page');
   if (!zone) return;
@@ -4859,12 +4890,24 @@ function rendreFidelitePage(donnees) {
   zone.innerHTML =
       '<div class="card"><div class="card-header"><div><div class="card-title">Programme de fidélité</div>'
     + '<div class="card-sub">Vos points, calculés par HelixCar à partir de vos prestations terminées.</div></div></div>'
-    + _fidHtmlResume(o) + '</div>'
+    + _fidHtmlResume(o) + _fidHtmlParrainage(donnees && donnees.codeParrainage) + '</div>'
     + '<div class="card">'
     + _fidHtmlPaliers(o) + '</div>'
     + _fidHtmlBoxMystere(o,(donnees && donnees.recompenses)||[])
     + '<div class="card"><div class="card-header"><div class="card-title">Historique des points</div></div>'
     + _fidHtmlHistorique((donnees && donnees.mouvements) || []) + '</div>';
+  var copier = document.getElementById('fid-parrainage-copier');
+  if (copier) copier.addEventListener('click', async function () {
+    var note = document.getElementById('fid-parrainage-resultat');
+    var lien = _fidLienParrainage(donnees && donnees.codeParrainage);
+    if (!lien || !note) return;
+    try {
+      await navigator.clipboard.writeText(lien);
+      note.textContent = 'Lien copié.';
+    } catch (_) {
+      note.textContent = 'Copie indisponible. Vous pouvez partager votre code affiché ci-dessus.';
+    }
+  });
 }
 
 function rendreFideliteCarte(donnees) {
@@ -5330,6 +5373,8 @@ async function _hcRattacherPartenaireApresConfirmation() {
   }
 
   try {
+    // En recette locale le rattachement réel n'est jamais appelé.
+    if(window.HCContractsRecipe){window.HCContractsRecipe.activation(document.getElementById('page-convoyeur-profil'));return false;}
     const { data, error } = await sbAuth.rpc('ajouter_role_partenaire', {
       p_convoyeur_id: dossier
     });
@@ -5802,6 +5847,7 @@ function showPage(id, options) {
     window.scrollTo(0, 0);
   }
   window.dispatchEvent(new Event('hc:page'));
+  if(window.HCContractsRecipe)window.HCContractsRecipe.page(id,currentRole);
 }
 
 // ── MODALS ─────────────────────────────────────────────────
@@ -8731,6 +8777,7 @@ function voirConvoyeurSb(id) {
   chargerAvisPartenaire(id);
   window.HCCommunications?.profile(id);
   window.HCDossierPartenaire?.afficherAdmin(id,c);
+  if(window.HCContractsRecipe)window.HCContractsRecipe.adminPartner(id);
   if(window.HCParcours) HCParcours.portraitAdmin(c);
 }
 
@@ -9039,6 +9086,7 @@ async function chargerCourrielsRecetteAdmin(){
     if(!r.data.length){card.style.display='none';zone.replaceChildren();return;}
     var ancienHistorique=document.getElementById('hc-mails-historique'),ancienFiltre=document.getElementById('hc-mails-filtre');
     var historiqueOuvert=!!(ancienHistorique&&ancienHistorique.open),recherche=ancienFiltre?ancienFiltre.value:'',filtreFocus=ancienFiltre===document.activeElement;
+    var diagnosticsOuverts=new Set(Array.from(zone.querySelectorAll('details[data-hc-mail-detail][open]')).map(function(d){return d.dataset.hcMailDetail;}));
     card.style.display='';zone.replaceChildren();
     var types={
       qa_admin_demande:['À HelixCar','Notification de nouvelle demande'],
@@ -9047,7 +9095,26 @@ async function chargerCourrielsRecetteAdmin(){
     };
     var problemes={bounced:'Adresse refusée',complained:'Signalé comme indésirable',failed:'Livraison échouée',suppressed:'Envoi bloqué'};
     function estRecu(row){return row.etat==='accepted'&&!problemes[row.remise]&&(row.remise==='delivered'||!!row.reception_verifiee);}
-    function ligneMail(row,conteneur){
+    function dateCourriel(value){var t=Date.parse(value||'');return Number.isFinite(t)?new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Paris'}).format(new Date(t)):null;}
+    function ajouterDiagnostic(row,type,bloc){
+       var d=document.createElement('details');d.style.cssText='flex:1 1 100%;min-width:0;padding:8px 10px;background:var(--bg,#f4f7fa);border:1px solid var(--border,#d8dfe8);border-radius:8px;font-size:.86rem;overflow-wrap:anywhere';
+       d.dataset.hcMailDetail=[row.reference,row.type,row.cree_le||'',row.remise_le||''].join('|');d.open=diagnosticsOuverts.has(d.dataset.hcMailDetail);
+       var summary=document.createElement('summary');summary.textContent='Le destinataire ne trouve pas ce mail ?';summary.style.cssText='font-weight:650;cursor:pointer';d.appendChild(summary);
+       function ajouter(texte){var p=document.createElement('div');p.style.cssText='margin-top:7px;line-height:1.55';p.textContent=texte;d.appendChild(p);}
+       ajouter('Destinataire : '+(typeof row.adresse_destinataire==='string'&&row.adresse_destinataire?row.adresse_destinataire:type[0]+' (adresse non fournie par le suivi)'));
+       var remise=dateCourriel(row.remise_le),accepte=dateCourriel(row.accepte_le),preuve=dateCourriel(row.reception_verifiee);
+       if(accepte)ajouter('Envoi accepté : '+accepte);
+       if(remise)ajouter('Dernier événement de remise : '+remise);
+       if(estRecu(row)&&preuve)ajouter('Réception vérifiée le '+preuve+'. Cela ne confirme pas la lecture.');
+       if(estRecu(row)&&!preuve)ajouter('Le serveur destinataire a accepté le mail. Il peut être dans les indésirables, un autre dossier ou la quarantaine.');
+       if(problemes[row.remise])ajouter('Vérifier l’adresse et le motif enregistré avant toute nouvelle émission.');
+       else if(row.action==='VERIFIER_PRESTATAIRE'||row.etat==='reconcile')ajouter('Rapprocher le résultat avec la messagerie avant toute nouvelle émission. Ne pas relancer à l’aveugle.');
+       else if(estRecu(row)){ajouter(row.type==='qa_statut_remise'?'Ceci est un mail de test technique. Ne pas renvoyer automatiquement.':'Vérifier les indésirables et le bon destinataire. Aucun renvoi automatique après remise.');}
+       else if(['CREER_ENVOI_MANQUANT','RELANCER_MEME_ENVOI','RELANCER_APRES_CORRECTION'].includes(row.action)&&['qa_client_confirmation','qa_admin_demande'].includes(row.type)){ajouter('La relance ciblée est disponible sur cette ligne de recette.');}
+       else ajouter('Consulter l’état de l’envoi avant de décider de la suite.');
+       bloc.appendChild(d);
+    }
+    function ligneMail(row,conteneur,avecDiagnostic){
        var bloc=document.createElement('div');bloc.style.cssText='display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 14px;padding:14px 0;border-bottom:1px solid var(--border,#d8dfe8)';
        var txt=document.createElement('div');txt.style.cssText='min-width:0;flex:1 1 190px;overflow-wrap:anywhere';
        var type=types[row.type]||['Destinataire','E-mail de test'];
@@ -9061,11 +9128,11 @@ async function chargerCourrielsRecetteAdmin(){
        envoi.textContent=envoye?'✓ Mail envoyé':['failed','missing'].includes(row.etat)?'✕ Mail non envoyé':row.etat==='retry'?'↻ Nouvel envoi prévu':row.etat==='reconcile'?'? Envoi à vérifier':row.etat==='sending'?'… Envoi en cours':'… Mail à envoyer';
        statut.appendChild(envoi);
        var reception=document.createElement('div');
-       reception.textContent=recu?'✓ Mail reçu':probleme?'✕ Problème de réception':row.etat==='failed'?'✕ Mail non reçu':row.remise==='delayed'?'… Réception retardée':envoye?'… Réception à confirmer':'… Réception en attente';
+       reception.textContent=recu?(row.reception_verifiee?'✓ Réception vérifiée':'✓ Remis à la messagerie'):probleme?'✕ Problème de réception':row.etat==='failed'?'✕ Mail non reçu':row.remise==='delayed'?'… Réception retardée':envoye?'… Réception à confirmer':'… Réception en attente';
        statut.appendChild(reception);
        var detail=document.createElement('div');detail.className='card-sub';detail.style.cssText='font-weight:400;margin-top:3px';
        if(probleme){detail.textContent=probleme+' : à vérifier avant toute relance';}
-       else if(recu){detail.textContent=row.remise==='delivered'?'Confirmé par la messagerie':'Vérifié en boîte de réception';}
+       else if(recu){detail.textContent=row.reception_verifiee?'Vérifié en boîte de réception, lecture inconnue':'Accepté par le serveur destinataire, boîte non vérifiée';}
        else if(row.etat==='missing'){detail.textContent='Aucun envoi enregistré pour cette demande';}
        else if(row.etat==='failed'){detail.textContent='Problème d’envoi : à traiter';}
        else if(row.etat==='accepted'&&row.remise==='unknown'){detail.textContent='Pas encore de confirmation automatique';}
@@ -9088,17 +9155,17 @@ async function chargerCourrielsRecetteAdmin(){
          };
          statut.append(relancer,messageRelance);
        }else if(row.action==='EN_FILE'){var relanceFile=document.createElement('div');relanceFile.className='card-sub';relanceFile.textContent='Mail de test en attente de traitement.';statut.appendChild(relanceFile);}
-       bloc.append(txt,statut);conteneur.appendChild(bloc);
+       bloc.append(txt,statut);if(avecDiagnostic)ajouterDiagnostic(row,type,bloc);conteneur.appendChild(bloc);
     }
     var groupes=new Map(),diagnostics=[];
     r.data.forEach(function(row){if(row.type==='qa_statut_remise'){diagnostics.push(row);return;}var ref=row.reference||'Demande de test';if(!groupes.has(ref))groupes.set(ref,[]);groupes.get(ref).push(row);});
-    function afficherGroupe(rows,reference,conteneur){
+    function afficherGroupe(rows,reference,conteneur,avecDiagnostic){
        var groupe=document.createElement('section');groupe.style.cssText='border:1px solid var(--border,#d8dfe8);border-radius:12px;padding:12px 14px;margin:6px 0 14px';
        var titre=document.createElement('strong');titre.textContent='Demande '+reference;groupe.appendChild(titre);
        var env=rows.filter(function(r){return r.etat==='accepted';}).length,rec=rows.filter(estRecu).length;
-       var compteur=document.createElement('div');compteur.className='card-sub';compteur.style.cssText='margin-top:5px;font-weight:650';compteur.textContent=env+'/'+rows.length+' mails envoyés · '+rec+'/'+rows.length+' mails reçus';groupe.appendChild(compteur);
+       var compteur=document.createElement('div');compteur.className='card-sub';compteur.style.cssText='margin-top:5px;font-weight:650';compteur.textContent=env+'/'+rows.length+' mails envoyés · '+rec+'/'+rows.length+' mails remis';groupe.appendChild(compteur);
        if(env<rows.length||rec<rows.length){var alerte=document.createElement('div');alerte.style.cssText='font-size:.88rem;font-weight:650;margin-top:8px';var nonEnv=rows.filter(function(r){return ['missing','failed'].includes(r.etat);}).length;alerte.textContent=nonEnv?'⚠ '+nonEnv+' mail(s) non envoyé(s) — à vérifier':rows.some(estAnomalie)?'Suivi à vérifier : '+(rows.length-rec)+' réception(s) non confirmée(s)':'Envoi ou réception en cours';groupe.appendChild(alerte);}
-       rows.forEach(function(row){ligneMail(row,groupe);});conteneur.appendChild(groupe);
+       rows.forEach(function(row){ligneMail(row,groupe,avecDiagnostic);});conteneur.appendChild(groupe);
     }
     function estAnomalie(row){
        if(estRecu(row))return false;
@@ -9115,9 +9182,9 @@ async function chargerCourrielsRecetteAdmin(){
     var sommaire=document.createElement('summary');sommaire.style.cssText='cursor:pointer;font-size:.92rem;font-weight:650';sommaire.textContent='Historique des e-mails ('+demandes.length+' demande'+(demandes.length!==1?'s':'')+')';historique.appendChild(sommaire);
     var filtre=document.createElement('input');filtre.id='hc-mails-filtre';filtre.type='search';filtre.className='form-input';filtre.placeholder='Rechercher une référence (ex. HC-2026-8867)';filtre.setAttribute('aria-label','Rechercher une demande par référence');filtre.style.cssText='width:100%;margin:12px 0;min-width:0';filtre.value=recherche;historique.appendChild(filtre);
     var liste=document.createElement('div');historique.appendChild(liste);
-    function afficherHistorique(){liste.replaceChildren();var q=filtre.value.trim().toLowerCase();var resultats=demandes.filter(function(g){return g[0].toLowerCase().includes(q);});if(!resultats.length){var vide=document.createElement('div');vide.className='card-sub';vide.textContent='Aucune demande trouvée';liste.appendChild(vide);return;}resultats.forEach(function(g){afficherGroupe(g[1],g[0],liste);});}
+    function afficherHistorique(){liste.replaceChildren();var q=filtre.value.trim().toLowerCase();var resultats=demandes.filter(function(g){return g[0].toLowerCase().includes(q);});if(!resultats.length){var vide=document.createElement('div');vide.className='card-sub';vide.textContent='Aucune demande trouvée';liste.appendChild(vide);return;}resultats.forEach(function(g){afficherGroupe(g[1],g[0],liste,true);});}
     filtre.addEventListener('input',afficherHistorique);afficherHistorique();zone.appendChild(historique);if(filtreFocus&&historiqueOuvert)filtre.focus();
-    if(diagnostics.length){var d=document.createElement('details');d.style.cssText='padding:8px 0';var resume=document.createElement('summary');resume.style.cssText='cursor:pointer;font-size:.86rem';resume.textContent='Test technique (hors demandes clients)';d.appendChild(resume);diagnostics.forEach(function(row){ligneMail(row,d);});zone.appendChild(d);}
+    if(diagnostics.length){var d=document.createElement('details');d.style.cssText='padding:8px 0';var resume=document.createElement('summary');resume.style.cssText='cursor:pointer;font-size:.86rem';resume.textContent='Test technique (hors demandes clients)';d.appendChild(resume);diagnostics.forEach(function(row){ligneMail(row,d,true);});zone.appendChild(d);}
   }catch(e){if(!valide())return;card.style.display='';zone.textContent='Suivi des e-mails momentanément indisponible. Actualisez pour réessayer.';}
 }
 function chargerAccueilAdmin() {
@@ -9687,6 +9754,8 @@ function loadMissions() {
         }
         interventions.push(ligneIntervention(m,true,actions,clientNom,convoyeurNom)); return '';
       }
+      // Le bouton garde le même périmètre; le serveur relit le dossier.
+      if(window.HCAnnulationRecette?.eligible(m)&&!actions.includes('data-hc-action="annulerMission"')) actions+=' '+window.HCAnnulationRecette.button(m,'admin');
       // L'URL vient de la base : « javascript:… » y serait exécutable au
       // clic, et un guillemet suffisait à sortir de l'attribut.
       var urlLettre = urlSure(m.lettre_voiture_signee_url);
@@ -9748,6 +9817,8 @@ function confirmerMissionTerminee(id) { return window.HCSuivi.control(id); }
 function validerMissionPourPaiement(id) { return window.HCSuivi.control(id); }
 
 function annulerMission(id) {
+  // En recette, aucun repli sur le PATCH historique si le dossier est indisponible.
+  if (window.HCAnnulationRecette?.active()) return window.HCAnnulationRecette.open(id,'admin');
   if (!confirm('Annuler cette mission ?')) return;
   sbFetch('missions?id=eq.' + id, {
     method: 'PATCH',
@@ -10008,6 +10079,7 @@ function carteMissionPartenaire({m,etat},conv,prefixe) {
     +'<dl class="hc-pm-metas">'+dateMetas+meta('Rémunération',montant!=null?montant.toLocaleString('fr-FR')+' €':'À vérifier','hc-pm-remun')+'</dl>'
     +(suiviHtml||'')+(propre&&window.HCDocsSignes?HCDocsSignes.compact(m,'convoyeur'):'')+(prochaine?'<div class="hc-pm-next">'+prochaine+'</div>':'')
     +((propre&&!lectureSeule&&(!surPlace||m.documents_fin_actifs!==false)&&!prochaine.includes('data-doc-mode'))?'<div class="hc-pm-doc-direct"><button type="button" class="btn btn-outline" data-suivi-docs="'+escapeHtml(m.id)+'" data-doc-mode="'+(surPlace?'attestation':'lettre')+'">📄 '+(surPlace?(['fini','terminee'].includes(m.statut)?'Attestation de prestation':'Imprimer l’attestation de prestation'):(['fini','terminee'].includes(m.statut)?'Lettre(s) de voiture':'Imprimer '+(m.restitution&&m.documents_fin_actifs!==false?'les lettres de voiture':'la lettre de voiture')))+'</button></div>':'')
+    +(propre&&window.HCAnnulationRecette?.active()?window.HCAnnulationRecette.button(m,'convoyeur'):'')
     +(propre?'<div hidden data-hc-signal-mission="'+escapeHtml(m.id)+'" data-hc-signal-status="'+escapeHtml(m.statut)+'"></div>':'')
     +(propre?'<details id="hc-pm-'+escapeHtml(prefixe+'-'+m.id)+'"><summary>'+(surPlace?'Voir les détails':'Détails et autres documents')+'</summary><div class="hc-pm-body">'+details+'<div class="hc-pm-documents">'+actions+'</div></div></details>':'')
     +'</article>';
@@ -12047,6 +12119,7 @@ function _afficherJournalEnvois() {
   var zone = document.getElementById('devis-journal-envois');
   if (!zone) return Promise.resolve();
   var devisId = zone.getAttribute('data-devis-id');
+  if(window.HCContractsRecipe&&currentRole==='admin')window.HCContractsRecipe.adminQuote(zone,devisId);
   if (!devisId || !_sbAuthPret()) return Promise.resolve();
   var LIB = { preparation: 'PDF et lien préparés', tentative: 'Tentative d\'envoi',
               acceptee_prestataire: 'Envoi accepté par le prestataire d\'e-mail',
@@ -16355,6 +16428,8 @@ function declencherChampFichier(id) {
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',lancer);else lancer();
 })();
 </script>
+<link rel="stylesheet" href="assets/annulation-recette.css">
+<script src="assets/annulation-recette.js"></script>
 <script src="assets/preparation-missions.js"></script>
 <script src="assets/planning-calcul.js"></script>
 <script src="assets/planning-helixcar.js"></script>
