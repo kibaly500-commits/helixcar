@@ -19,14 +19,15 @@ function instructionADCS(){
 }
 function panneau(parent,id){let p=parent.querySelector('#'+id);if(!p){p=n('section',null,'card hc-dossier-partenaire');p.id=id;parent.append(p);}return p;}
 function titre(p,d){
+ const exercice=Number(d.annee)+1;
  const total=(d.pieces||[]).length, valides=(d.pieces||[]).filter(x=>x.etat==='valide').length;
- const hero=n('div',null,'rn-hero');hero.append(n('div','DOSSIER PROFESSIONNEL','rn-kicker'),n('h3','Renouvellement annuel · '+d.annee));
- hero.append(n('p','Mettez à jour vos justificatifs au plus tard le 31/12/'+d.annee+'. Vos documents d’inscription restent conservés.','rn-description'));
+ const hero=n('div',null,'rn-hero');hero.append(n('div','DOSSIER PROFESSIONNEL','rn-kicker'),n('h3','Renouvellement annuel · '+exercice));
+ hero.append(n('p','Préparez vos missions de '+exercice+' : transmettez vos justificatifs du 1er au 31 décembre '+d.annee+' inclus. Vos documents d’inscription restent conservés.','rn-description'));
  const stats=n('div',null,'rn-stats');
  for(const [chiffre,texte] of [[valides,'Validés'],[d.a_examiner,'En cours d’examen'],[d.manquant,'À transmettre']]){const cell=n('div',null,'rn-stat');cell.append(n('strong',String(chiffre)),n('span',texte));stats.append(cell);}
  hero.append(stats);
  const barre=n('progress');barre.max=total||1;barre.value=valides;barre.setAttribute('aria-label',valides+' documents validés sur '+total);hero.append(barre);
- if(d.manquant>0)hero.append(n('p',d.retard?'Les nouvelles missions concernées sont réservées aux dossiers à jour. Vos missions existantes restent accessibles.':'Vous pouvez continuer à accepter des missions jusqu’à l’échéance, sauf si un dossier précédent reste incomplet.','rn-note'));
+ if(d.manquant>0)hero.append(n('p',d.retard?'Les nouvelles missions concernées sont réservées aux dossiers à jour. Vos missions existantes restent accessibles.':'Sans dossier à jour au 1er janvier '+exercice+', vous ne pourrez plus accepter de nouvelles missions concernées jusqu’à régularisation. Les justificatifs en cours d’examen ne bloquent pas votre accès.','rn-note'));
  if(!d.manquant&&!d.a_examiner)hero.append(n('p','Votre renouvellement annuel est validé.','rn-note'));
  p.replaceChildren(hero);
  const grid=n('div',null,'rn-grid');p.append(grid);return grid;
@@ -42,9 +43,9 @@ async function partner(parent,session,valid){
   p.hidden=false;const grid=titre(p,d);
   for(const item of d.pieces||[]){
    let row=n('section',null,'hc-dossier-piece rn-doc'),head=n('div',null,'hc-dossier-piece-head rn-head'),actions=n('div',null,'hc-dossier-piece-actions rn-actions'),msg=n('p',null,'rn-message');msg.setAttribute('role','status');
-   head.append(n('strong',item.libelle),statusLabel(item.etat,item.code));row.append(head);if(item.code==='adcs')row.classList.add('rn-adcs');
+   row.dataset.code=item.code;head.append(n('strong',item.libelle),statusLabel(item.etat,item.code));row.append(head);if(item.code==='adcs')row.classList.add('rn-adcs');
    if(item.code==='adcs'){row.append(instructionADCS());if(item.date_document)row.append(n('p','Émise le '+dateFr(item.date_document)+' · Validité : 4 mois à compter de son émission.','rn-date'));}
-   if(item.code==='kbis'&&item.etat==='a_transmettre'){const a=n('a','Obtenir gratuitement un extrait RNE →','rn-guide-link');a.href='https://entreprendre.service-public.gouv.fr/vosdroits/R19859';a.target='_blank';a.rel='noopener noreferrer';row.append(a);}
+   if(item.code==='kbis'&&item.etat==='a_transmettre'){row.append(n('p','Justificatif délivré il y a 3 mois maximum.','rn-date'));const a=n('a','Obtenir gratuitement un extrait RNE →','rn-guide-link');a.href='https://entreprendre.service-public.gouv.fr/vosdroits/R19859';a.target='_blank';a.rel='noopener noreferrer';row.append(a);}
    if(item.motivation)row.append(n('p','Motif : '+item.motivation,'hc-dossier-attendu'));
    if(item.chemin)actions.append(btn('Consulter',()=>consulter(item.chemin)));
    if(item.etat==='a_transmettre'||item.etat==='a_corriger'){
@@ -60,7 +61,7 @@ async function partner(parent,session,valid){
     if(item.modalite==='confirmation'||item.modalite==='confirmation_ou_document'){
       const bloc=n('div',null,'rn-confirm');
       let confirmation=n('label',null,'rn-check'),check=n('input');check.type='checkbox';
-      confirmation.append(check,n('span',item.modalite==='confirmation'?' J’ai vérifié ces données et les ai actualisées si nécessaire.':' Le document déjà enregistré reste valide et inchangé.'));
+      confirmation.append(check,n('span',item.modalite==='confirmation'?' J’ai vérifié ces données et les ai actualisées si nécessaire.':item.code==='rcpro'?' Mon attestation RC Pro couvre toujours mon activité et reste valable au 1er janvier '+(Number(d.annee)+1)+'.':' Le document déjà enregistré reste valide et inchangé.'));
       let confirmer=btn('Confirmer',()=>{if(check.checked)upload(null,null);else msg.textContent='Veuillez confirmer après avoir vérifié.';},'btn btn-primary btn-sm rn-primary');
       bloc.append(confirmation,confirmer);actions.append(bloc);
     }
@@ -75,7 +76,7 @@ async function partner(parent,session,valid){
       zone.append(choisir,nom,format,f);form.append(zone);
       form.append(btn('Transmettre le justificatif',()=>{if(!f.files?.[0]){msg.textContent='Choisissez un fichier.';return;}if(item.code==='adcs'&&f.files[0].type!=='application/pdf'){msg.textContent='Choisissez le PDF officiel de votre ADCS.';return;}if(date&&!date.value){msg.textContent='Indiquez sa date de délivrance.';return;}upload(f.files[0],date?.value);},'btn btn-primary btn-sm rn-primary'));
       if(item.modalite==='confirmation_ou_document'){
-        const details=n('details',null,'rn-replace'),summary=n('summary','Mon document a changé');details.append(summary,form);actions.append(details);
+        const details=n('details',null,'rn-replace'),summary=n('summary',item.code==='rcpro'?'Mon attestation a changé':'Mon document a changé');details.append(summary,form);actions.append(details);
       }else actions.append(form);
     }
    }
@@ -86,18 +87,18 @@ async function partner(parent,session,valid){
 }
 async function notice(parent,valid,open){
  let p=parent.querySelector('#hc-renouvellement-notice-v59');if(!p){p=n('div',null,'hc-dossier-alerte');p.id='hc-renouvellement-notice-v59';parent.prepend(p);}p.hidden=true;
- try{const d=await rpc('hc_renouvellement_v59');if(!valid()||!p.isConnected||!d.active||!d.manquant)return;p.hidden=false;p.replaceChildren(n('strong','Renouvellement annuel · '+d.annee),n('p',d.manquant+' élément(s) '+(d.retard?'à régulariser.':'à compléter au plus tard le 31 décembre.')));p.append(btn('Mettre à jour mon dossier',()=>{scrollRenouvellement=true;open();},'btn btn-primary btn-sm rn-primary'));}catch(e){}
+ try{const d=await rpc('hc_renouvellement_v59');if(!valid()||!p.isConnected||!d.active||!d.manquant)return;p.hidden=false;p.replaceChildren(n('strong','Renouvellement annuel · '+(Number(d.annee)+1)),n('p',d.manquant+' élément(s) '+(d.retard?'à régulariser.':'à compléter au plus tard le 31 décembre.')));p.append(btn('Mettre à jour mon dossier',()=>{scrollRenouvellement=true;open();},'btn btn-primary btn-sm rn-primary'));}catch(e){}
 }
 async function admin(parent,id,valid){
  let p=panneau(parent,'hc-renouvellement-admin-v59');p.hidden=true;
  try{const d=await rpc('hc_renouvellement_v59',{p_partenaire:id});if(!valid()||!p.isConnected||!d.active)return;p.hidden=false;const grid=titre(p,d);
  for(const item of d.pieces||[]){
   let row=n('section',null,'hc-dossier-piece rn-doc'),actions=n('div',null,'hc-dossier-piece-actions rn-actions'),msg=n('p',null,'rn-message');msg.setAttribute('role','status');
-  const head=n('div',null,'hc-dossier-piece-head rn-head');head.append(n('strong',item.libelle),statusLabel(item.etat,item.code));row.append(head);
+  const head=n('div',null,'hc-dossier-piece-head rn-head');row.dataset.code=item.code;head.append(n('strong',item.libelle),statusLabel(item.etat,item.code));row.append(head);
   if(item.transmis_le)row.append(n('p','Transmis le '+dateFr(item.transmis_le)+(item.date_document?' · document du '+dateFr(item.date_document):''),'rn-date'));
   if(item.code==='adcs'&&item.date_document)row.append(n('p','Vérifiez la date d’émission sur le PDF. Validité : 4 mois à compter de son émission.','rn-date'));
   if(item.chemin)actions.append(btn('Consulter',()=>consulter(item.chemin)));
-  else if(item.id)row.append(n('p','Confirmation du partenaire, sans nouvelle pièce.','hc-dossier-muted'));
+  else if(item.id)row.append(n('p',item.code==='rcpro'?'Le partenaire confirme que son assurance couvre toujours son activité et le 1er janvier '+(Number(d.annee)+1)+'. Vérifiez l’attestation existante.':'Confirmation du partenaire, sans nouvelle pièce.','rn-date'));
   if(item.motivation)row.append(n('p','Motif : '+item.motivation));
   if(item.etat==='en_examen'){
    let motif=n('input');motif.type='text';motif.maxLength=500;motif.placeholder='Motif si correction nécessaire';motif.setAttribute('aria-label','Motif de correction '+item.libelle);
