@@ -765,7 +765,7 @@
     if (devis.statut === 'accepte') {
       var suite = devis.paiement_statut === 'en_attente'
         ? (stripeQa ? ' Vous pouvez effectuer le paiement de test.' : !hoteProduction ? ' Choisissez une simulation de paiement ci-dessous.' : ' Le paiement vous sera proposé prochainement.')
-        : (devis.paiement_statut === 'paye' ? ' Paiement enregistré.' : '');
+        : (devis.paiement_statut === 'paye' ? ' Paiement enregistré.' : devis.paiement_statut === 'rembourse_partiel' ? ' Votre règlement a été partiellement remboursé.' : devis.paiement_statut === 'rembourse' ? ' Votre règlement a été remboursé.' : '');
       var simulation = (!stripeQa && !hoteProduction && devis.paiement_statut === 'en_attente') ?
         '<section class="paiement-recette" aria-labelledby="titre-paiement-recette"><h2 id="titre-paiement-recette">Simulation de paiement — recette</h2>'+
         '<p>Aucun paiement réel et aucun débit. Choisissez le résultat à vérifier.</p><div class="paiement-recette-actions">'+
@@ -775,7 +775,7 @@
       return '<div class="statut-final accepte"><div><strong>' + (devis.paiement_statut === 'paye' ? 'Commande confirmée' : 'Devis accepté') + '</strong>' +
         (devis.date_acceptation ? echapperHtml((devis.paiement_statut === 'paye' ? 'Accepté le ' : 'le ') + formaterDate(devis.date_acceptation)) : '') +
         echapperHtml(suite) +
-        '</div></div>'+simulation+(stripeQa && devis.paiement_statut !== 'paye' ?
+        '</div></div>'+simulation+(stripeQa && devis.paiement_statut === 'en_attente' ?
         '<section class="paiement-recette"><h2>Paiement Stripe — test</h2><p>Aucun débit réel. Utilisez uniquement une carte de test Stripe.</p>'+
         '<details style="margin:12px 0"><summary>Cartes et scénarios de test</summary><p style="margin-top:10px">Carte refusée : <code>4000 0000 0000 0002</code><br>3D Secure : <code>4000 0000 0000 3220</code><br>Paiement réussi : <code>4242 4242 4242 4242</code></p><p>Date future, par exemple 12/30, et CVC 123. Pour abandonner, utilisez le retour vers HelixCar sur la page Stripe. Testez la réussite en dernier. Ne saisissez pas votre vraie carte.</p></details>'+
         '<button class="bouton bouton-accepter" id="bouton-payer-stripe">Ouvrir le paiement Stripe de test</button>'+
