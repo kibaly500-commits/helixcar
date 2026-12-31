@@ -251,11 +251,11 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
     <p id="edl-identite-info" class="photo-guide" hidden></p>
   </div>
   </div><div id="step-2"><div class="card"><div class="ct">Informations du véhicule</div><div class="cs">Vérifiez les données avant de photographier le véhicule.</div><div class="fr">
-      <div class="fg"><label>Marque</label><input id="v-marque" value=""></div>
-      <div class="fg"><label>Modèle</label><input id="v-modele" value=""></div>
+      <div class="fg"><label for="v-marque">Marque *</label><input id="v-marque" value="" required></div>
+      <div class="fg"><label for="v-modele">Modèle *</label><input id="v-modele" value="" required></div>
     </div>
     <div>
-      <div class="fg"><label>Immatriculation</label><input id="v-immat" value="" style="text-transform:uppercase;font-weight:700"></div>
+      <div class="fg"><label for="v-immat">Immatriculation *</label><input id="v-immat" required value="" style="text-transform:uppercase;font-weight:700"></div>
     
     </div>
     <div class="fr">
@@ -263,10 +263,10 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
       <div class="fg"><label for="v-carb">Motorisation *</label><select id="v-carb" required><option value="">À vérifier — choisir</option><option>Diesel</option><option>Essence</option><option>Hybride</option><option>Hybride rechargeable</option><option>Électrique</option><option>GPL</option><option>Autre</option></select></div>
     </div>
     <div class="fr">
-      <div class="fg"><label for="v-couleur">Couleur</label><input id="v-couleur" value="" maxlength="120"></div>
-      <div class="fg"><label>Conducteur</label><input id="v-conv" value=""></div>
+      <div class="fg"><label for="v-couleur">Couleur *</label><input id="v-couleur" required value="" maxlength="120"></div>
+      <div class="fg"><label for="v-conv">Conducteur *</label><input id="v-conv" value="" required></div>
     </div>
-    <div class="fg"><label for="v-lieu" id="v-lieu-label">Lieu de prise en charge</label><input id="v-lieu" placeholder="Adresse, ville…"></div>
+    <div class="fg"><label for="v-lieu" id="v-lieu-label">Lieu de prise en charge *</label><input id="v-lieu" required placeholder="Adresse, ville…"></div>
     <div class="fg">
       <label>État général *</label>
       <div class="eo">
@@ -276,7 +276,7 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
         <button class="eb" onclick="setEtat('excellent',this)"><span class="ei">🟢</span>Excellent</button>
       </div>
     </div>
-    <div class="fg"><label>Observations / réserves</label><textarea id="v-obs" maxlength="7000" placeholder="Ex : rayure sur pare-chocs avant…" style="min-height:60px;resize:vertical"></textarea></div>
+    <div class="fg"><label for="v-obs">Observations / réserves *</label><textarea id="v-obs" required maxlength="7000" placeholder="Ex : rayure sur pare-chocs avant…" style="min-height:60px;resize:vertical"></textarea><button type="button" class="btn btn-ol" style="margin-top:8px;min-height:44px" onclick="const field=document.getElementById('v-obs');field.value='Aucune réserve';field.dispatchEvent(new Event('input',{bubbles:true}));">Aucune réserve à signaler</button></div>
   </div>
 </div><div id="step-3"><div class="card"><div class="ct">Photos du véhicule</div><div class="cs">Suivez les photos dans l’ordre affiché. Pour celles portant la mention « Format paysage demandé », une consigne apparaît avant l’ouverture de l’appareil photo.</div><div class="pctr"><span>Photos prises</span><strong><span id="vehicle-c">0</span>/<span id="vehicle-total">19</span></strong></div><div class="pgrid edl-wide"><div class="pslot" id="sl-tableau" onclick="triggerPhotoNoDmg('tableau')">
         <img class="slot-ill" src="assets/edl-exemples/tableau.webp" alt="Compteur allumé et kilométrage net"><span class="angle-guide"><b class="orientation-label">Format paysage demandé</b> Contact mis, véhicule à l’arrêt. Compteur et niveau lisibles.</span>
@@ -656,7 +656,7 @@ async function activerCarteGriseEdl(){
    else if(typeof r.data==='boolean')cgActive=r.data;
    else cgErreur=true;
  }catch{cgErreur=true;}
- actualiserCarteGriseEdl();
+ configurerProfilsEdl();actualiserCarteGriseEdl();
 }
 document.getElementById('v-carte-grise-type').addEventListener('change',()=>{invaliderSignatureEdl();actualiserCarteGriseEdl();planifierSauvegardeEdl();});
 function triggerCarteGriseEdl(){
@@ -819,7 +819,7 @@ async function validateMissionCode() {
     const infos=HCDocumentsMission.infosVehicule(mission,PHASE,null);
     document.getElementById('v-carb').value=infos.carburant;
     document.getElementById('v-couleur').value=infos.couleur;
-    document.getElementById('v-lieu-label').textContent=IS_ARR?'Lieu de livraison':'Lieu de prise en charge';
+    document.getElementById('v-lieu-label').textContent=IS_ARR?'Lieu de livraison *':'Lieu de prise en charge *';
     let lieuValue;
     if (PHASE === 'restitution_depart') lieuValue = mission.ville_arrivee || '';
     else if (PHASE === 'restitution_arrivee') lieuValue = mission.adresse_restitution || mission.ville_depart || '';
@@ -917,9 +917,10 @@ function allerEtapeEdl(target){
 function nextStep(){if(photoEnCours||pendingReplacement||edlSubmitting||edlPausing)return;if(cur===STEPS.length){submit();return;}allerEtapeEdl(cur+1);}
 function prevStep(){if(cur>1)allerEtapeEdl(cur-1);}
 function updateBack(){document.getElementById('back-btn').style.display=cur<=1?'none':'flex';}
+const champsVehiculeEdl=[['v-marque','la marque'],['v-modele','le modèle'],['v-immat','l’immatriculation'],['v-carb','la motorisation'],['v-couleur','la couleur'],['v-conv','le conducteur'],['v-lieu','le lieu'],['v-obs','les observations (ou aucune réserve)']];
 function nombreManquantsEdl(step){
  if(step===1)return Number(!photos.tenue)+Number(selfieEdlActif&&!selfieEdlData)+Number(identiteErreur||!identiteVerifiee);
- if(step===2)return Number(!document.getElementById('v-carb').value)+Number(!etat);
+ if(step===2)return champsVehiculeEdl.filter(([id])=>!document.getElementById(id).value.trim()).length+Number(!etat);
  if(step===3){actualiserEnergieEdl();const km=document.getElementById('v-km').value,charge=document.getElementById('v-niveau-charge').value;
  const photoCount=clesVehiculeEdl().filter(k=>!photos[k]||(!sansDegatEdl.has(k)&&!interieurEdl.has(k)&&!dmgReviewed[k])||(!sansDegatEdl.has(k)&&((dmgPins[k]||[]).length!==(dmgTypes[k]||[]).length||(dmgPhotos[k]||[]).length!==(dmgTypes[k]||[]).length))).length;
  return photoCount+Number(cgErreur)+Number(cgActive&&!cgChoixValide())+Number(cgActive&&!cgPhotoValide())+Number(!/^\d+$/.test(km)||(IS_ARR&&kilometrageDepart!=null&&Number(km)<kilometrageDepart))+Number(!document.getElementById('energy-fuel').hidden&&!document.getElementById('v-niveau-carburant').value)+Number(!document.getElementById('energy-charge').hidden&&(!/^\d+$/.test(charge)||Number(charge)>100))+Number(!document.getElementById('v-nb-cles').value);}
@@ -960,7 +961,7 @@ function energieEdl(){
 }
 function erreurEtapeEdl(s){
  if(s===1){if(identiteErreur||!identiteVerifiee){return 'Réessayez le contrôle d’identité avant de continuer.';}if(!photos.tenue){return 'La photo de votre tenue est obligatoire.';}if(selfieEdlActif&&!selfieEdlData){return 'Le selfie est obligatoire.';}return null;}
- if(s===2){if(!document.getElementById('v-carb').value){return 'Choisissez la motorisation du véhicule.';}if(!etat){return 'Indiquez l’état général.';}actualiserEnergieEdl();return null;}
+ if(s===2){const manque=champsVehiculeEdl.find(([id])=>!document.getElementById(id).value.trim());if(manque)return 'Renseignez '+manque[1]+'.';if(!etat){return 'Indiquez l’état général.';}actualiserEnergieEdl();return null;}
  if(s===3){
  if(cgErreur)return 'Réessayez le contrôle de la carte grise.';
  if(cgActive&&!cgChoixValide())return 'Indiquez si vous avez l’original ou la copie de la carte grise.';
@@ -981,9 +982,9 @@ const sansDegatEdl=new Set(['vin','tenue','cles','tableau']);
 const interieurEdl=new Set(['hab-av','hab-ar','coffre']);
 let demiProfilsEdl=false;
 function configurerProfilsEdl(){
- demiProfilsEdl=/^TEST-M-EDL-IPHONE-.*-V3/.test(currentMission?.reference||'')&&!currentMission?.client_id&&!currentMission?.devis_source_id;
+ demiProfilsEdl=cgActive||(/^TEST-M-EDL-IPHONE-.*-V3/.test(currentMission?.reference||'')&&!currentMission?.client_id&&!currentMission?.devis_source_id);
  document.querySelectorAll('[data-profil]').forEach(el=>{el.hidden=el.dataset.profil==='demi'?!demiProfilsEdl:demiProfilsEdl;});
- document.getElementById('vehicle-total').textContent=String(clesVehiculeEdl().length);
+ document.getElementById('vehicle-total').textContent=String(clesVehiculeEdl().length+Number(cgActive));
 }
 function clesVehiculeEdl(){return ['tableau','vin','hab-av','hab-ar','parebrise','avant','avg',...(demiProfilsEdl?['gauche_av','pag','gauche_ar']:['gauche','pag']),'arg','prg','arriere','coffre','ard',...(demiProfilsEdl?['droit_ar','prd','droit_av']:['droit','prd']),'avd','pad','cles'];}
 function clesRapportEdl(){return ['tenue',...clesVehiculeEdl()];}
@@ -1192,7 +1193,7 @@ function constatDetailEdl(){
  const carburant=document.getElementById('energy-fuel').hidden?null:val('v-niveau-carburant');
  const equipements=Object.fromEntries([...document.querySelectorAll('select[id^="v-equip-"]')].map(el=>[el.id.slice(8),el.value]));
  const constats=clesRapportEdl().filter(k=>!sansDegatEdl.has(k)).flatMap(slot=>(dmgTypes[slot]||[]).map((type,i)=>({slot,type,x:Number(dmgPins[slot][i].x),y:Number(dmgPins[slot][i].y),photo_key:slot+'_degat_'+(i+1)})));
- return {vehicule:{marque:val('v-marque').trim(),modele:val('v-modele').trim(),immatriculation:val('v-immat').trim(),lieu:val('v-lieu').trim()},niveau_carburant:carburant,charge_batterie:charge,nombre_cles:Number(val('v-nb-cles')),equipements,precisions:val('v-equip-detail').trim(),constats};
+ return {vehicule:{marque:val('v-marque').trim(),modele:val('v-modele').trim(),immatriculation:val('v-immat').trim(),conducteur:val('v-conv').trim(),lieu:val('v-lieu').trim()},observations:val('v-obs').trim(),niveau_carburant:carburant,charge_batterie:charge,nombre_cles:Number(val('v-nb-cles')),equipements,precisions:val('v-equip-detail').trim(),constats};
 }
 function recapInventaireEdl(){
  const lignes=[['Nombre de clés',document.getElementById('v-nb-cles').value+' clé(s)'],...Array.from(document.querySelectorAll('select[id^="v-equip-"]'),el=>[el.dataset.label,el.value||'Non vérifié'])];
@@ -1275,7 +1276,7 @@ async function submit(){
       if(error||!data?.ok){
         if(data?.code==='SELFIE_MANQUANT'){await activerSelfieEdl();edlSubmitting=false;allerEtapeEdl(1);}
         if(['CARTE_GRISE_TYPE_MANQUANT','CARTE_GRISE_MANQUANTE','CARTE_GRISE_NON_ENREGISTREE'].includes(data?.code)){await activerCarteGriseEdl();edlSubmitting=false;allerEtapeEdl(3);}
-        const labels={CARTE_GRISE_TYPE_MANQUANT:'Choisissez Original ou Copie.',CARTE_GRISE_MANQUANTE:'La photo de la carte grise est obligatoire.',CARTE_GRISE_NON_ENREGISTREE:'La photo privée de la carte grise n’a pas été enregistrée. Réessayez.',DONNEES_INVALIDES:'Les données du véhicule sont invalides. Vérifiez le kilométrage et la motorisation.',ENERGIE_INVALIDE:'Vérifiez le niveau de carburant ou de batterie.',INVENTAIRE_INVALIDE:'Complétez les équipements et accessoires.',PHOTOS_FORMAT_INVALIDE:'Les photos attendues ne sont pas toutes présentes.',PHOTOS_DUPLIQUEES:'Deux éléments sont associés au même fichier. Reprenez les photos indiquées.',CONSTATS_INVALIDES:'Vérifiez les constats et les photos rapprochées.',DETAIL_EDL_MANQUANT:'Actualisez le formulaire avant de signer.',CLES_MANQUANTES:'Renseignez le nombre de clés et leur photo.',SELFIE_MANQUANT:'Le selfie du convoyeur est obligatoire. Actualisez le formulaire si nécessaire.',SELFIE_NON_ENREGISTRE:'Le selfie privé n’a pas été enregistré. Réessayez.',DEPART_TROP_TOT:'Le départ n’est pas encore autorisé. '+HCDocumentsMission.verrouDepart(data?.date_prise_en_charge||currentMission.date_prise_en_charge).message,DATE_DEPART_MANQUANTE:'Date de prise en charge à préciser par HelixCar.',KILOMETRAGE_INCOHERENT:'Le kilométrage est inférieur à celui du départ.',PHOTOS_MANQUANTES:'Des photos obligatoires sont manquantes.',FICHIER_NON_ENREGISTRE:'Une photo ou la signature doit être envoyée à nouveau.',PHASE_DEJA_VALIDEE:'Cette phase a déjà été validée.',ORDRE_INVALIDE:'La mission a changé de phase. Rechargez votre espace.'};
+        const labels={CARTE_GRISE_TYPE_MANQUANT:'Choisissez Original ou Copie.',CARTE_GRISE_MANQUANTE:'La photo de la carte grise est obligatoire.',CARTE_GRISE_NON_ENREGISTREE:'La photo privée de la carte grise n’a pas été enregistrée. Réessayez.',DONNEES_VEHICULE_INCOMPLETES:'Renseignez tous les champs des informations du véhicule.',DONNEES_INVALIDES:'Les données du véhicule sont invalides. Vérifiez le kilométrage et la motorisation.',ENERGIE_INVALIDE:'Vérifiez le niveau de carburant ou de batterie.',INVENTAIRE_INVALIDE:'Complétez les équipements et accessoires.',PHOTOS_FORMAT_INVALIDE:'Les photos attendues ne sont pas toutes présentes.',PHOTOS_DUPLIQUEES:'Deux éléments sont associés au même fichier. Reprenez les photos indiquées.',CONSTATS_INVALIDES:'Vérifiez les constats et les photos rapprochées.',DETAIL_EDL_MANQUANT:'Actualisez le formulaire avant de signer.',CLES_MANQUANTES:'Renseignez le nombre de clés et leur photo.',SELFIE_MANQUANT:'Le selfie du convoyeur est obligatoire. Actualisez le formulaire si nécessaire.',SELFIE_NON_ENREGISTRE:'Le selfie privé n’a pas été enregistré. Réessayez.',DEPART_TROP_TOT:'Le départ n’est pas encore autorisé. '+HCDocumentsMission.verrouDepart(data?.date_prise_en_charge||currentMission.date_prise_en_charge).message,DATE_DEPART_MANQUANTE:'Date de prise en charge à préciser par HelixCar.',KILOMETRAGE_INCOHERENT:'Le kilométrage est inférieur à celui du départ.',PHOTOS_MANQUANTES:'Des photos obligatoires sont manquantes.',FICHIER_NON_ENREGISTRE:'Une photo ou la signature doit être envoyée à nouveau.',PHASE_DEJA_VALIDEE:'Cette phase a déjà été validée.',ORDRE_INVALIDE:'La mission a changé de phase. Rechargez votre espace.'};
         throw new Error(labels[data?.code]||'État des lieux non enregistré. Vos saisies sont conservées.');
       }
       confirmeServeur=true;edlFinished=true;clearTimeout(edlSaveTimer);
