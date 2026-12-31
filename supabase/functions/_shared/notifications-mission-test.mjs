@@ -46,3 +46,73 @@ export async function envoyerNotificationsMissionTest(missionId,{sb,env,fetchFn=
  }
  return {ok:true};
 }
+
+
+// V74 strict diagnostic: inspect the exact current event, never replay historical jobs here.
+const ROLES = Object.freeze({attribution:['client','convoyeur','admin'],depart:['client','admin'],arrivee:['client','admin'],restitution_depart:['client','admin'],restitution_arrivee:['client','admin'],terminee:['client','admin'],validee:['client','admin']});
+export function evenementCourant(m){
+ if(!m || m.type_mission!=='convoyage')return null;
+ if(m.statut==='terminee'&&m.validee_paiement===true)return 'validee';
+ if(m.statut==='edl_termine')return m.restitution===true?'restitution_arrivee':'arrivee';
+ return ({acceptee:'attribution',en_cours:'depart',restitution_requise:'arrivee',restitution_en_cours:'restitution_depart',terminee:'terminee'})[m.statut]??null;
+}
+export function verifierNotificationsMission(m,rows,expectedEvent=null){
+ const event=evenementCourant(m);
+ if(!event || (expectedEvent!==null&&expectedEvent!==event))return {ok:false,etat:'hors_evenement',evenement:event,attendus:0,acceptes:0};
+ const roles=ROLES[event];
+ const selected=rows.filter(n=>n.mission_id===m.id&&n.evenement===event);
+ const counts=Object.fromEntries(roles.map(role=>[role,selected.filter(n=>n.role_destinataire===role)]));
+ const missing=roles.filter(role=>counts[role].length===0);
+ const ambiguous=roles.some(role=>counts[role].length>1)||selected.some(n=>!roles.includes(n.role_destinataire));
+ const accepted=roles.filter(role=>counts[role].length===1&&typeof counts[role][0].fournisseur_id==='string'&&counts[role][0].fournisseur_id.trim()!=='').length;
+ const repeatedProvider=new Set(selected.filter(row=>row.fournisseur_id).map(row=>row.fournisseur_id)).size!==selected.filter(row=>row.fournisseur_id).length;
+ const etat=ambiguous||repeatedProvider?'a_rapprocher':missing.length?'preuve_manquante':accepted===roles.length?'accepte_prestataire':'a_verifier';
+ return {ok:etat==='accepte_prestataire',etat,evenement:event,attendus:roles.length,acceptes:accepted,roles_manquants:missing};
+}
+export async function verifierNotificationsMissionTest(missionId,{sb,expectedEvent=null}){
+ const check=async p=>{const r=await p;if(r.error)throw new Error('PERSISTENCE');return r.data;};
+ if(await check(sb.rpc('hc_mission_notifications_test_autorisee',{p_mission_id:missionId}))!==true)throw new Error('MISSION_HORS_RECETTE');
+ const mission=await check(sb.from('missions').select('id,type_mission,statut,restitution,validee_paiement').eq('id',missionId).single());
+ const current=evenementCourant(mission);
+ if(!current)return verifierNotificationsMission(mission,[],expectedEvent);
+ // Never read personal payload, destination or snapshot for diagnosis. Existing accepted rows
+ // are reconciled as accepted, never delivered or sent again. Pending rows require fresh source
+ // proof and dedicated QA transport; this endpoint cannot implicitly dispatch them.
+ const rows=await check(sb.from('notifications_mission_test').select('mission_id,evenement,role_destinataire,fournisseur_id').eq('mission_id',missionId).eq('evenement',current));
+ return verifierNotificationsMission(mission,rows,expectedEvent);
+}
+
+// Strict fresh EDL path. Nothing historical is sent; old/admin calls lacking explicit phase
+// only reconcile. Existing legacy export above stays untouched for independently audited callers.
+export async function envoyerNotificationsMissionTestCourantes(missionId,{sb,env,expectedEvent,fetchFn=fetch,now=()=>Date.now()}){
+ const initial=await verifierNotificationsMissionTest(missionId,{sb,expectedEvent});
+ if(initial.ok||initial.etat!=='a_verifier'||!['depart','arrivee','restitution_depart','restitution_arrivee'].includes(expectedEvent))return initial;
+ const check=async p=>{const r=await p;if(r.error)throw new Error('PERSISTENCE');return r.data;};
+ // Missing or stale V71 source authorization is a hard stop, not an exception-triggered send.
+ const proof=await sb.rpc('hc_mission_mail_edl_source_v74',{p_mission:missionId,p_event:expectedEvent});
+ if(proof.error||proof.data!==true)return {...initial,ok:false,etat:'preuve_manquante'};
+ if(!env.RESEND_API_KEY||!env.RESEND_FROM)return {...initial,ok:false,etat:'a_verifier'};
+ // Only the current event, never all rows from a mission.
+ let rows=await check(sb.from('notifications_mission_test').select('*').eq('mission_id',missionId).eq('evenement',expectedEvent));
+ const m=await check(sb.from('missions').select('id,type_mission,statut,restitution,validee_paiement').eq('id',missionId).single());
+ const current=verifierNotificationsMission(m,rows,expectedEvent);
+ if(current.ok||current.etat!=='a_verifier')return current;
+ const pending=rows.filter(n=>!n.fournisseur_id);
+ if(pending.some(n=>!Number.isFinite(Date.parse(n.cree_le))||now()-Date.parse(n.cree_le)<0||now()-Date.parse(n.cree_le)>=15*60000||n.premier_essai&&(!Number.isFinite(Date.parse(n.premier_essai))||now()-Date.parse(n.premier_essai)>=15*60000)))return {...current,ok:false,etat:'a_rapprocher'};
+ const allowed=['helixcarpro@gmail.com','helixcarpro+qa-final01@gmail.com','kibaly500@gmail.com','kibaly500+qa-final01@gmail.com'];
+ if(pending.some(n=>!allowed.includes(String(n.destinataire||'').toLowerCase())))return {...current,ok:false,etat:'a_rapprocher'};
+ for(let n of pending){
+   // A concurrent transition or scope removal aborts the remaining attempt.
+   const before=await verifierNotificationsMissionTest(missionId,{sb,expectedEvent});
+   if(before.ok)return before;if(before.etat!=='a_verifier')return before;
+   const still=await sb.rpc('hc_mission_mail_edl_source_v74',{p_mission:missionId,p_event:expectedEvent});if(still.error||still.data!==true)return {...before,ok:false,etat:'preuve_manquante'};
+   if(!n.premier_essai)await check(sb.from('notifications_mission_test').update({payload:messageAttribution(n,env.RESEND_FROM),premier_essai:new Date(now()).toISOString()}).eq('id',n.id).is('premier_essai',null));
+   n=await check(sb.from('notifications_mission_test').select('*').eq('id',n.id).single());
+   if(n.fournisseur_id)continue;
+   if(n.mission_id!==missionId||n.evenement!==expectedEvent||!allowed.includes(String(n.destinataire||'').toLowerCase())||!Array.isArray(n.payload?.to)||n.payload.to.length!==1||n.payload.to[0]!==n.destinataire||n.payload.from!==env.RESEND_FROM||!String(n.payload.subject||'').startsWith('[TEST] ')||n.payload.cc||n.payload.bcc||n.payload.attachments)return {...current,ok:false,etat:'a_rapprocher'};
+   const r=await fetchFn('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'helixcar-mission-test/'+n.id},body:JSON.stringify(n.payload)});
+   const d=await r.json();if(!r.ok||!d.id)return {...current,ok:false,etat:'a_verifier'};
+   await check(sb.from('notifications_mission_test').update({fournisseur_id:d.id}).eq('id',n.id));
+ }
+ return await verifierNotificationsMissionTest(missionId,{sb,expectedEvent});
+}
