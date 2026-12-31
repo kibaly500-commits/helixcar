@@ -47,7 +47,7 @@ export async function checkout(req, {sb, stripe, configured}) {
     if(!compteQa && !dossierQaAutorise)
       return fail('Paiement de test réservé au parcours QA.',403,headers);
     if(quote.statut!=='accepte'||quote.version_acceptee!==quote.version) return fail('Acceptez la version actuelle du devis avant de payer.',409,headers);
-    if(quote.paiement_statut==='paye') return fail('Ce devis est déjà payé.',409,headers);
+    if(['paye','rembourse','rembourse_partiel'].includes(quote.paiement_statut)) return fail('Ce devis est déjà réglé ou remboursé.',409,headers);
     if(quote.parrainage_avantage_id){
       const {data:avantage,error:ae}=await sb.from('parrainage_avantages').select('etat,consomme_devis_id').eq('id',quote.parrainage_avantage_id).maybeSingle();
       if(ae||!avantage||avantage.etat!=='reserve'||avantage.consomme_devis_id!==quote.id) return fail('La remise de parrainage doit être vérifiée par HelixCar avant le paiement.',409,headers);
