@@ -165,6 +165,34 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
 .edl-top{position:sticky;top:0;z-index:60;background:white}.edl-top .hdr{position:static}.pslot,.equip-row,.inv-card,#sig-canvas{scroll-margin-top:160px;scroll-margin-bottom:90px}#edl-brouillon-status{position:fixed;z-index:61;bottom:80px;right:12px;border-radius:8px;box-shadow:0 2px 8px #141A2022;text-align:center;max-width:90vw;width:max-content;pointer-events:none}
 #edl-missing[hidden],#edl-signature-card[hidden]{display:none}#edl-missing{border-color:#e4b7b9;background:#fff9f9}#edl-missing h3{font-size:1.04rem;color:#9b3941;margin-bottom:8px}#edl-missing p{font-size:.84rem;line-height:1.45;color:#626B75;margin-bottom:10px}#edl-missing-list{display:grid;gap:7px}#edl-missing-list button{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;width:100%;background:#fff;border:1px solid #E5E1D6;color:#141A20;border-radius:9px;padding:10px;min-height:44px;font:inherit;font-size:.81rem}#edl-missing-list b{background:#B5444B;color:#fff;border-radius:99px;padding:3px 8px;white-space:nowrap}#next-btn:disabled{opacity:.55;cursor:not-allowed}.edl-step-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.edl-step-row .pl{margin-top:0;flex:1;min-width:0;line-height:1.35}.edl-step-row #edl-pause{width:auto;flex-shrink:0;min-height:44px;font-size:.73rem;padding:8px 10px;line-height:1.2;color:#626B75;box-shadow:none;background:#fff}.edl-step-row #edl-pause[hidden]{display:none}
 #edl-step-nav[hidden],#edl-code-field[hidden],#edl-reconnect[hidden],#edl-code-validate[hidden]{display:none!important}.edl-access-icon{display:inline-grid;place-items:center;background:#B5444B;color:#fff;border-radius:12px;font-weight:800;letter-spacing:.03em;width:50px;height:50px;margin-bottom:16px;font-family:Instrument Sans,system-ui,sans-serif}.edl-back-missions{text-decoration:none;display:flex;align-items:center;justify-content:center;margin-top:10px;width:100%}#screen-code .card{text-align:center}.edl-back-missions:focus-visible{outline:2px solid #B5444B;outline-offset:3px}
+
+/* Recette V60 — mêmes étapes, couleurs des espaces HelixCar.
+   Rouge conservé pour dégâts, erreurs, suppressions et alertes. */
+:root{--y:#275c9f;--bl:#275c9f;--gl:#f1f5fa;--nv:#172e4b;--rd:#B5444B}
+.btn-y{background:linear-gradient(110deg,#275c9f,#204c84);color:#fff}.btn-y:hover{background:#204c84;color:#fff}
+.lb,.edl-access-icon{background:#275c9f;color:white}.pd,.pa{background:#e8f1fb;color:#204c84}
+.psi.active{border-color:#275c9f;color:#172e4b;background:#eaf2fc}
+.psi:not(.active):not(.done){background:#f1f5fa;border-color:#dbe4f0;color:#53687d}
+.hdr,.pw,.edl-top{background:#fff;border-color:#dbe4f0}
+.card,.equip-row,.stl,.keys-section,.inv-card,.energy-recap,.reference-photo-details,#edl-retake,#edl-preview,.doi-in,.dcs,.dci{border-color:#dbe4f0}
+.pslot,.equip-row select,.fg input,.fg select,.fg textarea,.sigwrap{border-color:#dbe4f0}
+.pslot:hover,.fg input:focus,.fg select:focus{border-color:#275c9f}
+.eb.sb{background:#e8f1fb;border-color:#275c9f;color:#275c9f}
+.ai,.recap-notice,.energy-box,.letter-reminder,.reference-photo-details,#edl-brouillon-status,#preview-image,.slot-prev,.doi-iw{background:#f1f5fa;color:#172e4b;border-color:#dbe4f0}
+#edl-mission-code{background:#edf3fa!important;color:#275c9f!important}
+.edl-back-missions:focus-visible,.dcs button.dci:focus-visible{outline-color:#275c9f}
+.dci:hover{background:#e8f1fb;color:#275c9f}
+.slot-highlight{background:rgba(39,92,159,.28);border-color:#275c9f}
+/* Only the new registration document block uses new layout rules. */
+#edl-carte-grise[hidden],#edl-cg-photo[hidden],#edl-cg-info[hidden]{display:none!important}
+#edl-carte-grise{margin:12px 0 16px;padding:14px;background:#f8fbff;border:1px solid #dbe4f0;border-radius:12px}
+#edl-carte-grise .fg{margin:0 0 12px}
+#edl-carte-grise .fg label{font-size:.87rem;font-weight:700;color:#172e4b;text-transform:none;letter-spacing:0}
+#edl-carte-grise .pslot{min-height:110px;justify-content:center}
+#edl-carte-grise .slot-ill{max-width:180px;max-height:104px}
+#edl-carte-grise .photo-guide{margin:6px 0 10px}
+#edl-cg-info{color:#626b75;font-size:.81rem;line-height:1.45;margin:8px 0}
+#edl-carte-grise .pslot.done{min-height:155px}
 </style>
 </head>
 <body>
@@ -264,7 +292,17 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
         <span class="slot-lbl">Numéro de châssis (VIN)</span><span class="slot-req" style="margin-bottom:6px">Obligatoire</span>
         <img class="slot-prev" id="pv-vin"><div class="slot-ck">✓</div>
         <button class="slot-rt" aria-label="Voir la photo" onclick="event.stopPropagation();triggerPhotoNoDmg('vin')">⌕</button>
-      </div></div><div class="pgrid edl-wide"><div class="pslot" id="sl-hab-av" onclick="triggerPhoto('hab-av')">
+      </div></div><section id="edl-carte-grise" hidden aria-labelledby="edl-cg-question">
+      <div class="fg"><label id="edl-cg-question" for="v-carte-grise-type">Vous avez l’original ou la copie de la carte grise ? <span aria-hidden="true">*</span></label>
+        <select id="v-carte-grise-type"><option value="">Sélectionnez</option><option value="original">Original</option><option value="copie">Copie</option></select>
+      </div>
+      <p class="photo-guide">Prenez une photo nette du document entier. Elle est réservée au contrôle HelixCar et n’est pas incluse dans les rapports client.</p>
+      <p id="edl-cg-info" role="status" hidden></p>
+      <div class="pgrid edl-wide" id="edl-cg-photo" hidden><div class="pslot" id="sl-carte-grise" onclick="triggerCarteGriseEdl()" role="button" tabindex="0" aria-label="Photographier la carte grise" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();triggerCarteGriseEdl();}">
+        <svg class="slot-ill" viewBox="0 0 240 130" role="img" aria-label="Document d’immatriculation entier, sans données réelles"><rect x="1" y="1" width="238" height="128" rx="12" fill="#edf3fa"/><rect x="43" y="18" width="154" height="94" rx="4" fill="white" stroke="#275c9f" stroke-width="2"/><rect x="53" y="28" width="134" height="15" rx="2" fill="#dbe4f0"/><path d="M56 57h95m-95 12h125m-125 12h100m-100 12h125" stroke="#889cb1" stroke-width="3"/><rect x="159" y="50" width="23" height="20" rx="2" fill="#e8f1fb"/></svg>
+        <span class="slot-lbl">Photo de la carte grise</span><span class="slot-req">Obligatoire</span><img class="slot-prev" id="pv-carte-grise" alt="Carte grise photographiée"><div class="slot-ck">✓</div>
+      </div></div>
+      </section><div class="pgrid edl-wide"><div class="pslot" id="sl-hab-av" onclick="triggerPhoto('hab-av')">
         <img class="slot-ill" src="assets/edl-exemples/hab-av.webp" alt="Vue rapprochée des deux sièges avant depuis la portière conducteur"><span class="angle-guide">Depuis la portière conducteur, rapprochez-vous : les deux sièges avant et le volant doivent être bien visibles.</span>
         <span class="slot-lbl">Habitacle avant</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-hab-av"><div class="slot-ck">✓</div><div class="slot-dmg">Anomalie</div>
@@ -429,6 +467,7 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
 
 <input type="file" accept="image/*" capture="environment" class="hf" id="file-input" onchange="handlePhoto(event)">
 <input type="file" accept="image/jpeg,image/png,image/webp" capture="user" class="hf" id="file-input-selfie" onchange="handleSelfieEdl(event)">
+<input type="file" accept="image/*" capture="environment" class="hf" id="file-input-carte-grise" onchange="handleCarteGriseEdl(event)">
 <input type="file" accept="image/*" capture="environment" class="hf" id="file-input-nodmg" onchange="handlePhotoNoDmg(event)">
 <input type="file" accept="image/*" capture="environment" class="hf" id="dmg-input" onchange="handleDmgPhoto(event)">
 
@@ -591,6 +630,68 @@ let missionCode = '';
 let currentMission = null;
 let kilometrageDepart = null;
 let selfieEdlActif=false,selfieEdlData=null,selfieEdlMini=null,identiteErreur=false,identiteVerifiee=false;
+
+// The registration photo is not part of the ordinary EDL photo map/exports, even for the report owner.
+let cgActive=false,cgErreur=false,cgData=null,cgMini=null,cgTypePhoto=null;
+const cgType=()=>document.getElementById('v-carte-grise-type').value;
+const cgChoixValide=()=>['original','copie'].includes(cgType());
+const cgPhotoValide=()=>cgChoixValide()&&!!cgData&&cgTypePhoto===cgType();
+function cgLibelle(){return cgType()==='original'?'Original':cgType()==='copie'?'Copie':'Non renseigné';}
+function actualiserCarteGriseEdl(){
+ const bloc=document.getElementById('edl-carte-grise'),info=document.getElementById('edl-cg-info');
+ bloc.hidden=!(cgActive||cgErreur);document.getElementById('edl-cg-photo').hidden=!cgActive||!cgChoixValide();
+ const valide=cgPhotoValide(),sl=document.getElementById('sl-carte-grise'),pv=document.getElementById('pv-carte-grise');
+ sl.classList.toggle('done',valide);if(valide)pv.src=cgMini||cgData;else pv.removeAttribute('src');
+ info.hidden=!cgErreur&&!(cgData&&!valide&&cgChoixValide());
+ info.replaceChildren();
+ if(cgErreur){info.textContent='Contrôle de la carte grise indisponible. Réessayez.';const b=document.createElement('button');b.type='button';b.className='btn btn-ol';b.textContent='Réessayer';b.onclick=async()=>{await activerCarteGriseEdl();updProg();};info.append(b);}
+ else if(cgData&&!valide&&cgChoixValide())info.textContent='Le type de document a changé : prenez une nouvelle photo pour le confirmer.';
+ document.getElementById('vehicle-total').textContent=String(clesVehiculeEdl().length+Number(cgActive));
+ document.getElementById('vehicle-c').textContent=String(clesVehiculeEdl().filter(k=>photos[k]).length+Number(cgActive&&valide));
+}
+async function activerCarteGriseEdl(){
+ cgActive=false;cgErreur=false;
+ try{const r=await sbAuth.rpc('edl_carte_grise_active',{p_mission_id:currentMission.id});
+   if(r.error){cgErreur=r.error.code!=='PGRST202';}
+   else if(typeof r.data==='boolean')cgActive=r.data;
+   else cgErreur=true;
+ }catch{cgErreur=true;}
+ actualiserCarteGriseEdl();
+}
+document.getElementById('v-carte-grise-type').addEventListener('change',()=>{invaliderSignatureEdl();actualiserCarteGriseEdl();planifierSauvegardeEdl();});
+function triggerCarteGriseEdl(){
+ if(!cgActive||!cgChoixValide()||photoEnCours)return;
+ if(cgPhotoValide()){
+  const d=document.getElementById('edl-preview'),image=document.getElementById('preview-image'),damage=document.getElementById('preview-damage');
+  document.getElementById('preview-title').textContent='Carte grise · '+cgLibelle();
+  document.getElementById('preview-meta').textContent='Justificatif réservé au contrôle HelixCar.';image.src=cgData;damage.hidden=true;
+  document.getElementById('preview-close').onclick=()=>d.close();
+  document.getElementById('preview-replace').onclick=()=>{d.close();reprendreCarteGriseEdl();};
+  damage.onclick=null;d.onclose=()=>image.removeAttribute('src');d.showModal();return;
+ }
+ reprendreCarteGriseEdl();
+}
+function reprendreCarteGriseEdl(){
+ if(!cgActive||!cgChoixValide()||photoEnCours)return;
+ confirmerRemplacementEdl(cgData,false,()=>{const f=document.getElementById('file-input-carte-grise');f.value='';f.click();});
+}
+async function handleCarteGriseEdl(e){
+ const file=e.target.files[0],choix=cgType();if(!cgActive||!file||!cgChoixValide()||photoEnCours)return;
+ photoEnCours=true;
+ try{const img=await imageEdlCompact(file,2200);if(choix!==cgType())throw Error('Choix modifié.');
+  invaliderSignatureEdl();cgData=img.data;cgMini=img.mini;cgTypePhoto=choix;edlDirtyVersion++;actualiserCarteGriseEdl();updProg();await sauvegarderBrouillonEdl();
+ }catch{alert('Photo de la carte grise illisible. Reprenez la photo.');}
+ finally{photoEnCours=false;}
+}
+async function uploadCarteGriseEdl(folder){
+ if(!cgActive||!cgPhotoValide())throw Error('Photographie de la carte grise obligatoire.');
+ const blob=await (await fetch(cgData)).blob();if(blob.type!=='image/jpeg'||blob.size>5242880||!blob.size)throw Error('Photo de carte grise invalide.');
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()))).map(x=>x.toString(16).padStart(2,'0')).join('');
+ const path=folder+'/carte-grise-'+hash+'.jpg';
+ const {error}=await sbAuth.storage.from('edl-carte-grise-v60').upload(path,blob,{contentType:'image/jpeg',upsert:false});
+ if(error){const r=await sbAuth.rpc('edl_carte_grise_depose',{p_path:path});if(r.error||r.data!==true)throw Error('La photo privée de la carte grise n’a pas été enregistrée. Réessayez.');}
+ return 'edl-carte-grise-v60/'+path;
+}
 async function activerSelfieEdl(){
   selfieEdlActif=false;identiteErreur=false;identiteVerifiee=false;
   const attendu=/^TEST-M-EDL-IPHONE-.*-V3/.test(currentMission?.reference||'');
@@ -706,7 +807,7 @@ async function validateMissionCode() {
     }
     currentMission = mission;configurerProfilsEdl();demanderLocalisationEdl();
     missionCode = mission.reference;
-    if(typeof activerSelfieEdl==='function')await activerSelfieEdl();
+    if(typeof activerSelfieEdl==='function')await activerSelfieEdl();await activerCarteGriseEdl();
     // Préremplissage des infos véhicule à partir de la vraie mission (véhicule de restitution si la phase concerne la restitution)
     document.getElementById('mission-code-input').value = HCDocumentsMission.code(mission.reference_courte || mission.reference, PHASE);
     const marqueSource = IS_RESTIT ? (mission.restit_marque_modele || mission.marque_modele) : mission.marque_modele;
@@ -821,7 +922,7 @@ function nombreManquantsEdl(step){
  if(step===2)return Number(!document.getElementById('v-carb').value)+Number(!etat);
  if(step===3){actualiserEnergieEdl();const km=document.getElementById('v-km').value,charge=document.getElementById('v-niveau-charge').value;
  const photoCount=clesVehiculeEdl().filter(k=>!photos[k]||(!sansDegatEdl.has(k)&&!interieurEdl.has(k)&&!dmgReviewed[k])||(!sansDegatEdl.has(k)&&((dmgPins[k]||[]).length!==(dmgTypes[k]||[]).length||(dmgPhotos[k]||[]).length!==(dmgTypes[k]||[]).length))).length;
- return photoCount+Number(!/^\d+$/.test(km)||(IS_ARR&&kilometrageDepart!=null&&Number(km)<kilometrageDepart))+Number(!document.getElementById('energy-fuel').hidden&&!document.getElementById('v-niveau-carburant').value)+Number(!document.getElementById('energy-charge').hidden&&(!/^\d+$/.test(charge)||Number(charge)>100))+Number(!document.getElementById('v-nb-cles').value);}
+ return photoCount+Number(cgErreur)+Number(cgActive&&!cgChoixValide())+Number(cgActive&&!cgPhotoValide())+Number(!/^\d+$/.test(km)||(IS_ARR&&kilometrageDepart!=null&&Number(km)<kilometrageDepart))+Number(!document.getElementById('energy-fuel').hidden&&!document.getElementById('v-niveau-carburant').value)+Number(!document.getElementById('energy-charge').hidden&&(!/^\d+$/.test(charge)||Number(charge)>100))+Number(!document.getElementById('v-nb-cles').value);}
  if(step===4)return [...document.querySelectorAll('select[id^="v-equip-"]')].filter(el=>!el.value).length+Number(document.getElementById('v-equip-autres').value==='Présent'&&!document.getElementById('v-equip-detail').value.trim());
  return Number(!sigHas);
 }
@@ -861,6 +962,9 @@ function erreurEtapeEdl(s){
  if(s===1){if(identiteErreur||!identiteVerifiee){return 'Réessayez le contrôle d’identité avant de continuer.';}if(!photos.tenue){return 'La photo de votre tenue est obligatoire.';}if(selfieEdlActif&&!selfieEdlData){return 'Le selfie est obligatoire.';}return null;}
  if(s===2){if(!document.getElementById('v-carb').value){return 'Choisissez la motorisation du véhicule.';}if(!etat){return 'Indiquez l’état général.';}actualiserEnergieEdl();return null;}
  if(s===3){
+ if(cgErreur)return 'Réessayez le contrôle de la carte grise.';
+ if(cgActive&&!cgChoixValide())return 'Indiquez si vous avez l’original ou la copie de la carte grise.';
+ if(cgActive&&!cgPhotoValide())return 'La photo de la carte grise choisie est obligatoire.';
  if(!/^\d+$/.test(document.getElementById('v-km').value)){return 'Le kilométrage est obligatoire.';}if(IS_ARR&&kilometrageDepart!=null&&Number(document.getElementById('v-km').value)<kilometrageDepart){return 'Le kilométrage d’arrivée ne peut pas être inférieur à celui du départ ('+kilometrageDepart.toLocaleString('fr-FR')+' km).';}
  const keys=clesVehiculeEdl();
  const missing=keys.filter(k=>!photos[k]);if(missing.length){return missing.length+' photo(s) obligatoire(s) manquante(s).';}
@@ -985,7 +1089,7 @@ function refreshReviewEdl(){
  }
 }
 function updCtr(){
-  const counter=document.getElementById('vehicle-c');if(counter)counter.textContent=clesVehiculeEdl().filter(k=>photos[k]).length;
+  const counter=document.getElementById('vehicle-c');if(counter)counter.textContent=clesVehiculeEdl().filter(k=>photos[k]).length+Number(cgActive&&cgPhotoValide());
   refreshReviewEdl();planifierSauvegardeEdl();
   const ec=document.getElementById('ext-c'),pc=document.getElementById('pneu-c'),ic=document.getElementById('int-c');
   if(ec)ec.textContent=['avant','arriere','gauche','droit','avg','avd','arg','ard','parebrise'].filter(x=>photos[x]).length;
@@ -1107,13 +1211,14 @@ function buildRecap(){
     <div class="rrow"><span>Véhicule</span><span>${edlHtml(document.getElementById('v-marque').value)} ${edlHtml(document.getElementById('v-modele').value)}</span></div>
     <div class="rrow"><span>Immatriculation</span><span>${edlHtml(document.getElementById('v-immat').value)}</span></div>
     <div class="rrow"><span>N° VIN (châssis)</span><span style="font-size:.78rem">${photos['vin']?'📸 Photo prise ✓':'—'}</span></div>
+    ${cgActive?`<div class="rrow"><span>Carte grise</span><span>${edlHtml(cgLibelle())} · ${cgPhotoValide()?'Photo prise ✓':'Photo à prendre'}</span></div>`:''}
     <div class="rrow"><span>Conducteur</span><span>${edlHtml(document.getElementById('v-conv').value)}</span></div>
     <div class="rrow"><span>Lieu</span><span>${edlHtml(document.getElementById('v-lieu').value||'—')}</span></div>
     <div class="rrow"><span>Kilométrage</span><span>${document.getElementById('v-km').value} km</span></div>
     <div class="rrow"><span>Motorisation</span><span>${edlHtml(document.getElementById('v-carb').value)}</span></div>
     <div class="rrow"><span>Couleur</span><span>${edlHtml(document.getElementById('v-couleur').value||'Non renseignée')}</span></div>
     <div class="rrow"><span>État général</span><span>${EL[etat]||'—'}</span></div>
-    <div class="rrow"><span>Photos</span><span style="color:var(--gn)">${clesRapportEdl().filter(k=>photos[k]).length+(selfieEdlActif&&selfieEdlData?1:0)} photos ✅</span></div>
+    <div class="rrow"><span>Photos</span><span style="color:var(--gn)">${clesRapportEdl().filter(k=>photos[k]).length+(selfieEdlActif&&selfieEdlData?1:0)+Number(cgActive&&cgPhotoValide())} photos ✅</span></div>
     <div class="rrow"><span>Phase</span><span>${PHASE_LABELS[PHASE]||'Départ'}</span></div>
     <div style="margin-top:5px">${dh}</div>${recapInventaireEdl()}
     <section class="energy-recap"><h3>Niveau constaté</h3><strong>${edlHtml(energieEdl())}</strong><p>${edlHtml(rappelEnergieEdl())}</p></section>
@@ -1159,7 +1264,7 @@ async function submit(){
         observations:[inventaireEdl(),document.getElementById('v-obs').value.trim()].filter(Boolean).join('\n\n').slice(0,10000),dommages:dommagesTxt,signature_url:signatureUrl,photos:Object.assign({},photoUrls,dmgPhotoUrls)};
       if(demiProfilsEdl){payload.edl_schema='demi-profils-v1';payload.edl_detail_version='1';payload.constat_detail=constatDetailEdl();}
       if(Number.isFinite(window._edlLat)&&Number.isFinite(window._edlLng)){payload.latitude=window._edlLat;payload.longitude=window._edlLng;}
-      payload.nombre_cles=Number(document.getElementById('v-nb-cles').value);if(selfieEdlActif)payload.selfie_url=await uploadSelfieEdl(folder);
+      payload.nombre_cles=Number(document.getElementById('v-nb-cles').value);if(selfieEdlActif)payload.selfie_url=await uploadSelfieEdl(folder);if(cgActive){payload.carte_grise_type=cgType();payload.carte_grise_url=await uploadCarteGriseEdl(folder);}
       const courant=await operationBrouillonEdl('readonly',(store,key)=>store.get(key));
       if(revisionBrouillonEdl(courant)!==edlDraftRevision)throw new Error('Cet état des lieux a changé dans une autre fenêtre. Ouvrez la version récente avant de signer.');
       let data,error;
@@ -1169,7 +1274,8 @@ async function submit(){
       }catch{if(data?.code==='DEJA_ENREGISTRE')data={ok:false,code:'PHASE_DEJA_VALIDEE'};}}
       if(error||!data?.ok){
         if(data?.code==='SELFIE_MANQUANT'){await activerSelfieEdl();edlSubmitting=false;allerEtapeEdl(1);}
-        const labels={DONNEES_INVALIDES:'Les données du véhicule sont invalides. Vérifiez le kilométrage et la motorisation.',ENERGIE_INVALIDE:'Vérifiez le niveau de carburant ou de batterie.',INVENTAIRE_INVALIDE:'Complétez les équipements et accessoires.',PHOTOS_FORMAT_INVALIDE:'Les photos attendues ne sont pas toutes présentes.',PHOTOS_DUPLIQUEES:'Deux éléments sont associés au même fichier. Reprenez les photos indiquées.',CONSTATS_INVALIDES:'Vérifiez les constats et les photos rapprochées.',DETAIL_EDL_MANQUANT:'Actualisez le formulaire avant de signer.',CLES_MANQUANTES:'Renseignez le nombre de clés et leur photo.',SELFIE_MANQUANT:'Le selfie du convoyeur est obligatoire. Actualisez le formulaire si nécessaire.',SELFIE_NON_ENREGISTRE:'Le selfie privé n’a pas été enregistré. Réessayez.',DEPART_TROP_TOT:'Le départ n’est pas encore autorisé. '+HCDocumentsMission.verrouDepart(data?.date_prise_en_charge||currentMission.date_prise_en_charge).message,DATE_DEPART_MANQUANTE:'Date de prise en charge à préciser par HelixCar.',KILOMETRAGE_INCOHERENT:'Le kilométrage est inférieur à celui du départ.',PHOTOS_MANQUANTES:'Des photos obligatoires sont manquantes.',FICHIER_NON_ENREGISTRE:'Une photo ou la signature doit être envoyée à nouveau.',PHASE_DEJA_VALIDEE:'Cette phase a déjà été validée.',ORDRE_INVALIDE:'La mission a changé de phase. Rechargez votre espace.'};
+        if(['CARTE_GRISE_TYPE_MANQUANT','CARTE_GRISE_MANQUANTE','CARTE_GRISE_NON_ENREGISTREE'].includes(data?.code)){await activerCarteGriseEdl();edlSubmitting=false;allerEtapeEdl(3);}
+        const labels={CARTE_GRISE_TYPE_MANQUANT:'Choisissez Original ou Copie.',CARTE_GRISE_MANQUANTE:'La photo de la carte grise est obligatoire.',CARTE_GRISE_NON_ENREGISTREE:'La photo privée de la carte grise n’a pas été enregistrée. Réessayez.',DONNEES_INVALIDES:'Les données du véhicule sont invalides. Vérifiez le kilométrage et la motorisation.',ENERGIE_INVALIDE:'Vérifiez le niveau de carburant ou de batterie.',INVENTAIRE_INVALIDE:'Complétez les équipements et accessoires.',PHOTOS_FORMAT_INVALIDE:'Les photos attendues ne sont pas toutes présentes.',PHOTOS_DUPLIQUEES:'Deux éléments sont associés au même fichier. Reprenez les photos indiquées.',CONSTATS_INVALIDES:'Vérifiez les constats et les photos rapprochées.',DETAIL_EDL_MANQUANT:'Actualisez le formulaire avant de signer.',CLES_MANQUANTES:'Renseignez le nombre de clés et leur photo.',SELFIE_MANQUANT:'Le selfie du convoyeur est obligatoire. Actualisez le formulaire si nécessaire.',SELFIE_NON_ENREGISTRE:'Le selfie privé n’a pas été enregistré. Réessayez.',DEPART_TROP_TOT:'Le départ n’est pas encore autorisé. '+HCDocumentsMission.verrouDepart(data?.date_prise_en_charge||currentMission.date_prise_en_charge).message,DATE_DEPART_MANQUANTE:'Date de prise en charge à préciser par HelixCar.',KILOMETRAGE_INCOHERENT:'Le kilométrage est inférieur à celui du départ.',PHOTOS_MANQUANTES:'Des photos obligatoires sont manquantes.',FICHIER_NON_ENREGISTRE:'Une photo ou la signature doit être envoyée à nouveau.',PHASE_DEJA_VALIDEE:'Cette phase a déjà été validée.',ORDRE_INVALIDE:'La mission a changé de phase. Rechargez votre espace.'};
         throw new Error(labels[data?.code]||'État des lieux non enregistré. Vos saisies sont conservées.');
       }
       confirmeServeur=true;edlFinished=true;clearTimeout(edlSaveTimer);
@@ -1268,7 +1374,7 @@ async function ecrireBrouillonEdl(){
  try{
   const fields={};document.querySelectorAll('input[id^="v-"],textarea[id^="v-"],select[id^="v-"]').forEach(el=>fields[el.id]=el.value);
   const version=edlDirtyVersion,revision=crypto.randomUUID();
-  const snapshot={fields,...snapshotBrouillonEdl(),selfie:selfieEdlActif?selfieEdlData:null,selfieMini:selfieEdlActif?selfieEdlMini:null,etat,sigHas,signature:sigHas?sc.toDataURL('image/png'):null,etape:cur,position:Math.max(0,window.scrollY||0),submissionId:edlSubmissionId,savedAt:new Date().toISOString(),revision};
+  const snapshot={fields,...snapshotBrouillonEdl(),selfie:selfieEdlActif?selfieEdlData:null,selfieMini:selfieEdlActif?selfieEdlMini:null,carteGrise:cgActive?cgData:null,carteGriseMini:cgActive?cgMini:null,carteGriseTypePhoto:cgActive?cgTypePhoto:null,etat,sigHas,signature:sigHas?sc.toDataURL('image/png'):null,etape:cur,position:Math.max(0,window.scrollY||0),submissionId:edlSubmissionId,savedAt:new Date().toISOString(),revision};
   edlDraftRevision=await ecrireBrouillonVersionneEdl(snapshot,edlDraftRevision);edlSavedVersion=version;
   if(navigator.onLine!==false)messageBrouillonEdl('Brouillon sauvegardé.');return true;
  }catch(e){messageBrouillonEdl(e?.message==='REVISION_EDL_CONFLIT'?'Cet état des lieux a été modifié dans une autre fenêtre. La version récente est conservée. Gardez cette page ouverte si vous avez des modifications non sauvegardées.':e?.message==='SESSION_EDL_ABSENTE'?'Session expirée : brouillon non sauvegardé. Gardez cette page ouverte avant de vous reconnecter.':'La sauvegarde locale a échoué. Gardez cette page ouverte et libérez de l’espace sur cet appareil.');return false;}
@@ -1287,7 +1393,7 @@ async function restaurerBrouillonEdl(){
    const fuel={'1/4':'1/4','1/2':'1/2','1/2 plein':'1/2','3/4':'3/4','plein':'Plein','réserve':'Vide / réserve'}[ancienNiveau.toLowerCase()];if(fuel) document.getElementById('v-niveau-carburant').value=fuel;
    if(!charge&&!fuel){const obs=document.getElementById('v-obs');obs.value=[obs.value,'Niveau indiqué précédemment : '+ancienNiveau].filter(Boolean).join('\n');}
   }
-  photos=saved.photos||{};miniatures=saved.miniatures||{};if(selfieEdlActif&&saved.selfie){selfieEdlData=saved.selfie;selfieEdlMini=saved.selfieMini||null;document.getElementById("pv-visage").src=(saved.selfieMini||selfieEdlData);document.getElementById("sl-visage").classList.add("done");}dmgPhotos=saved.dmgPhotos||{};dmgTypes=saved.dmgTypes||{};dmgPins=saved.dmgPins||{};dmgReviewed=saved.dmgReviewed||{};
+  photos=saved.photos||{};miniatures=saved.miniatures||{};if(cgActive){cgData=saved.carteGrise||null;cgMini=saved.carteGriseMini||null;cgTypePhoto=saved.carteGriseTypePhoto||null;actualiserCarteGriseEdl();}if(selfieEdlActif&&saved.selfie){selfieEdlData=saved.selfie;selfieEdlMini=saved.selfieMini||null;document.getElementById("pv-visage").src=(saved.selfieMini||selfieEdlData);document.getElementById("sl-visage").classList.add("done");}dmgPhotos=saved.dmgPhotos||{};dmgTypes=saved.dmgTypes||{};dmgPins=saved.dmgPins||{};dmgReviewed=saved.dmgReviewed||{};
   resetDegatsEdl('tenue');resetDegatsEdl('vin');
   if((dmgTypes.tableau||[]).length){const obs=document.getElementById('v-obs');obs.value=[obs.value,'Observation précédente du tableau de bord : '+dmgTypes.tableau.join(', ')].filter(Boolean).join('\n');}resetDegatsEdl('tableau');
   etat=saved.etat;sigHas=!!saved.sigHas;edlSubmissionId=saved.submissionId||edlSubmissionId;
