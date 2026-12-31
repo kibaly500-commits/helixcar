@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const el=id=>document.getElementById(id);
-let generation=0,lecture=null,envoi=false;
+let generation=0,adminGeneration=0,lecture=null,envoi=false;
 const EXTS={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'};
 const VIDEOS=['video/mp4','video/quicktime','video/webm'];
 function noeud(tag,texte,classe){const n=document.createElement(tag);if(texte!=null)n.textContent=texte;if(classe)n.className=classe;return n;}
@@ -80,6 +80,7 @@ function renduProfil(page,d,session){
   }
   card.append(ligne);
  }
+ window.HCRenouvellementV59?.partner(card,session,()=>meme(session));
 }
 async function ouvrir(pageId){
  if(currentRole!=='convoyeur'||!window._currentConvoyeur?.id)return;
@@ -87,15 +88,17 @@ async function ouvrir(pageId){
  const page=el('page-'+pageId);if(!page)return;
  const isProfil=pageId==='convoyeur-profil',isCible=isProfil||['convoyeur-dashboard','convoyeur-opportunites','convoyeur-missions'].includes(pageId);if(!isCible)return;
  const ticket={id:window._currentConvoyeur.id,uid:window._currentConvoyeur.auth_user_id,generation:++generation};
- try{const d=await lire();if(!meme(ticket))return;lecture=d;if(isProfil)renduProfil(page,d,ticket);else notice(zoneNotice(page),d);}
+ try{const d=await lire();if(!meme(ticket))return;lecture=d;if(isProfil)renduProfil(page,d,ticket);else {notice(zoneNotice(page),d);window.HCRenouvellementV59?.notice(page,()=>meme(ticket),()=>showPage('convoyeur-profil'));}}
  catch(e){if(!meme(ticket))return;const z=zoneNotice(page);z.hidden=false;z.textContent='Impossible de vérifier vos justificatifs pour le moment. Réessayez en ouvrant Mon profil.';}
 }
 async function afficherAdmin(id,c){
+ const ticket=++adminGeneration;
  const cible=el('hc-dossier-etat-admin');if(!cible)return;
- try{const d=await lire(id);if(currentRole!=='admin'||el('hc-dossier-etat-admin')!==cible||!cible.closest('.modal-overlay.open'))return;
+ try{const d=await lire(id);if(ticket!==adminGeneration||currentRole!=='admin'||el('hc-dossier-etat-admin')!==cible||!cible.closest('.modal-overlay.open'))return;
   cible.replaceChildren();const z=noeud('div',null,'hc-dossier-alerte');cible.append(z);
   if(d.dossier_complet)z.hidden=true;else{z.append(noeud('strong','Pièces requises manquantes'),noeud('p',(d.manquants||[]).map(x=>x.libelle).join(' · ')),noeud('p','Le partenaire doit régulariser son dossier avant les nouvelles missions concernées.'));}
   for(const p of d.pieces||[]){const ligne=noeud('div',null,'hc-dossier-piece');ligne.append(noeud('strong',p.libelle));if(p.presente&&p.chemin)ligne.append(bouton('Consulter',()=>ouvrirPiece(p),'btn btn-sm btn-outline'));else ligne.append(noeud('span',p.obligatoire?'Pièce requise manquante':'Facultatif · non fourni',p.obligatoire?'hc-dossier-attendu':'hc-dossier-muted'));cible.append(ligne);}
+  window.HCRenouvellementV59?.admin(cible,id,()=>ticket===adminGeneration&&currentRole==='admin'&&el('hc-dossier-etat-admin')===cible&&cible.closest('.modal-overlay.open'));
  }catch(e){if(el('hc-dossier-etat-admin')===cible)cible.textContent='Vérification des pièces indisponible. Réouvrez le profil.';}
 }
 window.addEventListener('hc-session-fermee',()=>{generation++;lecture=null;envoi=false;});
