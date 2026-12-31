@@ -383,7 +383,10 @@
   // cette closure de module — jamais localStorage/sessionStorage,
   // jamais loggé, jamais affiché.
   // ────────────────────────────────────────────────────────────
-  var contratClient=window.HCContractDeepLink.current('quote');
+  var contratDirect=window.HCContractDeepLink.current('quote');
+  var contratClient=contratDirect||window.HCContractDeepLink.matching('quote');
+  if(contratDirect?.kind==='invalid')window.HCContractDeepLink.clear();
+  var contratRepris=false;
   var token = null;
   try {
     if(!contratClient) token = new URLSearchParams(window.location.hash.slice(1)).get('token') || new URLSearchParams(window.location.search).get('token');
@@ -940,17 +943,24 @@
     var lien = document.createElement('a');
     lien.className = 'bouton'; lien.textContent = 'Se connecter';
     lien.href = contratClient ? window.HCContractDeepLink.login(contratClient) : 'index.html?connexion=1' + (devisId ? '&devis_id=' + encodeURIComponent(devisId) : '#devis=' + encodeURIComponent(token || ''));
+    if(contratClient?.kind==='client')lien.onclick=function(){window.HCContractDeepLink.stash(contratClient);};
     zone.querySelector('.etat-simple').appendChild(lien);
   }
   async function requeteAuthentifiee(options) {
     if(contratClient){
       let session=null, lectureOk=false;try{const r=await authDevis?.auth?.getSession();lectureOk=!!r&&!r.error;session=r?.data?.session;}catch(e){}
       if(!session?.access_token){
-        if(lectureOk && contratClient.kind==="client")location.replace(window.HCContractDeepLink.login(contratClient));
+        if(lectureOk&&contratDirect?.kind==="client"&&!contratRepris&&window.HCContractDeepLink.stash(contratClient))location.replace(window.HCContractDeepLink.login(contratClient));
         return new Response(JSON.stringify({ok:false,code:"UNAUTHORIZED"}),{status:401,headers:{"Content-Type":"application/json"}});
+      }
+      if(!contratRepris){
+        contratRepris=true;
+        if(!contratDirect&& !window.HCContractDeepLink.resume('quote'))return new Response(JSON.stringify({ok:false,code:"UNAUTHORIZED"}),{status:401,headers:{"Content-Type":"application/json"}});
+        window.HCContractDeepLink.clear();
       }
       if(!window.HCContractsRecipe&&JSON.parse(options.body).action!=="get")return new Response(JSON.stringify({ok:false,code:"FORBIDDEN"}),{status:403,headers:{"Content-Type":"application/json"}});
     }
+    if(!contratClient)window.HCContractDeepLink.clear();
     if(window.HCContractsRecipe) {
       var simulation=await window.HCContractsRecipe.request({action:"quote_action",quote:JSON.parse(options.body)});
       return new Response(JSON.stringify(simulation),{status:simulation.ok?200:409,headers:{"Content-Type":"application/json"}});
@@ -969,7 +979,7 @@
     return fetch(URL_FONCTION, options);
   }
   if (authDevis) authDevis.auth.onAuthStateChange(function (event) {
-    if (event === 'SIGNED_OUT' && !token) afficherConnexionRequise();
+    if (event === 'SIGNED_OUT' && !token) {window.HCContractDeepLink.clear();afficherConnexionRequise();}
   });
   window.addEventListener('pageshow', function (event) {
     if (event.persisted) { zone.textContent = 'Vérification de votre accès…'; chargerEtAfficherDevis(); }
