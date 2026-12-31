@@ -407,7 +407,7 @@
       'helixcar-i89b.vercel.app',
       'helixcar-git-codex-helixcar-f-0253b9-kibaly500-commits-projects.vercel.app',
       'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'
-    ].includes(window.location.hostname))return null;
+    ].includes(window.location.hostname) && !/^helixcar-i89b-[a-z0-9]{9}-kibaly500-commits-projects\.vercel\.app$/.test(window.location.hostname))return null;
     var candidate = new URLSearchParams(window.location.search).get('hc_qa_attempt');
     return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(candidate||'')?candidate:null;
   }());
