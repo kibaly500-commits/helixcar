@@ -19580,6 +19580,14 @@ async function _submitClientFormInterne() {
       rpcDepot = 'hc_creer_demande_recette_mail';
       paramsDepot.p_token = tokenRecetteMail;
     }
+    // V110 : nouveau circuit de recette autorisé pour une seule demande intégrée.
+    // La preuve de compte, la portée et l'unicité sont toutes contrôlées par le serveur.
+    var qaRunDemande = new URLSearchParams(location.search).get('hc_qa_request') || '';
+    if (!depotAdmin && _hcModeIntegre() && location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(qaRunDemande)) {
+      rpcDepot = 'hc_creer_demande_qa_v110';
+      delete paramsDepot.p_token;
+      paramsDepot.p_run = qaRunDemande;
+    }
     return _sb.rpc(rpcDepot, paramsDepot)
       .then(function (res) {
         if (res && res.error) return { error: res.error.message || String(res.error) };
