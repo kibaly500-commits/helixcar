@@ -102,7 +102,7 @@ async function load(){
    await Promise.all(ids.slice(i,i+4).map(async id=>{
     const response=await sbAuth.rpc('source_preparation_missions',{p_client_id:id});
     if(response.error){
-     if(/Dossier incomplet|Le devis doit être accepté et le paiement confirmé|Demande introuvable/.test(response.error.message||''))return;
+     if(/Dossier incomplet|Le devis doit être accepté et le paiement confirmé|Demande introuvable|^Dossier non validé : validation administrateur requise$/.test(response.error.message||''))return;
      throw Error('La vérification des dossiers reste à effectuer. Réessayez.');
     }
     const source=response.data;
