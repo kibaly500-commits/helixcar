@@ -116,18 +116,18 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $f$
  SELECT auth.uid() IS NOT NULL AND EXISTS(
  SELECT 1 FROM public.convoyeurs c JOIN private.hc_renouvellement_recette r ON r.partenaire_id=c.id AND r.actif
  WHERE c.id=public.convoyeur_de_session() AND c.auth_user_id=auth.uid() AND c.bloque IS FALSE AND c.statut='actif'
- AND split_part(nom,'/',1)=c.id::text
- AND length(split_part(nom,'/',2))=4
- AND split_part(nom,'/',2)=private.hc_renouvellement_annee(c.id,(current_timestamp AT TIME ZONE 'Europe/Paris')::date)::text
+ AND split_part($1,'/',1)=c.id::text
+ AND length(split_part($1,'/',2))=4
+ AND split_part($1,'/',2)=private.hc_renouvellement_annee(c.id,(current_timestamp AT TIME ZONE 'Europe/Paris')::date)::text
  AND EXISTS(SELECT 1 FROM private.hc_renouvellement_codes(c.id,NULL) z
  WHERE z.modalite IN ('confirmation_ou_document','document')
- AND nom ~ ('^'||c.id::text||'/'||split_part(nom,'/',2)||'/'||z.code||'-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}[.](pdf|jpg|png)$')));
+ AND $1 ~ ('^'||c.id::text||'/'||split_part($1,'/',2)||'/'||z.code||'-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}[.](pdf|jpg|png)$')));
 $f$;
 CREATE OR REPLACE FUNCTION private.hc_renouvellement_lecture_autorisee(nom text)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $f$
  SELECT auth.uid() IS NOT NULL AND (public.est_admin() OR EXISTS(
  SELECT 1 FROM public.convoyeurs c JOIN private.hc_renouvellement_recette r ON r.partenaire_id=c.id AND r.actif
- WHERE c.id=public.convoyeur_de_session() AND c.auth_user_id=auth.uid() AND split_part(nom,'/',1)=c.id::text));
+ WHERE c.id=public.convoyeur_de_session() AND c.auth_user_id=auth.uid() AND split_part($1,'/',1)=c.id::text));
 $f$;
 DROP POLICY IF EXISTS hc_renouvellement_upload_v59 ON storage.objects;
 CREATE POLICY hc_renouvellement_upload_v59 ON storage.objects FOR INSERT TO authenticated
