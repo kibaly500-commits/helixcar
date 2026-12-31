@@ -4,14 +4,14 @@ export const POINT_REMISE_HELIXCAR = '12 rue de l’Université, 93160 Noisy-le-
 
 const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-export function preparerMailAccesStockage({reference, adresse = POINT_REMISE_HELIXCAR, depotClient = false, recuperationClient = false, dateDepot = '', heureDepot = '', dateRecuperation = '', heureRecuperation = ''}) {
+export function preparerMailAccesStockage({reference, prenom = '', recette = false, adresse = POINT_REMISE_HELIXCAR, depotClient = false, recuperationClient = false, dateDepot = '', heureDepot = '', dateRecuperation = '', heureRecuperation = ''}) {
   if (!depotClient && !recuperationClient) throw new Error('Aucun déplacement du client au lieu de stockage.');
   if (!String(adresse || '').trim()) throw new Error('L’adresse exacte doit être renseignée avant de préparer un mail destiné au client.');
-  if (!String(reference || '').trim()) throw new Error('La référence de la demande est requise.');
+  if (!String(reference || '').trim()) throw new Error('La référence du devis est requise.');
   const rendezVous = (titre, date, heure) => titre + ' : ' + (date ? 'le ' + date : 'date à confirmer') + (heure ? ' à ' + heure : ', horaire à confirmer') + '.';
   const lignes = [
-    'Bonjour,',
-    'Votre demande ' + reference + ' a été acceptée et votre paiement a bien été enregistré.',
+    recette && String(prenom || '').trim() ? 'Bonjour ' + String(prenom).trim().replace(/\s+/g,' ') + ',' : 'Bonjour,',
+    recette ? 'Votre devis ' + reference + ' a été accepté et votre paiement a bien été enregistré.' : 'Votre demande ' + reference + ' a été acceptée et votre paiement a bien été enregistré.',
     'Voici les informations pratiques pour votre stockage automobile.',
     ...(depotClient ? [rendezVous('Dépôt de votre véhicule par vos soins', dateDepot, heureDepot)] : []),
     ...(recuperationClient ? [rendezVous('Récupération de votre véhicule par vos soins après stockage', dateRecuperation, heureRecuperation)] : []),
