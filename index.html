@@ -8195,7 +8195,7 @@ body:not(.hc-integre) #modal-client .hc-succes-btn {margin-top:20px;min-height:4
 
       <p>Parrainez un proche avec HelixCar : dès validation de sa première prestation par HelixCar, profitez de <strong style="color:var(--accent)">10% de réduction</strong> sur votre prochaine prestation.</p>
 
-      <a href="#" class="btn btn-dark" style="margin-top:24px" onclick="event.preventDefault();openModal('parrainage')">Parrainer maintenant →</a>
+      <a href="#" class="btn btn-dark" style="margin-top:24px" onclick="event.preventDefault();ouvrirParrainageActif()">Parrainer maintenant →</a>
 
       
 
@@ -22088,6 +22088,19 @@ function _hcErreurParrainage(message) {
   var note = _hcNote('parr-message', message, 'erreur');
   if (note && typeof note.scrollIntoView === 'function') note.scrollIntoView({block:'center',behavior:'auto'});
 }
+async function ouvrirParrainageActif() {
+  const connecter = (message) => { openModal('connexion'); _hcNote('connexion-message',message,'info'); };
+  try {
+    if (!_sb || !_sb.auth || typeof _sb.rpc !== 'function') { connecter('Connectez-vous à votre compte client activé pour parrainer.'); return; }
+    const session=(await _sb.auth.getSession())?.data?.session;
+    if (!session) { connecter('Connectez-vous à votre compte client activé pour parrainer.'); return; }
+    const r=await _sb.rpc('hc_mon_code_parrainage');
+    if(r.error || typeof r.data!=='string' || !/^HC[0-9]{4}$/.test(r.data)) { connecter('Votre compte client doit être activé avant de parrainer un proche.'); return; }
+    openModal('parrainage');
+    const email=document.getElementById('parr-email');
+    if(email&&session.user?.email){email.value=session.user.email;email.readOnly=true;}
+  } catch(_) { connecter('Connectez-vous à votre compte client activé pour parrainer.'); }
+}
 async function _hcParrainageEnregistrer(payload) {
   if (!_sb || typeof _sb.rpc !== 'function') return {ok:false,code:'SERVICE_INDISPONIBLE'};
   try {
@@ -22526,7 +22539,7 @@ document.addEventListener('DOMContentLoaded', () => { initAutocomplete(); });
         <div class="modal-form-group" style="margin-bottom:0">
           <label>Votre numéro client (si vous en avez un)</label>
           <input type="text" id="parr-num-client" placeholder="HC-2025-XXXX" style="text-transform:uppercase;letter-spacing:.04em">
-          <div style="font-size:.73rem;color:#999;margin-top:4px">Si vous êtes déjà client HelixCar, indiquez votre numéro de compte si vous le connaissez.</div>
+          <div style="font-size:.73rem;color:#999;margin-top:4px">Votre numéro de compte est disponible dans votre espace client.</div>
         </div>
       </div>
 
