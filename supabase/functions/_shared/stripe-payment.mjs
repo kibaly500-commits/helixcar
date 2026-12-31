@@ -92,6 +92,7 @@ export async function webhook(req,{sb,stripe,secret,cryptoProvider,afterPayment}
   try {event=await stripe.webhooks.constructEventAsync(await req.text(),req.headers.get('stripe-signature')||'',secret,300,cryptoProvider);}
   catch {return fail('Signature invalide.',400);}
   if(event.livemode!==false) return fail('Mode réel refusé.',400);
+  if(['charge.refunded','refund.updated','refund.created'].includes(event.type)) return rapprocherRemboursementTest(event,{sb,stripe});
   if(!['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(event.type)) return json({ok:true,ignored:true});
   const announced=event.data?.object;
   if(!announced?.metadata?.helixcar_checkout) return json({ok:true,ignored:true});
@@ -106,7 +107,56 @@ export async function webhook(req,{sb,stripe,secret,cryptoProvider,afterPayment}
       p_session_id:session.id,p_evenement_id:event.id,p_montant_centimes:session.amount_total,
       p_devise:session.currency,p_payment_intent:session.payment_intent});
     if(rpcError||!result?.ok) return fail('Confirmation à retraiter.',503);
-    if(afterPayment) await afterPayment(row.devis_id);
+    if(afterPayment && result.code!=='REMBOURSE_DEJA') await afterPayment(row.devis_id);
     return json({ok:true});
   } catch {return fail('Confirmation à retraiter.',503);}
+}
+
+
+async function rapprocherRemboursementTest(event,{sb,stripe}) {
+  const announced=event.data?.object;
+  if(!announced?.id) return fail('Remboursement incohérent.',400);
+  try {
+    let chargeId=announced.id;
+    if(event.type.startsWith('refund.')){
+      if(!chargeId.startsWith('re_')) return fail('Remboursement incohérent.',400);
+      const refund=await stripe.refunds.retrieve(chargeId);
+      if(refund.id!==chargeId || typeof refund.charge!=='string') return fail('Remboursement incohérent.',400);
+      chargeId=refund.charge;
+    }
+    if(!chargeId.startsWith('ch_')) return fail('Remboursement incohérent.',400);
+    // The signed event is never enough: re-read provider charge and checkout.
+    const charge=await stripe.charges.retrieve(chargeId);
+    if(charge.id!==chargeId || charge.livemode!==false || !charge.paid || !charge.captured || charge.currency!=='eur'
+      || !Number.isSafeInteger(charge.amount) || !Number.isSafeInteger(charge.amount_refunded) || charge.amount_refunded<=0 || charge.amount_refunded>charge.amount
+      || typeof charge.payment_intent!=='string') return fail('Remboursement incohérent.',400);
+    // A pending/failed refund is not a successful refund. Sum only canonical successful refunds.
+    let succeeded=0, starting_after;
+    for(let page=0;page<20;page++){
+      const batch=await stripe.refunds.list({charge:charge.id,limit:100,...(starting_after?{starting_after}:{})});
+      for(const refund of batch.data||[]){
+        if(refund.charge!==charge.id||refund.currency!=='eur'||!Number.isSafeInteger(refund.amount)||refund.amount<=0) return fail('Remboursement incohérent.',400);
+        if(refund.status==='succeeded') succeeded+=refund.amount;
+      }
+      if(!batch.has_more) break;
+      starting_after=batch.data?.at(-1)?.id;
+      if(!starting_after||page===19) return fail('Remboursement à rapprocher.',503);
+    }
+    if(succeeded===0) return json({ok:true,pending:true});
+    if(!Number.isSafeInteger(succeeded)||succeeded>charge.amount_refunded||succeeded>charge.amount) return fail('Remboursement incohérent.',400);
+    const listed=await stripe.checkout.sessions.list({payment_intent:charge.payment_intent,limit:2});
+    const sessions=(listed?.data||[]).filter(s=>s.metadata?.helixcar_checkout);
+    if(!sessions.length) return json({ok:true,ignored:true});
+    if(sessions.length!==1 || listed.has_more) return fail('Remboursement à rapprocher.',503);
+    const session=await stripe.checkout.sessions.retrieve(sessions[0].id);
+    const {data:row,error}=await sb.from('stripe_checkout_sessions').select('*').eq('id',session.metadata?.helixcar_checkout).maybeSingle();
+    if(error||!row) return fail('Remboursement à rapprocher.',503);
+    if(!paymentMatches(session,row)||session.payment_intent!==charge.payment_intent||session.amount_total!==charge.amount) return fail('Remboursement incohérent.',400);
+    const {data:result,error:rpcError}=await sb.rpc('rapprocher_stripe_remboursement_test',{
+      p_session_id:session.id,p_evenement_id:event.id,p_payment_intent:charge.payment_intent,p_charge_id:charge.id,
+      p_total_centimes:charge.amount,p_rembourse_centimes:succeeded,p_devise:charge.currency});
+    if(rpcError||!result?.ok) return fail('Remboursement à retraiter.',503);
+    // No PDF or email from refund: original document stays archived.
+    return json({ok:true});
+  } catch {return fail('Remboursement à retraiter.',503);}
 }
