@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>HelixCar</title>
 <script src="assets/documents-mission.js"></script>
+<script src="assets/contract-deeplink-v71.js"></script>
 <script src="assets/contracts-recette-v58.js"></script>
 <script src="assets/mission-faits.js"></script>
 <script src="assets/missions-partenaire.js"></script>
@@ -2626,7 +2627,11 @@ function _hcEcranAttente(titre, texte, avecLien) {
   const e = document.getElementById('login-screen');
   if (t && titre) t.textContent = titre;
   if (x) x.textContent = texte || '';
-  if (l) l.style.display = avecLien ? '' : 'none';
+  if (l) {
+    l.style.display = avecLien ? '' : 'none';
+    const a=l.querySelector('a');
+    if(a&&window.HCContractDeepLink.current('dashboard')?.kind==='partenaire')a.href=window.HCContractDeepLink.login({kind:'partenaire'});
+  }
   if (e) e.style.display = 'flex';
 }
 
@@ -2634,7 +2639,8 @@ function _hcEcranAttente(titre, texte, avecLien) {
 // porte qu'un mot-clé : le site choisit lui-même la phrase affichée.
 // Remplaçable par les tests (aucune navigation réelle en file://).
 window._hcRetourVitrine = window._hcRetourVitrine || function (motif) {
-  const cible = 'index.html#connexion' + (motif ? '=' + encodeURIComponent(motif) : '');
+  const contrat=window.HCContractDeepLink.current('dashboard');
+  const cible = !motif && contrat?.kind==='partenaire' ? window.HCContractDeepLink.login(contrat) : 'index.html#connexion' + (motif ? '=' + encodeURIComponent(motif) : '');
   try { location.replace(cible); } catch (e) { location.href = cible; }
 };
 
@@ -2644,6 +2650,7 @@ async function finaliserSessionConvoyeur(email, alertEl, authUserId, signOutSiEc
   if (authUserId) {
     rows = await sbFetch('convoyeurs?auth_user_id=eq.' + encodeURIComponent(authUserId) + '&order=created_at.desc&limit=1');
   }
+  if(window.HCContractDeepLink.current('dashboard')?.kind==='partenaire' && (!authUserId || !rows?.length || rows[0].auth_user_id!==authUserId))return false;
   if (!rows || rows.length === 0) {
     // Repli par email : uniquement pour les comptes créés avant la liaison directe.
     // Peut être ambigu si plusieurs fiches partagent le même email (ex. tests).
@@ -5482,6 +5489,20 @@ async function _hcPreparerRoles(roleOuvert, email, authUserId) {
 }
 
 async function finaliserSessionParUid(email, authUserId) {
+  const contrat=window.HCContractDeepLink.current('dashboard');
+  if(contrat){
+    // Deep-link does not activate roles, never enters historical email fallback.
+    const roles=await _hcRolesDeLaSession();
+    if(window._dernierAuthUserTraite!==authUserId)return;
+    window._hcRolesAutorises=roles;
+    if(contrat.kind==='partenaire' && !window._hcLectureRolesEnErreur && roles.includes('partenaire')){
+      const ouvert=await _hcOuvrirEspace('partenaire',email,authUserId);
+      if(ouvert!==false){_hcRendreSelecteurRoles(email,authUserId);return;}
+    }
+    _hcEcranAttente('Ce contrat n’est pas accessible à ce compte.','Vérifiez votre compte partenaire ou contactez HelixCar.',true);
+    const a=document.querySelector('#attente-lien a');if(a){a.href='dashboard.html';a.textContent='Accéder à mon espace';}
+    return;
+  }
   // Doit précéder roles_utilisateur : au premier retour de confirmation,
   // le rôle n'existe précisément pas encore tant que cet appel n'a pas
   // rattaché la fiche convoyeur à l'identité Auth.
@@ -5546,7 +5567,10 @@ function initApp(user) {
   if (badgesIdentite) { badgesIdentite.hidden = user.role !== 'convoyeur'; badgesIdentite.innerHTML = ''; }
 
   buildNav(user.role);
-  showPage(user.role==='convoyeur'&&new URLSearchParams(location.search).get('mes_missions')==='1'?'convoyeur-missions':user.role + '-dashboard');
+  const contrat=window.HCContractDeepLink.current('dashboard');
+  const contratPartenaire=contrat?.kind==='partenaire'&&user.role==='convoyeur'&&window._hcRolesAutorises.includes('partenaire')&&window._currentConvoyeur?.auth_user_id===window._dernierAuthUserTraite;
+  showPage(contratPartenaire?'convoyeur-profil':user.role==='convoyeur'&&new URLSearchParams(location.search).get('mes_missions')==='1'?'convoyeur-missions':user.role + '-dashboard');
+  if(contratPartenaire){const zone=document.getElementById('page-convoyeur-profil');const section=document.getElementById('hc-contract-partner-convoyeur-profil')||window.HCContractDeepLink.notice(zone,'Mon contrat partenaire');window.HCContractDeepLink.focus(section);}
 
   // Surveillance des nouvelles demandes de devis (admin uniquement)
   if (user.role === 'admin') demarrerSurveillanceDemandes();
