@@ -7251,6 +7251,154 @@ body:not(.hc-integre) #modal-client .hc-confirmation-action strong {display:bloc
 body:not(.hc-integre) #modal-client .hc-confirmation-aide {font-size:.8rem;color:#53657A;line-height:1.45;margin:10px 0 0;}
 body:not(.hc-integre) #modal-client .hc-succes-btn {margin-top:20px;min-height:48px}
 </style>
+<style id="hc-formulaire-integre-v112" media="screen">
+/* V112: harmonisation visuelle des formulaires dans l'espace connecté uniquement. */
+
+
+body.hc-integre > :is(#modal-client,#modal-completer) {
+  --accent:#18549A; --accent-deep:#123D70; --accent-light:#538BCC;
+  --accent-soft:#EDF4FC; --yellow:#18549A; --yellow-light:#538BCC;
+  --hc-client-red-soft:#EDF4FC;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) .modal::before {
+  background:linear-gradient(90deg,#153f78,#2874c3 58%,#18549a)!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) .modal {border-top-color:#18549A;}
+body.hc-integre > :is(#modal-client,#modal-completer) :is(.brouillon-carte,.hc-parr-recap) {
+  background:linear-gradient(110deg,#EDF4FC,rgba(255,255,255,.66))!important;
+  border-color:#D1DEED!important; border-left-color:#18549A!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) .brouillon-btn-principal:not(:disabled) {
+  background:#18549A!important;border-color:#18549A!important;color:#fff!important;
+  box-shadow:0 6px 16px rgba(24,84,154,.16)!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) .brouillon-btn-principal:not(:disabled):hover {
+  background:#123D70!important;border-color:#123D70!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) .brouillon-btn-secondaire {color:#A6343A!important;}
+body.hc-integre > :is(#modal-client,#modal-completer) .brouillon-btn-secondaire:hover {color:#831D2A!important;}
+body.hc-integre > :is(#modal-client,#modal-completer) .brouillon-carte-titre {color:#102038;}
+body.hc-integre > :is(#modal-client,#modal-completer) .step-indicator-item.active .step-indicator-num {box-shadow:0 7px 18px rgba(24,84,154,.19)!important;}
+body.hc-integre > :is(#modal-client,#modal-completer) :is(.step-indicator-item.done,.step-indicator-item.atteinte:not(.active)) .step-indicator-num {
+  border-color:#739AC6!important;color:#18549A!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) :is(.step-indicator-item.done,.step-indicator-item.active) + .step-indicator-line {background:#A9C3DF!important;}
+body.hc-integre > :is(#modal-client,#modal-completer) :is(input[type="radio"],input[type="checkbox"]) {accent-color:#18549A!important;}
+body.hc-integre > :is(#modal-client,#modal-completer) label.radio-opt:hover {border-color:#A1BCD9!important;}
+body.hc-integre > :is(#modal-client,#modal-completer) label.radio-opt:is(:has(input:checked),.selected):not(.field-error):not(.hc-group-error) {
+  border-color:#729ACB!important;
+  background:linear-gradient(90deg,#EAF2FC,#FFF 52%)!important;
+  box-shadow:0 3px 12px rgba(24,84,154,.07)!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) label.radio-opt input[type="radio"]::before {background:#18549A;}
+body.hc-integre > :is(#modal-client,#modal-completer) label.radio-opt input[type="radio"]:checked {border-color:#18549A!important;}
+body.hc-integre > :is(#modal-client,#modal-completer) :is(input:not([type="radio"]):not([type="checkbox"]):not([type="file"]),textarea,select):focus:not(.field-error):not([aria-invalid="true"]),
+body.hc-integre > :is(#modal-client,#modal-completer) .hc-select-wrap.open .hc-select-btn:not(.field-error):not([aria-invalid="true"]) {
+  border-color:#397BC3!important;box-shadow:0 0 0 3px rgba(24,84,154,.11)!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) .hc-select-option.selected {background:#EAF2FC!important;color:#18549A!important;}
+body.hc-integre > :is(#modal-client,#modal-completer) .hc-select-option:hover {background:#F2F6FB!important;}
+body.hc-integre > :is(#modal-client,#modal-completer) :is(.hc-step2-acc-index,.veh-sous-accordeon:not(.termine) > .veh-sous-barre .veh-sous-num) {
+  background:#EAF2FC!important;color:#18549A!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) #info-lieu-stockage {
+  background:linear-gradient(90deg,#EDF4FC,#fff 55%)!important;
+  border-color:#D1DEED!important;border-left-color:#18549A!important;
+}
+
+
+body.hc-integre > :is(#modal-client,#modal-completer) :is(.btn-compteur,.nett-rep-btn):hover:not(:disabled) {border-color:#729ACB!important;color:#18549A;}
+body.hc-integre > :is(#modal-client,#modal-completer) :is(.btn-compteur,.nett-rep-btn):focus-visible:not(:disabled) {box-shadow:0 0 0 3px rgba(24,84,154,.18)!important;}
+body.hc-integre > :is(#modal-client,#modal-completer) .hc-cal-jour--p1-borne {background:#18549A!important;color:#fff!important;}
+body.hc-integre > :is(#modal-client,#modal-completer) .hc-cal-jour--fin {background:#538BCC!important;color:#fff!important;}
+
+body.hc-integre > :is(#modal-client,#modal-completer) .field-required {color:#B53245!important;}
+body.hc-integre > :is(#modal-client,#modal-completer) :is(.conv-metier-retirer,.hc-video-btn--danger) {color:#A6343A!important;}
+body.hc-integre > :is(#modal-client,#modal-completer) .hc-video-btn--danger {border-color:rgba(166,52,58,.38)!important;}
+body.hc-integre > :is(#modal-client,#modal-completer) :is(input,textarea,select).field-error,
+body.hc-integre > :is(#modal-client,#modal-completer) :is(input,textarea,select)[aria-invalid="true"] {border-color:#A84448!important;box-shadow:0 0 0 3px rgba(168,68,72,.10)!important;}
+
+
+
+body.hc-integre > :is(#modal-client,#modal-completer)
+  :is(input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]),textarea,select):not(:focus):not(.field-error):not([aria-invalid="true"]) {border-color:#CFD8E3!important;box-shadow:0 2px 8px rgba(24,43,65,.045)!important;}
+body.hc-integre > :is(#modal-client,#modal-completer)
+  :is(input,textarea)::placeholder {color:#8B96A4!important;opacity:1!important;}
+
+
+
+body.hc-integre > :is(#modal-client,#modal-completer) .btn-primary:not(:disabled):not([aria-disabled="true"]):not(.btn-danger):not(.hc-video-btn--danger) {
+  box-shadow:0 9px 24px rgba(24,84,154,.16)!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) .btn-primary:not(:disabled):not([aria-disabled="true"]):not(.btn-danger):not(.hc-video-btn--danger):hover {
+  box-shadow:0 12px 28px rgba(24,84,154,.20)!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) .btn-primary:is(:disabled,[aria-disabled="true"]):not(.btn-danger):not(.hc-video-btn--danger) {
+  background:#E1E9F3!important; color:#526A85!important;
+  border-color:#CAD9EB!important; opacity:1!important; box-shadow:none!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) .btn-step-next:disabled {
+  background:#DCE8F7!important;color:#194477!important;border-color:#AAC4E2!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) .veh-sous-valider:not(:disabled) {
+  background:#18549A!important; color:#fff!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) .veh-sous-valider:not(:disabled):hover {background:#123D70!important;}
+body.hc-integre > :is(#modal-client,#modal-completer) .veh-btn-dupliquer {
+  border-color:#A5BFDD!important;color:#18549A!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) .veh-btn-dupliquer:hover {background:#EDF4FC!important;}
+body.hc-integre > :is(#modal-client,#modal-completer) :is(.veh-btn-effacer,.veh-sous-effacer):hover {color:#A6343A!important;}
+
+body.hc-integre:is(.hc-mode-demande,.hc-mode-completion) > :is(.hc-cal-overlay,.hp-overlay,#hc-dupliquer-overlay) {
+  --accent:#18549A;--accent-deep:#123D70;--yellow:#18549A;
+}
+body.hc-integre:is(.hc-mode-demande,.hc-mode-completion) > .hc-cal-overlay :is(.hc-cal-jour--p1-borne,.hc-cal-legende .p1) {background:#18549A!important;color:#fff!important;}
+body.hc-integre:is(.hc-mode-demande,.hc-mode-completion) > .hc-cal-overlay :is(.hc-cal-jour--fin,.hc-cal-legende .fin) {background:#397BC3!important;color:#fff!important;}
+body.hc-integre:is(.hc-mode-demande,.hc-mode-completion) > .hc-cal-overlay :is(.hc-cal-jour--p2-borne,.hc-cal-legende .p2) {background:#173553!important;color:#fff!important;}
+body.hc-integre:is(.hc-mode-demande,.hc-mode-completion) > .hc-cal-overlay .hc-cal-jour--p1-inter {background:#E4EFFC!important;color:#102038!important;}
+body.hc-integre:is(.hc-mode-demande,.hc-mode-completion) > .hc-cal-overlay .hc-cal-jour--p2-inter {background:#D2E0F0!important;color:#102038!important;}
+body.hc-integre:is(.hc-mode-demande,.hc-mode-completion) > .hc-cal-overlay .hc-cal-jour--transition {background:linear-gradient(135deg,#18549A 50%,#173553 50%)!important;color:#fff!important;}
+body.hc-integre:is(.hc-mode-demande,.hc-mode-completion) > .hc-cal-overlay .hc-cal-jour--double {background:conic-gradient(#18549A 0 50%,#397BC3 50% 100%)!important;border-color:#A5BFDD!important;}
+body.hc-integre:is(.hc-mode-demande,.hc-mode-completion) > .hc-cal-overlay .hc-cal-jour--triple {background:conic-gradient(#18549A 0 33.333%,#397BC3 33.333% 66.666%,#173553 66.666% 100%)!important;border-color:#A5BFDD!important;}
+body.hc-integre:is(.hc-mode-demande,.hc-mode-completion) > .hc-cal-overlay #hc-cal-grille[data-hc-periode="nettoyage"] .hc-cal-jour--p1-inter {background:transparent!important;}
+body.hc-integre:is(.hc-mode-demande,.hc-mode-completion) > .hc-cal-overlay #hc-cal-grille[data-hc-periode="nettoyage"] .hc-cal-jour--p1-inter::after {background:#18549A!important;}
+body.hc-integre:is(.hc-mode-demande,.hc-mode-completion) > :is(.hc-cal-overlay .hc-cal-action-ok,.hp-overlay .hp-action-ok,.hp-overlay .hp-groupe-label) {color:#18549A!important;}
+body.hc-integre:is(.hc-mode-demande,.hc-mode-completion) > :is(.hc-cal-overlay .hc-cal-action-ok,.hp-overlay .hp-action-ok,.hp-overlay .hp-step-btn,.hp-overlay .hp-valeur):hover {background:#EDF4FC!important;color:#18549A!important;}
+body.hc-integre:is(.hc-mode-demande,.hc-mode-completion) > .hp-overlay .hp-valeur.selectionnee {background:#18549A!important;color:#fff!important;}
+body.hc-integre:is(.hc-mode-demande,.hc-mode-completion) > #hc-dupliquer-overlay #hc-dupliquer-go:not(:disabled) {background:#18549A!important;color:#fff!important;}
+body.hc-integre:is(.hc-mode-demande,.hc-mode-completion) > #hc-dupliquer-overlay #hc-dupliquer-go:disabled {background:#E1E9F3!important;color:#526A85!important;}
+
+body.hc-integre > :is(#modal-client,#modal-completer) {
+  --accent:#18549A!important;--accent-deep:#123D70!important;--accent-light:#538BCC!important;--accent-soft:#EDF4FC!important;--yellow:#18549A!important;--yellow-light:#538BCC!important;
+  --hc-field-bg:linear-gradient(90deg,#F0F5FC 0%,#fff 42%,#fff 100%)!important;
+  --hc-field-border:#CFD8E3!important;--hc-client-red-soft:#EDF4FC!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) :is(h2,h3,.modal-section-title) {
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;color:#102038;font-style:normal;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) :is(.btn-primary,.btn-step-next,.veh-btn-valider):not(:disabled):not([aria-disabled="true"]):not(.btn-danger):not(.hc-video-btn--danger) {
+ background:#18549A!important;color:#fff!important;border-color:#18549A!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) :is(.btn-primary,.btn-step-next,.veh-btn-valider):not(:disabled):not([aria-disabled="true"]):not(.btn-danger):hover {
+ background:#123D70!important;border-color:#123D70!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) .step-indicator-item.active .step-indicator-num {
+ background:#18549A!important;border-color:#18549A!important;color:#fff!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) :is(.hc-select-btn,input:not([type="radio"]):not([type="checkbox"]):not([type="file"]),textarea,select):focus:not(.field-error):not([aria-invalid="true"]) {
+ border-color:#397BC3!important;box-shadow:0 0 0 3px rgba(24,84,154,.11)!important;
+}
+body.hc-integre > :is(#modal-client,#modal-completer) .hc-succes-check {background:#EAF2FC!important;color:#18549A!important;}
+
+/* Les anciens gradients et sélecteurs de focus avaient une spécificité supérieure. */
+body.hc-integre > :is(#modal-client#modal-client,#modal-completer#modal-completer) :is(input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]),textarea,select,.hc-select-btn) {
+  background-image:linear-gradient(90deg,#F0F5FC 0%,#fff 42%,#fff 100%)!important;
+}
+body.hc-integre > :is(#modal-client#modal-client#modal-client,#modal-completer#modal-completer#modal-completer) :is(input,textarea,select,.hc-select-btn):is(.field-error,[aria-invalid="true"]) {
+ border-color:#A84448!important;box-shadow:0 0 0 3px rgba(168,68,72,.10)!important;
+}
+</style>
 </head>
 
 <body>
