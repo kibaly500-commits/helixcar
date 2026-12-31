@@ -1,9 +1,69 @@
-#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59{margin-top:20px;min-width:0}
-#hc-renouvellement-partenaire-v59 .hc-dossier-piece-actions,#hc-renouvellement-admin-v59 .hc-dossier-piece-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#hc-renouvellement-partenaire-v59 label{display:flex;gap:5px;align-items:center;flex-wrap:wrap;max-width:100%;margin:5px 0}
-#hc-renouvellement-partenaire-v59 input[type=file],#hc-renouvellement-partenaire-v59 input[type=date],#hc-renouvellement-admin-v59 input{max-width:100%;min-width:0;font:inherit;color:inherit}
-#hc-renouvellement-partenaire-v59 details{margin:8px 0;line-height:1.55}
-#hc-renouvellement-partenaire-v59 summary{cursor:pointer;font-weight:600}
-#hc-renouvellement-partenaire-v59 ol{padding-left:23px}
-#hc-renouvellement-partenaire-v59 a{color:inherit;text-decoration:underline;font-weight:600}
-@media(max-width:480px){#hc-renouvellement-partenaire-v59 .hc-dossier-piece-actions,#hc-renouvellement-admin-v59 .hc-dossier-piece-actions{align-items:flex-start;flex-direction:column}#hc-renouvellement-partenaire-v59 .hc-dossier-piece-actions button,#hc-renouvellement-admin-v59 .hc-dossier-piece-actions button{width:100%}}
+/* V60 — rénovation du renouvellement annuel uniquement. */
+#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59{
+ --rn-bg:#fff;--rn-soft:#f5f8fc;--rn-line:#dbe5ef;--rn-text:#172b44;--rn-muted:#51647c;--rn-blue:#285b97;--rn-ink:#fff;
+ --rn-pill:#eaf1f9;--rn-pill-text:#36597e;--rn-green:#e6f4eb;--rn-green-text:#22643d;--rn-red:#fff1f1;--rn-red-text:#9b333d;
+ margin:22px 0 0;padding:16px;border:1px solid var(--rn-line);border-radius:16px;background:var(--rn-bg);color:var(--rn-text);box-shadow:none;min-width:0;scroll-margin-top:94px;
+}
+.hc-mode-sombre :is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59){
+ --rn-bg:#17263a;--rn-soft:#21344b;--rn-line:#3b536d;--rn-text:#eef5ff;--rn-muted:#c2d3e7;--rn-blue:#2862a2;--rn-ink:#fff;
+ --rn-pill:#2b4664;--rn-pill-text:#d4e5fa;--rn-green:#244439;--rn-green-text:#b7efcc;--rn-red:#53323a;--rn-red-text:#ffd2d4;
+}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-hero{
+ background:var(--rn-soft);border:1px solid var(--rn-line);border-radius:13px;padding:20px;margin-bottom:16px;
+}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-kicker{font-size:.72rem;font-weight:750;letter-spacing:.11em;color:var(--rn-muted);margin-bottom:5px}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-hero h3{margin:0 0 8px;font-size:1.28rem;line-height:1.25;color:var(--rn-text)}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-description{font-size:.91rem;line-height:1.5;color:var(--rn-muted);margin:0 0 16px}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-stat{min-width:0;border:1px solid var(--rn-line);background:var(--rn-bg);border-radius:10px;padding:10px 12px;display:grid;gap:4px}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-stat strong{font-size:1.25rem;color:var(--rn-text);line-height:1.15}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-stat span{font-size:.75rem;line-height:1.25;color:var(--rn-muted)}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) progress{width:100%;height:8px;border:0;border-radius:20px;background:var(--rn-line);overflow:hidden;accent-color:var(--rn-blue);display:block}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) progress::-webkit-progress-bar{background:var(--rn-line);border-radius:20px}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) progress::-webkit-progress-value{background:var(--rn-blue);border-radius:20px}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-note{margin:10px 0 0;font-size:.81rem;line-height:1.45;color:var(--rn-muted)}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start;gap:14px}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-doc{min-width:0;margin:0;padding:15px !important;border:1px solid var(--rn-line) !important;border-radius:12px;background:var(--rn-bg);display:grid;gap:12px}
+#hc-renouvellement-partenaire-v59 .rn-adcs{grid-column:1/-1}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-head{display:flex;flex-direction:row;align-items:flex-start;justify-content:space-between;gap:10px;margin:0;min-width:0}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-head strong{font-size:.98rem;line-height:1.4;color:var(--rn-text);overflow-wrap:anywhere;min-width:0}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-status{display:inline-flex;flex-shrink:0;max-width:45%;background:var(--rn-pill)!important;color:var(--rn-pill-text)!important;border-radius:999px;font-weight:650;font-size:.72rem;line-height:1.3;padding:6px 9px;white-space:normal;text-align:center}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-valide{background:var(--rn-green)!important;color:var(--rn-green-text)!important}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-a_corriger{background:var(--rn-red)!important;color:var(--rn-red-text)!important}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-actions{display:grid!important;grid-template-columns:1fr;gap:10px;align-items:stretch;min-width:0;margin:0}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-actions:empty{display:none!important}
+#hc-renouvellement-partenaire-v59 .rn-confirm,#hc-renouvellement-partenaire-v59 .rn-upload{display:grid;gap:12px;min-width:0}
+#hc-renouvellement-partenaire-v59 .rn-check{display:flex;align-items:flex-start;gap:9px;color:var(--rn-text);font-size:.88rem;line-height:1.45;margin:0}
+#hc-renouvellement-partenaire-v59 .rn-check input{flex:0 0 auto;accent-color:var(--rn-blue);width:18px;height:18px;margin:2px 0 0}
+#hc-renouvellement-partenaire-v59 .rn-field{display:grid;gap:6px;margin:0;min-width:0;color:var(--rn-muted);font-size:.85rem;font-weight:600}
+#hc-renouvellement-partenaire-v59 .rn-field input,#hc-renouvellement-admin-v59 .rn-admin-decision input{width:100%;max-width:100%;min-width:0;border:1px solid var(--rn-line);border-radius:8px;padding:11px 12px;background:var(--rn-bg)!important;color:var(--rn-text)!important;font:inherit;min-height:44px}
+#hc-renouvellement-partenaire-v59 .rn-filebox{display:grid;gap:7px;min-width:0;padding:12px;background:var(--rn-soft);border:1px dashed var(--rn-line);border-radius:10px}
+#hc-renouvellement-partenaire-v59 .rn-filename{font-size:.85rem;color:var(--rn-text);overflow-wrap:anywhere;line-height:1.4}
+#hc-renouvellement-partenaire-v59 .rn-format{font-size:.76rem;color:var(--rn-muted)}
+#hc-renouvellement-partenaire-v59 .rn-replace,#hc-renouvellement-partenaire-v59 .rn-guide{border:1px solid var(--rn-line);border-radius:10px;padding:11px 12px;background:var(--rn-soft);line-height:1.5;margin:0;min-width:0}
+#hc-renouvellement-partenaire-v59 :is(.rn-replace,.rn-guide) summary{cursor:pointer;font-size:.88rem;font-weight:650;color:var(--rn-text)}
+#hc-renouvellement-partenaire-v59 .rn-replace[open] .rn-upload{padding-top:12px}
+#hc-renouvellement-partenaire-v59 .rn-guide ol{padding-left:22px;margin:12px 0;display:grid;gap:5px;font-size:.87rem;color:var(--rn-text)}
+#hc-renouvellement-partenaire-v59 .rn-guide p{font-size:.80rem;color:var(--rn-muted);line-height:1.45;margin:8px 0 12px}
+#hc-renouvellement-partenaire-v59 .rn-guide-link{display:inline-block;color:var(--rn-blue);font-weight:650;font-size:.88rem;text-decoration:underline;overflow-wrap:anywhere}
+.hc-mode-sombre #hc-renouvellement-partenaire-v59 .rn-guide-link{color:#b4d7ff}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59,#hc-renouvellement-notice-v59) button.rn-primary{min-height:44px;padding:10px 15px;border-radius:8px;background:#285b97!important;background-image:none!important;border:1px solid #285b97!important;color:#fff!important;box-shadow:none!important;font-weight:650;font-size:.88rem;white-space:normal}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59,#hc-renouvellement-notice-v59) button.rn-primary:hover{background:#1b477d!important;border-color:#1b477d!important}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) button.rn-secondary{min-height:44px;background:var(--rn-bg)!important;color:var(--rn-text)!important;border:1px solid var(--rn-line)!important;box-shadow:none!important;border-radius:8px;font-size:.85rem;font-weight:650;padding:10px 12px;white-space:normal}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) button:focus-visible,:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) input:focus-visible,#hc-renouvellement-partenaire-v59 summary:focus-visible{outline:2px solid #6199dc;outline-offset:3px}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) button:disabled{opacity:.55!important;cursor:not-allowed}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-message{margin:0;color:var(--rn-muted);font-size:.84rem;line-height:1.45}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-message:empty{display:none}
+#hc-renouvellement-admin-v59 .rn-admin-decision{display:grid;gap:9px}
+@media(min-width:1200px){#hc-renouvellement-partenaire-v59 .rn-adcs .rn-upload{grid-template-columns:1fr 1.5fr;align-items:end}#hc-renouvellement-partenaire-v59 .rn-adcs .rn-upload>.rn-primary{grid-column:1/-1}}
+@media(max-width:480px){
+ :is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59){padding:9px;margin-top:16px;border-radius:12px}
+ :is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-hero{padding:14px;margin-bottom:10px}
+ :is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-stat{padding:8px 7px}
+ :is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-stat span{font-size:.70rem}
+ :is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-head{align-items:flex-start;flex-wrap:wrap}
+ :is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-status{max-width:100%}
+ :is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-grid{gap:10px;grid-template-columns:minmax(0,1fr)}
+ :is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-doc{padding:12px!important}
+}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-date{font-size:.84rem;color:var(--rn-muted);line-height:1.45;margin:0}
