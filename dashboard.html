@@ -4866,7 +4866,7 @@ function _fidLienParrainage(code) {
   if (typeof code !== 'string' || !/^HC[0-9]{4}$/.test(code)) return null;
   try {
     var o = window.location.origin;
-    if (['https://helixcar.vercel.app','https://helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'].indexOf(o) === -1) return null;
+    if (['https://helixcar.fr','https://www.helixcar.fr','https://helixcar.vercel.app','https://helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'].indexOf(o) === -1) return null;
     var u = new URL('/',o);
     u.searchParams.set('parrainage',code);
     return u.href;
