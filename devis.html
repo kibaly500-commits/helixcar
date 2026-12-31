@@ -890,9 +890,9 @@
         if(!session)throw new Error('UNAUTHORIZED');
         headers.Authorization='Bearer '+session.access_token;
         demande.devis_id=devisId;
-        if(qaAttempt)demande.qa_attempt_id=qaAttempt;
+        if(qaAttempt){demande.qa_attempt_id=qaAttempt;headers.apikey=SUPABASE_KEY;}
       }
-      var rep=await fetch(URL_PAIEMENT_RECETTE,{method:'POST',headers:headers,body:JSON.stringify(demande)});
+      var rep=await fetch(qaAttempt ? SUPABASE_URL + '/functions/v1/helixcar-paiement-refuse-qa-v84' : URL_PAIEMENT_RECETTE,{method:'POST',headers:headers,body:JSON.stringify(demande)});
       var corps=await rep.json();if(!rep.ok||!corps.ok)throw new Error(corps.message||'Simulation impossible.');
       if(sortie)sortie.textContent=corps.message;
       if(corps.paiement_statut==='paye')setTimeout(chargerEtAfficherDevis,500);
