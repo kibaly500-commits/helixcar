@@ -412,6 +412,8 @@
     return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(candidate||'')?candidate:null;
   }());
 
+  var qaSuccess = !token && !!devisId && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && new URLSearchParams(window.location.search).get('hc_qa_success') === '1';
+
   // ── Échappement HTML (V50.5C.1A, conservé à l'identique) ──
   function echapperHtml(valeur) {
     if (valeur === null || valeur === undefined) return '';
@@ -774,14 +776,19 @@
     }
     if (devis.statut === 'accepte') {
       var suite = devis.paiement_statut === 'en_attente'
-        ? (qaAttempt ? ' Cette recette vérifie uniquement le refus de paiement.' : stripeQa ? ' Vous pouvez effectuer le paiement de test.' : !hoteProduction ? ' Choisissez une simulation de paiement ci-dessous.' : ' Le paiement vous sera proposé prochainement.')
+        ? (qaSuccess ? ' Cette simulation ciblée vérifie le paiement réussi, sans débit.' : qaAttempt ? ' Cette recette vérifie uniquement le refus de paiement.' : stripeQa ? ' Vous pouvez effectuer le paiement de test.' : !hoteProduction ? ' Choisissez une simulation de paiement ci-dessous.' : ' Le paiement vous sera proposé prochainement.')
         : (devis.paiement_statut === 'paye' ? ' Paiement enregistré.' : devis.paiement_statut === 'rembourse_partiel' ? ' Votre règlement a été partiellement remboursé.' : devis.paiement_statut === 'rembourse' ? ' Votre règlement a été remboursé.' : '');
-      var simulation = (qaAttempt && devis.paiement_statut === 'en_attente') ?
+      var simulation = (qaSuccess && devis.paiement_statut === 'en_attente') ?
+        '<section class="paiement-recette" aria-labelledby="titre-paiement-recette"><h2 id="titre-paiement-recette">Paiement réussi — recette ciblée</h2>'+
+        '<p>Aucun débit réel. Cette opération teste uniquement la confirmation du paiement du dossier fictif.</p><div class="paiement-recette-actions">'+
+        '<button class="bouton bouton-simulation" data-scenario="success">Simuler un paiement réussi</button></div>'+
+        '<div id="paiement-recette-resultat" class="paiement-recette-resultat" role="status" aria-live="polite"></div></section>' :
+        (qaAttempt && devis.paiement_statut === 'en_attente') ?
         '<section class="paiement-recette" aria-labelledby="titre-paiement-recette"><h2 id="titre-paiement-recette">Paiement refusé — recette ciblée</h2>'+
         '<p>Aucun débit réel. Cette opération teste uniquement la notification de refus.</p><div class="paiement-recette-actions">'+
         '<button class="bouton bouton-simulation" data-scenario="refused">Simuler un paiement refusé</button></div>'+
         '<div id="paiement-recette-resultat" class="paiement-recette-resultat" role="status" aria-live="polite"></div></section>' :
-        (!qaAttempt && !stripeQa && !hoteProduction && devis.paiement_statut === 'en_attente') ?
+        (!qaAttempt && !qaSuccess && !stripeQa && !hoteProduction && devis.paiement_statut === 'en_attente') ?
         '<section class="paiement-recette" aria-labelledby="titre-paiement-recette"><h2 id="titre-paiement-recette">Simulation de paiement — recette</h2>'+
         '<p>Aucun paiement réel et aucun débit. Choisissez le résultat à vérifier.</p><div class="paiement-recette-actions">'+
         '<button class="bouton bouton-simulation" data-scenario="success">Paiement réussi</button><button class="bouton bouton-simulation" data-scenario="requires_action">3D Secure</button>'+
@@ -790,7 +797,7 @@
       return '<div class="statut-final accepte"><div><strong>' + (devis.paiement_statut === 'paye' ? 'Commande confirmée' : 'Devis accepté') + '</strong>' +
         (devis.date_acceptation ? echapperHtml((devis.paiement_statut === 'paye' ? 'Accepté le ' : 'le ') + formaterDate(devis.date_acceptation)) : '') +
         echapperHtml(suite) +
-        '</div></div>'+simulation+(!qaAttempt && stripeQa && devis.paiement_statut === 'en_attente' ?
+        '</div></div>'+simulation+(!qaAttempt && !qaSuccess && stripeQa && devis.paiement_statut === 'en_attente' ?
         '<section class="paiement-recette"><h2>Paiement Stripe — test</h2><p>Aucun débit réel. Utilisez uniquement une carte de test Stripe.</p>'+
         '<details style="margin:12px 0"><summary>Cartes et scénarios de test</summary><p style="margin-top:10px">Carte refusée : <code>4000 0000 0000 0002</code><br>3D Secure : <code>4000 0000 0000 3220</code><br>Paiement réussi : <code>4242 4242 4242 4242</code></p><p>Date future, par exemple 12/30, et CVC 123. Pour abandonner, utilisez le retour vers HelixCar sur la page Stripe. Testez la réussite en dernier. Ne saisissez pas votre vraie carte.</p></details>'+
         '<button class="bouton bouton-accepter" id="bouton-payer-stripe">Ouvrir le paiement Stripe de test</button>'+
@@ -878,7 +885,8 @@
 
   async function simulerPaiement(devis,scenario){
     if(qaAttempt && (scenario!=='refused' || token || devis.id!==devisId))return;
-    if(window.HCContractsRecipe){var v=await window.HCContractsRecipe.request({action:"simulate_payment",quoteId:devis.id,scenario:scenario});var msg=document.getElementById("paiement-recette-resultat");if(msg)msg.textContent=v.message;return;}
+    if(qaSuccess && (scenario!=='success' || token || devis.id!==devisId))return;
+    if(window.HCContractsRecipe && !qaSuccess){var v=await window.HCContractsRecipe.request({action:"simulate_payment",quoteId:devis.id,scenario:scenario});var msg=document.getElementById("paiement-recette-resultat");if(msg)msg.textContent=v.message;return;}
     if(enCoursTraitement)return; enCoursTraitement=true;
     var boutons=Array.from(document.querySelectorAll('[data-scenario]'));boutons.forEach(function(b){b.disabled=true;});
     var sortie=document.getElementById('paiement-recette-resultat');if(sortie)sortie.textContent='Simulation en cours…';
@@ -891,8 +899,9 @@
         headers.Authorization='Bearer '+session.access_token;
         demande.devis_id=devisId;
         if(qaAttempt){demande.qa_attempt_id=qaAttempt;headers.apikey=SUPABASE_KEY;}
+        if(qaSuccess){headers.apikey=SUPABASE_KEY;}
       }
-      var rep=await fetch(qaAttempt ? SUPABASE_URL + '/functions/v1/helixcar-paiement-refuse-qa-v84' : URL_PAIEMENT_RECETTE,{method:'POST',headers:headers,body:JSON.stringify(demande)});
+      var rep=await fetch(qaSuccess ? SUPABASE_URL + '/functions/v1/helixcar-paiement-parrainage-qa-v94' : qaAttempt ? SUPABASE_URL + '/functions/v1/helixcar-paiement-refuse-qa-v84' : URL_PAIEMENT_RECETTE,{method:'POST',headers:headers,body:JSON.stringify(demande)});
       var corps=await rep.json();if(!rep.ok||!corps.ok)throw new Error(corps.message||'Simulation impossible.');
       if(sortie)sortie.textContent=corps.message;
       if(corps.paiement_statut==='paye')setTimeout(chargerEtAfficherDevis,500);
