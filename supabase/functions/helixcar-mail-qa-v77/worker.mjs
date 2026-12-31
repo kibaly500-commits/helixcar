@@ -1,5 +1,5 @@
 import {templates,renderMail} from '../helixcar-mails-v56/catalogue.mjs';
-export const supported=new Set('callback_admin application_admin quote_accepted quote_expired payment_failed refund_client info_received_admin info_correction_client mission_assigned_admin onsite_start onsite_finish mission_control_admin mission_cancelled_client mission_cancelled_partner mission_reminder_24_neutral mission_reminder_3h mission_reminder_30m cleaning_partner_reminder staffing_partner_reminder client_appointment_reminder document_request document_received document_correction document_validated partner_invoice_admin partner_invoice_correction partner_invoice_approved mission_changed mission_delay_admin billing_partner referral_reward loyalty_threshold partner_waitlisted review_request renewal_open renewal_mid renewal_final renewal_overdue'.split(' '));
+export const supported=new Set('callback_admin application_admin quote_accepted quote_expired payment_failed refund_client info_received_admin info_correction_client mission_assigned_admin onsite_start onsite_finish mission_control_admin mission_cancelled_client mission_cancelled_partner mission_reminder_24_neutral mission_reminder_3h mission_reminder_30m cleaning_partner_reminder staffing_partner_reminder client_appointment_reminder document_request document_received document_correction document_validated partner_invoice_admin partner_invoice_correction partner_invoice_approved mission_changed mission_delay_admin billing_partner referral_reward loyalty_threshold partner_waitlisted review_request renewal_open renewal_mid renewal_final renewal_overdue info_client'.split(' '));
 const QA='helixcarpro+qa-mail-v44-2031@gmail.com';
 const FROM='HelixCar <devis@helixcar.fr>';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,3 +32,4 @@ export async function processOneRecipe({db,apiKey,runId,queueId,fetchFn=fetch}){
   return {ok:true,state:'accepted'}; // only signed webhook can mark delivered
  }catch{try{await finish('ambiguous');}catch{/* claimed is terminal, no retry */}return {ok:false,state:'ambiguous'};}
 }
+
