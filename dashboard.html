@@ -9190,6 +9190,9 @@ async function chargerCourrielsRecetteAdmin(){
       qa_client_confirmation:['Au client','Confirmation de demande'],
       qa_statut_remise:['À HelixCar Pro','Test technique de réception']
     };
+    var qaRole={admin:'À HelixCar (recette)',client:'Au client (recette)',partenaire:'Au partenaire (recette)',parrain:'Au parrain (recette)'};
+    var qaLabels={callback_admin:'Demande de rappel',application_admin:'Nouvelle candidature',partner_waitlisted:'Candidature en liste d’attente',quote_accepted:'Devis accepté',quote_expired:'Devis expiré',payment_failed:'Paiement refusé',refund_client:'Remboursement',info_received_admin:'Informations reçues',info_correction_client:'Informations à corriger',mission_assigned_admin:'Mission attribuée',onsite_start:'Intervention commencée',onsite_finish:'Intervention terminée',mission_control_admin:'Contrôle de la mission',mission_cancelled_client:'Prestation annulée',mission_cancelled_partner:'Mission annulée',mission_reminder_24_neutral:'Rappel de mission',mission_reminder_3h:'Rappel de mission H−3',mission_reminder_30m:'Rappel de mission H−30 min',cleaning_partner_reminder:'Rappel de nettoyage',staffing_partner_reminder:'Rappel de renfort professionnel',client_appointment_reminder:'Rappel de rendez-vous',document_request:'Document demandé',document_received:'Document reçu',document_correction:'Document à corriger',document_validated:'Document validé',partner_invoice_admin:'Facture partenaire reçue',partner_invoice_correction:'Facture à corriger',partner_invoice_approved:'Facture approuvée',mission_changed:'Rendez-vous modifié',mission_delay_admin:'Retard de mission',billing_partner:'Facturation disponible',referral_reward:'Avantage parrainage',loyalty_threshold:'Palier fidélité'};
+    function qaType(row){return [qaRole[row.intended_role]||'Destinataire (recette)',qaLabels[row.template_id]||'E-mail de test'];}
     var problemes={bounced:'Adresse refusée',complained:'Signalé comme indésirable',failed:'Livraison échouée',suppressed:'Envoi bloqué'};
     function estRecu(row){return row.etat==='accepted'&&!problemes[row.remise]&&(row.remise==='delivered'||!!row.reception_verifiee);}
     function dateCourriel(value){var t=Date.parse(value||'');return Number.isFinite(t)?new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Paris'}).format(new Date(t)):null;}
@@ -9214,7 +9217,7 @@ async function chargerCourrielsRecetteAdmin(){
     function ligneMail(row,conteneur,avecDiagnostic){
        var bloc=document.createElement('div');bloc.style.cssText='display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 14px;padding:14px 0;border-bottom:1px solid var(--border,#d8dfe8)';
        var txt=document.createElement('div');txt.style.cssText='min-width:0;flex:1 1 190px;overflow-wrap:anywhere';
-       var type=types[row.type]||['Destinataire','E-mail de test'];
+       var type=types[row.type]||(row.qa_source===true?qaType(row):['Destinataire','E-mail de test']);
        var nom=document.createElement('strong');nom.textContent=type[0];txt.appendChild(nom);
        var objet=document.createElement('div');objet.textContent=type[1];objet.style.cssText='font-size:.92rem;margin:3px 0';txt.appendChild(objet);
        var meta=document.createElement('div');meta.className='card-sub';meta.textContent=Number(row.tentatives||0)>1?Number(row.tentatives)+' tentatives d’envoi':'';if(meta.textContent)txt.appendChild(meta);
@@ -9225,7 +9228,7 @@ async function chargerCourrielsRecetteAdmin(){
        envoi.textContent=envoye?'✓ Mail envoyé':['failed','missing'].includes(row.etat)?'✕ Mail non envoyé':row.etat==='retry'?'↻ Nouvel envoi prévu':row.etat==='reconcile'?'? Envoi à vérifier':row.etat==='sending'?'… Envoi en cours':'… Mail à envoyer';
        statut.appendChild(envoi);
        var reception=document.createElement('div');
-       reception.textContent=recu?(row.reception_verifiee?'✓ Réception vérifiée':'✓ Remis à la messagerie'):probleme?'✕ Problème de réception':row.etat==='failed'?'✕ Mail non reçu':row.remise==='delayed'?'… Réception retardée':envoye?'… Réception à confirmer':'… Réception en attente';
+       reception.textContent=row.qa_source===true?(recu?'✓ Mail reçu':row.qa_status==='Mail envoyé'?'… En attente de remise':row.qa_status==='En cours de remise'?'… En cours de remise':row.qa_status||'… État à vérifier'):recu?(row.reception_verifiee?'✓ Réception vérifiée':'✓ Mail reçu'):probleme?'✕ Problème de réception':row.etat==='failed'?'✕ Mail non reçu':row.remise==='delayed'?'… En cours de remise':envoye?'… Réception à confirmer':'… Réception en attente';
        statut.appendChild(reception);
        var detail=document.createElement('div');detail.className='card-sub';detail.style.cssText='font-weight:400;margin-top:3px';
        if(probleme){detail.textContent=probleme+' : à vérifier avant toute relance';}
@@ -9265,6 +9268,7 @@ async function chargerCourrielsRecetteAdmin(){
        rows.forEach(function(row){ligneMail(row,groupe,avecDiagnostic);});conteneur.appendChild(groupe);
     }
     function estAnomalie(row){
+       if(row.qa_source===true)return row.needs_review===true;
        if(estRecu(row))return false;
        if(problemes[row.remise]||row.remise==='delayed'||['missing','failed','reconcile','retry'].includes(row.etat))return true;
        var depuis=Date.parse(row.accepte_le||row.cree_le||'');
