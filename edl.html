@@ -327,11 +327,6 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
         <span class="slot-lbl">Angle avant-gauche</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-avg"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" aria-label="Voir la photo" onclick="event.stopPropagation();triggerPhoto('avg')">⌕</button>
-      </div><div class="pslot" data-profil="entier" id="sl-gauche" onclick="triggerPhoto('gauche')">
-        <img class="slot-ill" src="assets/edl-exemples/gauche.webp" alt="Profil gauche"><span class="angle-guide"><b class="orientation-label">Format paysage demandé</b> Profil entier, les deux roues visibles.</span>
-        <span class="slot-lbl">Côté gauche</span><span class="slot-req">Obligatoire</span>
-        <img class="slot-prev" id="pv-gauche"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
-        <button class="slot-rt" aria-label="Voir la photo" onclick="event.stopPropagation();triggerPhoto('gauche')">⌕</button>
       </div><div class="pslot" data-profil="demi" id="sl-gauche_av" hidden onclick="triggerPhoto('gauche_av')"><img class="slot-ill" src="assets/edl-exemples/gauche_av.webp" alt="Côté gauche avant en demi-profil rapproché"><span class="angle-guide"><b class="orientation-label">Format paysage demandé</b> Du pare-chocs avant jusqu’au montant entre les deux portes.</span><span class="slot-lbl">Côté gauche avant</span><span class="slot-req">Obligatoire</span><img class="slot-prev" id="pv-gauche_av"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div><button class="slot-rt" aria-label="Voir la photo" onclick="event.stopPropagation();triggerPhoto('gauche_av')">⌕</button></div><div class="pslot" id="sl-pag" onclick="triggerPhoto('pag')">
         <img class="slot-ill" src="assets/edl-exemples/roue.webp" alt="Gros plan roue avant gauche"><span class="angle-guide">Jante et pneu entiers, de face.</span>
         <span class="slot-lbl">Roue avant-gauche</span><span class="slot-req">Obligatoire</span>
@@ -362,11 +357,6 @@ body{background:#fff;font-size:16px}.hdr{background:#fff;color:var(--nv);padding
         <span class="slot-lbl">Angle arrière-droit</span><span class="slot-req">Obligatoire</span>
         <img class="slot-prev" id="pv-ard"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
         <button class="slot-rt" aria-label="Voir la photo" onclick="event.stopPropagation();triggerPhoto('ard')">⌕</button>
-      </div><div class="pslot" data-profil="entier" id="sl-droit" onclick="triggerPhoto('droit')">
-        <img class="slot-ill" src="assets/edl-exemples/droit.webp" alt="Profil droit"><span class="angle-guide"><b class="orientation-label">Format paysage demandé</b> Profil entier, les deux roues visibles.</span>
-        <span class="slot-lbl">Côté droit</span><span class="slot-req">Obligatoire</span>
-        <img class="slot-prev" id="pv-droit"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div>
-        <button class="slot-rt" aria-label="Voir la photo" onclick="event.stopPropagation();triggerPhoto('droit')">⌕</button>
       </div><div class="pslot" data-profil="demi" id="sl-droit_ar" hidden onclick="triggerPhoto('droit_ar')"><img class="slot-ill" src="assets/edl-exemples/droit_ar.webp" alt="Côté droit arrière en demi-profil rapproché"><span class="angle-guide"><b class="orientation-label">Format paysage demandé</b> Du montant entre les deux portes jusqu’au pare-chocs arrière.</span><span class="slot-lbl">Côté droit arrière</span><span class="slot-req">Obligatoire</span><img class="slot-prev" id="pv-droit_ar"><div class="slot-ck">✓</div><div class="slot-dmg">⚠ Dégât</div><button class="slot-rt" aria-label="Voir la photo" onclick="event.stopPropagation();triggerPhoto('droit_ar')">⌕</button></div><div class="pslot" id="sl-prd" onclick="triggerPhoto('prd')">
         <img class="slot-ill" src="assets/edl-exemples/roue.webp" alt="Gros plan roue arrière droite"><span class="angle-guide">Jante et pneu entiers, de face.</span>
         <span class="slot-lbl">Roue arrière-droite</span><span class="slot-req">Obligatoire</span>
@@ -500,20 +490,15 @@ async function uploadEdlFile(dataUrl, path) {
   const session=(await sbAuth.auth.getSession()).data.session;
   if(!session)throw new Error('Session expirée. Vos saisies restent sur cet appareil.');
   const blob=await (await fetch(dataUrl)).blob();
-  const prive=!!currentMission;
-  if(prive){
-    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()))).map(x=>x.toString(16).padStart(2,'0')).join('');
-    path=path.replace(/\.(jpg|png)$/,'-'+hash+'.$1');
-    const {error}=await sbAuth.storage.from('edl-test').upload(path,blob,{contentType:blob.type,upsert:false});
-    if(error){
-      const existing=await sbAuth.storage.from('edl-test').createSignedUrl(path,60);
-      if(existing.error)throw new Error('Photo non enregistrée. Réessayez avec une connexion stable.');
-    }
-    return 'edl-test/'+path;
+  if(!currentMission?.id)throw new Error('Une mission de convoyage valide est requise.');
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()))).map(x=>x.toString(16).padStart(2,'0')).join('');
+  path=path.replace(/\.(jpg|png)$/,'-'+hash+'.$1');
+  const {error}=await sbAuth.storage.from('edl-test').upload(path,blob,{contentType:blob.type,upsert:false});
+  if(error){
+    const existing=await sbAuth.storage.from('edl-test').createSignedUrl(path,60);
+    if(existing.error)throw new Error('Photo non enregistrée. Réessayez avec une connexion stable.');
   }
-  const resp=await fetch(SUPABASE_URL+'/storage/v1/object/edl/'+path,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':blob.type||'image/png'},body:blob});
-  if(!resp.ok)throw new Error('Upload échoué');
-  return SUPABASE_URL+'/storage/v1/object/public/edl/'+path;
+  return 'edl-test/'+path;
 }
 async function urlPhotoEdl(value){
  if(typeof value!=='string')return '';
@@ -550,7 +535,8 @@ async function chargerPhotosPrecedentesPourComparaison() {
     if (!rec.photos) return;
     const photosPrec = rec.photos;
     const refs={...photosPrec};
-    if(demiProfilsEdl){for(const [ancien,demis] of [['gauche',['gauche_av','gauche_ar']],['droit',['droit_av','droit_ar']]])if(photosPrec[ancien])for(const k of demis)if(!refs[k])refs[k]=photosPrec[ancien];}
+    // Compatibilité de consultation uniquement : une ancienne photo entière ne valide jamais un demi-profil.
+    for(const [ancien,demis] of [['gauche',['gauche_av','gauche_ar']],['droit',['droit_av','droit_ar']]])if(photosPrec[ancien])for(const k of demis)if(!refs[k])refs[k]=photosPrec[ancien];
     for(const key of Object.keys(refs)) {
       if(key.includes('_degat'))continue;
       const slotEl=document.getElementById('sl-'+key);if(!slotEl||slotEl.hidden)continue;
@@ -646,15 +632,14 @@ function actualiserCarteGriseEdl(){
  info.replaceChildren();
  if(cgErreur){info.textContent='Contrôle de la carte grise indisponible. Réessayez.';const b=document.createElement('button');b.type='button';b.className='btn btn-ol';b.textContent='Réessayer';b.onclick=async()=>{await activerCarteGriseEdl();updProg();};info.append(b);}
  else if(cgData&&!valide&&cgChoixValide())info.textContent='Le type de document a changé : prenez une nouvelle photo pour le confirmer.';
- document.getElementById('vehicle-total').textContent=String(clesVehiculeEdl().length+Number(cgActive));
+ document.getElementById('vehicle-total').textContent=String(clesVehiculeEdl().length+1);
  document.getElementById('vehicle-c').textContent=String(clesVehiculeEdl().filter(k=>photos[k]).length+Number(cgActive&&valide));
 }
 async function activerCarteGriseEdl(){
  cgActive=false;cgErreur=false;
  try{const r=await sbAuth.rpc('edl_carte_grise_active',{p_mission_id:currentMission.id});
-   if(r.error){cgErreur=r.error.code!=='PGRST202';}
-   else if(typeof r.data==='boolean')cgActive=r.data;
-   else cgErreur=true;
+   cgActive=!r.error&&r.data===true;
+   cgErreur=!cgActive;
  }catch{cgErreur=true;}
  configurerProfilsEdl();actualiserCarteGriseEdl();
 }
@@ -694,8 +679,7 @@ async function uploadCarteGriseEdl(folder){
 }
 async function activerSelfieEdl(){
   selfieEdlActif=false;identiteErreur=false;identiteVerifiee=false;
-  const attendu=/^TEST-M-EDL-IPHONE-.*-V3/.test(currentMission?.reference||'');
-  try{const r=await sbAuth.rpc('edl_identite_active',{p_mission_id:currentMission.id});selfieEdlActif=!r.error&&r.data===true;identiteErreur=!!r.error||typeof r.data!=='boolean'||(attendu&&!selfieEdlActif);identiteVerifiee=!identiteErreur;}catch{identiteErreur=true;}
+  try{const r=await sbAuth.rpc('edl_identite_active',{p_mission_id:currentMission.id});selfieEdlActif=!r.error&&r.data===true;identiteErreur=!selfieEdlActif;identiteVerifiee=!identiteErreur;}catch{identiteErreur=true;}
   document.getElementById('edl-identite').hidden=!selfieEdlActif;
   const aide=document.getElementById('edl-identite-info');aide.hidden=!identiteErreur;
   if(identiteErreur){aide.textContent='Contrôle d’identité indisponible. Réessayez.';const b=document.createElement('button');b.type='button';b.className='btn btn-ol';b.textContent='Réessayer';b.onclick=async()=>{await activerSelfieEdl();updProg();};aide.append(b);}
@@ -891,7 +875,7 @@ document.getElementById('screen-code').style.display = 'block';
 updateBack();
 function demanderLocalisationEdl(){
  // Une simulation fictive ne collecte pas la position personnelle du testeur.
- if(demiProfilsEdl||!navigator.geolocation)return;
+ if(/^TEST-/i.test(currentMission?.reference||'')||!navigator.geolocation)return;
  navigator.geolocation.getCurrentPosition(p=>{document.getElementById('geo-label').textContent=p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5);document.getElementById('geo-row').hidden=false;window._edlLat=p.coords.latitude;window._edlLng=p.coords.longitude;},()=>{document.getElementById('geo-row').hidden=true;});
 }
 const sc=document.getElementById('sig-canvas'),sx=sc.getContext('2d');
@@ -980,16 +964,15 @@ function validate(s){const err=erreurEtapeEdl(s);if(err){alert(err);return false
 function setEtat(v,b){if(etat!==v)invaliderSignatureEdl();etat=v;document.querySelectorAll('.eb').forEach(x=>x.className='eb');const m={mauvais:'sm',acceptable:'sa',bon:'sb',excellent:'se'};b.classList.add(m[v]);planifierSauvegardeEdl();}
 const sansDegatEdl=new Set(['vin','tenue','cles','tableau']);
 const interieurEdl=new Set(['hab-av','hab-ar','coffre']);
-let demiProfilsEdl=false;
+// Toutes les nouvelles saisies de convoyage utilisent le même formulaire, sans liste de missions de test.
 function configurerProfilsEdl(){
- demiProfilsEdl=cgActive||(/^TEST-M-EDL-IPHONE-.*-V3/.test(currentMission?.reference||'')&&!currentMission?.client_id&&!currentMission?.devis_source_id);
- document.querySelectorAll('[data-profil]').forEach(el=>{el.hidden=el.dataset.profil==='demi'?!demiProfilsEdl:demiProfilsEdl;});
- document.getElementById('vehicle-total').textContent=String(clesVehiculeEdl().length+Number(cgActive));
+ document.querySelectorAll('[data-profil="demi"]').forEach(el=>{el.hidden=false;});
+ document.getElementById('vehicle-total').textContent=String(clesVehiculeEdl().length+1);
 }
-function clesVehiculeEdl(){return ['tableau','vin','hab-av','hab-ar','parebrise','avant','avg',...(demiProfilsEdl?['gauche_av','pag','gauche_ar']:['gauche','pag']),'arg','prg','arriere','coffre','ard',...(demiProfilsEdl?['droit_ar','prd','droit_av']:['droit','prd']),'avd','pad','cles'];}
+function clesVehiculeEdl(){return ['tableau','vin','hab-av','hab-ar','parebrise','avant','avg','gauche_av','pag','gauche_ar','arg','prg','arriere','coffre','ard','droit_ar','prd','droit_av','avd','pad','cles'];}
 function clesRapportEdl(){return ['tenue',...clesVehiculeEdl()];}
 
-const vuesHorizontalesEdl=new Set(['gauche','droit','gauche_av','gauche_ar','droit_av','droit_ar','tableau','vin']);
+const vuesHorizontalesEdl=new Set(['gauche_av','gauche_ar','droit_av','droit_ar','tableau','vin']);
 function confirmerRemplacementEdl(existe,avecDegat,ouvrir,horizontal=false){
  if(!existe&&!horizontal){ouvrir();return;}
  const remplacement=avecDegat?'Si vous prenez une nouvelle photo, l’ancienne photo et tous les dégâts associés seront remplacés. Si vous annulez, rien ne sera perdu.':'Si vous prenez une nouvelle photo, l’ancienne sera remplacée. Si vous annulez, elle sera conservée.';
@@ -1263,7 +1246,7 @@ async function submit(){
     {
       const payload={km:Number(document.getElementById('v-km').value),carburant:document.getElementById('v-carb').value,couleur:document.getElementById('v-couleur').value.trim()||null,etat_general:etat,
         observations:[inventaireEdl(),document.getElementById('v-obs').value.trim()].filter(Boolean).join('\n\n').slice(0,10000),dommages:dommagesTxt,signature_url:signatureUrl,photos:Object.assign({},photoUrls,dmgPhotoUrls)};
-      if(demiProfilsEdl){payload.edl_schema='demi-profils-v1';payload.edl_detail_version='1';payload.constat_detail=constatDetailEdl();}
+      payload.edl_schema='demi-profils-v1';payload.edl_detail_version='1';payload.constat_detail=constatDetailEdl();
       if(Number.isFinite(window._edlLat)&&Number.isFinite(window._edlLng)){payload.latitude=window._edlLat;payload.longitude=window._edlLng;}
       payload.nombre_cles=Number(document.getElementById('v-nb-cles').value);if(selfieEdlActif)payload.selfie_url=await uploadSelfieEdl(folder);if(cgActive){payload.carte_grise_type=cgType();payload.carte_grise_url=await uploadCarteGriseEdl(folder);}
       const courant=await operationBrouillonEdl('readonly',(store,key)=>store.get(key));
@@ -1401,7 +1384,7 @@ async function restaurerBrouillonEdl(){
   for(const [slot,src] of Object.entries(photos)){const el=document.getElementById('sl-'+slot),img=document.getElementById('pv-'+slot);if(el){el.classList.add('done');if(!sansDegatEdl.has(slot)&&(dmgTypes[slot]||[]).length)el.classList.add('hasdmg');}if(img){if(!miniatures[slot]){try{miniatures[slot]=(await imageEdlCompact(await (await fetch(src)).blob(),560)).mini;}catch{/* Keep evidence untouched if preview cannot be decoded. */}}if(miniatures[slot])img.src=miniatures[slot];}}
   if(['mauvais','acceptable','bon','excellent'].includes(etat)){const b=document.querySelector('.eb[onclick*="'+etat+'"]');if(b)setEtat(etat,b);}
   if(sigHas&&saved.signature){await new Promise(resolve=>{const img=new Image();img.onload=()=>{sx.drawImage(img,0,0,sc.width,sc.height);resolve();};img.onerror=()=>{sigHas=false;resolve();};img.src=saved.signature;});}
-  document.getElementById('legacy-profile-note').hidden=!(demiProfilsEdl&&(photos.gauche||photos.droit));updCtr();reprendreEtapeEdl(saved.etape,saved.position);messageBrouillonEdl('Brouillon restauré.');
+  document.getElementById('legacy-profile-note').hidden=!(photos.gauche||photos.droit);updCtr();reprendreEtapeEdl(saved.etape,saved.position);messageBrouillonEdl('Brouillon restauré.');
  }catch{messageBrouillonEdl('Impossible de restaurer le brouillon local.');}
  finally{edlRestoring=false;}
 }
