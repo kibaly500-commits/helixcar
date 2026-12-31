@@ -1554,11 +1554,15 @@ body.scroll-verrouille { overflow: hidden; }
         <div id="admin-metiers-liste" style="padding:16px" aria-live="polite"></div></div>
       </div>
       <div class="page" id="page-admin-candidatures">
-        <div class="alert alert-info">📋 Les candidatures ci-dessous sont en attente de votre validation. Vérifiez les pièces jointes avant d'accepter.</div>
+        <div class="alert alert-info">Examinez les candidatures et leurs pièces. Les dossiers non retenus restent disponibles dans la liste d’attente et peuvent être réexaminés.</div>
         <div class="card">
           <div class="card-header">
             <div><div class="card-title">Candidatures professionnels</div><div class="card-sub" id="candidatures-count-sub">Chargement…</div></div>
           </div>
+          <div class="hc-candidatures-toolbar"><div class="hc-candidatures-filtres" aria-label="État des candidatures">
+            <button type="button" id="hc-candidatures-a-valider" class="btn btn-outline" aria-pressed="true" data-hc-action="choisirCandidatures" data-hc-a0="en_attente">À examiner</button>
+            <button type="button" id="hc-candidatures-liste-attente" class="btn btn-outline" aria-pressed="false" data-hc-action="choisirCandidatures" data-hc-a0="liste_attente">Liste d’attente</button>
+          </div><label for="hc-candidatures-search">Rechercher une candidature</label><input id="hc-candidatures-search" type="search" placeholder="Nom, e-mail ou réf. PART…" autocomplete="off" oninput="rendreCandidatures()"><p id="hc-candidatures-feedback" role="status" aria-live="polite"></p></div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Expérience</th><th>Immatriculation</th><th>RC Pro</th><th>Date</th><th>Actions</th></tr></thead>
@@ -7375,17 +7379,19 @@ async function lancerArchivageConvoyeurs() {
 
   try {
     const resultats = await Promise.all([
-      sbFetchToutePage('convoyeurs?statut=eq.en_attente&order=nom.asc'),
+      sbFetchToutePage('convoyeurs?statut=in.(en_attente,liste_attente,refuse)&order=nom.asc'),
       sbFetchToutePage('convoyeurs?statut=eq.actif&order=nom.asc')
     ]);
-    const enAttente = resultats[0] || [];
+    const candidatures = resultats[0] || [];
+    const enAttente=candidatures.filter(c=>c.statut==='en_attente');
+    const listeAttente=candidatures.filter(_hcCandidatureEnAttente);
     const actifs = resultats[1] || [];
 
-    if (enAttente.length + actifs.length === 0) {
+    if (enAttente.length + listeAttente.length + actifs.length === 0) {
       ecrireLogArchive(logId, '✅ Aucun professionnel trouvé.');
       return;
     }
-    ecrireLogArchive(logId, enAttente.length + ' en attente de validation, ' + actifs.length + ' actif(s).');
+    ecrireLogArchive(logId, enAttente.length + ' à examiner, ' + listeAttente.length + ' en liste d’attente, ' + actifs.length + ' actif(s).');
 
     ecrireLogArchive(logId, '🔎 Lecture des missions et des états des lieux…');
     const missions = await sbFetchToutePage('missions?select=id,reference_courte,reference,convoyeur_id,statut,ville_depart,ville_arrivee,adresse_depart,adresse_arrivee,date_prise_en_charge,date_livraison,marque_modele,immatriculation,prix_ttc,lettre_voiture_signee_url');
@@ -7436,6 +7442,7 @@ async function lancerArchivageConvoyeurs() {
     }
 
     archiverGroupe(enAttente, 'En attente de validation');
+    archiverGroupe(listeAttente, 'Liste attente');
     archiverGroupe(actifs, 'Professionnels actifs');
 
     if (compteMissions === 0 && tachesTelechargement.length === 0) {
@@ -7920,33 +7927,29 @@ async function lancerArchivageFactures() {
 }
 
 // ── CANDIDATURES CONVOYEURS (Supabase) ──────────────────────
-function loadCandidatures() {
-  var _hcSyncTasks = [];
-
-  var _hcSyncCycle = window.HCSync && window.HCSync.capture();
-
-  const tbody = document.getElementById('candidatures-table');
-  if (!tbody) return;
-  if (!_hcSyncCycle) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#888;padding:20px">Chargement…</td></tr>'; }
-  _hcSyncTasks.push(sbFetchToutePage('convoyeurs?statut=eq.en_attente&order=created_at.desc')
-    .then(function(rows) {
-  if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
-
-      // (helper défini plus haut : badgesActivites)
-      const badge = document.querySelector('#nav-admin-candidatures .nav-badge');
-      const cardSub = document.querySelector('#page-admin-candidatures .card-sub');
-      const statPending = document.getElementById('stat-pending');
-      if (!rows || rows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#888;padding:20px">Aucune candidature en attente</td></tr>';
-        if (badge) badge.remove();
-        if (cardSub) cardSub.textContent = '0 en attente de validation';
-        if (statPending) statPending.textContent = '0';
-        return;
-      }
-      if (cardSub) cardSub.textContent = rows.length + ' en attente de validation';
-      if (statPending) statPending.textContent = rows.length;
-      if (badge) badge.textContent = rows.length;
-      tbody.innerHTML = rows.map(function(c) {
+var _hcCandidaturesRequete=0, _hcCandidaturesLignes=[], _hcCandidaturesFiltre='en_attente';
+function _hcCandidatureEnAttente(c){return c.statut==='liste_attente'||c.statut==='refuse';}
+function choisirCandidatures(filtre){
+  if(currentRole!=='admin'||!['en_attente','liste_attente'].includes(filtre))return;
+  _hcCandidaturesFiltre=filtre;rendreCandidatures();
+}
+function rendreCandidatures(){
+  if(currentRole!=='admin')return;
+  const tbody=document.getElementById('candidatures-table');if(!tbody)return;
+  const pendues=_hcCandidaturesLignes.filter(c=>c.statut==='en_attente'), liste=_hcCandidaturesLignes.filter(_hcCandidatureEnAttente);
+  const el=id=>document.getElementById(id);
+  const normaliser=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const recherche=normaliser(el('hc-candidatures-search')?.value);
+  const lignes=(_hcCandidaturesFiltre==='liste_attente'?liste:pendues).filter(c=>!recherche||normaliser([c.prenom,c.nom,c.email,c.numero_partenaire].filter(Boolean).join(' ')).includes(recherche));
+  el('hc-candidatures-a-valider').textContent='À examiner ('+pendues.length+')';
+  el('hc-candidatures-liste-attente').textContent='Liste d’attente ('+liste.length+')';
+  el('hc-candidatures-a-valider').setAttribute('aria-pressed',String(_hcCandidaturesFiltre==='en_attente'));
+  el('hc-candidatures-liste-attente').setAttribute('aria-pressed',String(_hcCandidaturesFiltre==='liste_attente'));
+  el('candidatures-count-sub').textContent=pendues.length+' à examiner · '+liste.length+' en liste d’attente';
+  const statPending=el('stat-pending');if(statPending)statPending.textContent=String(pendues.length);
+  const badge=el('badge-candidatures')||document.querySelector('#nav-admin-candidatures .nav-badge');if(badge){badge.textContent=String(pendues.length);badge.style.display=pendues.length?'':'none';}
+  if(!lignes.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:20px">'+(recherche?'Aucune candidature ne correspond à la recherche.':_hcCandidaturesFiltre==='liste_attente'?'Aucune candidature en liste d’attente.':'Aucune candidature à examiner.')+'</td></tr>';return;}
+  tbody.innerHTML = lignes.map(function(c) {
         // La valeur BRUTE pour l'action — actionHtml() l'échappe pour
         // l'attribut, et un pré-échappement la ferait arriver doublement
         // encodée à la fonction appelée. La valeur échappée sert au
@@ -7962,8 +7965,8 @@ function loadCandidatures() {
         const kbisBadge = c.kbis_url
           ? '<span class="badge badge-active">✅ Fourni</span>'
           : '<span class="badge badge-pending">⏳ Manquant</span>';
-        return '<tr id="cand-' + c.id + '">'
-          + '<td><strong>' + nom + '</strong><div>' + escapeHtml(c.numero_partenaire || '—') + '</div>' + badgesActivites(c.activites) + '</td>'
+        return '<tr id="cand-' + escapeHtml(c.id) + '">'
+          + '<td><strong>' + nom + '</strong><div>' + escapeHtml(c.numero_partenaire || '—') + '</div>' + badgesActivites(c.activites) + (_hcCandidatureEnAttente(c)?'<div><span class="badge badge-pending">Liste d’attente</span></div>':'') + '</td>'
           + '<td>' + escapeHtml(c.email) + '</td>'
           + '<td>' + escapeHtml(c.telephone) + '</td>'
           + '<td>' + escapeHtml(c.experience) + '</td>'
@@ -7972,21 +7975,27 @@ function loadCandidatures() {
           + '<td>' + dateStr + '</td>'
           + '<td style="display:flex;gap:6px;flex-wrap:wrap">'
           + '<button class="btn btn-sm btn-outline" ' + actionHtml('openDossierSb', [c.id]) + '>Voir le profil</button>'
-          + '<button class="btn btn-sm btn-green" ' + actionHtml('validerConvoyeur', [c.id, nomBrut, c.email, c.civilite || null]) + '>✓ Valider</button>'
-          + '<button class="btn btn-sm btn-red" ' + actionHtml('refuserConvoyeur', [c.id]) + '>✗ Refuser</button>'
+          + (c.statut==='en_attente'
+            ? '<button class="btn btn-sm btn-green" ' + actionHtml('validerConvoyeur', [c.id, nomBrut, c.email, c.civilite || null]) + '>✓ Valider</button>'
+              + '<button type="button" class="btn btn-sm btn-outline" ' + actionHtml('ouvrirReclassementCandidature',[c.id]) + '>Mettre en liste d’attente</button>'
+            : '<button type="button" class="btn btn-sm btn-outline" ' + actionHtml('ouvrirReclassementCandidature',[c.id]) + '>' + (c.statut==='refuse'?'Classer en liste d’attente':'Réexaminer la candidature') + '</button>')
           + '</td></tr>';
       }).join('');
-      // Garder les données en mémoire pour le dossier détaillé
-      window._candidaturesData = {};
-      rows.forEach(function(c) { window._candidaturesData[c.id] = c; });
-    })
-    .catch(function(e) {
- if (_hcSyncCycle) return;
-
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--red);padding:20px">Erreur de chargement Supabase — vérifiez la console</td></tr>';
-    }));
-
-  return Promise.allSettled(_hcSyncTasks);
+}
+function loadCandidatures() {
+  const tbody=document.getElementById('candidatures-table');if(!tbody||currentRole!=='admin')return Promise.resolve();
+  const ticket=++_hcCandidaturesRequete, cycle=window.HCSync&&window.HCSync.capture();
+  if(!cycle)tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:20px">Chargement…</td></tr>';
+  return sbFetchToutePage('convoyeurs?statut=in.(en_attente,liste_attente,refuse)&order=created_at.desc')
+    .then(rows=>{
+      if(ticket!==_hcCandidaturesRequete||currentRole!=='admin'||cycle&&!window.HCSync.safe(cycle))return;
+      _hcCandidaturesLignes=rows||[];window._candidaturesData={};
+      _hcCandidaturesLignes.forEach(c=>window._candidaturesData[c.id]=c);
+      rendreCandidatures();
+    }).catch(()=>{
+      if(ticket!==_hcCandidaturesRequete||currentRole!=='admin'||cycle)return;
+      tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:20px">Candidatures momentanément indisponibles. Utilisez Actualiser pour reprendre.</td></tr>';
+    });
 }
 
 function openDossierSb(id) {
@@ -8025,6 +8034,12 @@ function openDossierSb(id) {
     <div id="hc-portrait-admin"></div>
     <div style="margin-top:12px"><strong>Voir les missions</strong><div id="dossier-missions-liste">Chargement…</div></div>
   `;
+  if(['en_attente','liste_attente','refuse'].includes(c.statut)){
+    const bloc=document.createElement('section');bloc.className='hc-candidature-historique';
+    bloc.innerHTML='<h4>Suivi de la candidature</h4><p><strong>'+(_hcCandidatureEnAttente(c)?'Liste d’attente':'À examiner')+'</strong></p><button type="button" class="btn btn-outline" '+actionHtml('ouvrirReclassementCandidature',[c.id])+'>'+ (c.statut==='liste_attente'?'Réexaminer la candidature':c.statut==='refuse'?'Classer en liste d’attente':'Mettre en liste d’attente')+'</button><h4>Historique des décisions</h4><div id="hc-historique-candidature" aria-live="polite">Chargement…</div>';
+    document.getElementById('dossier-content').append(bloc);
+    _hcHistoriqueCandidature(c);
+  }
   // Décisions par activité + état de blocage RÉELLEMENT enregistré.
   preparerFichePartenaire(c);
   openModal('dossier');
@@ -8869,21 +8884,55 @@ async function validerConvoyeur(id, name, email, civilite) {
   }
 }
 
-function refuserConvoyeur(id) {
-  closeModal('dossier');
-  const row = document.getElementById('cand-' + id);
-  if (row) row.cells[row.cells.length - 1].innerHTML = '<span class="badge badge-refused">⏳ Refus en cours…</span>';
-
-  sbFetch('convoyeurs?id=eq.' + id, {
-    method: 'PATCH',
-    headers: { 'Prefer': 'return=minimal' },
-    body: JSON.stringify({ statut: 'refuse' })
-  }).then(function() {
-    loadCandidatures();
-  }).catch(function(e) {
-    alert('❌ Erreur lors du refus (voir la console). Le professionnel n\'a pas été mis à jour dans Supabase.');
-    loadCandidatures();
-  });
+// Statut réversible et motivé ; toute mutation est contrôlée par le serveur.
+var _hcTransitionCandidature=null;
+function ouvrirReclassementCandidature(id){
+  if(currentRole!=='admin')return;
+  const c=window._candidaturesData?.[id];if(!c||!['en_attente','liste_attente','refuse'].includes(c.statut)){loadCandidatures();return;}
+  if(_hcTransitionCandidature?.open)return;
+  const etatAttendu=c.statut, prochain=etatAttendu==='liste_attente'?'en_attente':'liste_attente';
+  const d=document.createElement('dialog');d.className='hc-candidature-transition';d.setAttribute('aria-labelledby','hc-candidature-transition-titre');
+  d.innerHTML='<form><header><h2 id="hc-candidature-transition-titre"></h2><button type="button" class="btn btn-outline" data-fermer>Fermer</button></header><p data-identite></p><p data-explication></p><label>Motif de la décision <textarea name="motif" required minlength="3" maxlength="500" rows="4" placeholder="Indiquez le motif de cette décision"></textarea></label><p class="hc-candidature-intention" data-intention></p><p role="status" aria-live="polite"></p><div class="hc-candidature-transition-actions"><button type="button" class="btn btn-outline" data-annuler>Annuler</button><button type="submit" class="btn btn-primary" data-confirmer></button></div></form>';
+  const titre=prochain==='liste_attente'?'Mettre en liste d’attente':'Réexaminer la candidature';
+  d.querySelector('h2').textContent=titre;d.querySelector('[data-confirmer]').textContent=titre;
+  d.querySelector('[data-identite]').textContent=[c.prenom,c.nom,c.numero_partenaire].filter(Boolean).join(' · ');
+  d.querySelector('[data-explication]').textContent=prochain==='liste_attente'?'Le dossier et ses pièces restent disponibles. La candidature pourra être réexaminée à tout moment.':'Le dossier revient parmi les candidatures à examiner. Aucun compte n’est activé et aucune mission ne lui est attribuée.';
+  d.querySelector('[data-intention]').textContent=prochain==='liste_attente'?'Une intention d’information est journalisée. Aucun e-mail n’est envoyé en recette.':'Cette décision interne ne déclenche aucun e-mail.';
+  let busy=false,operation=null,ancienMotif=null;const form=d.querySelector('form'),status=d.querySelector('[role=status]'),champ=form.elements.motif;
+  function fermer(){if(!busy)d.close();}
+  d.querySelector('[data-fermer]').onclick=fermer;d.querySelector('[data-annuler]').onclick=fermer;
+  d.addEventListener('cancel',e=>{e.preventDefault();fermer();});
+  d.addEventListener('close',()=>{d.remove();if(_hcTransitionCandidature===d)_hcTransitionCandidature=null;});
+  form.onsubmit=async e=>{
+    e.preventDefault();if(busy||currentRole!=='admin'||!d.open)return;
+    const motif=champ.value.trim();if(motif.length<3||motif.length>500){status.textContent='Précisez le motif (3 à 500 caractères).';champ.focus();return;}
+    if(!operation||ancienMotif!==motif){operation=crypto.randomUUID();ancienMotif=motif;}
+    busy=true;form.querySelectorAll('button,textarea').forEach(x=>x.disabled=true);status.textContent='Enregistrement…';
+    try{
+      const {data,error}=await sbAuth.rpc('hc_reclasser_candidature',{p_candidature:id,p_statut_attendu:etatAttendu,p_nouveau_statut:prochain,p_motif:motif,p_operation:operation});
+      if(!d.open||currentRole!=='admin')return;
+      if(error)throw new Error(error.message);
+      if(!data?.ok)throw new Error(data?.code==='ETAT_MODIFIE'?'Le dossier a changé depuis son ouverture. Actualisez avant de réessayer.':'La décision n’a pas été enregistrée. Réessayez.');
+      busy=false;d.close();
+      if(document.getElementById('modal-dossier')?.classList.contains('open'))closeModal('dossier');
+      _hcCandidaturesFiltre=prochain;
+      const recherche=document.getElementById('hc-candidatures-search');if(recherche)recherche.value='';
+      const note=document.getElementById('hc-candidatures-feedback');if(note)note.textContent=prochain==='liste_attente'?'Candidature placée en liste d’attente. Dossier conservé ; e-mail non envoyé.':'Candidature remise à examiner. Aucun compte activé.';
+      await loadCandidatures();majBadgeCandidatures();
+    }catch(err){if(!d.open||currentRole!=='admin')return;status.textContent=err.message||'Enregistrement impossible. Réessayez.';busy=false;form.querySelectorAll('button,textarea').forEach(x=>x.disabled=false);}
+  };
+  document.body.append(d);_hcTransitionCandidature=d;d.showModal();champ.focus();
+}
+window.addEventListener('hc-session-fermee',()=>{_hcTransitionCandidature?.close();_hcCandidaturesRequete++;_hcCandidaturesLignes=[];window._candidaturesData={};});
+async function _hcHistoriqueCandidature(c){
+  if(currentRole!=='admin'||!['en_attente','liste_attente','refuse'].includes(c.statut))return;
+  const host=document.getElementById('hc-historique-candidature');if(!host)return;
+  try{
+    const {data,error}=await sbAuth.rpc('hc_historique_candidature',{p_candidature:c.id});
+    if(currentRole!=='admin'||currentCandId!==c.id||document.getElementById('hc-historique-candidature')!==host)return;
+    if(error)throw error;
+    host.innerHTML=(data||[]).length?(data||[]).map(h=>'<div class="hc-candidature-historique-ligne"><strong>'+escapeHtml(h.nouveau_statut==='liste_attente'?'Mise en liste d’attente':'Remise à examiner')+'</strong><p>'+escapeHtml(h.motif)+'</p><small>'+escapeHtml(new Date(h.cree_le).toLocaleString('fr-FR'))+' · '+escapeHtml(h.courriel_etat==='non_envoye_recette'?'E-mail non envoyé':'Décision interne')+'</small></div>').join(''):'Aucun reclassement enregistré.';
+  }catch{if(document.getElementById('hc-historique-candidature')===host)host.textContent='Historique momentanément indisponible.';}
 }
 
 function envoyerEmailReservationConfirmee(clientId, reference, depart, arrivee, prixTtc, datePec) {
@@ -8938,7 +8987,7 @@ function majBadgeCandidatures() {
   return _compterLignes('convoyeurs?select=id&statut=eq.en_attente')
     .then(function (n) {
       var sousCandidatures = document.getElementById('candidatures-count-sub');
-      if (sousCandidatures) sousCandidatures.textContent = n + (n > 1 ? ' candidatures en attente' : ' candidature en attente');
+      if (sousCandidatures && !_hcCandidaturesLignes.length) sousCandidatures.textContent = n + (n > 1 ? ' candidatures en attente' : ' candidature en attente');
       var bdg = document.getElementById('badge-candidatures');
       if (bdg) { bdg.textContent = n; bdg.style.display = n > 0 ? '' : 'none'; bdg.title = n + ' candidatures en attente'; }
     })
@@ -10902,10 +10951,8 @@ function showSplit(km) {
 // réellement `convoyeurs.bloque` via la session administrateur, garde la
 // trace de qui et quand, et ne déclenche aucun email.
 
-// refuserFromModal() SUPPRIMÉE : plus aucun bouton ne l'appelait, et
-// elle annonçait un e-mail qui n'était jamais envoyé. Le refus réel
-// d'une candidature passe par refuserConvoyeur(), qui écrit dans
-// Supabase.
+// Le refus définitif des candidatures est retiré. Le reclassement motivé
+// et réversible passe par hc_reclasser_candidature.
 
 // ── MOBILE BOTTOM NAV ─────────────────────────────────────
 function mbnGo(type, btn) {
@@ -16248,7 +16295,7 @@ function declencherChampFichier(id) {
   'marquerFacturePayee', 'modifierPrixDevis', 'openDossierSb',
   'validerToutesReponses', 'loadInfosClient', 'ouvrirCompletionDemande', 'ouvrirFicheDemande', 'ouvrirLettreVoiture',
   'ouvrirPhotosMission', 'ouvrirRibPartenaire', 'ouvrirVideoCandidature', 'previsualiserDevis',
-  'refuserConvoyeur', 'renvoyerLienCreationPartenaire', 'showPage', 'supprimerConvoyeur', 'terminerMission',
+  'ouvrirReclassementCandidature', 'choisirCandidatures', 'rendreCandidatures', 'renvoyerLienCreationPartenaire', 'showPage', 'supprimerConvoyeur', 'terminerMission',
   'terminerMissionNettoyage', 'validerConvoyeur',
   'validerMissionPourPaiement', 'validerPrestationNettoyage', 'voirConvoyeurSb', 'ouvrirProfilCandidature', 'ouvrirGestionMetiersPartenaire',
   'voirDemandesClientAdmin', 'voirPhotosMission'
@@ -16560,5 +16607,6 @@ function declencherChampFichier(id) {
  #app.visible:has(>.sidebar #sb-role:is(.role-admin,.role-client,.role-convoyeur))>.sidebar #sb-role.role-client{background:#2b5b95;color:#e5f1ff;border:1px solid #4d83bb;border-radius:6px;padding:2px 8px;font-weight:650;}
 }
 </style>
+<link rel="stylesheet" href="assets/candidatures-liste-attente.css" media="screen">
 </body>
 </html>
