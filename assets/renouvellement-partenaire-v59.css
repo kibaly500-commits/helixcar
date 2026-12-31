@@ -84,7 +84,10 @@
   grid-template-columns:minmax(0,1fr) minmax(150px,200px);align-items:center;
  }
  #hc-renouvellement-partenaire-v59 [data-code="rcpro"] .rn-upload{
-  grid-template-columns:minmax(0,1fr) minmax(195px,240px);align-items:center;
+  grid-template-columns:minmax(0,1fr) minmax(195px,240px);align-items:start;
+ }
+ #hc-renouvellement-partenaire-v59 [data-code="rcpro"] .rn-upload>.rn-primary{
+  margin-top:13px;
  }
 }
 
