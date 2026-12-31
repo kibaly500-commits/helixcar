@@ -9966,66 +9966,11 @@ function loadMissionsConvoyeur() { return chargerMissionsAttribuees(true); }
 // Compatibilité avec une ancienne page : jamais d’attribution depuis le navigateur.
 function accepterMission() { showPage('convoyeur-missions'); }
 
+// Compatibilité historique : les notifications de mission sont
+// à émettre exclusivement via le circuit transactionnel autorisé. Ce helper ne doit
+// ni reconstituer des clauses contractuelles ni envoyer un ancien mail.
 function envoyerEmailFicheMission(missionId, conv) {
-  if (!window.emailjs || !conv.email) return;
-  sbFetch('missions?id=eq.' + missionId).then(async function(rows) {
-    const m = (rows || [])[0];
-    if (!m || !m.convoyeur_id || m.convoyeur_id!==conv.id) return;
-    const {data:remise,error:remiseError}=await sbAuth.rpc('point_remise_mission',{p_mission_id:missionId});
-    if(remiseError)throw Error('Point de remise indisponible');
-    const remiseTxt=remise?'\n\nPoint de remise HelixCar : '+remise.adresse+
-      (remise.arriveeAvantStockage?'\nAvant stockage : remettre le véhicule à cette adresse après la prise en charge.':'')+
-      (remise.departApresStockage?'\nAprès stockage : récupérer le véhicule à cette adresse avant sa livraison.':''):'';
-    const vehicule = [m.marque_modele, m.immatriculation].filter(Boolean).join(' · ') || '—';
-    const datePec = m.date_prise_en_charge ? new Date(m.date_prise_en_charge).toLocaleString('fr-FR') : 'à convenir';
-    const dateLivr = m.date_livraison ? new Date(m.date_livraison).toLocaleString('fr-FR') : 'à convenir';
-    const prix = m.prix_ttc != null ? m.prix_ttc + ' €' : '—';
-    const restitVehicule = [(m.restit_marque_modele || m.marque_modele), (m.restit_immatriculation || m.immatriculation)].filter(Boolean).join(' · ') || '—';
-    const restitVin = m.restit_vin || m.vin;
-    const restitDetails = m.restitution ? [
-      'Adresse de restitution : ' + (m.adresse_restitution || m.ville_depart || '—'),
-      'Véhicule : ' + restitVehicule + (restitVin ? ' (VIN : ' + restitVin + ')' : ''),
-      (m.restit_contact_nom || m.restit_contact_tel) ? 'Contact restitution : ' + [m.restit_contact_nom, m.restit_contact_tel].filter(Boolean).join(' — ') : null,
-      m.restit_info ? 'À indiquer sur le véhicule : ' + m.restit_info : null
-    ].filter(Boolean).join('\n') : '';
-    const restitTxt = m.restitution ? '\n\n🔄 Restitution à effectuer à la fin de cette mission :\n' + restitDetails : '';
-    const adresseDepartTxt = m.adresse_depart ? '\nAdresse de départ : ' + m.adresse_depart : '';
-    const adresseArriveeTxt = m.adresse_arrivee ? '\nAdresse d\'arrivée : ' + m.adresse_arrivee : '';
-    const contactDepartTxt = (m.contact_depart_nom || m.contact_depart_tel)
-      ? '\nContact départ : ' + [m.contact_depart_nom, m.contact_depart_tel].filter(Boolean).join(' — ') : '';
-    const contactArriveeTxt = (m.contact_arrivee_nom || m.contact_arrivee_tel)
-      ? '\nContact arrivée : ' + [m.contact_arrivee_nom, m.contact_arrivee_tel].filter(Boolean).join(' — ') : '';
-    const vinTxt = m.vin ? '\nVIN : ' + m.vin : '\n⚠️ Numéro de châssis (VIN) obligatoire à relever pendant l\'état des lieux.';
-    const notesTxt = m.notes ? '\n\n📌 Informations importantes :\n' + m.notes : '';
-    const optionsListe = [m.nettoyage ? 'Nettoyage' : null, m.plateau ? 'Plateau' : null, m.urgence ? 'Urgent' : null, m.electrique ? 'Véhicule électrique' : null].filter(Boolean);
-    const optionsTxt = optionsListe.length ? '\nOptions : ' + optionsListe.join(', ') : '';
-    const lienFiche = _hcOrigineOfficielle() + '/fiche-mission.html?mission=' + encodeURIComponent(m.reference);
-    const msg = 'Bonjour ' + (conv.prenom || '') + ',\n\n' +
-      'Mission confirmée : ' + referenceMission(m) + '\n\n' +
-      '📄 Fiche mission complète (à imprimer et à faire signer au départ et à l\'arrivée) :\n' + lienFiche + '\n\n' +
-      'Trajet : ' + m.ville_depart + ' → ' + m.ville_arrivee +
-      adresseDepartTxt + adresseArriveeTxt + '\n' +
-      (m.distance_km ? 'Distance : ' + m.distance_km + ' km\n' : '') +
-      'Prise en charge : ' + datePec + '\n' +
-      'Livraison souhaitée : ' + dateLivr + '\n' +
-      'Véhicule : ' + vehicule + optionsTxt + vinTxt + '\n' +
-      'Votre rémunération : ' + prix +
-      contactDepartTxt + contactArriveeTxt +
-      restitTxt + notesTxt + remiseTxt +
-      '\n\n📸 L\'état des lieux (photos + signature) se fait directement depuis votre espace convoyeur, au départ et à l\'arrivée.\n' +
-      '📄 N\'oubliez pas de faire signer la lettre de voiture par le client au départ et à l\'arrivée.\n\n' +
-      'Quelques règles importantes à respecter pour cette mission :\n' +
-      '- Tenue professionnelle obligatoire (baskets et tenues décontractées interdites)\n' +
-      '- Tout retard, absence injustifiée ou infraction routière peut entraîner une retenue\n' +
-      '- Annulation client < 48h avant : 50% de la mission vous est dû ; annulation le jour J : 100%\n' +
-      '- Le véhicule doit être restitué avec le même niveau de carburant qu\'à la prise en charge\n\n' +
-      'Bonne route,\nCordialement,\nL\'équipe HelixCar';
-    emailjs.send('service_jmckybp', 'template_n26gasf', {
-      email: conv.email,
-      titre: '✅ Mission confirmée — ' + m.ville_depart + ' → ' + m.ville_arrivee,
-      message: msg
-    }).catch(function(err) { console.error('Erreur envoi email fiche mission:', err); });
-  }).catch(function(e) { console.error('Erreur préparation email fiche mission:', e); });
+  return false;
 }
 
 // ── HISTORIQUE / SUIVI DE MISSION CÔTÉ CONVOYEUR ──
