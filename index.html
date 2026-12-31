@@ -19781,7 +19781,8 @@ async function _submitClientFormInterne() {
           if (marque_val && !_avecNettoyage()) lignesAdmin.push('Véhicule : ' + marque_val);
           if (date_pc && _avecConvoyage()) lignesAdmin.push('Date souhaitée : ' + date_pc + (heure_pc ? ' à ' + heure_pc : ''));
           if (email_val)   lignesAdmin.push('Email client : ' + email_val);
-          if (clientNum)   lignesAdmin.push('N° client : ' + clientNum);
+          if (_numeroReel) lignesAdmin.push('N° demande : ' + _numeroReel);
+          if (/^CLI-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(_numeroCompte || '')) lignesAdmin.push('N° client : ' + _numeroCompte);
           lignesAdmin.push('');
           lignesAdmin.push('Voir la demande : ' + HELIXCAR_URL_DASHBOARD);
 
@@ -19802,8 +19803,9 @@ async function _submitClientFormInterne() {
         if (!_retourSrv.mail_recette_serveur && window.emailjs && email_val) {
           var msgClient = 'Bonjour ' + prenom_val + ',\n\n' +
             'Bienvenue chez HelixCar ! Votre compte vient d\'être créé avec succès.\n\n' +
-            'Votre numero client : ' + clientNum + '\n' +
-            'Conservez-le, il vous sera demandé à chaque mission.\n\n' +
+            (/^CLI-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(_numeroCompte || '')
+              ? 'Votre numéro client : ' + _numeroCompte + '\nConservez-le pour vos échanges avec HelixCar.\n\n'
+              : 'Votre numéro client sera disponible dans votre espace après activation.\n\n') +
             'Vous pouvez parrainer un proche depuis le formulaire de parrainage HelixCar. Votre filleul bénéficie de 10% sur sa première prestation et vous pourrez bénéficier de 10% sur votre prochaine prestation après sa validation.\n\n' +
             'À bientôt,\nL\'équipe HelixCar';
           emailjs.send('service_jmckybp', 'template_n26gasf', {
