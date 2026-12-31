@@ -6,7 +6,7 @@ const {lancerNavigateur,urlFichier}=require('./env');
   await page.goto(urlFichier('index.html'));
   await page.evaluate(()=>{
    window.__parrWrites=[];window.__parrMails=[];window.__parrRefuse=true;
-   _hcParrainageEnregistrer=async (data)=>{__parrWrites.push(data);return __parrRefuse?{ok:false,code:'SERVICE_INDISPONIBLE'}:{ok:true,code_parrainage:'HC123456789ABC'};};
+   _hcParrainageEnregistrer=async (data)=>{__parrWrites.push(data);return __parrRefuse?{ok:false,code:'SERVICE_INDISPONIBLE'}:{ok:true,code_parrainage:'HC0420',parrain_prenom:'Parrain test',parrain_email:'parrain@example.invalid',filleul_email:'filleul@example.invalid'};};
    window.emailjs={send:async(service,template,payload)=>{__parrMails.push(payload);if(payload.email.startsWith('filleul'))throw Error('refus fictif');return {status:200};}};
    openModal('parrainage');
   });
@@ -19,8 +19,9 @@ const {lancerNavigateur,urlFichier}=require('./env');
   await page.evaluate(()=>__parrRefuse=false);
   await page.locator('#parrainage-submit').click();
   await page.waitForFunction(()=>document.getElementById('parr-mail-resultat')?.textContent.includes('envoi au filleul non confirmé'));
-  assert.equal(await page.locator('#parrainage-success').isVisible(),true);assert.equal(await page.locator('#parrainage-form').isVisible(),false);assert.equal(await page.locator('#parr-code-affiche').innerText(),'HC123456789ABC');assert.equal(await page.evaluate(()=>__parrMails.length),2);
+  assert.equal(await page.locator('#parrainage-success').isVisible(),true);assert.equal(await page.locator('#parrainage-form').isVisible(),false);assert.equal(await page.locator('#parr-code-affiche').innerText(),'HC0420');assert.equal(await page.evaluate(()=>__parrMails.length),2);
   if(process.env.HC_PARR_SCREENSHOTS)await page.screenshot({path:process.env.HC_PARR_SCREENSHOTS+'/parrainage-enregistre-'+width+'.png'});
   console.log('PASS - '+width+'px : refus serveur puis sauvegarde confirmée, échec e-mail partiel indiqué');await page.close();
  }
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1;});
+
