@@ -1,0 +1,9 @@
+#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59{margin-top:20px;min-width:0}
+#hc-renouvellement-partenaire-v59 .hc-dossier-piece-actions,#hc-renouvellement-admin-v59 .hc-dossier-piece-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#hc-renouvellement-partenaire-v59 label{display:flex;gap:5px;align-items:center;flex-wrap:wrap;max-width:100%;margin:5px 0}
+#hc-renouvellement-partenaire-v59 input[type=file],#hc-renouvellement-partenaire-v59 input[type=date],#hc-renouvellement-admin-v59 input{max-width:100%;min-width:0;font:inherit;color:inherit}
+#hc-renouvellement-partenaire-v59 details{margin:8px 0;line-height:1.55}
+#hc-renouvellement-partenaire-v59 summary{cursor:pointer;font-weight:600}
+#hc-renouvellement-partenaire-v59 ol{padding-left:23px}
+#hc-renouvellement-partenaire-v59 a{color:inherit;text-decoration:underline;font-weight:600}
+@media(max-width:480px){#hc-renouvellement-partenaire-v59 .hc-dossier-piece-actions,#hc-renouvellement-admin-v59 .hc-dossier-piece-actions{align-items:flex-start;flex-direction:column}#hc-renouvellement-partenaire-v59 .hc-dossier-piece-actions button,#hc-renouvellement-admin-v59 .hc-dossier-piece-actions button{width:100%}}
