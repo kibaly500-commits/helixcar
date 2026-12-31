@@ -89,6 +89,10 @@ export async function traiterPaiementRecette(sb: any, req: Request): Promise<Res
   if(clientError||!client)return inaccessible();
   if(!dossierQa(client))return json({ok:false,code:"QA_ONLY",message:"Cette simulation est réservée aux dossiers de test HelixCar."},403,headers);
   if(quote.statut!=="accepte"||quote.version_acceptee!==quote.version)return json({ok:false,code:"DEVIS_NON_ACCEPTE",message:"Le devis envoyé doit être accepté avant la simulation."},409,headers);
+  if(quote.annule_le||["rembourse","rembourse_partiel"].includes(quote.paiement_statut))return json({ok:false,code:"DEVIS_REMBOURSE_OU_ANNULE",message:"Ce devis est annulé ou remboursé. Aucun nouveau traitement."},409,headers);
+  const {data:reservationStripe,error:reservationError}=await sb.from("stripe_checkout_sessions").select("id").eq("devis_id",quote.id).eq("version",quote.version).maybeSingle();
+  if(reservationError)return json({ok:false,code:"INTERNAL_ERROR",message:"Impossible de vérifier le mode de paiement."},503,headers);
+  if(reservationStripe)return json({ok:false,code:"SESSION_STRIPE_TEST_RESERVEE",message:"Ce devis utilise Stripe de test. Utilisez son parcours de paiement."},409,headers);
   if(quote.paiement_statut==="paye")return json({ok:true,code:"DEJA_PAYE",paiement_statut:"paye",message:"Ce paiement de recette est déjà enregistré. Aucun nouveau traitement."},200,headers);
 
   const eventId=PREFIXE_QA+"-SIM-"+crypto.randomUUID();
