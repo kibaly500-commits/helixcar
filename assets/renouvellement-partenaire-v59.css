@@ -77,8 +77,8 @@
 #hc-renouvellement-partenaire-v59 .rn-doc:is([data-code="kbis"],[data-code="rcpro"]){grid-column:1/-1}
 @media(min-width:1200px){
  #hc-renouvellement-partenaire-v59 [data-code="kbis"] .rn-upload{
-  grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(155px,.9fr);
-  align-items:center;
+  grid-template-columns:minmax(0,1fr);align-items:stretch;
+  gap:12px;
  }
  #hc-renouvellement-partenaire-v59 [data-code="rcpro"] .rn-confirm{
   grid-template-columns:minmax(0,1fr) minmax(150px,200px);align-items:center;
@@ -87,3 +87,6 @@
   grid-template-columns:minmax(0,1fr) minmax(195px,240px);align-items:center;
  }
 }
+
+/* V65 — formulaire RNE : une seule colonne, même alignement sur les trois contrôles. */
+#hc-renouvellement-partenaire-v59 [data-code="kbis"] .rn-upload>.rn-primary{width:100%;margin:0}
