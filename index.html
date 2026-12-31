@@ -19960,11 +19960,20 @@ async function _submitClientFormInterne() {
         }
       } catch (e) { console.error('EmailJS admin exception:', e); }
 
+      // Recette d'activation uniquement: le mail d'accueil est observé après confirmation Auth.
+      // La prévisualisation et la portée serveur exactes sont exigées, jamais le parcours public.
+      var _hcWelcomeQaV123=false;
+      if (!missionReelle && _compteCree && location.hostname==='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app') {
+        var _hcWelcomeRunV123=new URLSearchParams(location.search).get('hc_qa_welcome');
+        if (/^[0-9a-f-]{36}$/i.test(_hcWelcomeRunV123||'') && /^helixcarpro\+qa-v123-[a-z0-9-]+@gmail\.com$/i.test(String(email_val||''))) {
+          try { var _hcWelcomeScopeV123=await _sb.rpc('hc_welcome_mail_test_optin_v123',{p_run:_hcWelcomeRunV123,p_email:email_val}); _hcWelcomeQaV123=!_hcWelcomeScopeV123.error&&_hcWelcomeScopeV123.data===true; } catch (_) {}
+        }
+      }
       // Un compte créé reçoit l'accueil ; une nouvelle demande d'un compte
       // existant reçoit uniquement sa confirmation. Ne jamais confondre
       // le numéro permanent du compte avec la référence du dossier.
       try {
-        if (!_retourSrv.mail_recette_serveur && window.emailjs && email_val && (_compteCree || missionReelle)) {
+        if (!_hcWelcomeQaV123 && !_retourSrv.mail_recette_serveur && window.emailjs && email_val && (_compteCree || missionReelle)) {
           var prenomMail = String(prenom_val || '').trim();
           var accueilMail = prenomMail ? 'Bonjour ' + prenomMail + ',\n\n' : 'Bonjour,\n\n';
           var compteMail = /^CLI-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(_numeroCompte || '')
