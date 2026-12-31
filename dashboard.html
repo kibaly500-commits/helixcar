@@ -5577,7 +5577,8 @@ function initApp(user) {
   buildNav(user.role);
   const contrat=window.HCContractDeepLink.current('dashboard');
   const contratPartenaire=contrat?.kind==='partenaire'&&user.role==='convoyeur'&&window._hcRolesAutorises.includes('partenaire')&&window._currentConvoyeur?.auth_user_id===window._dernierAuthUserTraite;
-  showPage(contratPartenaire?'convoyeur-profil':user.role==='convoyeur'&&new URLSearchParams(location.search).get('mes_missions')==='1'?'convoyeur-missions':user.role + '-dashboard');
+  const destinationParrainage=user.role==='client'&&new URLSearchParams(location.search).get('parrainage')==='1';
+  showPage(contratPartenaire?'convoyeur-profil':destinationParrainage?'client-fidelite':user.role==='convoyeur'&&new URLSearchParams(location.search).get('mes_missions')==='1'?'convoyeur-missions':user.role + '-dashboard');
   if(contratPartenaire){const zone=document.getElementById('page-convoyeur-profil');const section=document.getElementById('hc-contract-partner-convoyeur-profil')||window.HCContractDeepLink.notice(zone,'Mon contrat partenaire');window.HCContractDeepLink.focus(section);}
 
   // Surveillance des nouvelles demandes de devis (admin uniquement)
