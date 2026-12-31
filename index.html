@@ -19716,7 +19716,12 @@ async function _submitClientFormInterne() {
       // local n'a plus lieu d'être, pour ne jamais le retrouver au
       // prochain passage sur « Devenir client ».
       _supprimerBrouillonClient();
-      showSuccess('client');
+      // In an embedded client/admin request, showSuccess posts to the parent,
+      // which immediately removes this iframe. Wait for the existing mail
+      // attempts to settle before doing so; do not retry an uncertain send.
+      var _hcMailAttentes = [];
+      var _hcMailIntegre = typeof _hcModeIntegre === 'function' && _hcModeIntegre();
+      if (!_hcMailIntegre) showSuccess('client');
 
       // Notification admin — réutilise EmailJS déjà en place (clé publique,
       // aucun secret exposé). Envoyée pour toute vraie demande de devis,
@@ -19787,7 +19792,7 @@ async function _submitClientFormInterne() {
           lignesAdmin.push('');
           lignesAdmin.push('Voir la demande : ' + HELIXCAR_URL_DASHBOARD);
 
-          emailjs.send('service_jmckybp', 'template_n26gasf', {
+          _hcMailAttentes.push(emailjs.send('service_jmckybp', 'template_n26gasf', {
             email: HELIXCAR_EMAIL_ADMIN,
             titre: 'Nouvelle demande de devis — HelixCar',
             message: lignesAdmin.join('\n')
@@ -19795,7 +19800,7 @@ async function _submitClientFormInterne() {
             console.log('Notification admin envoyee');
           }, function(err) {
             console.error('Erreur notification admin:', err);
-          });
+          }));
         }
       } catch (e) { console.error('EmailJS admin exception:', e); }
 
@@ -19816,7 +19821,7 @@ async function _submitClientFormInterne() {
               + 'Après activation, retrouvez votre code de parrainage dans votre espace client et partagez-le directement avec vos proches. Votre filleul bénéficie de 10 % sur sa première prestation et vous pourrez bénéficier de 10 % sur votre prochaine prestation après sa validation.\n\n'
             : 'Merci de renouveler votre confiance à HelixCar.\n\n' + demandeMail + compteMail)
             + 'À bientôt,\nL\'équipe HelixCar';
-          emailjs.send('service_jmckybp', 'template_n26gasf', {
+          _hcMailAttentes.push(emailjs.send('service_jmckybp', 'template_n26gasf', {
             email: email_val,
             titre: _compteCree ? 'Bienvenue chez HelixCar' + (prenomMail ? ', ' + prenomMail : '') + ' !' : 'Votre demande de devis est enregistrée',
             message: msgClient
@@ -19824,9 +19829,24 @@ async function _submitClientFormInterne() {
             /* Acceptation prestataire, réception non prouvée. */
           }, function(err) {
             console.error('Erreur envoi email:', err);
-          });
+          }));
         }
       } catch(e) { console.error('EmailJS exception:', e); }
+
+      if (_hcMailIntegre) {
+        if (_hcMailAttentes.length) {
+          var _hcMailTimer;
+          try {
+            await Promise.race([
+              Promise.allSettled(_hcMailAttentes),
+              new Promise(function(resolve){ _hcMailTimer=setTimeout(resolve,8000); })
+            ]);
+          } finally {
+            if (_hcMailTimer) clearTimeout(_hcMailTimer);
+          }
+        }
+        showSuccess('client');
+      }
     });
 }
 
