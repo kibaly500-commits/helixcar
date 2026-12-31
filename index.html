@@ -22417,16 +22417,27 @@ async function submitRecontact() {
   window._hcRecontactEnCours = true;
   _hcNote('rc-message-zone', 'Envoi en cours…', 'info');
   var resultat = null;
+  // V114 : parcours de recette réservé à la prévisualisation habituelle.
+  // Le serveur vérifie le compte, la portée, le marqueur et le destinataire.
+  var qaRunCallback = new URLSearchParams(location.search).get('hc_qa_callback');
+  var qaCallback = location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && qaRunCallback !== null;
   try {
-    resultat = await supabaseInsert('recontacts', {
-      prenom: prenom,
-      nom: nom,
-      telephone: tel || 'non renseigné',
-      email: email,
-      motif: motif,
-      profil: profil,
-      message: message
-    });
+    if (qaCallback) {
+      if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(qaRunCallback) || tel || email.toLowerCase() !== 'helixcarpro+qa-mail-v44-2031@gmail.com' || message !== 'TEST QA V114') throw Error('HC_CALLBACK_QA_ONLY');
+      var resultatRecette = await _sb.rpc('hc_creer_rappel_qa_v114',{p_run:qaRunCallback,p_email:email.toLowerCase(),p_marqueur:message});
+      if (!resultatRecette || resultatRecette.error || !resultatRecette.data || !resultatRecette.data.id || resultatRecette.data.mail_recette_serveur !== true) throw Error('HC_CALLBACK_QA_PROOF');
+      resultat = {ok:true,mail_recette_serveur:true};
+    } else {
+      resultat = await supabaseInsert('recontacts', {
+        prenom: prenom,
+        nom: nom,
+        telephone: tel || 'non renseigné',
+        email: email,
+        motif: motif,
+        profil: profil,
+        message: message
+      });
+    }
   } catch (e) { resultat = { error: String(e && e.message) }; }
   window._hcRecontactEnCours = false;
   if (!resultat || resultat.error) {
@@ -22437,6 +22448,8 @@ async function submitRecontact() {
   document.getElementById('recontact-form').style.display = 'none';
   document.getElementById('recontact-success').style.display = 'block';
 
+  // En recette V114, le serveur a pris en charge ce seul mail ; jamais d'envoi EmailJS concurrent.
+  if (resultat.mail_recette_serveur === true) return;
   // Envoi email confirmation recontact via EmailJS
   try {
     if (window.emailjs && email) {
