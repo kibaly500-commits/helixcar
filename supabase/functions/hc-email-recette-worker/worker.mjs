@@ -1,6 +1,13 @@
 const QA='helixcarpro+qa-mail-v44-2031@gmail.com';
 const FROM='HelixCar <devis@helixcar.fr>';
-const allowedTypes=new Set(['qa_client_confirmation','qa_admin_demande']);
+const allowedTypes=new Set(['qa_client_confirmation','qa_admin_demande','qa_v71_contract_invite','qa_v71_referral_invite']);
+const v71Types=new Set(['qa_v71_contract_invite','qa_v71_referral_invite']);
+const v71Specimen=(q)=>!v71Types.has(q.event_type)||(
+  typeof q.event_key==='string' && q.event_key.startsWith('qa-v71-specimen/') &&
+  typeof q.payload?.subject==='string' && q.payload.subject.startsWith('[TEST HELIXCAR] ') &&
+  typeof q.payload?.html==='string' && q.payload.html.includes('Aperçu de recette') &&
+  !q.payload?.cc && !q.payload?.bcc && !q.payload?.attachments
+);
 async function checked(sb,name,args={}) {const r=await sb.rpc(name,args);if(r.error)throw Error('PERSISTENCE_'+name);return r.data}
 export async function processEmailBatch({sb,apiKey,fetchFn=fetch}) {
   if(!apiKey)throw Error('EMAIL_CONFIGURATION_MISSING');
@@ -9,7 +16,7 @@ export async function processEmailBatch({sb,apiKey,fetchFn=fetch}) {
   for(const q of rows??[]){
     let kind='retry',providerId=null,error='NETWORK_ERROR';
     // Defensive allowlist independent of SQL.
-    if(!allowedTypes.has(q.event_type)||q.recipient!==QA||q.payload?.from!==FROM||
+    if(!allowedTypes.has(q.event_type)||!v71Specimen(q)||q.recipient!==QA||q.payload?.from!==FROM||
       !Array.isArray(q.payload?.to)||q.payload.to.length!==1||q.payload.to[0]!==QA){
       kind='failed';error='QA_DESTINATION_BLOCKED';
     }else try{
