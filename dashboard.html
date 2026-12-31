@@ -9461,6 +9461,17 @@ async function voirEtatsDesLieuxTest(id){
     if(!secured.error){const byPath=new Map((secured.data||[]).map(x=>[x.path,x.signedUrl]));for(const rec of r.data)if(byPath.get(rec.chemin))selfies[rec.edl_id]=byPath.get(rec.chemin);}
    }
   }catch{ /* Une ancienne base ne possède pas encore ce contrôle. */ }
+  // Photo carte grise : jamais dans report.photos ou un export client.
+  const cartesGrises={};
+  if(currentRole==='admin')try{
+   const r=await sbAuth.rpc('edl_carte_grise_lire',{p_mission_id:id});
+   const pieces=r.data?.ok&&Array.isArray(r.data?.pieces)?r.data.pieces:[];
+   if(!r.error&&pieces.length){
+    const secured=await sbAuth.storage.from('edl-carte-grise-v60').createSignedUrls(pieces.map(x=>x.chemin),120);
+    const byPath=new Map((secured.data||[]).map(x=>[x.path,x.signedUrl]));
+    if(!secured.error)for(const rec of pieces)if(byPath.get(rec.chemin)&&['original','copie'].includes(rec.nature))cartesGrises[rec.edl_id]={nature:rec.nature,url:byPath.get(rec.chemin)};
+   }
+  }catch{ /* Une ancienne base ne possède pas encore cette pièce ; les EDL antérieurs restent inchangés. */ }
   for(const report of data){
     const section=document.createElement('section');section.style.cssText='border-top:1px solid #ddd;margin-top:18px;padding-top:18px';
     const title=document.createElement('h2');title.textContent=({depart:'Départ',arrivee:'Arrivée',restitution_depart:'Restitution — départ',restitution_arrivee:'Restitution — arrivée'}[report.phase]||report.phase)+' · '+new Date(report.created_at).toLocaleString('fr-FR');
@@ -9473,6 +9484,15 @@ async function voirEtatsDesLieuxTest(id){
       const identity=document.createElement('figure');identity.style.cssText='max-width:230px;margin:12px 0;padding:10px;border:1px solid #dcb0b6;border-radius:8px';
       const img=document.createElement('img');img.src=selfies[report.id];img.alt='Selfie du convoyeur pour contrôle manuel';img.style.cssText='width:100%;max-height:210px;object-fit:contain';img.loading='lazy';
       const caption=document.createElement('figcaption');caption.textContent='Contrôle identité privé · HelixCar uniquement';identity.append(img,caption);section.append(identity);
+    }
+    if(cartesGrises[report.id]&&currentRole==='admin'){
+      const cg=cartesGrises[report.id],figure=document.createElement('figure');
+      figure.style.cssText='max-width:360px;margin:12px 0;padding:12px;border:1px solid #dbe4f0;border-radius:10px';
+      const caption=document.createElement('figcaption');caption.textContent='Carte grise · '+(cg.nature==='original'?'Original':'Copie')+' · accès privé HelixCar';
+      caption.style.cssText='font-size:13px;font-weight:650;margin-bottom:8px';
+      const d=document.createElement('details'),sum=document.createElement('summary');sum.textContent='Consulter le justificatif';sum.style.cssText='color:#275c9f;font-weight:650;cursor:pointer';d.append(sum);
+      d.addEventListener('toggle',()=>{if(d.open&&currentRole==='admin'){if(d.childElementCount===1){const img=document.createElement('img');img.src=cg.url;img.alt='Carte grise · '+(cg.nature==='original'?'Original':'Copie');img.style.cssText='width:100%;max-height:430px;object-fit:contain;margin-top:8px';img.onerror=()=>{img.remove();const msg=document.createElement('p');msg.textContent='Document indisponible : rouvrez cette fiche pour renouveler le lien.';d.append(msg);};d.append(img);}}else while(d.childElementCount>1)d.lastChild.remove();});
+      figure.append(caption,d);section.append(figure);
     }
     const gallery=document.createElement('div');gallery.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;align-items:start';
     const previousPhase=report.phase==='arrivee'?'depart':report.phase==='restitution_arrivee'?'restitution_depart':null;
