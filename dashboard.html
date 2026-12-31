@@ -3507,6 +3507,19 @@ function _badgesSuiviDemandeClient(dv, lignes, erreurInfos, erreurDevis) {
   return badges;
 }
 var _demandesClientGeneration = 0;
+// Only IDs already read by the authenticated account, in bounded batches.
+async function _hcLireModesPaiement(nom,ids) {
+ const uniques=[...new Set((ids||[]).filter(x=>typeof x==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(x)))];
+ const result=[];
+ for(let i=0;i<uniques.length;i+=200){
+  const lot=uniques.slice(i,i+200);
+  try{
+   const r=await sbAuth.rpc(nom,{p_ids:lot});
+   if(!r.error&&Array.isArray(r.data))result.push(...r.data.filter(x=>lot.includes(x.mission_id||x.devis_id)));
+  }catch(_){/* Aucun bouton test en cas de preuve serveur indisponible. */}
+ }
+ return result;
+}
 async function loadDemandesClient() {
   var _hcSyncCycle = window.HCSync && window.HCSync.capture();
 
@@ -3530,6 +3543,8 @@ devisIndisponibles=true;return [];}),chargerMissionsClient().catch(()=>null)]);
     if(generation===_demandesClientGeneration) zone.textContent='Le suivi de vos demandes est momentanément indisponible. Utilisez Actualiser pour reprendre.';
     return;
   }
+  const documentsTest = new Set((await _hcLireModesPaiement('hc_documents_paiement_test_accessibles',(devis||[]).filter(d=>d.paiement_statut==='paye').map(d=>d.id))).map(r=>r.devis_id));
+  if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
   if(generation!==_demandesClientGeneration) return;
   if(window._currentClient) window._currentClient.demandes=demandes;
   const devisParDemande={};
@@ -3595,7 +3610,7 @@ erreurInfos=true;}
         +(etatDevis && paiement!=='paye'?'<p class="hc-demande-message" data-etat-devis>'+escapeHtml(etatDevis.texte)+'</p>':'')
         +'<div class="hc-demande-documents"><button class="btn btn-sm btn-outline hc-demande-apercu-btn" '+actionHtml('ouvrirApercuDemandeClient',[d.id])+'>Récapitulatif de la demande</button>'
         +(devisAccessible?'<a class="btn btn-sm btn-outline" href="'+lienDevis+'">Consulter mon devis</a>':'')
-        +(paiement==='paye' && /\+qa-final01@/i.test((window._currentClient||{}).email||'')?'<button class="btn btn-sm btn-outline" '+actionHtml('ouvrirDocumentPaiementTest',[dv.id,false])+'>Document de paiement TEST</button>':'')
+        +(paiement==='paye' && documentsTest.has(dv?.id)?'<button class="btn btn-sm btn-outline" '+actionHtml('ouvrirDocumentPaiementTest',[dv.id,false])+'>Document de paiement TEST</button>':'')
         +'</div></details></article>';
     }).join('')+'</div>'+(accordeon?'</details>':'')+'</section>';
   }).join('');
@@ -9749,7 +9764,10 @@ function loadMissions() {
     document.getElementById('interventions-table').innerHTML = '';
     document.getElementById('interventions-table-carte').style.display = '';
     tbody.closest('.card').style.display = '';
-    window._missionsTest=new Set(missions.filter(m=>m.devis_source_id).map(m=>m.id));
+    const modesMissions=new Map((await _hcLireModesPaiement('hc_modes_missions_admin',missions.map(m=>m.id))).map(r=>[r.mission_id,r]));
+    if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
+    if(currentRole!=='admin')return;
+    window._missionsTest=new Set(missions.filter(m=>modesMissions.get(m.id)?.mode==='recette'&&modesMissions.get(m.id)?.relance_test===true).map(m=>m.id));
     const convoyeurs = {};
     (results[1] || []).forEach(function(c) { convoyeurs[c.id] = (c.prenom || '') + ' ' + (c.nom || ''); });
     const clients = {};
@@ -9803,12 +9821,12 @@ function loadMissions() {
       if(!estSurPlace && m.devis_source_id && !['brouillon','fini','terminee','annulee'].includes(m.statut)) actions='<span class="badge badge-pending">En attente du rapport convoyeur</span>';
       if(m.statut==='brouillon') {
         actions='<button class="btn btn-sm btn-outline" '+actionHtml('ouvrirFicheDemande',[m.client_id])+'>Contrôler le dossier</button> <button class="btn btn-sm btn-outline" '+actionHtml('reglerTarifBrouillon',[m.id])+'>Tarif convoyeur'+(m.remuneration_prevue==null?' à définir':' : '+escapeHtml(String(m.remuneration_prevue))+' €')+'</button>';
-        if(m.devis_source_id) actions+=' <button class="btn btn-sm btn-outline" '+actionHtml('ouvrirDocumentPaiementTest',[m.devis_source_id,true])+'>Document de paiement TEST</button>';
+        if(m.devis_source_id && modesMissions.get(m.id)?.mode==='recette' && modesMissions.get(m.id)?.document_test===true) actions+=' <button class="btn btn-sm btn-outline" '+actionHtml('ouvrirDocumentPaiementTest',[m.devis_source_id,true])+'>Document de paiement TEST</button>';
       }
       if(!estSurPlace&&(m.statut!=='brouillon'||['depart','arrivee','restitution_depart','restitution_arrivee'].some(p=>constats.has(m.id+'/'+p)))){
         actions='<button class="btn btn-sm btn-outline" '+actionHtml('voirEtatsDesLieuxTest',[m.id])+'>États des lieux</button> '+actions;
       }
-      if(m.devis_source_id && !estSurPlace && m.convoyeur_id)actions+=' <button class="btn btn-sm btn-outline" '+actionHtml('notifierMissionTest',[m.id])+'>Relancer les notifications</button>';
+      if(window._missionsTest.has(m.id) && !estSurPlace && m.convoyeur_id)actions+=' <button class="btn btn-sm btn-outline" '+actionHtml('notifierMissionTest',[m.id])+'>Relancer les notifications</button>';
       // LOT O01 — chaque mission non annulée peut être proposée aux
       // partenaires : le bouton ouvre (ou crée) le brouillon d'opportunité.
       if (missionAttributionModifiable(m)) {
