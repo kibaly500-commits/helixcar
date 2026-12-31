@@ -71,3 +71,19 @@
 :is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-grid{align-items:start}
 :is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-doc{display:flex;flex-direction:column;justify-content:flex-start}
 :is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-actions{margin-top:0!important}
+
+/* V64 — les formulaires RNE et RC Pro ont des hauteurs indépendantes.
+   Deux rangées pleine largeur plutôt que deux cellules de tailles inégales. */
+#hc-renouvellement-partenaire-v59 .rn-doc:is([data-code="kbis"],[data-code="rcpro"]){grid-column:1/-1}
+@media(min-width:1200px){
+ #hc-renouvellement-partenaire-v59 [data-code="kbis"] .rn-upload{
+  grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(155px,.9fr);
+  align-items:center;
+ }
+ #hc-renouvellement-partenaire-v59 [data-code="rcpro"] .rn-confirm{
+  grid-template-columns:minmax(0,1fr) minmax(150px,200px);align-items:center;
+ }
+ #hc-renouvellement-partenaire-v59 [data-code="rcpro"] .rn-upload{
+  grid-template-columns:minmax(0,1fr) minmax(195px,240px);align-items:center;
+ }
+}
