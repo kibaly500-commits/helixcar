@@ -67,7 +67,7 @@
  :is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-doc{padding:12px!important}
 }
 :is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-date{font-size:.84rem;color:var(--rn-muted);line-height:1.45;margin:0}
-/* Attestations côte à côte : même haut de carte, même hauteur dans chaque rangée. */
-:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-grid{align-items:stretch}
+/* Cartes côte à côte : même ligne de titres, hauteur naturelle, sans espace artificiel. */
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-grid{align-items:start}
 :is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-doc{display:flex;flex-direction:column;justify-content:flex-start}
-:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-actions{margin-top:auto!important}
+:is(#hc-renouvellement-partenaire-v59,#hc-renouvellement-admin-v59) .rn-actions{margin-top:0!important}
