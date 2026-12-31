@@ -39,7 +39,7 @@ AS $f$
  ('identite','Pièce d’identité : document valide','confirmation_ou_document',true),
  ('permis','Permis de conduire : document valide','confirmation_ou_document',true),
  ('kbis','Justificatif d’immatriculation récent (RNE/Kbis)','document',true),
- ('rcpro','Attestation RC Pro en cours de validité','document',
+ ('rcpro','Attestation RC Pro en cours de validité','confirmation_ou_document',
   categorie='convoyage' OR (categorie IS NULL AND ('convoyage'=ANY(coalesce(c.activites,'{}'::text[])) OR 'convoyage'=ANY(coalesce(c.metiers,'{}'::text[]))))),
  ('adcs','Attestation de droits à conduire sécurisée (ADCS)','document',
   categorie='convoyage' OR (categorie IS NULL AND ('convoyage'=ANY(coalesce(c.activites,'{}'::text[])) OR 'convoyage'=ANY(coalesce(c.metiers,'{}'::text[]))))),
@@ -177,6 +177,7 @@ BEGIN
  IF derniere='en_examen' THEN RETURN '{"ok":false,"code":"DEJA_EN_EXAMEN"}'; END IF;
  IF p_chemin IS NULL THEN
   IF mode_piece='document' OR p_date_document IS NOT NULL THEN RETURN '{"ok":false,"code":"DOCUMENT_REQUIS"}'; END IF;
+  IF p_code='rcpro' AND NOT EXISTS(SELECT 1 FROM public.convoyeurs c WHERE c.id=pid AND private.hc_piece_dossier_valide(c.id,'rcpro',c.rc_pro_url)) THEN RETURN '{"ok":false,"code":"DOCUMENT_REQUIS"}'; END IF;
  ELSE
   IF mode_piece='confirmation' OR NOT private.hc_renouvellement_upload_autorise(p_chemin)
   OR split_part(p_chemin,'/',3) NOT LIKE p_code||'-%'
