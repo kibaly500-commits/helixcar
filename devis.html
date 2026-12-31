@@ -353,6 +353,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/auth-session.js"></script>
+<script src="assets/contract-deeplink-v71.js"></script>
 <script src="assets/contracts-recette-v58.js"></script>
 <script>
 (function () {
@@ -382,14 +383,16 @@
   // cette closure de module — jamais localStorage/sessionStorage,
   // jamais loggé, jamais affiché.
   // ────────────────────────────────────────────────────────────
+  var contratClient=window.HCContractDeepLink.current('quote');
   var token = null;
   try {
-    token = new URLSearchParams(window.location.hash.slice(1)).get('token') || new URLSearchParams(window.location.search).get('token');
+    if(!contratClient) token = new URLSearchParams(window.location.hash.slice(1)).get('token') || new URLSearchParams(window.location.search).get('token');
     if (token) window.history.replaceState(null, '', window.location.pathname + '#token=' + encodeURIComponent(token));
   } catch (e) { token = null; }
 
   var devisId = new URLSearchParams(window.location.search).get('id');
   if (!/^[0-9a-f-]{36}$/i.test(devisId || '')) devisId = null;
+  if(contratClient)devisId=contratClient.kind==='client'?contratClient.id:null;
 
   var numeroChargement = 0;
   var chargementInitialTermine = false;
@@ -807,7 +810,9 @@
     if(stripeQa && devis.paiement_statut==='paye') html+='<section class="paiement-recette"><h2>Votre document de paiement</h2><p>Document TEST sans valeur fiscale.</p><button class="bouton bouton-pdf" id="document-paiement-test">Ouvrir le document TEST</button><p id="document-message" role="status"></p></section>';
 
     zone.innerHTML = html;
+    if(contratClient && !window.HCContractsRecipe){zone.replaceChildren();window.HCContractDeepLink.focus(window.HCContractDeepLink.notice(zone,'Conditions applicables au devis'));return;}
     if(window.HCContractsRecipe) window.HCContractsRecipe.quote(zone,devis);
+    if(contratClient)window.HCContractDeepLink.focus(document.getElementById('hc-contract-quote'));
     afficherToutesLesPagesSurMobile(devis);
 
     var boutonAccepter = document.getElementById('bouton-accepter-devis');
@@ -934,10 +939,18 @@
     afficherEtatSimple('', 'Connectez-vous à votre espace client', 'Utilisez le compte auquel ce devis est destiné.');
     var lien = document.createElement('a');
     lien.className = 'bouton'; lien.textContent = 'Se connecter';
-    lien.href = 'index.html?connexion=1' + (devisId ? '&devis_id=' + encodeURIComponent(devisId) : '#devis=' + encodeURIComponent(token || ''));
+    lien.href = contratClient ? window.HCContractDeepLink.login(contratClient) : 'index.html?connexion=1' + (devisId ? '&devis_id=' + encodeURIComponent(devisId) : '#devis=' + encodeURIComponent(token || ''));
     zone.querySelector('.etat-simple').appendChild(lien);
   }
   async function requeteAuthentifiee(options) {
+    if(contratClient){
+      let session=null, lectureOk=false;try{const r=await authDevis?.auth?.getSession();lectureOk=!!r&&!r.error;session=r?.data?.session;}catch(e){}
+      if(!session?.access_token){
+        if(lectureOk && contratClient.kind==="client")location.replace(window.HCContractDeepLink.login(contratClient));
+        return new Response(JSON.stringify({ok:false,code:"UNAUTHORIZED"}),{status:401,headers:{"Content-Type":"application/json"}});
+      }
+      if(!window.HCContractsRecipe&&JSON.parse(options.body).action!=="get")return new Response(JSON.stringify({ok:false,code:"FORBIDDEN"}),{status:403,headers:{"Content-Type":"application/json"}});
+    }
     if(window.HCContractsRecipe) {
       var simulation=await window.HCContractsRecipe.request({action:"quote_action",quote:JSON.parse(options.body)});
       return new Response(JSON.stringify(simulation),{status:simulation.ok?200:409,headers:{"Content-Type":"application/json"}});
