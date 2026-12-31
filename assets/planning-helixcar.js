@@ -147,6 +147,26 @@ function render(){
   +(!isArchived(r)?'<button type="button" class="btn btn-primary" data-planning-action="confirmer"'+(!time?' disabled':'')+'>'+(s?.horaire_confirme&&!stale?'Horaire confirmé':'Confirmer cet horaire')+'</button><button type="button" class="btn btn-outline" data-planning-action="modifier">Modifier l’horaire</button><div class="hc-planning-cles"><span>'+(inbound?'Clés reçues ?':'Clés remises ?')+'</span><button type="button" class="btn btn-outline" data-planning-action="cles">Oui</button><button type="button" class="btn btn-outline" data-planning-action="non" aria-pressed="true">Non</button></div>':'')+'</div>'+(isArchived(r)?archiveKeys(r):'')+'<p class="hc-planning-feedback" role="status"></p></article>';
  }).join(''));
 }
+// The existing storage keys action routes an explicitly scoped recipe to
+// its server-side proof. No fallback on an error or closed recipe.
+async function traiterPassageRecette(r,answer,out){
+ const scope=await sbAuth.rpc('hc_stockage_recette_eligibilite_v97',{p_client_id:r.client_id});
+ if(scope.error)throw Error('Vérification du circuit de stockage indisponible. Actualisez le planning.');
+ const c=scope.data||{};
+ if(c.code==='NON_CIBLE')return false;
+ if(c.code==='RECETTE_CLOTUREE')throw Error('Cette recette est clôturée. Les passages validés restent consultables.');
+ if(c.code!=='RECETTE'||!c.devis_id)throw Error('Le circuit de recette doit être vérifié avant de confirmer les clés.');
+ if(!answer){out.textContent='Passage non confirmé. Aucune récompense déclenchée.';return true;}
+ const result=await sbAuth.rpc('hc_confirmer_stockage_recette_v97',{p_devis_id:c.devis_id,p_evenement:r.id});
+ if(result.error)throw Error('Confirmation du passage indisponible. Actualisez le planning.');
+ const code=result.data?.code;
+ const messages={PASSAGE_FUTUR:'Ce rendez-vous n’a pas encore eu lieu. Aucune clé ni récompense enregistrée.',DEPOT_NON_CONFIRME:'Confirmez d’abord la réception du véhicule.',DOSSIER_NON_VALIDE:'Le dossier doit être validé à nouveau.',PASSAGE_EXISTANT_A_RECONTROLER:'Une ancienne remise doit être contrôlée avant de poursuivre.',PREUVE_A_RECONTROLER:'Le justificatif de ce passage doit être contrôlé.'};
+ if(!['PASSAGE_CONFIRME','STOCKAGE_TERMINE','DEJA_CONFIRME'].includes(code))throw Error(messages[code]||'Le passage n’a pas été confirmé par le serveur.');
+ const state=await sbAuth.from('planning_passages_clients').select('*').eq('evenement',r.id).eq('client_id',r.client_id).single();
+ if(state.error||!state.data)throw Error('Passage enregistré. Actualisez pour voir son nouvel état.');
+ records.set(r.id,state.data);render();
+ return true;
+}
 const section=document.getElementById('page-admin-planning');
 section.addEventListener('change',e=>{if(e.target.matches('#hc-planning-day,#hc-planning-kind,#hc-planning-state'))render();});
 section.addEventListener('click',async e=>{
@@ -168,6 +188,7 @@ section.addEventListener('click',async e=>{
    const answer=kind==='archive_oui';
    if(!confirm('Enregistrer « '+(answer?'Oui':'Non')+' » pour les clés ?'))return;
    if(r.clientPassage){
+    if(await traiterPassageRecette(r,answer,out))return;
     const response=await sbAuth.from('planning_passages_clients').upsert({evenement:r.id,client_id:r.client_id,cles_reponse:answer,cles_effectuees_le:answer?new Date().toISOString():null,cles_effectuees_par:(await sbAuth.auth.getSession()).data.session.user.id}).select().single();
     if(response.error)throw Error(response.error.message);records.set(r.id,response.data);
    }else{
@@ -190,6 +211,7 @@ section.addEventListener('click',async e=>{
   }
   if(kind==='cles_client'){
    if(!confirm('Confirmer que la remise physique des clés a eu lieu ?'))return;
+   if(await traiterPassageRecette(r,true,out))return;
    const response=await sbAuth.from('planning_passages_clients').insert({evenement:r.id,client_id:r.client_id}).select().single();
    if(response.error)throw Error(response.error.message);records.set(r.id,response.data);render();return;
   }
