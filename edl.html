@@ -1269,9 +1269,9 @@ async function submit(){
       // Une mission ordinaire ne doit jamais appeler le service de notification de recette.
       if(data?.notification_recette===true)try{
         const session=(await sbAuth.auth.getSession()).data.session;
-        const r=await fetch(SUPABASE_URL+'/functions/v1/mission-accepter-test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'notifications',mission_id:currentMission.id})});
+        const r=await fetch(SUPABASE_URL+'/functions/v1/mission-accepter-test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'notifications',mission_id:currentMission.id,expected_event:PHASE})});
         const result=await r.json();
-        messageBrouillonEdl(result.ok?'Rapport enregistré. Notifications envoyées.':'Rapport enregistré. Notifications en attente.');
+        messageBrouillonEdl(result.ok===true&&result.notification_etat==='accepte_prestataire'?'Rapport enregistré. Notifications acceptées par le service e-mail ; réception à vérifier.':'Rapport enregistré. Notifications non confirmées.');
       }catch{messageBrouillonEdl('Rapport enregistré. Notifications en attente.');}
     }
     document.getElementById('step-5').style.display='none';
