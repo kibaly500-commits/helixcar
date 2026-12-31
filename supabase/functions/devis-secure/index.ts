@@ -626,9 +626,10 @@ export async function actionSendEmail(
   // LIEN SÉCURISÉ — construit ici, à partir de l'URL publique canonique.
   const base = urlPubliqueSite(env, req.headers.get("origin"));
   const urlClient = `${base}/devis.html?token=${encodeURIComponent(tokenBrut)}`;
-  const nomClient = [client.prenom, client.nom].filter(Boolean).join(" ") || "client HelixCar";
+  const prenomClient = typeof client.prenom === "string" ? client.prenom.replace(/\s+/g, " ").trim() : "";
+  const salutationClient = prenomClient ? `Bonjour ${prenomClient},` : "Bonjour,";
   const sujet = `Votre devis HelixCar — ${devisActuel.reference}`;
-  const nomClientHtml = echapperHtmlServeur(nomClient);
+  const salutationClientHtml = echapperHtmlServeur(salutationClient);
   const referenceHtml = echapperHtmlServeur(devisActuel.reference);
   const introduction = renvoi
     ? `Voici de nouveau votre devis HelixCar <strong>${referenceHtml}</strong>.`
@@ -640,7 +641,7 @@ export async function actionSendEmail(
 <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border-radius:3px;overflow:hidden">
   <div style="background:#14181D;padding:20px 24px"><span style="color:#FFFFFF;font-size:1.3rem;font-weight:800">HELI<span style="color:#E5484D">X</span>CAR</span></div>
   <div style="padding:28px 24px">
-    <p>Bonjour ${nomClientHtml},</p>
+    <p>${salutationClientHtml}</p>
     <p>${introduction}</p>
     ${infoRemise ? `<p>${echapperHtmlServeur(infoRemise)}</p>` : ''}
     <p>Vous trouverez également votre devis au format PDF en pièce jointe.</p>
@@ -653,7 +654,7 @@ export async function actionSendEmail(
 </div>
 </body></html>`;
   const texteEmail =
-    `Bonjour ${nomClient},\n\n` +
+    `${salutationClient}\n\n` +
     (renvoi ? `Voici de nouveau votre devis HelixCar ${devisActuel.reference}.\n\n`
             : `Votre devis HelixCar ${devisActuel.reference} est disponible.\n\n`) +
     (infoRemise ? infoRemise + '\n\n' : '') +
