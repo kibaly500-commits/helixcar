@@ -22090,7 +22090,10 @@ function _hcErreurParrainage(message) {
 }
 async function _hcParrainageEnregistrer(payload) {
   if (!_sb || typeof _sb.rpc !== 'function') return {ok:false,code:'SERVICE_INDISPONIBLE'};
-  try { var r=await _sb.rpc('enregistrer_demande_parrainage',payload);
+  try {
+    var session=await _sb.auth.getSession();
+    if (!session?.data?.session) return {ok:false,code:'COMPTE_REQUIS'};
+    var r=await _sb.rpc('enregistrer_demande_parrainage',payload);
     if (!r || r.error) return {ok:false,code:'SERVICE_INDISPONIBLE'};
     return r.data || {ok:false,code:'SERVICE_INDISPONIBLE'};
   } catch (_) { return {ok:false,code:'SERVICE_INDISPONIBLE'}; }
@@ -22115,7 +22118,7 @@ async function submitParrainage() {
     _hcErreurParrainage('Vérifiez les deux adresses e-mail.');
     return;
   }
-  // Aucun code fabriqué côté navigateur : seul le serveur peut l'émettre.
+  // Aucun nouveau code d'invitation : le serveur relit le code du compte confirmé.
   var parrCode;
   _hcParrainageEnCours = true;
   btn.disabled = true;
@@ -22127,12 +22130,26 @@ async function submitParrainage() {
       p_filleul_prenom: fPrenom, p_filleul_nom: fNom,
       p_filleul_email: fEmail, p_filleul_tel: document.getElementById('parr-filleul-tel').value.trim()
     });
-    if (!result || result.ok !== true || !/^HC[0-9A-F]{12}$/.test(result.code_parrainage || '')) {
-      var msg = result && result.code === 'DEMANDE_EXISTANTE' ? 'Une demande existe déjà. Contactez HelixCar si vous avez perdu votre code.' : result && result.code === 'INFORMATIONS_INVALIDES' ? 'Vérifiez les informations des deux personnes. Le parrain et le filleul doivent être distincts.' : 'L’enregistrement de votre parrainage n’a pas été confirmé. Vérifiez votre demande auprès de HelixCar avant de la renvoyer.';
+    if (!result || result.ok !== true || !/^HC[0-9]{4}$/.test(result.code_parrainage || '') ||
+        typeof result.parrain_prenom!=='string' || !result.parrain_prenom.trim() ||
+        typeof result.parrain_email!=='string' || result.parrain_email.toLowerCase()!==email.toLowerCase() ||
+        typeof result.filleul_email!=='string' || result.filleul_email.toLowerCase()!==fEmail.toLowerCase()) {
+      var messagesParrainage={
+        COMPTE_REQUIS:'Connectez-vous à votre compte HelixCar depuis « Connexion » pour partager votre code personnel.',
+        COMPTE_NON_ACTIVE:'Activez d’abord votre compte HelixCar en confirmant votre adresse e-mail.',
+        COMPTE_EMAIL_INCOHERENT:'Renseignez l’adresse e-mail de votre compte HelixCar connecté.',
+        CODE_PERSONNEL_INDISPONIBLE:'Votre code personnel n’est pas encore disponible. Vérifiez votre espace client.',
+        DEMANDE_EXISTANTE:'Vous avez déjà partagé votre code avec ce filleul. Retrouvez votre code dans votre espace Fidélité.',
+        INFORMATIONS_INVALIDES:'Vérifiez les informations des deux personnes. Le parrain et le filleul doivent être distincts.'
+      };
+      var msg=messagesParrainage[result && result.code] || 'L’enregistrement de votre parrainage n’a pas été confirmé. Vérifiez votre demande auprès de HelixCar avant de la renvoyer.';
       _hcErreurParrainage(msg);
       return;
     }
     parrCode = result.code_parrainage;
+    prenom = result.parrain_prenom;
+    email = result.parrain_email;
+    fEmail = result.filleul_email;
     enregistre = true;
     _hcNote('parr-message', '');
     // Le contenu dynamique passe uniquement par textContent.
@@ -22538,7 +22555,7 @@ document.addEventListener('DOMContentLoaded', () => { initAutocomplete(); });
 
       <!-- Récapitulatif -->
       <div class="hc-parr-recap">
-        Un <strong>code parrainage</strong> sera généré et transmis par e-mail après confirmation de l’enregistrement.
+        Votre <strong>code personnel de parrainage</strong> (HC suivi de 4 chiffres) sera repris depuis votre compte HelixCar confirmé, puis transmis par e-mail après enregistrement de l’invitation. Connectez-vous d’abord à votre espace.
         Votre filleul bénéficie de <strong>10% de réduction</strong> sur sa première prestation, et vous sur votre prochaine prestation après sa validation par HelixCar.
         Vous recevrez <strong>200 points fidélité bonus</strong> lorsque la première prestation de votre filleul est payée, terminée et validée par HelixCar. Aucun bonus en cas d’annulation ou de remboursement.
       </div>
