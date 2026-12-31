@@ -25,6 +25,7 @@ export function messageAttribution(n,from){
 export async function envoyerNotificationsMissionTest(missionId,{sb,env,fetchFn=fetch,now=()=>Date.now()}){
  if(!env.RESEND_API_KEY||!env.RESEND_FROM)throw new Error('EMAIL_CONFIGURATION');
  const check=async p=>{const r=await p;if(r.error)throw new Error('PERSISTENCE');return r.data;};
+ if(await check(sb.rpc('hc_mission_notifications_test_autorisee',{p_mission_id:missionId}))!==true)throw new Error('MISSION_HORS_RECETTE');
  const rows=await check(sb.from('notifications_mission_test').select('*').eq('mission_id',missionId));
  for(let n of rows){
    if(n.fournisseur_id)continue;
