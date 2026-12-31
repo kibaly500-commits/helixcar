@@ -9493,9 +9493,11 @@ async function notifierMissionTest(id){
  if(!window._missionsTest?.has(id))return;
  try{
   const session=(await sbAuth.auth.getSession()).data.session;
-  const r=await fetch(SUPABASE_URL+'/functions/v1/mission-accepter-test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'notifications',mission_id:id})});
-  const d=await r.json();if(!r.ok||!d.ok)throw Error();
- }catch{alert('La décision est enregistrée. Les notifications restent à envoyer ; utilisez « Relancer les notifications ».');}
+  const r=await fetch(SUPABASE_URL+'/functions/v1/mission-accepter-test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'diagnostic',mission_id:id})});
+  const d=await r.json();if(!r.ok)throw Error();
+  if(d.notification_etat==='accepte_prestataire'&&d.ok===true){alert('Les notifications ont été acceptées par le service e-mail. Leur réception reste à vérifier.');return;}
+  alert(d.notification_etat==='preuve_manquante'?'La décision est enregistrée. Des confirmations e-mail attendues ne sont pas journalisées. Vérification nécessaire.':d.notification_etat==='a_rapprocher'?'La décision est enregistrée. Les confirmations e-mail sont à rapprocher ; aucun renvoi automatique.':'La décision est enregistrée. Les confirmations e-mail ne sont pas confirmées.');
+ }catch{alert('La décision est enregistrée. Le suivi des notifications est momentanément indisponible.');}
 }
 const LIBELLES_EDL_ADMIN={tenue:'Tenue du convoyeur',tableau:'Tableau de bord',vin:'Numéro de châssis (VIN)','hab-av':'Habitacle avant','hab-ar':'Habitacle arrière',parebrise:'Pare-brise extérieur',avant:'Face avant',avg:'Angle avant-gauche',gauche_av:'Côté gauche avant',gauche:'Côté gauche entier (ancien format)',pag:'Roue avant-gauche',gauche_ar:'Côté gauche arrière',arg:'Angle arrière-gauche',prg:'Roue arrière-gauche',arriere:'Face arrière',coffre:'Coffre ouvert',ard:'Angle arrière-droit',droit_ar:'Côté droit arrière',droit:'Côté droit entier (ancien format)',prd:'Roue arrière-droite',droit_av:'Côté droit avant',avd:'Angle avant-droit',pad:'Roue avant-droite',cles:'Clés du véhicule',signature:'Signature du client'};
 function ordrePhotosEdlAdmin(photos){
@@ -9859,7 +9861,7 @@ function loadMissions() {
       if(!estSurPlace&&(m.statut!=='brouillon'||['depart','arrivee','restitution_depart','restitution_arrivee'].some(p=>constats.has(m.id+'/'+p)))){
         actions='<button class="btn btn-sm btn-outline" '+actionHtml('voirEtatsDesLieuxTest',[m.id])+'>États des lieux</button> '+actions;
       }
-      if(window._missionsTest.has(m.id) && !estSurPlace && m.convoyeur_id)actions+=' <button class="btn btn-sm btn-outline" '+actionHtml('notifierMissionTest',[m.id])+'>Relancer les notifications</button>';
+      if(window._missionsTest.has(m.id) && !estSurPlace && m.convoyeur_id)actions+=' <button class="btn btn-sm btn-outline" '+actionHtml('notifierMissionTest',[m.id])+'>Vérifier les notifications</button>';
       // LOT O01 — chaque mission non annulée peut être proposée aux
       // partenaires : le bouton ouvre (ou crée) le brouillon d'opportunité.
       if (missionAttributionModifiable(m)) {
