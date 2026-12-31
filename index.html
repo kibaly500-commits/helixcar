@@ -22101,15 +22101,15 @@ function _hcErreurParrainage(message) {
 async function ouvrirParrainageActif() {
   const connecter = (message) => { openModal('connexion'); _hcNote('connexion-message',message,'info'); };
   try {
-    if (!_sb || !_sb.auth || typeof _sb.rpc !== 'function') { connecter('Connectez-vous à votre compte client activé pour parrainer.'); return; }
+    if (!_sb || !_sb.auth || typeof _sb.rpc !== 'function') { connecter('Connectez-vous à votre compte client activé. Votre lien de parrainage se trouve dans Fidélité.'); return; }
     const session=(await _sb.auth.getSession())?.data?.session;
-    if (!session) { connecter('Connectez-vous à votre compte client activé pour parrainer.'); return; }
+    if (!session) { connecter('Connectez-vous à votre compte client activé. Votre lien de parrainage se trouve dans Fidélité.'); return; }
     const r=await _sb.rpc('hc_mon_code_parrainage');
     if(r.error || typeof r.data!=='string' || !/^HC[0-9]{4}$/.test(r.data)) { connecter('Votre compte client doit être activé avant de parrainer un proche.'); return; }
-    openModal('parrainage');
-    const email=document.getElementById('parr-email');
-    if(email&&session.user?.email){email.value=session.user.email;email.readOnly=true;}
-  } catch(_) { connecter('Connectez-vous à votre compte client activé pour parrainer.'); }
+    // Le partage se fait directement depuis l'espace client vérifié, sans
+    // demander ni enregistrer les coordonnées du proche.
+    window.location.assign(HELIXCAR_URL_DASHBOARD+'?parrainage=1');
+  } catch(_) { connecter('Connectez-vous à votre compte client activé. Votre lien de parrainage se trouve dans Fidélité.'); }
 }
 async function _hcParrainageEnregistrer(payload) {
   if (!_sb || typeof _sb.rpc !== 'function') return {ok:false,code:'SERVICE_INDISPONIBLE'};
