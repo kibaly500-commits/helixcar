@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/auth-session.js"></script>
-<script src="assets/documents-mission.js"></script>
+<script src="assets/documents-mission.js?v=87"></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script>
   (function(){ try { emailjs.init({ publicKey: "8LNUJ1IVKWDZKv6VH" }); } catch(e){ console.error("EmailJS init error", e); } })();
@@ -767,7 +767,7 @@ async function validateMissionCode() {
       return;
     }
     if (PHASE === 'depart') {
-      const depart=HCDocumentsMission.verrouDepart(mission.date_prise_en_charge);
+      const depart=HCDocumentsMission.verrouDepartMission(mission);
       if(!depart.autorise){
         errorEl.textContent=depart.message;
         errorEl.style.display='block';
@@ -1223,7 +1223,7 @@ async function submit(){
     const dommagesTxt = [...pd].filter(Boolean).join(' · ') || null;
 
     if(PHASE==='depart'){
-      const depart=HCDocumentsMission.verrouDepart(currentMission.date_prise_en_charge);
+      const depart=HCDocumentsMission.verrouDepartMission(currentMission);
       if(!depart.autorise)throw new Error(depart.message);
     }
 
@@ -1259,7 +1259,7 @@ async function submit(){
       if(error||!data?.ok){
         if(data?.code==='SELFIE_MANQUANT'){await activerSelfieEdl();edlSubmitting=false;allerEtapeEdl(1);}
         if(['CARTE_GRISE_TYPE_MANQUANT','CARTE_GRISE_MANQUANTE','CARTE_GRISE_NON_ENREGISTREE'].includes(data?.code)){await activerCarteGriseEdl();edlSubmitting=false;allerEtapeEdl(3);}
-        const labels={CARTE_GRISE_TYPE_MANQUANT:'Choisissez Original ou Copie.',CARTE_GRISE_MANQUANTE:'La photo de la carte grise est obligatoire.',CARTE_GRISE_NON_ENREGISTREE:'La photo privée de la carte grise n’a pas été enregistrée. Réessayez.',DONNEES_VEHICULE_INCOMPLETES:'Renseignez tous les champs des informations du véhicule.',DONNEES_INVALIDES:'Les données du véhicule sont invalides. Vérifiez le kilométrage et la motorisation.',ENERGIE_INVALIDE:'Vérifiez le niveau de carburant ou de batterie.',INVENTAIRE_INVALIDE:'Complétez les équipements et accessoires.',PHOTOS_FORMAT_INVALIDE:'Les photos attendues ne sont pas toutes présentes.',PHOTOS_DUPLIQUEES:'Deux éléments sont associés au même fichier. Reprenez les photos indiquées.',CONSTATS_INVALIDES:'Vérifiez les constats et les photos rapprochées.',DETAIL_EDL_MANQUANT:'Actualisez le formulaire avant de signer.',CLES_MANQUANTES:'Renseignez le nombre de clés et leur photo.',SELFIE_MANQUANT:'Le selfie du convoyeur est obligatoire. Actualisez le formulaire si nécessaire.',SELFIE_NON_ENREGISTRE:'Le selfie privé n’a pas été enregistré. Réessayez.',DEPART_TROP_TOT:'Le départ n’est pas encore autorisé. '+HCDocumentsMission.verrouDepart(data?.date_prise_en_charge||currentMission.date_prise_en_charge).message,DATE_DEPART_MANQUANTE:'Date de prise en charge à préciser par HelixCar.',KILOMETRAGE_INCOHERENT:'Le kilométrage est inférieur à celui du départ.',PHOTOS_MANQUANTES:'Des photos obligatoires sont manquantes.',FICHIER_NON_ENREGISTRE:'Une photo ou la signature doit être envoyée à nouveau.',PHASE_DEJA_VALIDEE:'Cette phase a déjà été validée.',ORDRE_INVALIDE:'La mission a changé de phase. Rechargez votre espace.'};
+        const labels={CARTE_GRISE_TYPE_MANQUANT:'Choisissez Original ou Copie.',CARTE_GRISE_MANQUANTE:'La photo de la carte grise est obligatoire.',CARTE_GRISE_NON_ENREGISTREE:'La photo privée de la carte grise n’a pas été enregistrée. Réessayez.',DONNEES_VEHICULE_INCOMPLETES:'Renseignez tous les champs des informations du véhicule.',DONNEES_INVALIDES:'Les données du véhicule sont invalides. Vérifiez le kilométrage et la motorisation.',ENERGIE_INVALIDE:'Vérifiez le niveau de carburant ou de batterie.',INVENTAIRE_INVALIDE:'Complétez les équipements et accessoires.',PHOTOS_FORMAT_INVALIDE:'Les photos attendues ne sont pas toutes présentes.',PHOTOS_DUPLIQUEES:'Deux éléments sont associés au même fichier. Reprenez les photos indiquées.',CONSTATS_INVALIDES:'Vérifiez les constats et les photos rapprochées.',DETAIL_EDL_MANQUANT:'Actualisez le formulaire avant de signer.',CLES_MANQUANTES:'Renseignez le nombre de clés et leur photo.',SELFIE_MANQUANT:'Le selfie du convoyeur est obligatoire. Actualisez le formulaire si nécessaire.',SELFIE_NON_ENREGISTRE:'Le selfie privé n’a pas été enregistré. Réessayez.',DEPART_TROP_TOT:'Le départ n’est pas encore autorisé. '+HCDocumentsMission.verrouDepart(data?.date_prise_en_charge||currentMission.date_prise_en_charge).message,DEPART_A_REPLANIFIER:'Créneau dépassé. Contactez HelixCar pour replanifier le départ. Votre brouillon est conservé.',DATE_DEPART_MANQUANTE:'Date de prise en charge à préciser par HelixCar.',KILOMETRAGE_INCOHERENT:'Le kilométrage est inférieur à celui du départ.',PHOTOS_MANQUANTES:'Des photos obligatoires sont manquantes.',FICHIER_NON_ENREGISTRE:'Une photo ou la signature doit être envoyée à nouveau.',PHASE_DEJA_VALIDEE:'Cette phase a déjà été validée.',ORDRE_INVALIDE:'La mission a changé de phase. Rechargez votre espace.'};
         throw new Error(labels[data?.code]||'État des lieux non enregistré. Vos saisies sont conservées.');
       }
       confirmeServeur=true;edlFinished=true;clearTimeout(edlSaveTimer);
