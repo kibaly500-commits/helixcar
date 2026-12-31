@@ -41,6 +41,25 @@
     const paris=parties.year+parties.month+parties.day+parties.hour+parties.minute+parties.second;
     return {autorise:paris>=cible,message:'État des lieux disponible le '+jour+'/'+mois+'/'+an+' à '+heure+':'+minute+' (heure de Paris).'};
   }
+  // Même échéance que le tableau de bord : une mission non commencée et dépassée doit être replanifiée.
+  function verrouDepartMission(mission, maintenant=new Date()){
+    const debut=verrouDepart(mission?.date_prise_en_charge,maintenant);
+    if(!debut.autorise)return debut;
+    function civil(value,fin=false){
+      const o=String(value||'').trim();
+      if(/(?:Z|[+-]\d\d:\d\d)$/i.test(o)&&!Number.isNaN(new Date(o).valueOf()))return parisCivil(new Date(o));
+      const m=o.match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/);
+      return m?m[1]+'T'+(m[2]?m[2]+':'+(m[3]||'00'):fin?'23:59:59':'00:00:00'):'';
+    }
+    function parisCivil(d){
+      const p=Object.fromEntries(new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));
+      return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute+':'+p.second;
+    }
+    const fins=[civil(mission?.date_livraison,true),...(mission?.restitution?[civil(mission.date_restitution_depart,true),civil(mission.date_restitution_arrivee,true)]:[])].filter(Boolean).sort();
+    const fin=fins.at(-1);
+    if(fin&&fin<parisCivil(maintenant))return {autorise:false,message:'Créneau dépassé. Contactez HelixCar pour replanifier le départ. Votre brouillon est conservé.'};
+    return debut;
+  }
   const carburants=['Essence','Diesel','Hybride','Hybride rechargeable','Électrique','GPL','Autre'];
   // L'arrivée reprend le constat du même véhicule, pas la motorisation d'un retour distinct.
   function infosVehicule(mission,phase,precedent){
@@ -51,6 +70,7 @@
     const couleur=typeof constat?.couleur==='string'?constat.couleur.trim().slice(0,120):'';
     return {carburant,couleur};
   }
-  root.HCDocumentsMission={code,lireCode,chercher,suffixes,verrouDepart,infosVehicule};
+  root.HCDocumentsMission={code,lireCode,chercher,suffixes,verrouDepart,verrouDepartMission,infosVehicule};
   if(typeof module==='object')module.exports=root.HCDocumentsMission;
 })(typeof window==='object'?window:globalThis);
+
