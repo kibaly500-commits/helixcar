@@ -1817,6 +1817,15 @@ body.scroll-verrouille { overflow: hidden; }
             </table>
           </div>
         </div>
+        <div class="card" id="fc-admin-recette-card" style="display:none">
+          <div class="card-header"><div class="card-title">Factures de recette</div><div class="card-sub">Données de test séparées · aucun règlement ni RIB</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>N° TEST</th><th>Professionnel</th><th>Missions incluses</th><th>Total simulé</th><th>Date</th><th>Statut / action de recette</th></tr></thead>
+              <tbody id="fc-admin-recette"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <!-- LOT X01 — les pages « Challenge mensuel », « Pannes » et
@@ -10538,6 +10547,16 @@ function compterJoursOuvresEntre(dateDebut, dateFin) {
   return count;
 }
 
+// Facture de recette : préfixe figé par le serveur V135, jamais un règlement.
+function factureEstRecette(f) { return typeof f?.reference === 'string' && /^TEST-FAC-/.test(f.reference); }
+function factureStatutAffichage(f) {
+  if (!factureEstRecette(f)) return FACTURE_STATUT_BADGE[f.statut] || f.statut;
+  const libelles={en_attente:'Recette · soumise',a_corriger:'Recette · à corriger',validee:'Recette · validée',payee:'Recette · contrôle requis'};
+  return '<span class="badge" style="background:#e8f1fb;color:#235487">'+(libelles[f.statut]||'Facture de recette')+' · Aucun règlement</span>';
+}
+function derniereFactureHorsRecette(factures) {
+  return (factures || []).find(f=>!factureEstRecette(f)) || null;
+}
 const FACTURE_STATUT_BADGE = {
   a_corriger: '<span class="badge badge-pending">À corriger</span>',
   en_attente: '<span class="badge badge-pending">⏳ En attente</span>',
@@ -10582,10 +10601,11 @@ function loadFacturationConvoyeur() {
     if ((_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) || window._currentConvoyeur?.id!==conv.id) return;
     // Règle : une nouvelle facture ne peut être générée que 5 jours ouvrés après la précédente
     window._factureBloqueeJusquau = null;
-    if (factures.length > 0 && factures[0].date_generation) {
-      const joursEcoules = compterJoursOuvresEntre(new Date(factures[0].date_generation), new Date());
+    const derniereFactureReelle=derniereFactureHorsRecette(factures);
+    if (derniereFactureReelle && derniereFactureReelle.date_generation) {
+      const joursEcoules = compterJoursOuvresEntre(new Date(derniereFactureReelle.date_generation), new Date());
       if (joursEcoules < 5) {
-        window._factureBloqueeJusquau = ajouterJoursOuvres(new Date(factures[0].date_generation), 5);
+        window._factureBloqueeJusquau = ajouterJoursOuvres(new Date(derniereFactureReelle.date_generation), 5);
       }
     }
 
@@ -10644,7 +10664,7 @@ function loadFacturationConvoyeur() {
       histEl.innerHTML = factures.map(function(f) {
         const missionsTxt = (f.mission_ids || []).length + ' mission(s)';
         const dateTxt = f.date_generation ? new Date(f.date_generation).toLocaleDateString('fr-FR') : '—';
-        const badge = FACTURE_STATUT_BADGE[f.statut] || f.statut;
+        const badge = factureStatutAffichage(f);
         return '<tr><td><strong>' + escapeHtml(f.reference) + '</strong></td><td>' + missionsTxt + '</td>'
           + '<td style="color:var(--green);font-weight:700">' + f.montant_total + ' €</td>'
           + '<td>' + dateTxt + '</td><td>' + badge + (f.correction_commentaire?'<p>'+escapeHtml(f.correction_commentaire)+'</p>':'')+(f.statut==='a_corriger'?'<button class="btn btn-outline" data-facture-resubmit="'+f.id+'">Soumettre à nouveau</button>':'') + '</td></tr>';
@@ -10743,9 +10763,20 @@ function loadFacturationAdmin() {
       return (f.mission_ids || []).map(function(id) { return '<button class="btn btn-sm btn-outline" data-suivi-mission="'+escapeHtml(id)+'">'+escapeHtml(missionsRef[id] || id)+'</button>'; }).join(' ');
     }
 
-    const enAttente = factures.filter(function(f) { return ['en_attente','a_corriger'].includes(f.statut); });
-    const validees = factures.filter(function(f) { return f.statut === 'validee'; });
-    const payees = factures.filter(function(f) { return f.statut === 'payee'; });
+    const facturesReelles = factures.filter(f=>!factureEstRecette(f));
+    const facturesRecette = factures.filter(factureEstRecette);
+    const enAttente = facturesReelles.filter(function(f) { return ['en_attente','a_corriger'].includes(f.statut); });
+    const validees = facturesReelles.filter(function(f) { return f.statut === 'validee'; });
+    const payees = facturesReelles.filter(function(f) { return f.statut === 'payee'; });
+    const recetteCard=document.getElementById('fc-admin-recette-card'),recetteEl=document.getElementById('fc-admin-recette');
+    if(recetteCard&&recetteEl){
+      recetteCard.style.display=facturesRecette.length?'':'none';
+      recetteEl.innerHTML=facturesRecette.map(function(f){
+        const dateTxt=f.date_generation?new Date(f.date_generation).toLocaleDateString('fr-FR'):'—';
+        const actions=f.statut==='en_attente'?'<button class="btn btn-sm btn-primary" '+actionHtml('accepterFactureConvoyeur',[f.id,true])+'>Valider le test</button> <button class="btn btn-sm btn-outline" data-facture-correction="'+escapeHtml(f.id)+'">À corriger</button>':'';
+        return '<tr id="facture-'+escapeHtml(f.id)+'"><td><strong style="font-family:monospace">'+escapeHtml(f.reference)+'</strong></td><td>'+escapeHtml(convoyeurs[f.convoyeur_id]||'—')+'</td><td>'+missionsTxt(f)+'</td><td>'+escapeHtml(String(f.montant_total))+' €</td><td>'+dateTxt+'</td><td>'+factureStatutAffichage(f)+(f.correction_commentaire?'<p>'+escapeHtml(f.correction_commentaire)+'</p>':'')+actions+'</td></tr>';
+      }).join('');
+    }
 
     document.getElementById('fc-admin-stat-attente').textContent = enAttente.length;
     document.getElementById('fc-admin-stat-a-payer').textContent = validees.length;
@@ -10801,8 +10832,8 @@ function loadFacturationAdmin() {
   return Promise.allSettled(_hcSyncTasks);
 }
 
-function accepterFactureConvoyeur(factureId) {
-  if (!confirm('Accepter cette facture ? Le paiement sera dû sous 9 jours ouvrés.')) return;
+function accepterFactureConvoyeur(factureId,recette=false) {
+  if (!confirm(recette?'Valider cette facture de recette ? Aucun règlement ne sera dû.':'Accepter cette facture ? Le paiement sera dû sous 9 jours ouvrés.')) return;
   const maintenant = new Date();
   const datePaiementPrevue = ajouterJoursOuvres(maintenant, 9);
   sbFetch('factures_convoyeur?id=eq.' + factureId, {
@@ -10811,7 +10842,7 @@ function accepterFactureConvoyeur(factureId) {
     body: JSON.stringify({
       statut: 'validee',
       date_validation: maintenant.toISOString(),
-      date_paiement_prevue: datePaiementPrevue.toISOString()
+      date_paiement_prevue: recette?null:datePaiementPrevue.toISOString()
     })
   }).then(function() {
     loadFacturationAdmin();
