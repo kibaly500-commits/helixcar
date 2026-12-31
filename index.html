@@ -19732,7 +19732,8 @@ async function _submitClientFormInterne() {
             convoyage: 'Convoyage',
             stockage: 'Stockage',
             convoyage_stockage: 'Convoyage + stockage',
-            nettoyage: 'Nettoyage automobile professionnel'
+            nettoyage: 'Nettoyage automobile professionnel',
+            professionnel: 'Renfort professionnel automobile'
           };
           var lignesAdmin = [
             'Nouvelle demande de devis reçue',
@@ -19798,19 +19799,26 @@ async function _submitClientFormInterne() {
         }
       } catch (e) { console.error('EmailJS admin exception:', e); }
 
-      // Envoi email de bienvenue via EmailJS
+      // Un compte créé reçoit l'accueil ; une nouvelle demande d'un compte
+      // existant reçoit uniquement sa confirmation. Ne jamais confondre
+      // le numéro permanent du compte avec la référence du dossier.
       try {
-        if (!_retourSrv.mail_recette_serveur && window.emailjs && email_val) {
-          var msgClient = 'Bonjour ' + prenom_val + ',\n\n' +
-            'Bienvenue chez HelixCar ! Votre compte vient d\'être créé avec succès.\n\n' +
-            (/^CLI-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(_numeroCompte || '')
-              ? 'Votre numéro client : ' + _numeroCompte + '\nConservez-le pour vos échanges avec HelixCar.\n\n'
-              : 'Votre numéro client sera disponible dans votre espace après activation.\n\n') +
-            'Vous pouvez parrainer un proche depuis le formulaire de parrainage HelixCar. Votre filleul bénéficie de 10% sur sa première prestation et vous pourrez bénéficier de 10% sur votre prochaine prestation après sa validation.\n\n' +
-            'À bientôt,\nL\'équipe HelixCar';
+        if (!_retourSrv.mail_recette_serveur && window.emailjs && email_val && (_compteCree || missionReelle)) {
+          var prenomMail = String(prenom_val || '').trim();
+          var accueilMail = prenomMail ? 'Bonjour ' + prenomMail + ',\n\n' : 'Bonjour,\n\n';
+          var compteMail = /^CLI-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(_numeroCompte || '')
+            ? 'Votre numéro client : ' + _numeroCompte + '\nConservez-le pour vos échanges avec HelixCar.\n\n'
+            : (_compteCree ? 'Votre numéro client sera disponible dans votre espace après activation.\n\n' : '');
+          var demandeMail = missionReelle
+            ? 'Votre demande de devis a bien été enregistrée.\nRéférence de la demande : ' + _numeroReel + '\nNotre équipe vous transmettra votre devis par e-mail.\n\n' : '';
+          var msgClient = accueilMail + (_compteCree
+            ? 'Bienvenue chez HelixCar ! Merci de votre confiance. Votre inscription a bien été enregistrée.\n\n' + compteMail + demandeMail
+              + 'Après activation, retrouvez votre code de parrainage dans votre espace client et partagez-le directement avec vos proches. Votre filleul bénéficie de 10 % sur sa première prestation et vous pourrez bénéficier de 10 % sur votre prochaine prestation après sa validation.\n\n'
+            : 'Merci de renouveler votre confiance à HelixCar.\n\n' + demandeMail + compteMail)
+            + 'À bientôt,\nL\'équipe HelixCar';
           emailjs.send('service_jmckybp', 'template_n26gasf', {
             email: email_val,
-            titre: 'Bienvenue chez HelixCar, ' + prenom_val + ' !',
+            titre: _compteCree ? 'Bienvenue chez HelixCar' + (prenomMail ? ', ' + prenomMail : '') + ' !' : 'Votre demande de devis est enregistrée',
             message: msgClient
           }).then(function() {
             /* Acceptation prestataire, réception non prouvée. */
