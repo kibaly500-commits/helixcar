@@ -2630,7 +2630,10 @@ function _hcEcranAttente(titre, texte, avecLien) {
   if (l) {
     l.style.display = avecLien ? '' : 'none';
     const a=l.querySelector('a');
-    if(a&&window.HCContractDeepLink.current('dashboard')?.kind==='partenaire')a.href=window.HCContractDeepLink.login({kind:'partenaire'});
+    if(a&&window.HCContractDeepLink.current('dashboard')?.kind==='partenaire'){
+      a.href=window.HCContractDeepLink.login({kind:'partenaire'});
+      a.onclick=function(){window.HCContractDeepLink.stash({kind:'partenaire'});};
+    }
   }
   if (e) e.style.display = 'flex';
 }
@@ -2640,6 +2643,10 @@ function _hcEcranAttente(titre, texte, avecLien) {
 // Remplaçable par les tests (aucune navigation réelle en file://).
 window._hcRetourVitrine = window._hcRetourVitrine || function (motif) {
   const contrat=window.HCContractDeepLink.current('dashboard');
+  if(motif)window.HCContractDeepLink.clear();
+  if(!motif&&contrat?.kind==='partenaire'&&!window.HCContractDeepLink.stash(contrat)){
+    _hcEcranAttente('Connectez-vous pour ouvrir votre contrat.','Après connexion, rouvrez votre lien si votre navigateur ne conserve pas la navigation.',true);return;
+  }
   const cible = !motif && contrat?.kind==='partenaire' ? window.HCContractDeepLink.login(contrat) : 'index.html#connexion' + (motif ? '=' + encodeURIComponent(motif) : '');
   try { location.replace(cible); } catch (e) { location.href = cible; }
 };
@@ -5489,8 +5496,9 @@ async function _hcPreparerRoles(roleOuvert, email, authUserId) {
 }
 
 async function finaliserSessionParUid(email, authUserId) {
-  const contrat=window.HCContractDeepLink.current('dashboard');
+  const contrat=window.HCContractDeepLink.current('dashboard')||window.HCContractDeepLink.resume('dashboard');
   if(contrat){
+    window.HCContractDeepLink.clear();
     // Deep-link does not activate roles, never enters historical email fallback.
     const roles=await _hcRolesDeLaSession();
     if(window._dernierAuthUserTraite!==authUserId)return;
@@ -5500,7 +5508,7 @@ async function finaliserSessionParUid(email, authUserId) {
       if(ouvert!==false){_hcRendreSelecteurRoles(email,authUserId);return;}
     }
     _hcEcranAttente('Ce contrat n’est pas accessible à ce compte.','Vérifiez votre compte partenaire ou contactez HelixCar.',true);
-    const a=document.querySelector('#attente-lien a');if(a){a.href='dashboard.html';a.textContent='Accéder à mon espace';}
+    const a=document.querySelector('#attente-lien a');if(a){a.href='dashboard.html';a.onclick=null;a.textContent='Accéder à mon espace';}
     return;
   }
   // Doit précéder roles_utilisateur : au premier retour de confirmation,
@@ -6266,6 +6274,7 @@ async function terminerReinitialisation() {
 // mémoire avant que la nouvelle (issue du lien cliqué) ait fini de s'installer.
 var _hcAuthGeneration = 0;
 function _hcSessionFermee() {
+  window.HCContractDeepLink.clear();
   window.HCCommunications?.reset();
   window.HCAuthSession.adminIdle(sbAuth,false,function(){});
   window.dispatchEvent(new Event('hc-session-fermee'));
