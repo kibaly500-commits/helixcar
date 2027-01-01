@@ -1,8 +1,6 @@
 import {creerDocumentPaiementTest} from './document-paiement-test.mjs';
-import {PREVIEW} from './stripe-payment.mjs';
+import {renderPaymentTestEmails} from './payment-test-mail-style-v185.mjs';
 const bucket='factures-client-test';
-const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const base64=bytes=>{let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s);};
 async function checked(p){const r=await p;if(r.error)throw new Error('PERSISTENCE_FAILED');return r.data;}
 export async function suitePaiementTest(devisId,{sb,jsPDF,env,fetchFn=fetch,now=()=>Date.now(),documentSeulement=false}){
  let f=await checked(sb.rpc(documentSeulement?'preparer_document_paiement_test':'preparer_suite_paiement_test',{p_devis_id:devisId}));
@@ -21,15 +19,10 @@ export async function suitePaiementTest(devisId,{sb,jsPDF,env,fetchFn=fetch,now=
  if(!f.pdf_path) await checked(sb.from('documents_paiement_test').update({pdf_path:path}).eq('id',f.id));
  // Une consultation client peut réparer un PDF absent sans déclencher les e-mails.
  // Le webhook/worker conserve la responsabilité des notifications idempotentes.
- if(documentSeulement)return {ok:true,numero:f.numero};
+ if(documentSeulement||f.email_id&&f.email_admin_id)return {ok:true,numero:f.numero};
  if(!env.RESEND_API_KEY||!env.RESEND_FROM) throw new Error('EMAIL_CONFIGURATION_MISSING');
  const pending=f.informations_attendues.filter(i=>['attendue','a_corriger'].includes(i.statut));
- const needed=pending.length?'<p>Il reste quelques informations à compléter pour organiser votre convoyage. Retrouvez-les dans votre espace client.</p>':'<p>Votre dossier sera contrôlé par HelixCar avant publication de la mission.</p>';
- const clientPayload={from:env.RESEND_FROM,to:[f.snapshot.email],subject:'[TEST] Votre paiement a bien été accepté — '+f.snapshot.reference,
- html:'<h2>Paiement de test confirmé</h2><p>Devis '+esc(f.snapshot.reference)+' — '+(f.montant_centimes/100).toFixed(2)+' €.</p>'+needed+'<p><a href="'+PREVIEW+'/dashboard.html" style="display:inline-block;padding:12px 18px;background:#101820;color:#fff;text-decoration:none;border-radius:6px">'+(pending.length?'Compléter mes informations':'Voir ma demande')+'</a></p><p style="font-size:12px;color:#666">Aucun débit réel. Le document joint est sans valeur fiscale. La mission reste soumise à validation.</p>',
- attachments:[{filename:f.numero+'.pdf',content:base64(bytes)}]};
- const adminPayload={from:env.RESEND_FROM,to:['helixcarpro@gmail.com'],subject:'[TEST] Paiement confirmé — '+f.snapshot.reference,
- html:'<h1>Paiement Stripe de test confirmé</h1><p>'+esc(f.snapshot.reference)+' : '+(f.montant_centimes/100).toFixed(2)+' €.</p><p>Les missions sont en brouillon. '+pending.length+' information(s) restent à compléter. Publication soumise au contrôle du dossier et au tarif convoyeur.</p><p><a href="'+PREVIEW+'/dashboard.html">Ouvrir l’administration</a></p>'};
+ const {clientPayload,adminPayload}=renderPaymentTestEmails(f,{pending:pending.length,bytes,from:env.RESEND_FROM});
  for(const [prefix,payload] of [['email',clientPayload],['email_admin',adminPayload]]){
    if(f[prefix+'_id'])continue;
    // Le corps est figé avant l'appel : même clé = exactement la même requête.
