@@ -36,7 +36,32 @@
   control(card,'Refuser et simuler 100 %',async()=>{if(reason.value==='autre'&&!detail.value.trim())throw Error('Précisez le motif.');await rpc('decider',{did:d.id,accepter:false,code:reason.value,p_precision:detail.value.trim()||null});await refresh(s);});
  }
  if(s.role==='convoyeur'&&d.etat==='penalite_decidee_fictive'){const cause=field(card,'Contester la décision','textarea',{maxlength:'2000',rows:'3'});control(card,'Envoyer la contestation de recette',async()=>{if(!cause.value.trim())throw Error('Expliquez votre contestation.');await rpc('contester',{did:d.id,commentaire:cause.value.trim()});await refresh(s);});}
- parent.append(card);}
+ parent.append(card);renderRecouvrement(d,s,card);}
+ async function reco(name,args){let r=await api()?.rpc('hc_recouvrement_'+name+'_qa_v190',args);if(!r||r.error)throw Error('Le serveur n’a pas confirmé le relevé ou l’échéancier.');return r.data;}
+ async function renderRecouvrement(d,s,card){
+  if(s.role==='client'||!['penalite_decidee_fictive','conteste'].includes(d.etat))return;
+  const box=el('section',null,{class:'hc-annulation-box'});box.append(el('h4','Compensation et échéancier (simulation)'));card.append(box);
+  let r;try{r=await reco('lire',{did:d.id});}catch{if(valid(s)&&box.isConnected)box.append(el('p','Simulation du recouvrement indisponible.'));return;}
+  if(!valid(s)||!box.isConnected||r.financier_reel!==false||r.aucun_mandat!==true)return;
+  if(d.etat==='conteste'){box.append(el('p','Compensation et échéancier bloqués pendant l’examen de la contestation.'));return;}
+  if(r.solde_centimes!=null)box.append(el('p','Solde fictif restant : '+euro(r.solde_centimes)));
+  if(!r.autorise&&s.role==='admin')control(box,'Autoriser le solde de recette',async()=>{await reco('autoriser',{did:d.id,confirmation_specimen:true});await refresh(s);});
+  if(!r.autorise){if(s.role!=='admin')box.append(el('p','Aucun échéancier ni relevé proposé à ce stade.'));return;}
+  if(r.releves.length){const table=el('table',null,{class:'hc-annulation-table'}),head=el('tr');for(const text of ['Facture de recette','Brut','Compensation','Net','État'])head.append(el('th',text));const th=el('thead');th.append(head);table.append(th);const tb=el('tbody');for(const rel of r.releves){const row=el('tr');for(const text of [rel.facture_specimen,euro(rel.brut_centimes),euro(rel.imputation_centimes),euro(rel.net_centimes),({prepare:'Préparé',confirme:'Confirmé (simulation)',annule:'Annulé'})[rel.etat]||rel.etat])row.append(el('td',text));tb.append(row);}table.append(tb);box.append(table);}
+  if(s.role==='admin'){
+   if(r.solde_centimes>0){for(const [ref,montant] of [['RECETTE-F1',3000],['RECETTE-F2',8000]])if(!r.releves.some(x=>x.facture_specimen===ref&&x.etat!=='annule')){const op=crypto.randomUUID();control(box,'Préparer relevé fictif '+euro(montant),async()=>{await reco('preparer',{did:d.id,op,reference:ref});await refresh(s);});}}
+   for(const rel of r.releves.filter(x=>x.etat==='prepare')){control(box,'Confirmer '+rel.facture_specimen+' (simulation)',async()=>{await reco('terminer',{rid:rel.id,confirmer:true});await refresh(s);});control(box,'Annuler '+rel.facture_specimen,async()=>{await reco('terminer',{rid:rel.id,confirmer:false});await refresh(s);});}
+  }
+  for(const plan of r.plans){const art=el('article',null,{class:'hc-annulation-box'});art.append(el('strong','Échéancier · '+({propose:'Proposé',accepte:'Accepté',revision_requise:'À actualiser'})[plan.etat]));const ul=el('ul');for(const ligne of plan.lignes)ul.append(el('li',ligne.date.split('-').reverse().join('/')+' : '+euro(ligne.montant_centimes)));art.append(ul);if(s.role==='convoyeur'&&plan.etat==='propose')control(art,'Accepter l’échéancier de recette',async()=>{await reco('accepter',{pid:plan.id});await refresh(s);});box.append(art);}
+  if(s.role==='admin'&&r.solde_centimes>0&&!r.plans.some(x=>['propose','accepte'].includes(x.etat))&&!r.releves.some(x=>x.etat==='prepare')){
+   const planBox=el('div');planBox.append(el('h4','Proposer un échéancier fictif'));const rows=el('div');planBox.append(rows);let fields=[];
+   function addLine(){if(fields.length>=12)return;const item=el('div');const date=field(item,'Date de l’échéance','input',{type:'date'}),amount=field(item,'Montant (€)','input',{type:'text',inputmode:'decimal',placeholder:'0,00'});fields.push({date,amount});rows.append(item);}
+   addLine();const plus=el('button','Ajouter une échéance',{type:'button',class:'btn btn-outline'});plus.onclick=addLine;planBox.append(plus);
+   let op=crypto.randomUUID();control(planBox,'Proposer l’échéancier de recette',async()=>{const lignes=fields.map(f=>{let v=f.amount.value.trim();if(!f.date.value||!/^\d+(?:[,.]\d{1,2})?$/.test(v))throw Error('Renseignez une date et un montant par échéance.');let [entier,dec='']=v.replace(',','.').split('.');let cents=Number(entier)*100+Number(dec.padEnd(2,'0'));return {date:f.date.value,montant_centimes:cents};});await reco('proposer',{did:d.id,op,lignes});await refresh(s);});box.append(planBox);
+  }
+  box.append(el('p','Aucune retenue, aucun prélèvement ni mandat bancaire réel.',{class:'hc-annulation-note'}));
+ }
+
  async function open(id,role){if(!exact(id)||!roles.includes(role))return false;close();dialog=el('dialog',null,{class:'hc-annulation-dialog'});dialog.addEventListener('cancel',e=>{e.preventDefault();close();});document.body.append(dialog);dialog.showModal();const s={role,epoch:++epoch,busy:false};state=s;top();note('Vérification du périmètre de recette…');try{await refresh(s);}catch(e){if(valid(s))note('Simulation indisponible pour ce compte ou cette mission. Aucun changement.',true);}return true;}
  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-hc-penalite-v188]');if(b){e.preventDefault();open(b.dataset.hcPenaliteV188,b.dataset.hcPenaliteRole);}});
  window.HCPenaliteV188=Object.freeze({active,exact,eligible,button,open});
