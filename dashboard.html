@@ -5557,7 +5557,8 @@ async function finaliserSessionParUid(email, authUserId) {
   }
 
   // Ordre d'ouverture par defaut, inchange : admin, partenaire, client.
-  const prefere = ['admin', 'partenaire', 'client']
+  const dossierDocsLien=new URLSearchParams(location.search).get('documents_dossier');
+  const prefere = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(dossierDocsLien||'')&&window._hcRolesAutorises.includes('client')?'client':['admin', 'partenaire', 'client']
     .filter(r => window._hcRolesAutorises.indexOf(r) !== -1)[0];
   const ouvert = await _hcOuvrirEspace(prefere, email, authUserId);
   if (ouvert !== false) _hcRendreSelecteurRoles(email, authUserId);
@@ -5601,6 +5602,13 @@ function initApp(user) {
   if (user.role === 'admin') demarrerSurveillanceDemandes();
   window.dispatchEvent(new Event('hc:role-ready'));
   window.HCCommunications?.start(user.role);
+  // Lien de mail : ne transmettre qu'un identifiant de dossier au RPC déjà protégé.
+  const dossierDocs=new URLSearchParams(location.search).get('documents_dossier');
+  if(user.role==='client'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(dossierDocs||'')&&window._hcLienDocsV171!==dossierDocs){
+    const acteur=window._dernierAuthUserTraite;
+    const ouvrir=()=>{if(currentRole!=='client'||window._dernierAuthUserTraite!==acteur||!window.HCSuivi?.documents)return;window._hcLienDocsV171=dossierDocs;window.HCSuivi.documents(null,dossierDocs);};
+    if(window.HCSuivi?.documents)setTimeout(ouvrir,0);else window.addEventListener('load',ouvrir,{once:true});
+  }
 }
 
 function buildNav(role) {
