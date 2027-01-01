@@ -3243,6 +3243,7 @@ async function rendreInfosDemandeAdmin(c) {
     + (lignes.some(l=>['fournie','validee'].includes(l.statut))?'<details style="margin-top:12px"><summary>Informations déjà renseignées · demander une correction</summary>'+lignes.filter(l=>['fournie','validee'].includes(l.statut)).map(ligneHtml).join('')+'</details>':'')
     + '</div>';
   window.HCDossiersPayes?.renderValidation(demande,devis,zone);
+  void window.HCStockageAssurance?.admin(demande,zone);
 }
 
 // ============================================================
@@ -3641,6 +3642,7 @@ erreurInfos=true;}
     }).join('')+'</div>'+(accordeon?'</details>':'')+'</section>';
   }).join('');
   window.HCSuivi?.refreshCounts();
+  void window.HCStockageAssurance?.client(demandes,zone);
 }
 
 // ── LOT D01 — MES MISSIONS, MON PROFIL, MES ÉVALUATIONS ──────
@@ -16648,5 +16650,6 @@ function declencherChampFichier(id) {
 </style>
 <link rel="stylesheet" href="assets/candidatures-liste-attente.css" media="screen">
 <script src="assets/hc-stockage-candidature-v1.js" defer></script>
+<script src="assets/hc-stockage-assurance-v1.js" defer></script>
 </body>
 </html>
