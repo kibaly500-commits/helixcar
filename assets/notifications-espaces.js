@@ -27,7 +27,8 @@
     mission_a_valider:['✓','Mission à vérifier','Une prestation terminée attend votre vérification.'],
     mission_terminee:['✓','Mission terminée','La prestation a été validée par HelixCar.'],
     devis_envoye:['📄','Nouveau devis','Votre devis est disponible dans votre espace.'],
-    paiement_confirme:['€','Paiement confirmé','Un dossier payé est à consulter dans les demandes de devis.']
+    paiement_confirme:['€','Paiement confirmé','Un dossier payé est à consulter dans les demandes de devis.'],
+    stockage_conditions_a_confirmer:['📄','Stockage : conditions à confirmer','Une garde chez HelixCar est prévue. Complétez la déclaration et son justificatif dans votre dossier avant la prise en charge.']
   };
   const espaces={
     client:{aide:'Les nouveaux devis, le suivi de vos prestations et les informations importantes apparaîtront ici.',page:'client-missions',cta:'Voir mes prestations',bienvenue:'Votre compte client a été créé. Vous pouvez désormais suivre vos devis et vos prestations.'},
@@ -197,6 +198,15 @@
         const r=await sbAuth.from('devis').select('client_id').eq('id',n.devis_id).maybeSingle();
         if(!valid(c)||r.error||!r.data)return false;
         showPage('admin-devis');await ouvrirFicheDemande(r.data.client_id);return true;
+      }
+      if(c.role==='client'&&n.evenement==='stockage_conditions_a_confirmer'){
+        const r=await sbAuth.from('v_mes_devis').select('id,client_id').eq('id',n.devis_id).maybeSingle();
+        if(!valid(c)||r.error||!r.data?.client_id)return false;
+        showPage('client-dashboard');if(typeof loadDemandesClient==='function')await loadDemandesClient();
+        if(!valid(c))return false;
+        const card=Array.from(document.querySelectorAll('#client-demandes-liste article[data-demande]')).find(e=>e.dataset.demande===r.data.client_id);
+        if(!card)return false;const group=card.closest('details.hc-demandes-accordeon');if(group)group.open=true;
+        card.classList.add('hc-notifs-highlight');card.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>card.classList.remove('hc-notifs-highlight'),3000);return true;
       }
       if(c.role==='client'){
         const r=await sbAuth.from('v_mes_devis').select('id').eq('id',n.devis_id).maybeSingle();
