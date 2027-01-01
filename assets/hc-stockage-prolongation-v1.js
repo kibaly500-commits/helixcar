@@ -50,17 +50,18 @@ async function adminInbox(){
  const t=epoch,g=++inboxGeneration,host=document.getElementById('page-admin-dashboard');
  if(currentRole!=='admin'||!host)return;
  try{
-  const rows=await rpc2('boite_admin',{});
+  const response=await sbAuth.rpc('hc_stockage_prolongation_boite_admin_v3',{}); if(response.error)throw Error('Boîte prolongations momentanément indisponible.'); const rows=response.data;
   if(t!==epoch||g!==inboxGeneration||currentRole!=='admin'||!host.isConnected)return;
   let card=document.getElementById('hc-stockage-prolongation-inbox');
   if(!Array.isArray(rows)||!rows.length){card?.remove();return;}
   if(!card){card=E('section');card.id='hc-stockage-prolongation-inbox';card.className='card';host.prepend(card);}
-  const title=E('h3',rows.length+' demande'+(rows.length===1?'':'s')+' de prolongation de stockage');
-  card.replaceChildren(title,E('p','Examinez la disponibilité avant de proposer un supplément ou de refuser.'));
+  const pending=rows.filter(p=>p.etat!=='a_confirmer').length, accepted=rows.length-pending;
+  const title=E('h3',pending?pending+' demande'+(pending===1?'':'s')+' de prolongation de stockage'+(accepted?' · '+accepted+' à confirmer':''):accepted+' prolongation'+(accepted===1?'':'s')+' à confirmer');
+  card.replaceChildren(title,E('p','Examinez la disponibilité avant de proposer, refuser ou confirmer une prolongation.'));
   for(const p of rows){
    const row=E('div');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #d5e0eb;padding:10px 0';
-   const description=E('div');description.append(E('strong',p.reference||p.devis_reference||'Dossier'),E('p','Date souhaitée : '+textDate(p.date_souhaitee)+' à '+p.heure_souhaitee+(p.traitable?'':' · Dossier à contrôler')));
-   const b=btn('Examiner la demande',async()=>{if(currentRole!=='admin')return;b.disabled=true;try{await ouvrirFicheDemande(p.client_id);if(currentRole==='admin'&&_ficheDemandeActive===p.client_id)await mount(p.client_id,document.getElementById('fiche-demande-infos')||document.getElementById('fiche-demande-corps'),true);}finally{b.disabled=false;}},true);
+   const description=E('div');description.append(E('strong',p.reference||p.devis_reference||'Dossier'),E('p',(p.etat==='a_confirmer'?'Date acceptée par le client : ':'Date souhaitée : ')+textDate(p.date_souhaitee)+' à '+p.heure_souhaitee+(p.traitable?'':' · Dossier à contrôler')));
+   const b=btn(p.etat==='a_confirmer'?'Examiner la confirmation':'Examiner la demande',async()=>{if(currentRole!=='admin')return;b.disabled=true;try{await ouvrirFicheDemande(p.client_id);if(currentRole==='admin'&&_ficheDemandeActive===p.client_id)await mount(p.client_id,document.getElementById('fiche-demande-infos')||document.getElementById('fiche-demande-corps'),true);}finally{b.disabled=false;}},true);
    row.append(description,b);card.append(row);
   }
  }catch(_){/* Aucun chiffre inventé ni action sans lecture serveur. */}
