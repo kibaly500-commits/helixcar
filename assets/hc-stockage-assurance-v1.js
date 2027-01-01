@@ -74,7 +74,7 @@ async function mount(cid,target,role){
  if(!ctx.vehicules.length&&!(ctx.lots_a_preciser||[]).length){box.append(el('p','Les données du dossier doivent être vérifiées avant de poursuivre. Contactez HelixCar.'));target.prepend(box);return;}
  for(const v of ctx.vehicules){
   const block=el('section');block.style.cssText='padding:12px 0;border-top:1px solid #d4dfeb';block.append(el('strong',[v.lot==='retour'?'Véhicule de restitution':null,(v.modele||'Véhicule'),v.immatriculation].filter(Boolean).join(' · ')),el('p',text[v.etat]||'À vérifier'));
-  if(v.debut&&v.fin)block.append(el('p','Période de stockage : du '+dateFR(v.debut)+' au '+dateFR(v.fin)));
+  if(v.debut&&v.fin)block.append(el('p','Période de la déclaration : du '+dateFR(v.debut)+' au '+dateFR(v.fin)));
   if(ctx.origine==='convoyage_stockage_auto_v161'&&v.horaires_precises===false)block.append(el('small','Les horaires de réception et de départ seront confirmés dans le planning.'));
   if(v.cree_le){const date=new Date(v.cree_le);if(!isNaN(date))block.append(el('small','Déclaration enregistrée le '+date.toLocaleString('fr-FR',{timeZone:'Europe/Paris'})));}
   if(v.motif)block.append(el('p',v.motif));
