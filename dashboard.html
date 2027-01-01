@@ -3820,7 +3820,7 @@ async function ouvrirRecapMissionClient(id) {
     zone.innerHTML='<section class="hc-recap-identite"><div><small>Mission · '+escapeHtml(referenceMission(m)||'Référence à confirmer')+'</small><h3>'+escapeHtml(prestation)+'</h3></div><span class="hc-recap-statut" data-etat="'+escapeHtml(suivi.groupe)+'">'+escapeHtml(suivi.texte)+'</span></section>'+
       _etapesMissionClient(m)+vehicules+rendezVous+
       (valeur(m.consignes)?'<section class="hc-recap-bloc hc-recap-consignes"><h3>Consignes</h3><p>'+escapeHtml(String(m.consignes))+'</p></section>':'')+
-      (window.HCAnnulationRecette?.active()?window.HCAnnulationRecette.button(m,'client'):'')+
+      (window.HCAnnulationRecette?.active()?window.HCAnnulationRecette.button(m,'client'):'')+(window.HCPenaliteV188?.button(m,'client')||'')+
       '<section class="hc-recap-bloc hc-recap-documents"><h3>Documents</h3><p>'+ (clos?'Les documents de cette mission restent consultables.':'Retrouvez et transmettez les documents liés à cette mission.') +'</p><button type="button" class="btn btn-outline" data-suivi-docs="'+escapeHtml(id)+'">'+(clos?'Consulter les documents':'Documents de la mission')+'</button></section>';
     // Une réouverture doit toujours montrer le parcours, non l'ancien scroll.
     const modalZone=zone.closest('.modal');if(modalZone)modalZone.scrollTop=0;
@@ -9929,6 +9929,7 @@ function loadMissions() {
       }
       // Le bouton garde le même périmètre; le serveur relit le dossier.
       if(window.HCAnnulationRecette?.eligible(m)&&!actions.includes('data-hc-action="annulerMission"')) actions+=' '+window.HCAnnulationRecette.button(m,'admin');
+      if(window.HCPenaliteV188?.eligible(m)){const old='<button class="btn btn-sm btn-red" '+actionHtml('annulerMission',[m.id])+'>✗ Annuler</button>';const b=window.HCPenaliteV188.button(m,'admin');actions=actions.includes(old)?actions.replace(old,b):actions+' '+b;}
       // L'URL vient de la base : « javascript:… » y serait exécutable au
       // clic, et un guillemet suffisait à sortir de l'attribut.
       var urlLettre = urlSure(m.lettre_voiture_signee_url);
@@ -9990,6 +9991,8 @@ function confirmerMissionTerminee(id) { return window.HCSuivi.control(id); }
 function validerMissionPourPaiement(id) { return window.HCSuivi.control(id); }
 
 function annulerMission(id) {
+  // V188 : la mission de recette reste inchangée, même si le module ne charge pas.
+  if(location.hostname==='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'&&id==='f82da59b-bf39-4d38-81c4-df25ba31ad32'){if(window.HCPenaliteV188?.exact(id))return window.HCPenaliteV188.open(id,'admin');alert('Simulation momentanément indisponible. Aucune annulation.');return;}
   // En recette, aucun repli sur le PATCH historique si le dossier est indisponible.
   if (window.HCAnnulationRecette?.active()) return window.HCAnnulationRecette.open(id,'admin');
   if (!confirm('Annuler cette mission ?')) return;
@@ -10197,7 +10200,7 @@ function carteMissionPartenaire({m,etat},conv,prefixe) {
     +'<dl class="hc-pm-metas">'+dateMetas+meta('Rémunération',montant!=null?montant.toLocaleString('fr-FR')+' €':'À vérifier','hc-pm-remun')+'</dl>'
     +(suiviHtml||'')+(propre&&window.HCDocsSignes?HCDocsSignes.compact(m,'convoyeur'):'')+(prochaine?'<div class="hc-pm-next">'+prochaine+'</div>':'')
     +((propre&&!lectureSeule&&(!surPlace||m.documents_fin_actifs!==false)&&!prochaine.includes('data-doc-mode'))?'<div class="hc-pm-doc-direct"><button type="button" class="btn btn-outline" data-suivi-docs="'+escapeHtml(m.id)+'" data-doc-mode="'+(surPlace?'attestation':'lettre')+'">📄 '+(surPlace?(['fini','terminee'].includes(m.statut)?'Attestation de prestation':'Imprimer l’attestation de prestation'):(['fini','terminee'].includes(m.statut)?'Lettre(s) de voiture':'Imprimer '+(m.restitution&&m.documents_fin_actifs!==false?'les lettres de voiture':'la lettre de voiture')))+'</button></div>':'')
-    +(propre&&window.HCAnnulationRecette?.active()?window.HCAnnulationRecette.button(m,'convoyeur'):'')
+    +(propre&&window.HCAnnulationRecette?.active()?window.HCAnnulationRecette.button(m,'convoyeur'):'')+(propre?(window.HCPenaliteV188?.button(m,'convoyeur')||''):'')
     +(propre?'<div hidden data-hc-signal-mission="'+escapeHtml(m.id)+'" data-hc-signal-status="'+escapeHtml(m.statut)+'"></div>':'')
     +(propre?'<details id="hc-pm-'+escapeHtml(prefixe+'-'+m.id)+'"><summary>'+(surPlace?'Voir les détails':'Détails et autres documents')+'</summary><div class="hc-pm-body">'+details+'<div class="hc-pm-documents">'+actions+'</div></div></details>':'')
     +'</article>';
@@ -16568,6 +16571,7 @@ function declencherChampFichier(id) {
 </script>
 <link rel="stylesheet" href="assets/annulation-recette.css">
 <script src="assets/annulation-recette.js"></script>
+<script src="assets/penalites-qa-v188.js"></script>
 <script src="assets/preparation-missions.js"></script>
 <script src="assets/planning-calcul.js"></script>
 <link rel="stylesheet" href="assets/edl-stockage-admin-v153.css">
