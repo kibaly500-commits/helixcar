@@ -21966,18 +21966,22 @@ function selectRCProfil(val) {
 // V186 : dépôt de candidature privé, pilote exact de recette. Les autres parcours restent inchangés.
 var _hcPrivateCandidateV186=null;
 var HC_PRIVATE_CANDIDATE_QA='kibaly500+qa-private-candidature-v186@gmail.com';
-function _hcCandidatePrivateEnabledV186(email){return window.location.hostname==='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'&&email===HC_PRIVATE_CANDIDATE_QA;}
+var HC_PRIVATE_CANDIDATE_QA_V193='helixcarpro+qa-private-candidature-v193@gmail.com';
+function _hcCandidatePrivateEnabledV193(email){return window.location.hostname==='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'&&email===HC_PRIVATE_CANDIDATE_QA_V193;}
+function _hcCandidatePrivateEnabledV186(email){return window.location.hostname==='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'&&(email===HC_PRIVATE_CANDIDATE_QA||email===HC_PRIVATE_CANDIDATE_QA_V193);}
 async function _hcCandidatePrivateCallV186(action,fields){
   if(!_hcPrivateCandidateV186)throw Error('Dépôt privé indisponible.');
   const d=_hcPrivateCandidateV186;
-  const r=await fetch(SUPABASE_URL+'/functions/v1/helixcar-candidature-docs-qa-v186',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify(Object.assign({action,id:d.id,secret:d.secret,email:HC_PRIVATE_CANDIDATE_QA},fields||{}))});
+  const edge=d.email===HC_PRIVATE_CANDIDATE_QA_V193?'helixcar-candidature-docs-qa-v193':'helixcar-candidature-docs-qa-v186';
+  const r=await fetch(SUPABASE_URL+'/functions/v1/'+edge,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify(Object.assign({action,id:d.id,secret:d.secret,email:d.email},fields||{}))});
   const v=await r.json();if(!r.ok||v?.ok!==true)throw Error(v?.code||'Dépôt non confirmé.');return v;
 }
-async function _hcCandidatePrivateStartV186(){
-  if(!_hcPrivateCandidateV186){
+async function _hcCandidatePrivateStartV186(email){
+  if(!_hcCandidatePrivateEnabledV186(email))throw Error('Périmètre de recette indisponible.');
+  if(!_hcPrivateCandidateV186||_hcPrivateCandidateV186.email!==email){
     if(!window.crypto?.randomUUID||!window.crypto?.getRandomValues)throw Error('Navigateur non compatible.');
     const secret=Array.from(window.crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
-    _hcPrivateCandidateV186={id:window.crypto.randomUUID(),secret,videoToken:null};
+    _hcPrivateCandidateV186={id:window.crypto.randomUUID(),secret,videoToken:null,email};
   }
   return _hcCandidatePrivateCallV186('reserve');
 }
@@ -22156,7 +22160,7 @@ async function submitConvoyeurForm() {
   // (réseau, storage, permissions) : on interrompt sans jamais insérer
   // une candidature portant une URL null.
   var privatePilot=_hcCandidatePrivateEnabledV186(email);
-  if(privatePilot){try{await _hcCandidatePrivateStartV186();}catch(e){if(btn){btn.textContent=btnTxt;btn.disabled=false;}_convAfficherEchecCandidature(e.message==='EMAIL_DEJA_UTILISE'?'Cette adresse est déjà utilisée.':'Dépôt privé de recette indisponible. Aucun fichier envoyé vers le stockage historique.');return;}}
+  if(privatePilot){try{await _hcCandidatePrivateStartV186(email);}catch(e){if(btn){btn.textContent=btnTxt;btn.disabled=false;}_convAfficherEchecCandidature(e.message==='EMAIL_DEJA_UTILISE'?'Cette adresse est déjà utilisée.':'Dépôt privé de recette indisponible. Aucun fichier envoyé vers le stockage historique.');return;}}
   var deposer=privatePilot?_hcCandidatePrivateUploadV186:uploadFichier;
   var id_url     = await deposer('conv-doc-identite', 'identite');
   var permis_url = await deposer('conv-doc-permis', 'permis');
@@ -22309,6 +22313,8 @@ async function submitConvoyeurForm() {
     if (btn) { btn.textContent = btnTxt; btn.disabled = false; }
     showSuccess('convoyeur');
 
+      // V193 : la réception de recette est déclenchée exclusivement après la preuve serveur complète.
+      if(_hcCandidatePrivateEnabledV193(email))return;
       // Envoi email candidature recue via EmailJS
       try {
         if (window.emailjs && email) {
