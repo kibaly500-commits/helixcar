@@ -20628,6 +20628,8 @@ function _hcDestinationApresConnexion() {
   var edl=params.get('edl');
   if(params.get('connexion')==='1' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,199}\/(DEP|ARR|RDEP|RARR)$/i.test(edl||'')) return 'edl.html?code='+encodeURIComponent(edl);
   if(params.get('connexion')==='1' && params.get('mes_missions')==='1') return 'dashboard.html?mes_missions=1';
+  var dossierDocs=params.get('documents_dossier');
+  if(params.get('connexion')==='1' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(dossierDocs||'')) return 'dashboard.html?documents_dossier='+encodeURIComponent(dossierDocs);
   if (params.get('connexion') === '1' && /^[0-9a-f-]{36}$/i.test(id || '')) return 'devis.html?id=' + encodeURIComponent(id);
   var lien = new URLSearchParams((window.location.hash || '').slice(1)).get('devis');
   if (params.get('connexion') === '1' && /^[A-Za-z0-9_-]{20,256}$/.test(lien || '')) return 'devis.html#token=' + encodeURIComponent(lien);
