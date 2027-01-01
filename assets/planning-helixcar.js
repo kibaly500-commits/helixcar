@@ -72,9 +72,11 @@ function clientRows(clients){
   for(const v of vehicles){
    const inbound=['depot_client','client'].includes(c.stockage_acheminement);
    const outbound=v.livraison_apres_stockage===false||(v.livraison_apres_stockage!==true&&['recuperation_client','client'].includes(c.stockage_sortie));
+   const rdv=v.stockage_rdv_retrait;
+   const exact=rdv&&/^\d{4}-\d{2}-\d{2}$/.test(rdv.date||'')&&/^([01]\d|2[0-3]):[0-5]\d$/.test(rdv.heure||'');
    for(const [kind,active,date,hour] of [
     ['avant_stockage',inbound,c.stockage_date_debut,c.stockage_heure_entree],
-    ['apres_stockage',outbound,c.stockage_date_fin,multi?v.heure_recuperation_client:c.stockage_heure_sortie]
+    ['apres_stockage',outbound,exact?rdv.date:c.stockage_date_fin,exact?rdv.heure:multi?v.heure_recuperation_client:c.stockage_heure_sortie]
    ]){
     if(!active)continue;
     const incoming=kind==='avant_stockage',time=date?(date+(hour?'T'+hour.slice(0,5):'')):null;
@@ -96,7 +98,7 @@ async function load(){
   if(window.HCEdlStockage)await window.HCEdlStockage.load();
   if(window.HCRemiseStockageCode)await window.HCRemiseStockageCode.loadAdmin();
   if(window.HCStockageProlongation)await window.HCStockageProlongation.planningLoad();
-  const response=await sbAuth.rpc('hc_planning_snapshot_v198');
+  const response=await sbAuth.rpc('hc_planning_snapshot_v225');
   if(response.error)throw Error('La lecture du planning reste indisponible. '+response.error.message);
   const snapshot=response.data;
   if(!snapshot||!['preparations','states','clients','returns','passages','checks'].every(k=>Array.isArray(snapshot[k])))throw Error('Réponse de vérification indisponible.');
@@ -238,3 +240,4 @@ window.HCPlanning={load,action};
 window.chargerPlanningHelixCar=load;
 window.addEventListener('hc-session-fermee',()=>{++ticket;rows=[];records.clear();retourRecords.clear();panel().textContent='';delete panel().dataset.contenu;});
 })();
+
