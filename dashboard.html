@@ -83,6 +83,131 @@ html, body { background:#f8f9fa; }
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,500&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/auth-session.js"></script>
+<!-- Fallback exact du module assets/auth-session.js si la requête d'asset n'a pas abouti. -->
+<script>
+if(!window.HCAuthSession){
+/* HelixCar — choix de persistance du jeton Auth, jamais du mot de passe.
+   Même adaptateur sur toutes les pages du site. Les sessions temporaires
+   ont une clé et un canal Auth propres à l'onglet. */
+(function (w) {
+  'use strict';
+  const contexts = new WeakMap();
+  const validMode = m => m === 'remember' || /^tab:[a-f0-9-]{36}$/.test(m || '');
+  const makeTab = () => 'tab:' + w.crypto.randomUUID();
+  const keyFor = (base, mode) => mode === 'remember' ? base : base + '-' + mode.replace(':','-');
+  const marker = base => 'hc-auth-mode:' + base;
+  const baseKey = url => 'sb-' + new URL(url).hostname.split('.')[0] + '-auth-token';
+  function storage(mode) {
+    return mode === 'remember' ? w.localStorage : w.sessionStorage;
+  }
+  function read(s,k){try{return s.getItem(k);}catch(e){return null;}}
+  function remove(s,k){try{s.removeItem(k);}catch(e){}}
+  function verifyStorage(s,k) { const probe=k+'-probe';s.setItem(probe,'1');s.removeItem(probe); }
+  function mode(url) {
+    const base=baseKey(url);
+    const previous=read(w.sessionStorage,marker(base));
+    const recovery=/\btype=recovery(?:&|$)/.test((w.location.hash||'')+'&'+(w.location.search||''));
+    if(validMode(previous)&&(!recovery||previous.startsWith('tab:')))return previous;
+    // Ne pas faire migrer les sessions existantes (déjà persistantes).
+    // Pour une nouvelle connexion sans opt-in : stockage par onglet.
+    const chosen=!recovery && read(w.localStorage,base) ? 'remember' : makeTab();
+    w.sessionStorage.setItem(marker(base),chosen);
+    return chosen;
+  }
+  function passkeysAllowed() {
+    // Configurer UNIQUEMENT sur l'origine HTTPS stable dont le RP ID a été
+    // validé pour le projet Auth. Un flag UI ne confère jamais de droits.
+    return w.HC_AUTH_PASSKEYS_READY === true && w.isSecureContext &&
+      !!(w.PublicKeyCredential && w.navigator && w.navigator.credentials);
+  }
+  function options(url,selected) {
+    const m=selected||mode(url), base=baseKey(url);
+    const opts={storageKey:keyFor(base,m),storage:storage(m),
+      persistSession:true,autoRefreshToken:true,detectSessionInUrl:true};
+    if(passkeysAllowed())opts.experimental={passkey:true};
+    return {auth:opts};
+  }
+  function create(sdk,url,key,selected) {
+    const m=selected||mode(url), base=baseKey(url);
+    const client=sdk.createClient(url,key,options(url,m));
+    contexts.set(client,{sdk,url,key,base,mode:m});
+    return client;
+  }
+  function info(client){const c=contexts.get(client);if(!c)throw new Error('CLIENT_AUTH_INCONNU');return c;}
+  function markActivity(c,now=Date.now()){storage(c.mode).setItem(keyFor(c.base,c.mode)+'-hc-admin-activity',String(now));}
+  function dispose(client){try{if(client.auth.dispose)client.auth.dispose();else client.auth.stopAutoRefresh?.();}catch(e){}}
+  function clear(c){const k=keyFor(c.base,c.mode),s=storage(c.mode);[k,k+'-code-verifier',k+'-user',k+'-hc-admin-activity'].forEach(x=>remove(s,x));}
+  let loginInProgress=false;
+  async function login(client,remember,credentials,usePasskey=false) {
+    if(loginInProgress)return{error:{code:'LOGIN_IN_PROGRESS'}};
+    loginInProgress=true;
+    let selected=client,other=false;
+    try {
+      const current=info(client);
+      const m=remember?'remember':(current.mode==='remember'?makeTab():current.mode);
+      verifyStorage(w.sessionStorage,marker(current.base));verifyStorage(storage(m),keyFor(current.base,m));
+      if(m!==current.mode){selected=create(current.sdk,current.url,current.key,m);other=true;}
+      const auth=selected.auth;
+      if(usePasskey && (!passkeysAllowed() || typeof auth.signInWithPasskey!=='function'))return{error:{code:'PASSKEY_UNAVAILABLE'}};
+      const response=usePasskey?await auth.signInWithPasskey():await auth.signInWithPassword(credentials);
+      if(!response||response.error||!response.data?.session)return response;
+      // Le jeton retourné par Supabase est déjà dans le stockage sélectionné.
+      // L'autre client a sa propre clé. Si la connexion réussit, révoquer
+      // uniquement sa session locale (jamais "global" qui déconnecterait le PC).
+      if(other){
+        try{await client.auth.signOut({scope:'local'});}catch(e){}
+        clear(current);dispose(client);
+      }
+      w.sessionStorage.setItem(marker(current.base),m);
+      try{markActivity(info(selected));}catch(e){}
+      return response;
+    } catch (e) {
+      // Ne pas exposer les détails techniques de la session ni les secrets.
+      return {error:{code:'AUTH_STORAGE_OR_NETWORK'}};
+    } finally {
+      if(other && contexts.get(selected)?.mode!==read(w.sessionStorage,marker(contexts.get(selected)?.base||'')))dispose(selected);
+      loginInProgress=false;
+    }
+  }
+  function canPasskeys(client){return passkeysAllowed()&&typeof client?.auth?.registerPasskey==='function'&&typeof client?.auth?.signInWithPasskey==='function';}
+  async function registerPasskey(client){
+    if(!canPasskeys(client))return{error:{code:'PASSKEY_UNAVAILABLE'}};
+    const verified=await client.auth.getUser();
+    if(verified.error||!verified.data?.user)return{error:{code:'SESSION_REQUIRED'}};
+    return client.auth.registerPasskey();
+  }
+  function isRemembered(client){return info(client).mode==='remember';}
+  function openDocument(url,client){
+    // Session de l'onglet non persistante : ouvrir dans cet onglet pour ne
+    // pas transférer artificiellement un jeton à une nouvelle fenêtre.
+    const destination=new URL(url,w.location.href);
+    if(destination.origin!==w.location.origin)throw Error('ORIGINE_DOCUMENT_INCORRECTE');
+    if(isRemembered(client))w.open(destination.href,'_blank','noopener');
+    else w.location.href=destination.href;
+  }
+  let idleStop=()=>{};
+  function adminIdle(client,active,onExpire){
+    idleStop();idleStop=()=>{};
+    if(!active)return true;
+    const c=info(client),s=storage(c.mode),k=keyFor(c.base,c.mode)+'-hc-admin-activity';
+    let expired=false, timer;
+    function last(){const n=Number(read(s,k));return Number.isFinite(n)&&n>0?n:null;}
+    if(last()===null)markActivity(c);
+    function check(){if(expired)return false;const t=last();if(t!==null&&Date.now()-t>=15*60*1000){expired=true;idleStop();onExpire();return false;}return true;}
+    if(!check())return false;
+    function activity(e){if(!check())return;if(e.isTrusted===true&&w.document.visibilityState!=='hidden')markActivity(c);}
+    const gestures=['pointerdown','keydown','touchstart','wheel'];
+    gestures.forEach(n=>w.addEventListener(n,activity,{capture:true,passive:true}));
+    w.document.addEventListener('visibilitychange',check);
+    w.addEventListener('focus',check);w.addEventListener('pageshow',check);
+    timer=w.setInterval(check,1000);
+    idleStop=()=>{w.clearInterval(timer);gestures.forEach(n=>w.removeEventListener(n,activity,true));w.document.removeEventListener('visibilitychange',check);w.removeEventListener('focus',check);w.removeEventListener('pageshow',check);};
+    return true;
+  }
+  w.HCAuthSession={create,options,login,canPasskeys,registerPasskey,isRemembered,openDocument,adminIdle};
+})(window);
+}
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -16573,13 +16698,709 @@ function declencherChampFichier(id) {
 <script src="assets/annulation-recette.js"></script>
 <script src="assets/penalites-qa-v188.js"></script>
 <script src="assets/preparation-missions.js"></script>
+<!-- Fallback exact du module assets/preparation-missions.js si la requête d'asset n'a pas abouti. -->
+<script>
+if(!window.HCPreparation){
+/* Préparation administrative. Les annonces utilisent une projection explicite,
+ * jamais le JSON client, les consignes libres ni les coordonnées privées. */
+(function (root) {
+  'use strict';
+  const text = v => v == null ? '' : String(v);
+  const join = (...v) => v.filter(x => x !== null && x !== undefined && x !== '').join(' · ');
+  const date = d => /^\d{4}-\d{2}-\d{2}$/.test(text(d).slice(0,10)) ? text(d).slice(0,10) : null;
+  const hour = (v, prefix) => v[prefix+'_heure_type'] === 'creneau'
+    ? [v[prefix+'_creneau_debut'],v[prefix+'_creneau_fin']].filter(Boolean).join(' - ')
+    : text(v[{pc:'heure_prise_en_charge',liv:'heure_livraison',restit:'restit_heure'}[prefix]]);
+  const firstHour = h => { const x = text(h).match(/^(\d{1,2})[:h](\d{2})/); return x ? x[1].padStart(2,'0')+':'+x[2] : null; };
+  const stamp = (d,h) => date(d) && firstHour(h) ? date(d)+'T'+firstHour(h) : null;
+  const daysBetween = (a,b) => date(a)&&date(b) ? Math.round((Date.parse(date(b))-Date.parse(date(a)))/86400000) : null;
+  const previousDay = d => date(d) ? new Date(Date.parse(date(d)+'T12:00:00Z')-86400000).toISOString().slice(0,10) : null;
+  // Horaires métier français, indépendants du fuseau de l'appareil admin.
+  const paris = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  function instant(d,h) {
+    const value=stamp(d,h);if(!value)return null;
+    const target=Date.parse(value+'Z');if(!Number.isFinite(target))return null;
+    const choices=[0,1,2].map(h=>target-h*3600000).filter(t=>{
+      const p=Object.fromEntries(paris.formatToParts(new Date(t)).map(x=>[x.type,x.value]));
+      return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`===value;
+    });
+    return choices.length===1?choices[0]:null;
+  }
+  function elapsedHours(v) {
+    const pickup=v.pc_heure_type==='creneau'?v.pc_creneau_debut:v.heure_prise_en_charge;
+    const delivery=v.liv_heure_type==='creneau'?v.liv_creneau_fin:v.heure_livraison;
+    const start=instant(v.date_prise_en_charge,pickup),end=instant(v.date_livraison,delivery);
+    return start===null||end===null?null:(end-start)/3600000;
+  }
+  const address = (v,end) => [v['adresse_'+end+'_rue'],[v['code_postal_'+end],v['ville_'+end]].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  const row = (label,value) => ({label,value:text(value)||'À préciser'});
+  const service = {interieur:'Nettoyage intérieur',exterieur:'Nettoyage extérieur',interieur_exterieur:'Nettoyage intérieur et extérieur',preparation_complete:'Préparation complète',conseil:'Prestation à préciser'};
+  const metier = {jockey:'Jockey automobile',accueil_preparation:'Chargé d’accueil en concession automobile',soutien_administratif:'Assistant administratif automobile',mecanique:'Mécanicien automobile',carrosserie:'Carrossier automobile',diagnostic:'Technicien en diagnostic automobile',autre:'Professionnel automobile — spécialité à préciser',conseil:'Professionnel automobile — métier à définir'};
+  function legacy(c) {return Object.assign({},c,{id:null,position:1,pc_contact_nom:c.contact_pc_nom,pc_contact_tel:c.contact_pc_tel,liv_contact_nom:c.contact_liv_nom,liv_contact_tel:c.contact_liv_tel,restitution_concernee:c.restitution,restit_adresse_rue:c.adresse_restit_rue,restit_code_postal:c.code_postal_restit,restit_ville:c.ville_restit,restit_date:c.date_restitution,restit_heure:c.heure_restitution,restit_contraintes:c.contraintes_restit});}
+  function build(c,vehicles,pointAdresse,exceptions={}) {
+    const point=pointAdresse||'Point de remise HelixCar';
+    const type=c.type_service||'convoyage', plans=[];
+    if(type==='professionnel'||type==='nettoyage') {
+      const pro=type==='professionnel',d=(pro?c.professionnel_details:c.nettoyage_details)||{};
+      const title=pro?(metier[d.specialite||d.mission]||'Professionnel automobile'):(service[d.type_nettoyage]||'Nettoyage automobile');
+      const start=pro?d.date_debut:d.date_souhaitee,end=d.date_fin||start;
+      const schedule=[pro?d.heure_debut:d.creneau_debut,pro?d.heure_fin:d.creneau_fin].filter(Boolean).join(' - ')||d.heure_precise||'';
+      const category=pro?(d.categorie||'renfort'):'nettoyage';
+      const m={type_mission:pro?'professionnel':'nettoyage',prestation:title,adresse_intervention:d.adresse_rue,code_postal_intervention:d.adresse_cp,ville_intervention:d.adresse_ville,
+        contact_nom:d.contact_sur_place?.nom,contact_tel:d.contact_sur_place?.telephone,date_intervention:date(start),date_fin_intervention:date(end),heure_intervention:schedule,
+        heure_debut_intervention:firstHour(pro?d.heure_debut:d.creneau_debut),heure_fin_intervention:firstHour(pro?d.heure_fin:d.creneau_fin),
+        nb_vehicules:Number(d.nombre_vehicules_approx||d.nombre_vehicules)||null,consignes:join(d.description,d.informations_complementaires,d.consignes,d.precision)};
+      const details=[row('Lieu d’intervention',d.adresse_ville),row('Période',join(start,end!==start?end:null)),row('Horaires',schedule),row('Prestation',title)];
+      if(pro){details.push(row('Professionnels',d.nombre_professionnels));if(d.description)details.push(row('Tâches demandées',d.description));}else details.push(row('Véhicules',m.nb_vehicules),row('Organisation','Créneau groupé'));
+      if(Array.isArray(d.vehicules))d.vehicules.forEach((v,i)=>details.push(row('Véhicule '+(i+1),join(v.type_vehicule,v.marque_modele))));
+      if(Array.isArray(d.repartition_categories))d.repartition_categories.forEach(v=>details.push(row('Véhicules',join(v.categorie||v.type_vehicule,v.nombre||v.quantite))));
+      const missing=[];if(!d.adresse_ville)missing.push('Ville d’intervention');if(!start||!end)missing.push('Dates');if(!schedule)missing.push('Horaires');
+      if(pro&&(d.conseil||!d.categorie||!d.nombre_professionnels))missing.push('Métier et nombre de professionnels');
+      if(!pro&&c.type_client!=='professionnel'&&!c.societe&&!c.siret)missing.push('Nettoyage réservé aux entreprises');
+      const count=pro?Math.max(1,Math.min(500,Math.trunc(Number(d.nombre_professionnels)||1))):1;
+      for(let i=0;i<count;i++)plans.push({key:i?type+':profil:'+i:type,title,category,nb_professionnels:1,date_debut:date(start),date_fin:date(end),zone:d.adresse_ville||'',rows:details.map(r=>({...r,...(r.label==='Professionnels'?{value:'1'}:{})})),mission:{...m},missing:[...missing],kind:'intervention'});return plans;
+    }
+    let vs=vehicles?.length?vehicles:(!c.flotte_a_detailler&&Number(c.nb_vehicules||1)===1?[legacy(c)]:[]);
+    vs.forEach(raw=>{
+      const v=c.trajet_commun===true?Object.assign(legacy(c),Object.fromEntries(Object.entries(raw).filter(([,value])=>value!==null&&value!==''))):raw;
+      const delta=daysBetween(v.date_prise_en_charge,v.date_livraison);
+      const explicit=type==='stockage'||type==='convoyage_stockage';
+      const before=type!=='stockage'||c.stockage_acheminement==='helixcar';
+      const after=type!=='stockage'||(v.livraison_apres_stockage===true||(v.livraison_apres_stockage!==false&&c.stockage_sortie==='helixcar'));
+      const duration=elapsedHours(v),both=before&&after;
+      // Comme le devis : la sortie effective dépend du véhicule, pas de la fin prévue du dossier.
+      const storageEnd=v.date_livraison||c.stockage_date_fin;
+      const storageStart=explicit?(c.stockage_date_debut||v.date_prise_en_charge):v.date_prise_en_charge;
+      const policy=exceptions[v.id||'principal']||{};
+      const longBefore=both&&delta>5,returnDays=daysBetween(v.date_livraison,v.restit_date);
+      const longReturn=!!v.restitution_concernee&&!v.restit_recuperation_client&&v.restit_destination!=='stockage'&&returnDays>5;
+      const split=both?(longBefore&&!policy.before):explicit;
+      const splitReturn=longReturn&&!policy.return;
+      const organisation={version:2,beforeDays:both?delta:null,returnDays:v.restitution_concernee?returnDays:null,depotClient:!before,retraitClient:!after,retourClient:!!v.restit_recuperation_client,longBefore,longReturn,before:!!policy.before,return:!!policy.return};
+      const base={type_mission:'convoyage',marque_modele:v.marque_modele,type_vehicule:v.type_vehicule,immatriculation:v.immatriculation,vin:v.vin,motorisation:v.motorisation,nb_vehicules:1,
+        ville_depart:v.ville_depart,ville_arrivee:v.ville_arrivee,adresse_depart:address(v,'depart'),adresse_arrivee:address(v,'arrivee'),contact_depart_nom:v.pc_contact_nom,contact_depart_tel:v.pc_contact_tel,contact_arrivee_nom:v.liv_contact_nom,contact_arrivee_tel:v.liv_contact_tel,
+        date_prise_en_charge:stamp(v.date_prise_en_charge,hour(v,'pc')),date_livraison:stamp(v.date_livraison,hour(v,'liv')),plateau:v.mode_transport==='plateau',consignes:join(v.consignes,c.notes,c.stockage_notes),
+        restitution:!!v.restitution_concernee,adresse_restitution:v.restit_destination==='stockage'?point:[v.restit_adresse_rue,v.restit_code_postal,v.restit_ville].filter(Boolean).join(', '),restit_contact_nom:v.restit_contact_nom,restit_contact_tel:v.restit_contact_tel,restit_marque_modele:v.restit_marque_modele,restit_immatriculation:v.restit_immatriculation,restit_vin:v.restit_vin,restit_motorisation:v.restit_motorisation,restit_info:v.restit_contraintes,date_restitution_depart:v.restit_recuperation_client?null:stamp(v.restit_date,hour(v,'restit'))};
+      const add=(leg)=>{
+        const m=Object.assign({},base),pre=leg==='avant_stockage',post=leg==='apres_stockage';
+        let start=v.date_prise_en_charge,end=v.date_livraison,sh=hour(v,'pc'),eh=hour(v,'liv');
+        if(pre){m.ville_arrivee='Noisy-le-Grand';m.adresse_arrivee=point;m.contact_arrivee_nom=null;m.contact_arrivee_tel=null;end=storageStart||start;eh='';m.date_livraison=null;m.restitution=false;['adresse_restitution','restit_contact_nom','restit_contact_tel','restit_marque_modele','restit_immatriculation','restit_vin','restit_motorisation','restit_info','date_restitution_depart'].forEach(k=>m[k]=null);}
+        if(post){m.ville_depart='Noisy-le-Grand';m.adresse_depart=point;m.contact_depart_nom=null;m.contact_depart_tel=null;start=previousDay(end);sh='';m.date_prise_en_charge=null;}
+        // Chaque trajet confié est un convoyage autonome. Le stockage long
+        // appartient à HelixCar et ne fait pas partie de l'annonce partenaire.
+        const title='Convoyage automobile';
+        const details=[row('Départ',m.ville_depart),row('Arrivée',m.ville_arrivee),row('Prise en charge',join(start,sh)),row('Livraison',join(end,eh)),row('Véhicule',join(v.type_vehicule,v.marque_modele)),row('Transport',m.plateau?'Plateau':'Convoyage par la route')];
+        if(!split&&duration>0)details.push(row('Garde du véhicule','Par le même convoyeur · '+Math.floor(duration)+' h'+(Math.round(duration%1*60)?' '+Math.round(duration%1*60)+' min':'')));
+        if(m.restitution)details.push(row('Restitution',join(v.restit_type_vehicule,v.restit_marque_modele)),row('Trajet de restitution',join(m.ville_arrivee,v.restit_ville)),row('Restitution prévue',v.restit_recuperation_client?'Réception chez HelixCar à fixer':join(v.restit_date,hour(v,'restit'))));
+        const gardeRetour=m.restitution&&!v.restit_recuperation_client&&!splitReturn&&daysBetween(v.date_livraison,v.restit_date)>0;
+        if(gardeRetour)details.push(row('Garde du véhicule récupéré',join('Chez le même convoyeur',v.date_livraison+' au '+v.restit_date,'incluse dans la rémunération totale')));
+        const retour=m.restitution&&(v.restit_recuperation_client||splitReturn)?{demande:{date:v.restit_date,heure:v.restit_heure,type:v.restit_heure_type,debut:v.restit_creneau_debut,fin:v.restit_creneau_fin,contact:v.restit_contact_nom,telephone:v.restit_contact_tel}}:null;
+        if(retour){m.restit_contact_nom='HelixCar';m.restit_contact_tel=null;
+          if(splitReturn){retour.transfert=true;retour.demande={date:previousDay(v.restit_date),heure:'',contact:'Convoyeur de la mission suivante'};m.adresse_restitution=point;m.date_restitution_depart=null;
+            details.find(r=>r.label==='Trajet de restitution').value=join(m.ville_arrivee,'Noisy-le-Grand');details.find(r=>r.label==='Restitution prévue').value='Retour à Noisy à fixer';}}
+
+        const missing=missingVins(m);if(!m.ville_depart||!m.ville_arrivee)missing.push('Villes du trajet');if(!v.marque_modele)missing.push('Modèle du véhicule');if(!start||!end)missing.push('Dates du trajet');if(daysBetween(start,end)<0)missing.push('Livraison antérieure à la prise en charge');
+        if(post&&daysBetween(storageStart,start)<0)missing.push('Récupération la veille impossible : le véhicule doit être disponible chez HelixCar');
+        if(both&&duration===null)missing.push('Horaires de prise en charge et livraison à compléter');
+        if(both&&duration!==null&&duration<0)missing.push('Livraison antérieure à la prise en charge');
+        plans.push({organisation,...(post?{retrait_veille:true}:{}),... (retour?{retour_helixcar:retour,retour_reception:'',retour_remise:retour.demande.type==='creneau'?'':(splitReturn?'':stamp(v.restit_date,v.restit_heure))}:{}),key:(v.id||'principal')+':'+leg,title,category:'convoyage',kind:leg,vehicule_id:v.id||null,position:v.position||1,nb_professionnels:1,date_debut:date(start),date_fin:date(gardeRetour?v.restit_date:end),zone:join(m.ville_depart,m.ville_arrivee),rows:details,mission:m,missing,stockage:split?join(storageStart,after?previousDay(storageEnd):storageEnd):'',heure_prise_en_charge:firstHour(sh)||'',distance:null,motorisation:v.motorisation||'',restit_motorisation:v.restit_motorisation||''});
+      };
+      if(split){if(before)add('avant_stockage');if(after)add('apres_stockage');}else add('direct');
+      if(splitReturn&&after){
+        const rv={...v,id:v.id,marque_modele:v.restit_marque_modele,type_vehicule:v.restit_type_vehicule,immatriculation:v.restit_immatriculation,vin:v.restit_vin,motorisation:v.restit_motorisation,
+          date_prise_en_charge:v.date_livraison,date_livraison:v.restit_date,heure_livraison:v.restit_heure,liv_heure_type:v.restit_heure_type,liv_creneau_debut:v.restit_creneau_debut,liv_creneau_fin:v.restit_creneau_fin,
+          adresse_arrivee_rue:v.restit_adresse_rue,code_postal_arrivee:v.restit_code_postal,ville_arrivee:v.restit_ville,liv_contact_nom:v.restit_contact_nom,liv_contact_tel:v.restit_contact_tel,restitution_concernee:false,livraison_apres_stockage:true};
+        const outgoing=build({type_service:'stockage',stockage_acheminement:'depot_client',stockage_sortie:'helixcar',stockage_date_debut:v.date_livraison,stockage_date_fin:v.restit_date},[rv],point)[0];
+        outgoing.key=(v.id||'principal')+':restitution_apres_stockage';outgoing.organisation=organisation;outgoing.restitution_secondaire=true;outgoing.title='Restitution après stockage à Noisy';
+        const incoming=plans.find(p=>p.vehicule_id===(v.id||null)&&p.retour_helixcar?.transfert);outgoing.parent_retour_key=incoming?.key;
+        plans.push(outgoing);
+      }
+    });return plans;
+  }
+  // Cette projection exclut les champs privés, même s'ils sont ajoutés à une mission.
+  function publicData(p){return {title:p.title,category:p.category,rows:p.rows.filter(r=>!['Garde du véhicule','Garde du véhicule récupéré','Garde avant réception'].includes(r.label)).map(r=>r.label==='Restitution prévue'&&p.retour_helixcar?{...r,value:p.retour_reception?p.retour_reception.replace('T',' · '):'Réception chez HelixCar à fixer'}:r).concat(p.category==='convoyage'&&p.carburant_peages!=null&&p.carburant_peages!==''?[row('Carburant et péages inclus (€)',Number(p.carburant_peages))]:[]).concat(p.category==='convoyage'?[row('Distance',p.distance==null?'À préciser':p.distance+' km'),row('Motorisation',p.motorisation),...(p.mission.restitution?[row('Motorisation restitution',p.restit_motorisation)]:[])]:[]),remuneration:p.remuneration==null?null:Number(p.remuneration),nb_professionnels:p.nb_professionnels};}
+  function fraisErrors(p){
+    if(p.category!=='convoyage'||p.carburant_peages==null||p.carburant_peages==='')return [];
+    const frais=Number(p.carburant_peages),total=Number(p.remuneration);
+    if(!Number.isFinite(frais)||frais<0)return ['Le montant carburant et péages doit être positif ou nul.'];
+    if(p.remuneration==null||p.remuneration===''||!Number.isFinite(total)||frais>total)return ['Le montant carburant et péages doit être compris dans le prix total de la mission.'];
+    return [];
+  }
+  function missingVins(m){const missing=[];if(!String(m.vin||'').trim())missing.push('VIN du véhicule livré (obligatoire)');if(m.restitution&&!String(m.restit_vin||'').trim())missing.push('VIN du véhicule à restituer (obligatoire)');return missing;}
+  function preservePublished(fresh,saved) {
+    const family=p=>String(p.key||'').split(':')[0];
+    const pinned=new Map(saved.filter(s=>s.mission_id).map(s=>[family(s.plan),s.plan.kind==='direct']));
+    return fresh.filter(p=>!pinned.has(family(p))).concat(saved.filter(s=>pinned.has(family(s.plan))&&(s.mission_id||s.plan.organisation?.version===2||pinned.get(family(s.plan))===(s.plan.kind==='direct'))).map(s=>s.plan));
+  }
+  const api={build,publicData,fraisErrors,stamp,daysBetween,elapsedHours,missingVins,preservePublished};if(typeof module==='object'&&module.exports)module.exports=api;else root.HCPreparation=api;
+})(typeof window==='undefined'?globalThis:window);
+
+}
+</script>
 <script src="assets/planning-calcul.js"></script>
+<!-- Fallback exact du module assets/planning-calcul.js si la requête d'asset n'a pas abouti. -->
+<script>
+if(!window.HCPlanningCalcul){
+/* Calculs purs du planning. Les horaires civils sont toujours ceux de Paris. */
+(function(root){
+'use strict';
+const POINT='12 rue de l’Université, 93160 Noisy-le-Grand';
+const MINUTE=60000;
+function civil(value){
+ const d=new Date(value);if(!Number.isFinite(d.getTime()))throw Error('Date invalide');
+ const p=Object.fromEntries(new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));
+ return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+function instant(value){
+ if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value||''))throw Error('Date et heure précises nécessaires');
+ const naive=Date.parse(value+'Z'),choices=[0,1,2].map(h=>naive-h*3600000).filter(t=>Number.isFinite(t)&&civil(t)===value);
+ if(choices.length!==1)throw Error('Horaire inexistant ou ambigu lors du changement d’heure');
+ return choices[0];
+}
+function margin(value=45){const n=Number(value);if(!Number.isInteger(n)||n<20||n>180)throw Error('Battement : de 20 à 180 minutes');return n;}
+function address(value){return typeof value==='string'&&value.length<400&&/\b\d{5}[,\s]+\S/.test(value)&&/\d/.test(value.split(',')[0]);}
+function bounds(plan,label,fallback){
+ const row=plan.rows.find(r=>r.label===label)?.value||'';
+ const day=row.match(/\d{4}-\d{2}-\d{2}/)?.[0]||fallback?.slice(0,10);
+ const hours=row.match(/\d{1,2}:\d{2}/g)||[];
+ if(!day||!hours.length)throw Error('Horaire client à compléter : '+label);
+ return hours.map(h=>instant(day+'T'+h.padStart(5,'0')));
+}
+// Échéance en temps écoulé : 48 h après l'heure civile du rendez-vous à Paris.
+function archiveApres48h(value,now=Date.now()){
+ try{return Number.isFinite(now)&&now>=instant(value)+48*60*MINUTE;}catch{return false;}
+}
+function overlap(a,b){return a.start<b.end&&b.start<a.end;}
+function slot(kind,time){const t=instant(time);return kind==='avant_stockage'?{start:t,end:t+20*MINUTE}:{start:t,end:t+20*MINUTE};}
+// Réception à Noisy : seuil strict de 18 h, battement inclus, heure de Paris.
+function receptionNoisy(p,minutes){
+ if(p.kind!=='avant_stockage'||typeof minutes!=='number'||!Number.isFinite(minutes)||minutes<=0)return null;
+ try{
+  const departure=Math.max(...bounds(p,'Prise en charge',p.mission?.date_prise_en_charge));
+  const arrival=civil(departure+(minutes+45)*MINUTE);
+  const report=arrival.slice(11)>='18:00';
+  const day=arrival.slice(0,10);
+  const date=report?new Date(Date.parse(day+'T12:00:00Z')+86400000).toISOString().slice(0,10):day;
+  return {arrival,date,report};
+ }catch(_){return null;}
+}
+function appliquerReception(p){
+ if(p.saved?.mission_id||p.kind!=='avant_stockage')return;
+ const result=receptionNoisy(p,p.calcul_interne?.minutes);
+ if(!result)return;
+ if(p.date_fin!==result.date){p.heure_remise='';p.mission.date_livraison=null;}
+ p.date_fin=result.date;p.reception_calc=result;
+ const row=p.rows.find(r=>r.label==='Livraison');
+ if(row)row.value=result.date+(p.heure_remise?' · '+p.heure_remise:' · Heure de réception à fixer');
+ p.mission.date_livraison=p.heure_remise?result.date+'T'+p.heure_remise:null;
+ p.rows=p.rows.filter(r=>r.label!=='Garde avant réception');
+}
+function guidance(p){
+ if(!['avant_stockage','apres_stockage'].includes(p.kind))return null;
+ const incoming=p.kind==='avant_stockage',label=incoming?'Prise en charge':'Livraison';
+ return {
+  label:incoming?'Prise en charge chez le client':'Livraison attendue chez le client',
+  when:p.rows?.find(r=>r.label===label)?.value||(incoming?p.mission.date_prise_en_charge:p.mission.date_livraison)||'Horaire client à préciser',
+  address:incoming?p.mission.adresse_depart:p.mission.adresse_arrivee,
+  target:incoming?'Votre heure de réception chez HelixCar':'Votre heure de remise au convoyeur chez HelixCar',
+  rule:incoming?'Heure de prise en charge + durée du trajet vérifiée par vous + 45 minutes de battement.':'Récupération la veille de la livraison. Heure de remise au convoyeur à fixer par HelixCar.'
+ };
+}
+function retourReceptionMin(p){
+ try{return civil(Math.max(...bounds(p,'Livraison',p.mission?.date_livraison))+MINUTE);}
+ catch(_){
+  const day=(p.rows?.find(r=>r.label==='Livraison')?.value||p.mission?.date_livraison||'').match(/\d{4}-\d{2}-\d{2}/)?.[0];
+  return day?day+'T00:00':'';
+ }
+}
+function retourErrors(p,required){
+ const r=p.retour_helixcar;if(!r)return [];
+ const errors=[],receipt=p.retour_reception,hand=p.retour_remise,d=r.demande||{};
+ if(required&&(!receipt||!hand))errors.push('Renseignez la réception à Noisy et le rendez-vous de sortie');
+ try{
+  const rt=receipt?instant(receipt.slice(0,16)):null,ht=hand?instant(hand.slice(0,16)):null;
+  if(rt!==null){const delivery=bounds(p,'Livraison',p.mission.date_livraison);if(rt<=Math.max(...delivery))errors.push('La réception chez HelixCar doit suivre la livraison du premier véhicule');}
+  if(rt!==null&&ht!==null&&ht<=rt)errors.push('La sortie de Noisy doit suivre la réception du convoyeur');
+  if(ht!==null&&!r.transfert){
+   const begin=d.type==='creneau'?d.debut:d.heure,end=d.type==='creneau'?d.fin:d.heure;
+   if(!d.date||!begin||!end)errors.push('Complétez le rendez-vous souhaité par le client');
+   else if(ht<instant(d.date+'T'+begin.slice(0,5))||ht>instant(d.date+'T'+end.slice(0,5)))errors.push('La remise doit respecter la date et le créneau demandés par le client');
+  }
+ }catch(e){errors.push(e.message);}
+ return errors;
+}
+function retourDemande(p){
+ const d=p.retour_helixcar?.demande||{};
+ return [d.date,d.type==='creneau'?[d.debut,d.fin].filter(Boolean).map(x=>x.slice(0,5)).join(' - '):(d.heure||'').slice(0,5)].filter(Boolean).join(' · ');
+}
+const api={archiveApres48h,receptionNoisy,appliquerReception,retourReceptionMin,retourErrors,retourDemande,POINT,MINUTE,civil,instant,margin,address,bounds,overlap,slot,guidance};
+if(typeof module==='object'&&module.exports)module.exports=api;else root.HCPlanningCalcul=api;
+})(typeof window==='undefined'?globalThis:window);
+
+}
+</script>
 <link rel="stylesheet" href="assets/edl-stockage-admin-v153.css">
 <script src="assets/edl-stockage-admin-v153.js"></script>
+<!-- Fallback exact du module assets/edl-stockage-admin-v153.js si la requête d'asset n'a pas abouti. -->
+<script>
+if(!window.HCEdlStockage){
+/* État des lieux stockage admin — candidat V153, recette explicite. Ne confirme aucune remise de clés. */
+(function(root){
+'use strict';
+const BUCKET='edl-stockage-admin-v153';
+const LABELS={avant:'Face avant',arriere:'Face arrière',gauche_avant:'Côté gauche avant',gauche_arriere:'Côté gauche arrière',droite_avant:'Côté droit avant',droite_arriere:'Côté droit arrière',habitacle:'Habitacle',coffre:'Coffre',compteur:'Compteur',vin:'Numéro de châssis',cles:'Clés',carte_grise:'Carte grise',dommage:'Dommage / anomalie',signature:'Signature spécimen'};
+const BASE=Object.keys(LABELS).slice(0,11);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const phase=r=>['avant_stockage','retour_reception'].includes(r?.plan?.kind)?'Réception':'Restitution / livraison';
+const path=(id,slot,uuid,ext)=>id+'/'+slot+'-'+uuid+'.'+ext;
+function slots(d){return [...BASE,...(d.carte_grise&&d.carte_grise!=='non_remise'?['carte_grise']:[]),...(d.etat==='anomalies'?['dommage']:[]),...(d.signature_mode==='specimen'?['signature']:[])];}
+function validate(d,selected){
+ if(!/^\d{1,7}$/.test(d.km)||!/^\d{1,2}$/.test(d.cles))return 'Renseignez le kilométrage et le nombre de clés.';
+ if(!['sans_anomalie','anomalies'].includes(d.etat)||!['original','copie','non_remise'].includes(d.carte_grise))return 'Renseignez l’état du véhicule et la carte grise.';
+ if(d.etat==='anomalies'&&!d.observations?.trim())return 'Décrivez les anomalies constatées.';
+ if(!d.personne?.trim()||!d.autorisation_verifiee||!d.constat_physique)return 'Identité, autorisation et présence physique doivent être vérifiées.';
+ if(!['specimen','refus','absence'].includes(d.signature_mode)||(d.signature_mode!=='specimen'&&!d.signature_motif?.trim()))return 'Précisez la signature ou son absence.';
+ const missing=slots(d).filter(k=>!selected.has(k));return missing.length?'Photos manquantes : '+missing.map(k=>LABELS[k]).join(', ')+'.':'';
+}
+const api={LABELS,BASE,slots,validate,path,phase,esc};
+if(typeof module==='object'&&module.exports){module.exports=api;return;}
+let pilots=new Set(),session=0,dialog=null,zoom=null,urls=[],busy=false;
+function safe(c){return c===session&&_hcNavigationRole==='admin';}
+async function rpc(name,args){const v=await sbAuth.rpc('hc_edl_stockage_'+name+'_v153',args);if(v.error)throw Error('État des lieux indisponible. Actualisez le planning.');return v.data;}
+async function load(){const tick=session;try{const d=await rpc('pilotes',{});if(safe(tick))pilots=new Set(Array.isArray(d)?d:[]);}catch{if(safe(tick))pilots.clear();}}
+function button(row){if(!pilots.has(row.client_id))return '';return '<div class="hc-prep-toolbar"><button type="button" class="btn btn-primary" data-planning-action="edl_stockage">État des lieux · '+esc(phase(row))+'</button><small>Privé · Administration uniquement</small></div>';}
+const messages={NON_CIBLE:'Ce rendez-vous n’est pas dans la recette autorisée.',RECEPTION_A_CONTROLER:'Le constat de réception de ce même véhicule doit être vérifié avant la restitution.',PASSAGE_FUTUR:'Le rendez-vous n’a pas encore commencé.',PASSAGE_HISTORIQUE:'Ce rendez-vous est historique. Aucun constat rétroactif.',DOSSIER_A_REVALIDER:'Le dossier a changé. Faites-le vérifier avant de poursuivre.',PREPARATION_A_REVALIDER:'La préparation a changé. Actualisez le dossier.',DONNEES_INCOMPLETES:'Les renseignements sont incomplets.',PHOTOS_INCOMPLETES:'Toutes les photos obligatoires sont nécessaires.',PHOTO_ABSENTE:'Une photo n’a pas été conservée.',PHOTO_INVALIDE:'Une photo ne correspond pas au constat.',BROUILLON_AUTRE_ADMIN:'Un autre administrateur a ouvert ce constat.',VEHICULE_A_PRECISER:'Modèle, immatriculation et VIN doivent être renseignés.'};
+const close=()=>{session++;urls.forEach(u=>URL.revokeObjectURL(u));urls=[];if(zoom){zoom.close();zoom.remove();zoom=null;}if(dialog){dialog.close();dialog.remove();dialog=null;}busy=false;};
+const make=(tag,html='')=>{const el=document.createElement(tag);el.innerHTML=html;return el;};
+function mount(row){
+ close();dialog=make('dialog','<div class="hces-head"><div><small>HELIXCAR · ESPACE ADMINISTRATION</small><h2>État des lieux stockage</h2><p>'+esc(phase(row))+' · RECETTE — sans effet contractuel</p></div><button type="button" class="btn btn-outline" data-close>Fermer</button></div><div data-body>Vérification du rendez-vous…</div><p data-status role="status" aria-live="polite"></p>');
+ dialog.className='hces-dialog';const requestClose=()=>{if(!busy&&(!dialog.querySelector('[data-form]')||confirm('Quitter le constat non scellé ? Les renseignements et images non envoyés seront perdus.')))close();};dialog.addEventListener('cancel',e=>{e.preventDefault();requestClose();});dialog.querySelector('[data-close]').onclick=requestClose;document.body.append(dialog);dialog.showModal();return session;
+}
+function body(){return dialog.querySelector('[data-body]');}
+function status(s){if(dialog)dialog.querySelector('[data-status]').textContent=s;}
+function carText(r){const c=r.identite_vehicule||{};return [c.modele,c.plaque,c.vin].filter(Boolean).join(' · ');}
+function photoURL(b){const u=URL.createObjectURL(b);urls.push(u);return u;}
+async function getBlob(p){const a=await sbAuth.storage.from(BUCKET).download(p);if(a.error||!a.data)throw Error('Photo privée momentanément indisponible.');return a.data;}
+function zoomImage(u,label){if(zoom){zoom.close();zoom.remove();}zoom=make('dialog','<button class="btn btn-outline" type="button">Fermer la photo</button><img alt="'+esc(label)+'">');zoom.className='hces-zoom';zoom.querySelector('img').src=u;zoom.querySelector('button').onclick=()=>{zoom.close();zoom.remove();zoom=null;};zoom.addEventListener('cancel',()=>{zoom.remove();zoom=null;});document.body.append(zoom);zoom.showModal();}
+function summary(r){const d=r.donnees||{};return [['Véhicule',carText(r)],['Phase',r.phase==='reception'?'Réception':'Restitution / livraison'],['Constat scellé (heure serveur)',new Date(r.scelle_le).toLocaleString('fr-FR',{timeZone:'Europe/Paris'})],['Kilométrage',d.km+' km'],['Clés',d.cles],['Carte grise',d.carte_grise==='non_remise'?'Non remise':d.carte_grise],['État',d.etat==='anomalies'?'Anomalies':'Aucune anomalie'],['Observations',d.observations||'—'],['Personne',d.personne],['Identité / autorisation','Vérifiée'],['Signature (recette)',d.signature_mode],['Motif',d.signature_motif||'—']];}
+async function pdf(r,tick){
+ if(!window.jspdf?.jsPDF)throw Error('Générateur PDF indisponible.');
+ const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});doc.setTextColor(21,51,80);doc.setFontSize(18);doc.text('HELIXCAR – CONSTAT PRIVÉ',14,18);doc.setFontSize(10);doc.text('RECETTE – sans effet contractuel – Administration uniquement',14,27);doc.text('Rapport : '+r.id,14,34);let y=43;
+ for(const [k,v] of summary(r)){const lines=doc.splitTextToSize(k+' : '+v,175);if(y+lines.length*5>280){doc.addPage();y=18;}doc.text(lines,14,y);y+=lines.length*5+3;}
+ // Photos scellées seulement : pas de fichiers non référencés, pas de recadrage.
+ for(const [k,p] of Object.entries(r.photos||{})){const blob=await getBlob(p);if(!safe(tick))return;const u=photoURL(blob);const img=new Image();img.src=u;await img.decode();if(!safe(tick))return;doc.addPage();doc.setFontSize(12);doc.text(LABELS[k]||k,14,17);const w=Math.min(182, img.naturalWidth*250/img.naturalHeight),h=w*img.naturalHeight/img.naturalWidth;doc.addImage(img,blob.type==='image/png'?'PNG':'JPEG',14+(182-w)/2,25,w,h);}
+ if(safe(tick))doc.save('EDL-stockage-RECETTE-'+r.id+'.pdf');
+}
+async function readOnly(r,tick){
+ body().innerHTML='<div class="hces-note">Constat scellé · Aucun e-mail ni client destinataire. La remise des clés fait l’objet d’une confirmation séparée.</div><dl class="hces-summary">'+summary(r).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><div class="hces-photos" data-gallery></div><button type="button" class="btn btn-primary" data-pdf>Télécharger le PDF privé</button>';
+ body().querySelector('[data-pdf]').onclick=async()=>{if(busy)return;busy=true;try{status('Préparation du PDF…');await pdf(r,tick);if(safe(tick))status('PDF créé à partir du constat scellé.');}catch(e){if(safe(tick))status(e.message);}finally{busy=false;}};
+ const gallery=body().querySelector('[data-gallery]');for(const [k,p] of Object.entries(r.photos||{})){if(!safe(tick))return;const b=make('button','<span>'+esc(LABELS[k]||k)+'</span>');b.type='button';b.className='hces-photo';gallery.append(b);try{const blob=await getBlob(p);if(!safe(tick))return;const u=photoURL(blob),im=make('img');im.alt=LABELS[k]||k;im.src=u;b.prepend(im);b.onclick=()=>zoomImage(u,im.alt);}catch{b.textContent=(LABELS[k]||k)+' · Indisponible';b.disabled=true;}}
+}
+const select=(name,labels)=>'<select name="'+name+'" required><option value="">Choisir…</option>'+Object.entries(labels).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('')+'</select>';
+async function form(row,ctx,report,tick){
+ const selected=new Map(),previews=new Map();
+ body().innerHTML='<div class="hces-note">'+esc(carText(report))+'<br>Rendez-vous '+esc(new Date(report.horaire).toLocaleString('fr-FR',{timeZone:'Europe/Paris'}))+' · constat physique uniquement.</div><form data-form class="hces-form"><h3>Véhicule et inventaire</h3><div class="hces-grid"><label>Kilométrage *<input name="km" type="text" inputmode="numeric" pattern="[0-9]{1,7}" required></label><label>Nombre de clés *<input name="cles" type="text" inputmode="numeric" pattern="[0-9]{1,2}" required></label><label>État général *'+select('etat',{sans_anomalie:'Aucune anomalie',anomalies:'Anomalies constatées'})+'</label><label>Carte grise *'+select('carte_grise',{original:'Original remis',copie:'Copie remise',non_remise:'Non remise'})+'</label></div><label>Observations<textarea name="observations" maxlength="1600" rows="3"></textarea></label><h3>Photos du constat</h3><p>Photographiez chaque angle. Cliquez sur une image pour la voir en entier.</p><div data-slots class="hces-photos"></div><h3>Personne présente et autorisation</h3><label>Nom et prénom / raison sociale *<input name="personne" maxlength="150" required></label><label class="hces-check"><input name="autorisation_verifiee" type="checkbox" required> Identité et titre/mandat de remise vérifiés</label><label>Signature *'+select('signature_mode',{specimen:'Signature de simulation (photo)',refus:'Refus de signature',absence:'Absence de signature'})+'</label><label>Motif de l’absence / refus<textarea name="signature_motif" maxlength="500" rows="2"></textarea></label><label class="hces-check"><input name="constat_physique" type="checkbox" required> Je confirme avoir réalisé ce constat physiquement.</label><div class="hces-note">L’enregistrement scelle uniquement ce constat. Il ne valide ni réception des clés, ni restitution, ni fin de stockage. Aucune signature engageante dans cette recette.</div><button class="btn btn-primary" type="submit">Sceller le constat privé</button></form>';
+ const f=body().querySelector('[data-form]'),grid=f.querySelector('[data-slots]');
+ const values=()=>{const x=Object.fromEntries(new FormData(f).entries());return {km:x.km||'',cles:x.cles||'',etat:x.etat||'',observations:x.observations||'',carte_grise:x.carte_grise||'',personne:x.personne||'',autorisation_verifiee:f.elements.autorisation_verifiee.checked,constat_physique:f.elements.constat_physique.checked,signature_mode:x.signature_mode||'',signature_motif:x.signature_motif||''};};
+ const draw=()=>{const wanted=slots(values());for(const k of [...selected.keys()])if(!wanted.includes(k)){selected.delete(k);previews.delete(k);}grid.replaceChildren();for(const k of wanted){const c=make('div','<strong>'+esc(LABELS[k])+' *</strong><button type="button" class="hces-image-preview" '+(previews.has(k)?'':'disabled')+'>Voir la photo</button><label class="btn btn-outline hces-file">'+(selected.has(k)?'Remplacer':'Ajouter une photo')+'<input type="file" accept="image/jpeg,image/png" capture="environment" aria-label="'+esc(LABELS[k])+'"></label><small>'+(selected.has(k)?'Photo choisie':'Photo manquante')+'</small>');c.className='hces-photo';const preview=c.querySelector('button');if(previews.has(k)){const im=make('img');im.src=previews.get(k);im.alt=LABELS[k];preview.replaceChildren(im);preview.onclick=()=>zoomImage(im.src,im.alt);}c.querySelector('input').onchange=e=>{const file=e.target.files?.[0];if(!file)return;if(!['image/jpeg','image/png'].includes(file.type)||file.size>7500000||file.size<50){status('Choisissez une image JPEG ou PNG de moins de 7,5 Mo.');return;}selected.set(k,file);previews.set(k,photoURL(file));draw();};grid.append(c);}};
+ f.elements.etat.onchange=draw;f.elements.carte_grise.onchange=draw;f.elements.signature_mode.onchange=draw;draw();
+ f.onsubmit=async e=>{e.preventDefault();if(busy)return;const d=values(),error=validate(d,selected);if(error){status(error);return;}if(!confirm('Sceller ce constat de recette ? Les constatations et photos ne pourront plus être modifiées. Les clés ne seront pas confirmées.'))return;
+ busy=true;const controls=Array.from(f.elements).filter(el=>!el.disabled);controls.forEach(el=>{el.disabled=true;});
+ try{const photos={};for(const k of slots(d)){if(!safe(tick))return;const file=selected.get(k),p=path(report.id,k,crypto.randomUUID(),file.type==='image/png'?'png':'jpg');status('Conservation privée : '+LABELS[k]);const u=await sbAuth.storage.from(BUCKET).upload(p,file,{contentType:file.type,upsert:false});if(u.error)throw Error('Enregistrement de la photo impossible. Réessayez sans quitter le constat.');photos[k]=p;}
+ const r=await rpc('sceller',{p_id:report.id,p_donnees:d,p_photos:photos});if(!safe(tick))return;if(!['SCELLE','DEJA_SCELLE'].includes(r.code))throw Error(messages[r.code]||'Scellement refusé.');status('État des lieux scellé · clés à confirmer séparément.');await readOnly(r.rapport,tick);
+ }catch(e){if(safe(tick))status(e.message);}finally{busy=false;controls.forEach(el=>{el.disabled=false;});}};
+}
+async function open(row){
+ if(_hcNavigationRole!=='admin'||!pilots.has(row.client_id))return;
+ const tick=mount(row);try{const r=await rpc('lire',{p_client:row.client_id,p_event:row.id});if(!safe(tick))return;
+ if(r.rapport?.scelle_le)return await readOnly(r.rapport,tick);
+ if(r.historique?.length)return await readOnly(r.historique[0],tick);
+ if(r.code!=='OK')throw Error(messages[r.code]||'État des lieux non disponible.');
+ const o=await rpc('ouvrir',{p_client:row.client_id,p_event:row.id});if(!safe(tick))return;if(o.code==='DEJA_SCELLE')return await readOnly(o.rapport,tick);if(o.code!=='OK')throw Error(messages[o.code]||'Constat non disponible.');
+ await form(row,o.contexte,o.rapport,tick);
+ }catch(e){if(safe(tick)){body().replaceChildren();status(e.message);}}
+}
+root.HCEdlStockage={...api,load,button,open,close};window.addEventListener('hc-session-fermee',()=>{close();pilots.clear();});
+})(typeof window==='object'?window:globalThis);
+
+}
+</script>
 <link rel="stylesheet" href="assets/remise-stockage-code-v154.css">
 <script src="assets/remise-stockage-code-v154.js"></script>
+<!-- Fallback exact du module assets/remise-stockage-code-v154.js si la requête d'asset n'a pas abouti. -->
+<script>
+if(!window.HCRemiseStockageCode){
+/* V154 Remise des clés stockage — recette privée. Le code confirme uniquement la remise physique, jamais la clôture financière. */
+(function(root){
+'use strict';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const labels={A_GENERER:'En attente du code',A_SAISIR:'Code à saisir',EXPIRE:'Code expiré',BLOQUE:'Code bloqué',CONFIRME:'Clés confirmées',HISTORIQUE:'Rendez-vous historique'};
+const message={NON_DISPONIBLE:'La remise n’est pas disponible.',DOSSIER_A_REVALIDER:'Le dossier a changé. Demandez sa vérification.',IDENTITE_A_VERIFIER:'Vérifiez sur place l’identité et le nom de la personne présente.',MANDAT_ABSENT:'Le tiers ne dispose pas d’une autorisation préalable valide.',MANDAT_ENREGISTRE:'Mandat de recette enregistré.',DEJA_MANDATE:'Mandat déjà enregistré.',MANDAT_INCOMPLET:'Renseignez le nom et confirmez la déclaration.',TITULAIRE_SANS_MANDAT:'Le titulaire n’a pas besoin de mandat.',REVOQUE:'Mandat et code éventuel révoqués.',EDL_A_SCELLER:'Scellez d’abord le constat de restitution pour cette personne.',PASSAGE_FUTUR:'Le rendez-vous n’a pas encore commencé.',ATTENDRE:'Patientez au moins 30 secondes entre deux générations.',LIMITE_GENERATION:'Trois codes au maximum en une heure. Réessayez plus tard.',FORMAT_INVALIDE:'Saisissez les huit chiffres du code.',INCORRECT:'Code incorrect.',EXPIRE:'Le code a expiré. Demandez-en un nouveau à HelixCar.',BLOQUE:'Code bloqué après cinq essais. Demandez-en un nouveau.',DEJA_CONFIRME:'Remise déjà confirmée.',CONFIRME:'Remise des clés confirmée.'};
+const fmt=v=>v?new Date(v).toLocaleString('fr-FR',{timeZone:'Europe/Paris'}):'—';
+const normalize=s=>String(s??'').replace(/\s/g,'');
+const valid=s=>/^\d{8}$/.test(s);
+const finalised=r=>r?.etat==='CONFIRME'||r?.etat==='HISTORIQUE';
+const key=r=>r.client_id+'|'+(r.evenement||r.id);
+function adminButton(row,map){const r=map.get(key(row));if(!r)return '';return '<div class="hc-prep-toolbar"><button type="button" class="btn '+(finalised(r)?'btn-outline':'btn-primary')+'" data-planning-action="code_stockage">'+esc(finalised(r)?'Voir la preuve de remise':'Code de remise des clés')+'</button><small>'+esc(labels[r.etat]||'À vérifier')+(r.confirme_le?' · '+esc(fmt(r.confirme_le)):'')+'</small></div>';}
+function clientPanel(rows){if(!rows.length)return '';return '<section class="card hcrs-panel"><h2>Remise des véhicules en stockage</h2><p>Votre identité ou votre mandat sera contrôlé sur place. Ne communiquez jamais vos identifiants.</p>'+rows.map(r=>'<article class="hcrs-entry"><div><strong>'+esc([r.modele,r.plaque].filter(Boolean).join(' · ')||'Véhicule')+'</strong><p>'+esc(r.reference||'Dossier')+' · '+esc(fmt(r.horaire))+'</p><small>'+esc(labels[r.etat]||'À vérifier')+'</small></div><button type="button" class="btn '+(finalised(r)?'btn-outline':'btn-primary')+'" data-hc-remise-client="'+esc(key(r))+'">'+esc(finalised(r)?'Consulter la confirmation':r.etat==='A_SAISIR'?'Saisir le code':'Voir la remise / le mandat')+'</button></article>').join('')+'</section>';}
+const api={esc,normalize,valid,adminButton,clientPanel,key,labels,finalised};
+if(typeof module==='object'&&module.exports){module.exports=api;return;}
+let adminData=new Map(),clientData=new Map(),dialog=null,cycle=0,busy=false;
+const role=()=>typeof currentRole==='string'?currentRole:typeof _hcNavigationRole==='string'?_hcNavigationRole:'';
+const safe=(r,t)=>r===role()&&t===cycle;
+async function rpc(name,args={}){const res=await sbAuth.rpc('hc_remise_stockage_'+name+'_v154',args);if(res.error)throw Error('Service de remise momentanément indisponible. Actualisez le planning.');return res.data;}
+async function load(r){const tick=cycle;try{const a=await rpc(r==='admin'?'admin':'client');if(safe(r,tick)){const map=new Map((Array.isArray(a)?a:[]).map(x=>[key(x),x]));if(r==='admin')adminData=map;else clientData=map;}}catch{if(safe(r,tick)){if(r==='admin')adminData.clear();else clientData.clear();}}}
+const mk=(tag,html='')=>{let e=document.createElement(tag);e.innerHTML=html;return e;};
+const close=()=>{cycle++;if(dialog){dialog.close();dialog.remove();dialog=null;}busy=false;};
+const closeAndRefresh=()=>{const r=role();close();if(r==='admin')window.chargerPlanningHelixCar?.();else if(r==='client')window.chargerPlanningClient?.();};
+const status=t=>{if(dialog)dialog.querySelector('[data-status]').textContent=t;};
+const body=()=>dialog.querySelector('[data-body]');
+function begin(title,row){close();dialog=mk('dialog','<div class="hcrs-head"><div><small>HELIXCAR · STOCKAGE · RECETTE</small><h2>'+esc(title)+'</h2><p>'+esc([row.modele,row.plaque,row.reference].filter(Boolean).join(' · '))+'</p></div><button type="button" class="btn btn-outline" data-close>Fermer</button></div><div data-body></div><p data-status role="status" aria-live="polite"></p>');dialog.className='hcrs-dialog';dialog.querySelector('[data-close]').onclick=()=>{if(!busy)closeAndRefresh();};dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy)closeAndRefresh();});document.body.append(dialog);dialog.showModal();return cycle;}
+function resultText(r){return (message[r.code]||'Opération non autorisée.')+(r.essais_restants!=null?' '+r.essais_restants+' essai(s) restant(s).':'');}
+function proof(row,admin){const p=row.preuve||{};return '<div class="hcrs-proof"><strong>✓ Remise confirmée par le compte client</strong><p>'+esc(fmt(row.confirme_le||p.confirme_le))+' (heure de Paris)</p><p>Référence de la confirmation : '+esc(p.id||'—')+'</p><p>'+(p.beneficiaire==='tiers'?'Remise à un tiers préalablement autorisé.':'Remise au titulaire.')+'</p>'+(admin?'<p>Identité vérifiée : '+esc(row.nom_present||'—')+' · '+esc(row.piece_identite_type||'—')+'</p><p>Constat : '+esc(row.edl_id||'—')+'</p>'+(row.mandat_id?'<p>Mandat de recette : '+esc(row.mandat_id)+'</p>':'')+'<p>La preuve de remise est distincte de l’enregistrement métier du passage.</p>':'')+'</div>';}
+function sel(name,options){return '<select name="'+name+'" required>'+Object.entries(options).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('')+'</select>';}
+function disable(form){const list=Array.from(form.elements).filter(e=>!e.disabled);list.forEach(e=>e.disabled=true);return()=>list.forEach(e=>e.disabled=false);}
+async function refresh(r,k,tick){await load(r);if(!safe(r,tick))return null;return(r==='admin'?adminData:clientData).get(k)||null;}
+function renderAdmin(row,tick){
+ if(row.etat==='CONFIRME'){body().innerHTML=proof(row,true);return;}
+ if(row.etat==='HISTORIQUE'){body().innerHTML='<div class="hcrs-note">Passage historique · aucune génération de code rétroactive.</div>';return;}
+ body().innerHTML='<div class="hcrs-note">Générez le code devant le titulaire ou le tiers mandaté, après contrôle de l’identité et du constat de restitution. Il doit être saisi par le titulaire depuis son espace connecté. Durée maximale : 10 minutes.</div><p>Rendez-vous : '+esc(fmt(row.horaire))+' · '+esc(labels[row.etat]||'À vérifier')+'</p>'+(row.etat==='A_SAISIR'?'<p>Un code a déjà été généré. Il reste valable jusqu’à '+esc(fmt(row.expire_le))+'. Une nouvelle génération révoquera l’ancien code.</p>':'')+'<form data-generate><label>Personne présente *'+sel('beneficiaire',{titulaire:'Titulaire du compte',tiers:'Tiers autorisé'})+'</label><label>Nom et prénom vérifiés *<input name="nom" required maxlength="150"></label><p data-mandat></p><label>Pièce présentée *'+sel('piece',{'':'Choisir…',cni:'Carte nationale d’identité',passeport:'Passeport',permis:'Permis de conduire',autre:'Autre justificatif vérifié'})+'</label><label class="hcrs-check"><input name="identite" type="checkbox" required> Identité originale et autorisation de la personne vérifiées sur place.</label><label class="hcrs-check"><input name="presence" type="checkbox" required> La personne est présente pour recevoir les clés.</label><button type="submit" class="btn btn-primary">Générer le code unique</button></form>';
+ const f=body().querySelector('[data-generate]'),benef=f.elements.beneficiaire,nom=f.elements.nom,mandat=body().querySelector('[data-mandat]');
+ const update=()=>{const tiers=benef.value==='tiers';nom.value=tiers?row.mandat?.nom||'':row.titulaire_nom||'';mandat.textContent=tiers?(row.mandat?'Mandat de recette préalable : '+row.mandat.nom+' · '+fmt(row.mandat.autorise_le):'Aucun mandat préalable enregistré. Ne remettez pas les clés.'):'Le titulaire doit présenter sa propre identité.';f.querySelector('[type=submit]').disabled=tiers&&!row.mandat;};benef.onchange=update;update();
+ f.onsubmit=async ev=>{ev.preventDefault();if(busy)return;if(!confirm('Générer un code de remise à usage unique ? Tout code précédent non utilisé sera révoqué.'))return;const args={p_client:row.client_id,p_event:row.evenement,p_beneficiaire:benef.value,p_nom_present:nom.value,p_piece_type:f.elements.piece.value,p_identite_verifiee:f.elements.identite.checked,p_presence:f.elements.presence.checked,p_mandat:benef.value==='tiers'?row.mandat?.id:null};
+ busy=true;const restore=disable(f);try{const v=await rpc('generer',args);if(!safe('admin',tick))return;if(v.code!=='GENERE'){status(resultText(v));return;}
+ body().innerHTML='<div class="hcrs-code"><small>CODE UNIQUE À REMETTRE À LA PERSONNE PRÉSENTE</small><strong data-code></strong><p>Valable jusqu’à '+esc(fmt(v.expire_le))+'</p></div><p>Le titulaire saisit lui-même ce code dans son espace HelixCar. Ne transmettez aucun identifiant de connexion. Le code n’est affiché ici qu’une fois.</p><button class="btn btn-outline" type="button" data-refresh>Vérifier la confirmation</button>';
+ body().querySelector('[data-code]').textContent=v.code_unique;
+ status('Code généré. La remise n’est pas encore confirmée.');
+ body().querySelector('[data-refresh]').onclick=async()=>{if(busy)return;busy=true;try{const now=await refresh('admin',key(row),tick);if(!safe('admin',tick))return;if(now?.etat==='CONFIRME'){renderAdmin(now,tick);status('Clés confirmées par le client.');}else status('Toujours en attente de confirmation du client.');}catch(e){if(safe('admin',tick))status(e.message);}finally{busy=false;}};
+ }catch(e){if(safe('admin',tick))status(e.message);}finally{busy=false;restore();}};
+}
+async function openAdmin(row){if(role()!=='admin')return;let r=adminData.get(key(row));if(!r)return;const tick=begin('Code de remise des clés',r);r=await refresh('admin',key(r),tick);if(safe('admin',tick)){if(r)renderAdmin(r,tick);else status('Ce rendez-vous n’est plus disponible.');}}
+function renderClient(row,tick){
+ if(row.etat==='CONFIRME'){body().innerHTML=proof(row,false);return;}
+ if(row.etat==='HISTORIQUE'){body().innerHTML='<div class="hcrs-note">Rendez-vous historique · aucun code à saisir.</div>';return;}
+ body().innerHTML='<div class="hcrs-note">Rendez-vous : '+esc(fmt(row.horaire))+'<br>Le code est remis sur place par HelixCar. La saisie confirme la remise des clés à votre titulaire ou au tiers mandaté, et non le paiement ni la clôture de la prestation.</div><h3>'+esc(labels[row.etat]||'À vérifier')+'</h3>'+(row.etat==='A_SAISIR'?'<form data-consume><label>Code de remise * <input name="code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" aria-describedby="hcrs-exp" required></label><small id="hcrs-exp">Code valable jusqu’à '+esc(fmt(row.expire_le))+'</small><button type="submit" class="btn btn-primary">Confirmer la remise des clés</button></form>':'<p>'+(row.etat==='BLOQUE'||row.etat==='EXPIRE'?'Demandez un nouveau code à HelixCar.':'Le code sera généré après le contrôle sur place.')+'</p>')+'<hr><h3>Récupération par un tiers</h3>'+(row.mandat?'<p>Mandat de recette : <strong>'+esc(row.mandat.nom)+'</strong><br>Enregistré le '+esc(fmt(row.mandat.autorise_le))+'</p><button type="button" class="btn btn-outline" data-revoke>Révoquer le mandat</button>':'<p>Le titulaire récupère le véhicule. Si un tiers doit le récupérer, enregistrez son autorisation avant le rendez-vous.</p>')+'<details><summary>'+(row.mandat?'Remplacer l’autorisation':'Autoriser un tiers')+'</summary><form data-mandat><label>Nom et prénom du tiers *<input name="nom" required maxlength="150"></label><label class="hcrs-check"><input name="atteste" type="checkbox" required> Je désigne cette personne pour récupérer ce véhicule. Je confirmerai la remise depuis mon compte ; le tiers présentera sa propre identité sur place.</label><p>Déclaration de recette, sans signature contractuelle. Une modification révoque tout code non utilisé.</p><button class="btn btn-primary" type="submit">Enregistrer le mandat de recette</button></form></details>';
+ const common={p_client:row.client_id,p_event:row.evenement};
+ const consume=body().querySelector('[data-consume]');if(consume)consume.onsubmit=async e=>{e.preventDefault();if(busy)return;const code=normalize(consume.elements.code.value);if(!valid(code)){status(message.FORMAT_INVALIDE);return;}if(!confirm('Confirmez-vous que les clés viennent d’être remises à la personne autorisée ?'))return;busy=true;const restore=disable(consume);try{const r=await rpc('saisir',{...common,p_code:code});if(!safe('client',tick))return;consume.elements.code.value='';status(resultText(r));if(['CONFIRME','DEJA_CONFIRME','BLOQUE','EXPIRE','DOSSIER_A_REVALIDER'].includes(r.code)){const next=await refresh('client',key(row),tick);if(safe('client',tick)&&next)renderClient(next,tick);}}
+ catch(e){if(safe('client',tick))status(e.message);}finally{busy=false;restore();}};
+ const mandate=body().querySelector('[data-mandat]');mandate.onsubmit=async e=>{e.preventDefault();if(busy)return;const args={...common,p_nom:mandate.elements.nom.value,p_atteste:mandate.elements.atteste.checked};busy=true;const restore=disable(mandate);try{const r=await rpc('mandater',args);if(!safe('client',tick))return;status(resultText(r));const next=await refresh('client',key(row),tick);if(safe('client',tick)&&next)renderClient(next,tick);}catch(e){if(safe('client',tick))status(e.message);}finally{busy=false;restore();}};
+ const revoke=body().querySelector('[data-revoke]');if(revoke)revoke.onclick=async()=>{if(busy||!confirm('Révoquer cette autorisation ? Le code non utilisé sera également révoqué.'))return;busy=true;try{const r=await rpc('revoquer',common);if(!safe('client',tick))return;status(resultText(r));const next=await refresh('client',key(row),tick);if(safe('client',tick)&&next)renderClient(next,tick);}catch(e){if(safe('client',tick))status(e.message);}finally{busy=false;}};
+}
+async function openClient(k){if(role()!=='client')return;let r=clientData.get(k);if(!r)return;const tick=begin('Votre remise de véhicule',r);r=await refresh('client',k,tick);if(safe('client',tick)){if(r)renderClient(r,tick);else status('Cette remise n’est plus disponible.');}}
+root.HCRemiseStockageCode={...api,loadAdmin:()=>load('admin'),loadClient:()=>load('client'),adminButton:r=>adminButton(r,adminData),clientPanel:()=>clientPanel([...clientData.values()]),openAdmin,openClient};
+window.addEventListener('hc-session-fermee',()=>{close();adminData.clear();clientData.clear();});
+})(typeof window==='object'?window:globalThis);
+
+}
+</script>
 <script src="assets/hc-stockage-prolongation-v1.js"></script>
+<!-- Fallback exact du module assets/hc-stockage-prolongation-v1.js si la requête d'asset n'a pas abouti. -->
+<script>
+if(!window.HCStockageProlongation){
+/* Prolongation de stockage direct — candidat recette, aucun paiement ni envoi. */
+(function(root){
+'use strict';
+const textDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)?d.split('-').reverse().join('/'):String(d||'');
+const money=c=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(Number(c||0)/100);
+const LABEL={proposee:'En attente de votre décision',acceptee:'Acceptée · couverture et nouvelle date à confirmer',refusee:'Refusée',retiree:'Retirée',planifiee:'Nouvelle date confirmée'};
+function cents(raw){if(typeof raw!=='string'||!/^\d{1,6}(?:[.,]\d{1,2})?$/.test(raw.trim()))return null;const p=raw.trim().replace(',','.').split('.');const n=Number(p[0])*100+Number((p[1]||'').padEnd(2,'0'));return Number.isSafeInteger(n)&&n<=10000000?n:null;}
+function valid(d,h,c){return /^\d{4}-\d{2}-\d{2}$/.test(d||'')&&/^([01]\d|2[0-3]):[0-5]\d$/.test(h||'')&&Number.isInteger(c)&&c>=0&&c<=10000000;}
+if(typeof module==='object'&&module.exports){module.exports={cents,valid,textDate,money,LABEL};return;}
+let epoch=0,rappels=new Set();
+function E(t,s){const e=document.createElement(t);if(s)e.textContent=s;return e;}
+function btn(label,fn,secondary=false){const b=E('button',label);b.type='button';b.className='btn btn-sm '+(secondary?'btn-outline':'btn-primary');b.addEventListener('click',fn);return b;}
+function field(label,type){const l=E('label',label+' '),i=E('input');i.type=type;i.required=true;i.style.cssText='display:block;width:100%;margin:4px 0 10px';l.append(i);return [l,i];}
+async function rpc(name,args){let r=await sbAuth.rpc('hc_stockage_prolongation_'+name+'_v1',args);if(r.error)throw new Error('Prolongation momentanément indisponible.');return r.data;}
+function notice(code){return ({PROPOSEE:'Proposition enregistrée.',DECISION_ENREGISTREE:'Décision enregistrée. Aucune somme prélevée.',DEJA_ENREGISTREE:'Décision déjà enregistrée.',RETIREE:'Proposition retirée.',PROPOSITION_EN_COURS:'Une proposition est déjà en cours.',PROPOSITION_INVALIDE:'Vérifiez la date, l’heure et le supplément.',HEURE_A_REVOIR:'Choisissez un autre créneau.',PROPOSITION_A_RECONTROLER:'Le dossier a changé ; actualisez.',DOSSIER_A_RECONTROLER:'Le dossier a changé ; actualisez.',PROPOSITION_CADUQUE:'Proposition caduque.',RECETTE_FERMEE:'Recette fermée.'})[code]||'Action non enregistrée. Actualisez le dossier.';}
+function draw(section,data,admin,refresh){
+ if(data.code==='HORS_SCOPE'){section.remove();return;} section.replaceChildren(E('h4','Prolongation du stockage'));
+ const status=E('p');status.setAttribute('role','status');
+ section.append(E('small','Recette · aucun paiement automatique'),status);
+ if(data.code==='OK'){section.append(E('p','Fin du stockage actuellement prévue : '+textDate(data.date_fin)+' à '+data.heure_fin+'.'));if(data.rappel)section.append(E('p','Échéance dans les prochaines 24 heures. Contactez HelixCar si une prolongation est nécessaire.'));}
+ else section.append(E('p','Dossier à vérifier avant toute modification du planning.'));
+ const history=Array.isArray(data.historique)?data.historique:[];
+ async function run(b,fn){b.disabled=true;try{const result=await fn();status.textContent=notice(result?.code);await refresh();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}}
+ for(const p of history){
+   const f=E('div');f.style.cssText='margin-top:10px;padding:12px;border:1px solid #d5e0eb;border-radius:10px';
+   f.append(E('strong',LABEL[p.etat]||p.etat),E('p','Date demandée : '+textDate(p.date_apres)+' à '+p.heure_apres+' · Supplément total : '+money(p.montant_centimes)),E('p',p.texte));
+   if(p.etat==='acceptee')f.append(E('p','Prolongation acceptée. Date non encore effective : preuve de couverture complémentaire et synchronisation planning à valider.'));
+   if(data.code==='OK'&&data.scope_ouvert&&p.etat==='proposee'){
+     if(admin){const reason=E('textarea');reason.placeholder='Motif du retrait de la proposition';reason.maxLength=300;f.append(reason);
+       const b=btn('Retirer la proposition',()=>run(b,()=>rpc('retirer',{p_id:p.id,p_motif:reason.value})),true);f.append(b);}
+     else{const check=E('input');check.type='checkbox';const label=E('label',' J’ai lu la proposition et son supplément.');label.prepend(check);const a=btn('Accepter la prolongation',()=>run(a,()=>rpc('decider',{p_id:p.id,p_decision:'acceptee',p_version_texte:p.version_texte,p_empreinte:p.empreinte})));a.disabled=true;check.onchange=()=>a.disabled=!check.checked;
+       const r=btn('Refuser',()=>run(r,()=>rpc('decider',{p_id:p.id,p_decision:'refusee',p_version_texte:p.version_texte,p_empreinte:p.empreinte})),true);f.append(label,E('br'),a,r);}
+   }
+   section.append(f);
+ }
+ if(admin&&data.code==='OK'&&data.scope_ouvert&&!history.some(p=>['proposee','acceptee'].includes(p.etat))){
+  const [dl,d]=field('Nouvelle date','date'),[hl,h]=field('Nouvelle heure','time'),[cl,c]=field('Supplément total TTC en EUR','text');c.inputMode='decimal';c.placeholder='0,00';h.value=data.heure_fin;d.min=data.date_fin;
+  section.append(dl,hl,cl);
+  const b=btn('Préparer la proposition',()=>{let n=cents(c.value);if(!valid(d.value,h.value,n)){status.textContent='Vérifiez la date, l’heure et le montant.';return;}run(b,()=>rpc('proposer',{p_client_id:data.client_id,p_empreinte:data.empreinte,p_date:d.value,p_heure:h.value,p_montant_centimes:n}));});
+  section.append(b,E('p','L’acceptation ne déclenche ni encaissement ni changement automatique des rendez-vous.'));
+ }
+}
+async function mount(id,container,admin){if(!container||!id||container.querySelector('[data-hc-stockage-prolongation]'))return;
+ const t=epoch,section=E('section');section.dataset.hcStockageProlongation=id;section.style.cssText='margin-top:12px;padding:14px;border:1px solid #d5e0eb;border-radius:10px';container.append(section);
+ async function refresh(){try{const d=await rpc('lire',{p_client_id:id});if(t!==epoch||!section.isConnected)return;draw(section,d,admin,refresh);}catch(e){if(section.isConnected&&t===epoch)section.remove();}}
+ await refresh();
+}
+root.HCStockageProlongation={
+ async planningLoad(){const t=epoch;try{const d=await rpc('rappels',{});if(t===epoch)rappels=new Set((Array.isArray(d)?d:[]).map(x=>String(x.evenement)));}catch{if(t===epoch)rappels.clear();}},
+ planningBadge(row){return row?.clientPassage&&row?.plan?.kind==='apres_stockage'&&rappels.has(String(row.id))?'<p class="hc-planning-warning">Fin du stockage dans les prochaines 24 heures. Vérifier si une prolongation est nécessaire.</p>':'';},
+ async client(demandes,zone){if(currentRole!=='client')return;for(const d of demandes||[]){if(d.type_service!=='stockage')continue;const card=Array.from(zone.querySelectorAll('article[data-demande]')).find(el=>el.dataset.demande===String(d.id));if(card)await mount(d.id,card,false);}},
+ async admin(d,zone){if(currentRole!=='admin'||d?.type_service!=='stockage')return;await mount(d.id,zone,true);}};
+root.addEventListener('hc-session-fermee',()=>{epoch++;rappels.clear();document.querySelectorAll('[data-hc-stockage-prolongation]').forEach(e=>e.remove());});
+})(typeof window==='object'?window:globalThis);
+
+}
+</script>
 <script src="assets/planning-helixcar.js"></script>
+<!-- Fallback exact du module assets/planning-helixcar.js si la requête d'asset n'a pas abouti. -->
+<script>
+if(!window.HCPlanning){
+/* Planning manuel privé : réceptions et remises de clés chez HelixCar. */
+(function(){
+'use strict';
+const C=HCPlanningCalcul,esc=v=>escapeHtml(String(v??''));
+let rows=[],records=new Map(),retourRecords=new Map(),ticket=0,busy=false,loading=false;
+const panel=()=>document.getElementById('hc-planning-list');
+const fmt=v=>v?String(v).replace(/(\d{4})-(\d{2})-(\d{2})T?(\d{2}:\d{2})?.*/,(_,y,m,d,h)=>`${d}/${m}/${y}${h?' à '+h:''}`):'À fixer';
+const minute=v=>String(v||'').replace(' ','T').slice(0,16);
+const hasTime=r=>/T\d{2}:\d{2}/.test(schedule(r.plan)||'');
+const schedule=p=>p.kind==='retour_reception'?p.retour_reception:p.kind==='retour_remise'?p.retour_remise:p.kind==='avant_stockage'?p.mission.date_livraison:p.mission.date_prise_en_charge;
+// Les horaires enregistrés sont des heures civiles du point HelixCar (Paris).
+const parisClock=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const eventTime=r=>schedule(r.plan)||records.get(r.id)?.horaire_confirme||r.plan.date_debut||'';
+function past(r){
+ const value=minute(eventTime(r));
+ if(!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(value))return false;
+ const parts=Object.fromEntries(parisClock.formatToParts(new Date()).map(p=>[p.type,p.value]));
+ const now=parts.year+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute;
+ return (value.length===10?value+'T23:59':value)<now;
+}
+const isArchived=r=>(records.get(r.id)?.cles_reponse!=null)||!!records.get(r.id)?.cles_effectuees_le||past(r);
+function archiveKeys(r){
+ const s=records.get(r.id)||{},answer=s.cles_reponse??(s.cles_effectuees_le?true:null);
+ const incoming=['avant_stockage','retour_reception'].includes(r.plan.kind);
+ return '<div class="hc-planning-cles"><span>'+(incoming?'Clés reçues ?':'Clés remises ?')+'</span>'+[true,false].map(value=>'<button type="button" class="btn '+(answer===value?'btn-primary':'btn-outline')+'" data-planning-action="'+(value?'archive_oui':'archive_non')+'" aria-pressed="'+(answer===value)+'">'+(value?'Oui':'Non')+'</button>').join('')+'</div>';
+}
+async function action(id,kind){
+ const event=rows.find(x=>x.id===id);
+ if(event&&isArchived(event))throw Error('Rendez-vous archivé : consultation uniquement.');
+ if(event?.returnEvent){
+  const response=await sbAuth.rpc('action_restitution_helixcar',{p_preparation_id:event.baseId,p_action:kind,p_revision:retourRecords.get(event.baseId)?.revision||0});
+  if(response.error)throw Error(response.error.message);
+  retourRecords.set(event.baseId,response.data);syncRetourStates();return response.data;
+ }
+ const r=records.get(id),response=await sbAuth.rpc('action_planning_helixcar',{p_preparation_id:id,p_action:kind,p_revision:r?.revision||0});
+ if(response.error)throw Error(response.error.message);records.set(id,response.data);return response.data;
+}
+function syncRetourStates(){
+ for(const row of rows.filter(r=>r.returnEvent)){
+  const r=retourRecords.get(row.baseId)||{},incoming=row.plan.kind==='retour_reception';
+  records.set(row.id,{cles_reponse:incoming?r.reception_reponse:r.remise_reponse,horaire_confirme:incoming?r.reception_confirmee:r.remise_confirmee,cles_effectuees_le:incoming?r.reception_effectuee_le:r.remise_effectuee_le});
+ }
+}
+function returnRows(data){
+ return data.filter(r=>r.plan?.retour_helixcar&&r.plan?.mission?.restitution&&!['annule','annulee'].includes(r.missions?.statut)).flatMap(r=>(r.plan.retour_helixcar.transfert?['retour_reception']:['retour_reception','retour_remise']).map(kind=>({...r,id:r.id+':'+kind,baseId:r.id,returnEvent:true,plan:{...r.plan,kind}})));
+}
+function returnCard(r){
+ const p=r.plan,incoming=p.kind==='retour_reception',state=retourRecords.get(r.baseId)||{},s=records.get(r.id)||{},time=schedule(p);
+ const confirmed=s.horaire_confirme&&minute(s.horaire_confirme)===minute(time);
+ const who=r.missions?.convoyeurs,d=p.retour_helixcar.demande||{};
+ const person=incoming?(who?[who.prenom,who.nom].filter(Boolean).join(' '):'Convoyeur à attribuer'):(d.contact||'Client');
+ const status=p.retour_helixcar.transfert?(state.reception_effectuee_le?'Chez HelixCar — prochaine livraison dans une mission séparée':'En attente du retour à Noisy'):state.remise_effectuee_le?'Véhicule remis au client':state.reception_effectuee_le?'Chez HelixCar — en attente de récupération client':'En attente de réception du convoyeur';
+ const other=rows.find(x=>x.baseId===r.baseId&&x.id!==r.id);
+ const conflict=!!time&&!isArchived(r)&&rows.some(x=>{
+  const otherState=records.get(x.id);if(x.id===r.id||!eventTime(x)||otherState?.cles_effectuees_le)return false;
+  try{return C.overlap(C.slot(p.kind,time.slice(0,16)),C.slot(x.plan.kind,eventTime(x).slice(0,16)));}catch{return false;}
+ });
+ return '<article class="card hc-planning-card" data-planning-id="'+esc(r.id)+'"><div class="card-header"><div><span class="badge">'+esc((isArchived(r)?'Archivé · ':past(r)?'À régulariser · ':'')+(incoming?'Réception — convoyeur → HelixCar':'Remise — HelixCar → client'))+'</span><h3>'+esc(p.mission.restit_marque_modele||'Véhicule récupéré')+' · '+esc(p.mission.restit_immatriculation||'Immatriculation à compléter')+'</h3><p>'+esc(r.clients?.numero_client||'Dossier')+' · '+esc(person)+'</p></div><strong>'+esc(fmt(time))+'</strong></div><p>'+esc(C.POINT)+'</p><p><strong>'+esc(status)+'</strong></p><p>'+esc(incoming?'Vous réceptionnez le véhicule et les clés du convoyeur.':'Vous remettez le véhicule et les clés au client.')+'</p><p>'+esc(p.retour_helixcar.transfert?'Départ du prochain convoyeur : ':incoming?'Récupération client prévue : ':'Réception du convoyeur prévue : ')+esc(fmt(p.retour_helixcar.transfert?p.retour_remise:other&&schedule(other.plan)))+'</p>'
+ +(conflict?'<p class="hc-planning-warning">Un autre rendez-vous chevauche ces 20 minutes de remise.</p>':'')
+ +(!incoming?'<p>Rendez-vous souhaité : '+esc(C.retourDemande(p).replace(/(\d{4})-(\d{2})-(\d{2})/g,'$3/$2/$1'))+' · '+esc(d.telephone||'Téléphone à compléter')+'</p>':'')
+ +'<p>'+(s.cles_effectuees_le?'Effectué le '+esc(_dvDateHeure(s.cles_effectuees_le)):confirmed?'Horaire confirmé':'Horaire à confirmer')+'</p><div class="hc-prep-toolbar"><button type="button" class="btn btn-outline" data-planning-action="ouvrir">Consulter la mission</button>'
+ +(!isArchived(r)?'<button type="button" class="btn btn-primary" data-planning-action="'+(incoming?'confirmer_reception':'confirmer_remise')+'"'+(!time||(!incoming&&!state.reception_confirmee)?' disabled':'')+'>'+(confirmed?'Horaire confirmé':'Confirmer cet horaire')+'</button><button type="button" class="btn btn-outline" data-planning-action="modifier">Modifier l’horaire</button><div class="hc-planning-cles"><span>'+(incoming?'Clés reçues ?':'Clés remises ?')+'</span><button type="button" class="btn btn-outline" data-planning-action="'+(incoming?'recevoir':'remettre')+'">Oui</button><button type="button" class="btn btn-outline" data-planning-action="non" aria-pressed="true">Non</button></div>':'')
+ +'</div>'+(isArchived(r)?archiveKeys(r):'')+(window.HCEdlStockage?.button(r)||'')+(window.HCRemiseStockageCode?.adminButton(r)||'')+'<p class="hc-planning-feedback" role="status"></p></article>';
+}
+// Les passages clients proviennent de la demande, sans mission artificielle.
+function clientRows(clients){
+ const result=[];
+ for(const c of clients){
+  if(c.type_service!=='stockage'||['annule','annulee'].includes(c.statut)||!(c.devis||[]).some(d=>d.paiement_statut==='paye'&&!['annule','annulee','refuse'].includes(d.statut)))continue;
+  const vehicles=c.vehicules?.length?c.vehicules:[{id:'principal',marque_modele:c.marque_modele,immatriculation:c.immatriculation}];
+  const multi=Number(c.nb_vehicules||c.stockage_nb_vehicules||vehicles.length)>1;
+  for(const v of vehicles){
+   const inbound=['depot_client','client'].includes(c.stockage_acheminement);
+   const outbound=v.livraison_apres_stockage===false||(v.livraison_apres_stockage!==true&&['recuperation_client','client'].includes(c.stockage_sortie));
+   for(const [kind,active,date,hour] of [
+    ['avant_stockage',inbound,c.stockage_date_debut,c.stockage_heure_entree],
+    ['apres_stockage',outbound,c.stockage_date_fin,multi?v.heure_recuperation_client:c.stockage_heure_sortie]
+   ]){
+    if(!active)continue;
+    const incoming=kind==='avant_stockage',time=date?(date+(hour?'T'+hour.slice(0,5):'')):null;
+    result.push({id:'client:'+c.id+':'+v.id+':'+kind,client_id:c.id,clientPassage:true,phone:c.telephone,person:[c.prenom,c.nom].filter(Boolean).join(' ')||c.societe||'Client',clients:{numero_client:c.numero_client},plan:{kind,date_debut:date,mission:{marque_modele:v.marque_modele,immatriculation:v.immatriculation,date_livraison:incoming?time:null,date_prise_en_charge:incoming?null:time,adresse_depart:incoming?'Client':C.POINT,adresse_arrivee:incoming?C.POINT:'Client'}}});
+   }
+  }
+ }
+ return result;
+}
+async function load(){
+ if(busy||loading)return;
+ loading=true;
+ const cycle=window.HCSync?window.HCSync.capture():null;
+ const current=++ticket;
+ if(!panel().hasChildNodes())panel().textContent='Chargement du planning…';
+ try{
+  if(_hcNavigationRole!=='admin')return;
+  if(window.HCRetards)await window.HCRetards.loadAdmin();
+  if(window.HCEdlStockage)await window.HCEdlStockage.load();
+  if(window.HCRemiseStockageCode)await window.HCRemiseStockageCode.loadAdmin();
+  if(window.HCStockageProlongation)await window.HCStockageProlongation.planningLoad();
+  const [data,states,clients,returns,passageStates]=await Promise.all([sbFetchToutePage('preparations_missions?select=id,client_id,cle,empreinte,plan,mission_id,clients(numero_client),missions!preparations_missions_mission_id_fkey(reference_courte,reference,statut,convoyeurs!missions_convoyeur_id_fkey(prenom,nom))&order=updated_at.desc'),sbFetchToutePage('planning_helixcar?select=*'),sbFetchToutePage('clients?select=*,vehicules(id,marque_modele,immatriculation,livraison_apres_stockage,heure_recuperation_client),devis(statut,paiement_statut)&type_service=eq.stockage&order=created_at.desc'),sbFetchToutePage('planning_restitutions?select=*'),sbFetchToutePage('planning_passages_clients?select=*')]);
+  if(current!==ticket||_hcNavigationRole!=='admin')return;
+  const candidates=data.filter(r=>['avant_stockage','apres_stockage'].includes(r.plan?.kind)&&!['annule','annulee'].includes(r.missions?.statut));
+  const passages=clientRows(clients),retours=returnRows(data),ids=[...new Set([...candidates,...passages,...retours].map(r=>r.client_id))],ready=new Set(),currentKeys=new Map();
+  // Même contrôle serveur que l'ouverture de la préparation : paiement,
+  // informations fournies/validées, aucune correction en attente.
+  for(let i=0;i<ids.length;i+=20){
+   const batch=ids.slice(i,i+20);
+   const response=await sbAuth.rpc('hc_sources_planning_v159',{p_client_ids:batch});
+   if(response.error)throw Error('La vérification des dossiers reste à effectuer. Réessayez.');
+   if(!Array.isArray(response.data)||response.data.length!==batch.length)throw Error('Réponse de vérification indisponible.');
+   const seen=new Set();
+   for(const result of response.data){
+    const id=result.client_id;
+    if(!batch.includes(id)||seen.has(id)||typeof result.ready!=='boolean')throw Error('Réponse de vérification indisponible.');
+    seen.add(id);
+    if(!result.ready)continue;
+    const source=result.source;
+    if(!source?.client||!Array.isArray(source.vehicules))throw Error('Réponse de vérification indisponible.');
+    const plans=HCPreparation.preservePublished(HCPreparation.build(source.client,source.vehicules,source.point_remise),source.brouillons||[]);
+    if(plans.some(p=>p.missing?.length))continue;
+    currentKeys.set(id,new Set(plans.map(p=>p.key)));
+    ready.add(id);
+   }
+   if(current!==ticket||_hcNavigationRole!=='admin')return;
+  }
+  if(window.HCSync&&!window.HCSync.safe(cycle))return;
+  rows=[...candidates,...passages,...retours].filter(r=>ready.has(r.client_id)&&(r.returnEvent||hasTime(r))&&(r.clientPassage||r.mission_id||currentKeys.get(r.client_id)?.has(r.cle||r.plan.key)));records=new Map(states.map(r=>[r.preparation_id,r]));retourRecords=new Map(returns.map(r=>[r.preparation_id,r]));passageStates.forEach(r=>records.set(r.evenement,r));syncRetourStates();render();
+ }catch(e){if(current===ticket){rows=[];records.clear();retourRecords.clear();panel().textContent='Le planning reste à actualiser. '+e.message;delete panel().dataset.contenu;}}finally{loading=false;}
+}
+function setContent(html){if(panel().dataset.contenu!==html){panel().innerHTML=html;panel().dataset.contenu=html;}}
+function render(){
+ const day=document.getElementById('hc-planning-day').value;
+ const kind=document.getElementById('hc-planning-kind').value;
+ const archived=document.getElementById('hc-planning-state').value==='archives';
+ const list=rows.filter(r=>isArchived(r)===archived&&(!day||eventTime(r).slice(0,10)===day)&&(!kind||r.plan.kind===kind||(kind==='avant_stockage'&&r.plan.kind==='retour_reception')||(kind==='apres_stockage'&&r.plan.kind==='retour_remise')));
+ list.sort((a,b)=>(archived?-1:1)*String(eventTime(a)).localeCompare(String(eventTime(b))));
+ if(!list.length){setContent(archived?'<div class="card">Aucun rendez-vous archivé pour cette sélection.</div>':'<div class="card">Aucun rendez-vous à venir pour cette sélection. Les rendez-vous clôturés ou dont la date est dépassée sont disponibles dans Archives.</div>');return;}
+ setContent(list.map(r=>{
+  if(r.returnEvent)return returnCard(r);
+  const p=r.plan,s=records.get(r.id),inbound=p.kind==='avant_stockage',time=schedule(p);
+  if(r.clientPassage)return '<article class="card hc-planning-card" data-planning-id="'+esc(r.id)+'"><div class="card-header"><div><span class="badge">'+(s?.cles_effectuees_le?'Archivé · Clés confirmées':isArchived(r)?'Archivé · Clés non confirmées':past(r)?'À régulariser · Rendez-vous client passé':(inbound?'À réceptionner · Client':'À remettre · Client'))+'</span><h3>'+esc(p.mission.marque_modele||'Véhicule à préciser')+' · '+esc(p.mission.immatriculation||'Immatriculation à compléter')+'</h3><p>'+esc(r.clients.numero_client||'Dossier')+' · '+esc(r.person)+'</p></div><strong>'+esc(fmt(time))+(time&&!time.includes('T')?' · Heure à préciser':'')+'</strong></div><p>'+esc(C.POINT)+'</p><p><strong>'+(inbound?'Le client vous apporte le véhicule.':'Le client vient récupérer le véhicule auprès de vous.')+'</strong></p><p>Horaire communiqué par le client.</p><details class="hc-prep-private"><summary>Coordonnées du client</summary><p>'+esc(r.person)+' · '+esc(r.phone||'Téléphone non renseigné')+'</p></details>'+(!isArchived(r)?'<div class="hc-prep-toolbar"><span>'+(inbound?'Clés reçues ?':'Clés remises ?')+'</span><button class="btn btn-outline" data-planning-action="cles_client">Oui</button><button class="btn btn-outline" data-planning-action="non">Non</button></div>':'')+(isArchived(r)?archiveKeys(r):'')+(window.HCEdlStockage?.button(r)||'')+(window.HCRemiseStockageCode?.adminButton(r)||'')+(window.HCStockageProlongation?.planningBadge(r)||'')+'<p class="hc-planning-feedback" role="status"></p></article>';
+  const stale=s?.horaire_confirme&&(s.empreinte_confirmee!==r.empreinte||minute(s.horaire_confirme)!==minute(time));
+  const collisions=!!time&&!isArchived(r)&&rows.some(other=>{
+   const o=records.get(other.id);if(other.id===r.id||!eventTime(other)||o?.cles_effectuees_le)return false;
+   try{return C.overlap(C.slot(p.kind,time.slice(0,16)),C.slot(other.plan.kind,eventTime(other).slice(0,16)));}catch{return false;}
+  });
+  const guide=C.guidance(p);
+  const who=r.missions?.convoyeurs,partner=who?[who.prenom,who.nom].filter(Boolean).join(' '):'Partenaire à attribuer';
+  return '<article class="card hc-planning-card" data-planning-id="'+esc(r.id)+'"><div class="card-header"><div><span class="badge">'+(s?.cles_effectuees_le?(inbound?'Archivé · Clés reçues':'Archivé · Clés remises'):isArchived(r)?'Archivé · Clés non confirmées':past(r)?'À régulariser · Clés non confirmées':(inbound?'À réceptionner':'À remettre'))+'</span><h3>'+esc(p.mission.marque_modele||'Véhicule')+' · '+esc(p.mission.immatriculation||'Immatriculation à compléter')+'</h3><p>'+esc(r.missions?.reference_courte||r.missions?.reference||r.clients?.numero_client||'Dossier')+' · '+esc(partner)+'</p></div><strong>'+esc(fmt(s?.horaire_confirme||time))+'</strong></div>'
+  +'<div class="hc-planning-estimate"><p><strong>'+esc(guide.label)+' :</strong> '+esc(guide.when.replace(/(\d{4})-(\d{2})-(\d{2})/g,'$3/$2/$1'))+'</p><p>'+esc(guide.address)+'</p><p><strong>'+esc(guide.target)+' :</strong> '+esc(fmt(time))+'</p><p>'+esc(C.POINT)+'</p><p><strong>Prévoir 45 minutes de battement.</strong> '+esc(guide.rule)+'</p></div>'
+  +'<p>'+(past(r)&&!s?.cles_effectuees_le?'Rendez-vous passé · remise des clés non confirmée':s?.cles_effectuees_le?'Clés '+(inbound?'reçues':'remises')+' le '+esc(_dvDateHeure(s.cles_effectuees_le)):s?.horaire_confirme?'Horaire confirmé':time?'Horaire à confirmer':inbound?'Votre heure de réception reste à fixer':'Votre heure de remise au convoyeur reste à fixer')+'</p>'
+  +(stale&&!isArchived(r)?'<p class="hc-planning-warning">La préparation a changé depuis la confirmation. Vérifiez le rendez-vous.</p>':'')
+  +(collisions?'<p class="hc-planning-warning">Un autre rendez-vous chevauche ces 20 minutes de remise.</p>':'')
+  +'<p><strong>'+ (inbound?'Votre intervention : réceptionner le véhicule au point HelixCar.':'Votre intervention : remettre le véhicule au convoyeur au point HelixCar.')+'</strong></p>'
+  +'<div class="hc-prep-toolbar"><button type="button" class="btn btn-outline" data-planning-action="ouvrir">Consulter la mission</button>'
+  +(!isArchived(r)?'<button type="button" class="btn btn-primary" data-planning-action="confirmer"'+(!time?' disabled':'')+'>'+(s?.horaire_confirme&&!stale?'Horaire confirmé':'Confirmer cet horaire')+'</button><button type="button" class="btn btn-outline" data-planning-action="modifier">Modifier l’horaire</button><div class="hc-planning-cles"><span>'+(inbound?'Clés reçues ?':'Clés remises ?')+'</span><button type="button" class="btn btn-outline" data-planning-action="cles">Oui</button><button type="button" class="btn btn-outline" data-planning-action="non" aria-pressed="true">Non</button></div>':'')+'</div>'+(isArchived(r)?archiveKeys(r):'')+(window.HCEdlStockage?.button(r)||'')+(window.HCRemiseStockageCode?.adminButton(r)||'')+'<p class="hc-planning-feedback" role="status"></p></article>';
+ }).join(''));
+}
+// The existing storage keys action routes an explicitly scoped recipe to
+// its server-side proof. No fallback on an error or closed recipe.
+async function traiterPassageRecette(r,answer,out){
+ const scope=await sbAuth.rpc('hc_stockage_recette_eligibilite_v97',{p_client_id:r.client_id});
+ if(scope.error)throw Error('Vérification du circuit de stockage indisponible. Actualisez le planning.');
+ const c=scope.data||{};
+ if(c.code==='NON_CIBLE')return false;
+ if(c.code==='RECETTE_CLOTUREE')throw Error('Cette recette est clôturée. Les passages validés restent consultables.');
+ if(c.code!=='RECETTE'||!c.devis_id)throw Error('Le circuit de recette doit être vérifié avant de confirmer les clés.');
+ if(!answer){out.textContent='Passage non confirmé. Aucune récompense déclenchée.';return true;}
+ const result=await sbAuth.rpc('hc_confirmer_stockage_recette_v97',{p_devis_id:c.devis_id,p_evenement:r.id});
+ if(result.error)throw Error('Confirmation du passage indisponible. Actualisez le planning.');
+ const code=result.data?.code;
+ const messages={PASSAGE_FUTUR:'Ce rendez-vous n’a pas encore eu lieu. Aucune clé ni récompense enregistrée.',DEPOT_NON_CONFIRME:'Confirmez d’abord la réception du véhicule.',DOSSIER_NON_VALIDE:'Le dossier doit être validé à nouveau.',PASSAGE_EXISTANT_A_RECONTROLER:'Une ancienne remise doit être contrôlée avant de poursuivre.',PREUVE_A_RECONTROLER:'Le justificatif de ce passage doit être contrôlé.'};
+ if(!['PASSAGE_CONFIRME','STOCKAGE_TERMINE','DEJA_CONFIRME'].includes(code))throw Error(messages[code]||'Le passage n’a pas été confirmé par le serveur.');
+ const state=await sbAuth.from('planning_passages_clients').select('*').eq('evenement',r.id).eq('client_id',r.client_id).single();
+ if(state.error||!state.data)throw Error('Passage enregistré. Actualisez pour voir son nouvel état.');
+ records.set(r.id,state.data);render();
+ return true;
+}
+const section=document.getElementById('page-admin-planning');
+section.addEventListener('change',e=>{if(e.target.matches('#hc-planning-day,#hc-planning-kind,#hc-planning-state'))render();});
+section.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;if(b.id==='hc-planning-refresh'){await load();return;}
+ const card=b.closest('[data-planning-id]'),r=rows.find(x=>x.id===card?.dataset.planningId);if(!r)return;
+ if(busy)return;busy=true;++ticket;
+ const out=card.querySelector('.hc-planning-feedback');b.disabled=true;if(b.dataset.planningAction!=='enregistrer')out.textContent='';
+ try{
+  const kind=b.dataset.planningAction;
+  if(kind==='code_stockage'){if(!window.HCRemiseStockageCode)throw Error('Code de remise momentanément indisponible.');await window.HCRemiseStockageCode.openAdmin(r);return;}
+  if(kind==='edl_stockage'){if(!window.HCEdlStockage)throw Error('État des lieux momentanément indisponible.');await window.HCEdlStockage.open(r);return;}
+  if(kind==='ouvrir'){
+   if(r.mission_id)await HC_ACTIONS.ouvrirDetailsPreparation(r.mission_id);
+   else{
+    const dialog=document.getElementById('modal-preparation-detail');dialog.querySelector('.hc-prep-detail-body').innerHTML=hcPreparationCarteOpportunite({preparation_annonce:HCPreparation.publicData(r.plan)},{detailsOnly:true});openModal('preparation-detail');
+   }
+   return;
+  }
+  if(kind==='archive_oui'||kind==='archive_non'){
+   if(!isArchived(r))throw Error('Actualisez le planning avant de continuer.');
+   const answer=kind==='archive_oui';
+   if(!confirm('Enregistrer « '+(answer?'Oui':'Non')+' » pour les clés ?'))return;
+   if(r.clientPassage){
+    if(await traiterPassageRecette(r,answer,out))return;
+    const response=await sbAuth.from('planning_passages_clients').upsert({evenement:r.id,client_id:r.client_id,cles_reponse:answer,cles_effectuees_le:answer?new Date().toISOString():null,cles_effectuees_par:(await sbAuth.auth.getSession()).data.session.user.id}).select().single();
+    if(response.error)throw Error(response.error.message);records.set(r.id,response.data);
+   }else{
+    const response=await sbAuth.rpc('repondre_cles_archive',{p_preparation_id:r.baseId||r.id,p_etape:r.plan.kind,p_reponse:answer,p_revision:(r.returnEvent?retourRecords.get(r.baseId):records.get(r.id))?.revision||0});
+    if(response.error)throw Error(response.error.message);
+    if(r.returnEvent){retourRecords.set(r.baseId,response.data);syncRetourStates();}else records.set(r.id,response.data);
+   }
+   render();return;
+  }
+  if(isArchived(r)){out.textContent='Rendez-vous archivé : consultation uniquement.';return;}
+  if(kind==='modifier'){
+   out.innerHTML='<label>Nouvel horaire <input type="time" data-planning-hour value="'+esc(minute(schedule(r.plan)).slice(11))+'"></label> <button type="button" class="btn btn-primary" data-planning-action="enregistrer">Enregistrer</button>';return;
+  }
+  if(kind==='enregistrer'){
+   const hour=card.querySelector('[data-planning-hour]')?.value;
+   if(!/^\d{2}:\d{2}$/.test(hour||''))throw Error('Renseignez un horaire.');
+   const response=await sbAuth.rpc('modifier_horaire_helixcar',{p_preparation_id:r.baseId||r.id,p_etape:r.plan.kind,p_horaire:minute(schedule(r.plan)).slice(0,10)+'T'+hour,p_ancien:minute(schedule(r.plan))});
+   if(response.error)throw Error(response.error.message);
+   busy=false;await load();return;
+  }
+  if(kind==='cles_client'){
+   if(!confirm('Confirmer que la remise physique des clés a eu lieu ?'))return;
+   if(await traiterPassageRecette(r,true,out))return;
+   const response=await sbAuth.from('planning_passages_clients').insert({evenement:r.id,client_id:r.client_id}).select().single();
+   if(response.error)throw Error(response.error.message);records.set(r.id,response.data);render();return;
+  }
+  if(kind==='non'){out.textContent='Rendez-vous conservé à venir : les clés ne sont pas encore '+(r.plan.kind.includes('reception')||r.plan.kind==='avant_stockage'?'reçues.':'remises.');return;}
+  if(['cles','recevoir','remettre'].includes(kind)){
+   const s=records.get(r.id),time=schedule(r.plan);
+   if(!s?.horaire_confirme||minute(s.horaire_confirme)!==minute(time)||(!r.returnEvent&&s.empreinte_confirmee!==r.empreinte)){out.textContent='Confirmez d’abord l’horaire actuel, puis indiquez Oui pour les clés.';return;}
+  }
+  if(!confirm(['cles','recevoir','remettre'].includes(kind)?'Confirmer que la remise physique des clés a eu lieu ?':'Confirmer ce rendez-vous HelixCar ?'))return;
+  await action(r.id,kind);render();
+ }catch(err){out.textContent=err.message;}finally{b.disabled=false;busy=false;}
+});
+window.HCPlanning={load,action};
+window.chargerPlanningHelixCar=load;
+window.addEventListener('hc-session-fermee',()=>{++ticket;rows=[];records.clear();retourRecords.clear();panel().textContent='';delete panel().dataset.contenu;});
+})();
+
+}
+</script>
 <script src="assets/retards-convoyage.js"></script>
 <script src="assets/remuneration-estimation.js"></script>
 <script src="assets/mission-budget.js"></script>
@@ -16594,6 +17415,260 @@ function declencherChampFichier(id) {
 <script src="assets/admin-demandes-informations.js"></script>
 <script src="assets/planning-personnel.js"></script>
 <script src="assets/synchronisation-espaces.js"></script>
+<!-- Fallback exact du module assets/synchronisation-espaces.js si la requête d'asset n'a pas abouti. -->
+<script>
+if(!window.HCSync){
+/* Invalidation privée, regroupement des événements et protection des éditions. */
+(function () {
+  'use strict';
+  var session = null, channels = [], timer = null, debounce = null, running = false;
+  var context = null, epoch = 0, revision = 0, pending = false, currentPage = '';
+  var dirty = new Set(), details = new Map(), lastRun = 0;
+  var loaders = {
+    'admin-dashboard': ['chargerAccueilAdmin', 'chargerMissionsUnifiees'], 'admin-clients': ['chargerClientsAdmin'],
+    'admin-candidatures': ['loadCandidatures'], 'admin-professionnels': ['loadConvoyeursActifs'],
+    'admin-metiers': ['chargerValidationMetiers'],
+    'admin-planning': ['chargerPlanningHelixCar'],
+    'admin-operations': ['chargerMissionsUnifiees'], 'admin-missions': ['loadMissions'], 'admin-autres-missions': ['loadMissions'], 'admin-opportunites': ['loadOpportunitesAdmin'],
+    'admin-recompenses': ['loadRecompensesAdmin'], 'admin-facturation': ['loadFacturationAdmin'], 'admin-devis': ['loadDemandesDevis'],
+    'admin-infos': ['chargerCentreInformationsAdmin'], 'admin-recontact': ['loadRecontacts'],
+    'admin-acquisition': ['loadAcquisition'], 'admin-parametres': ['loadParametresAdmin'],
+    'client-dashboard': ['loadDemandesClient', 'loadFideliteCarte', 'loadMissionsResumeClient'],
+    'client-devis': ['hcChargerDevisClient'],
+    'client-planning': ['chargerPlanningClient'], 'client-missions': ['loadMissionsClient'], 'client-infos': ['loadInfosClient'],
+    'client-fidelite': ['loadFideliteClient'], 'client-notation': ['loadEvaluationsClient'],
+    'client-profil': ['hcSyncProfilClient'],
+    'convoyeur-dashboard': ['loadDashboardMissionsPreview', 'hcSyncStatsPartenaire'],
+    'convoyeur-planning': ['chargerPlanningConvoyeur'], 'convoyeur-missions': ['loadMissionsConvoyeur'],
+    'convoyeur-opportunites': ['loadOpportunitesPartenaire'],
+    'convoyeur-historique': ['loadHistoriqueConvoyeur'],
+    'convoyeur-facturation': ['loadFacturationConvoyeur'],
+    'convoyeur-profil': ['hcSyncProfilPartenaire']
+  };
+  function page() { var el = document.querySelector('.page.active'); return el && el.id.replace(/^page-/, ''); }
+  function role() { return typeof currentRole === 'string' ? currentRole : ''; }
+  function editing() {
+    var active = document.activeElement;
+    return dirty.has(page()) || !!document.querySelector('.modal-overlay.open,dialog[open]') ||
+      !!(active && active.matches('input,textarea,select,[contenteditable="true"],iframe')) ||
+      (typeof _adminInfosBusy !== 'undefined' && _adminInfosBusy) ||
+      (typeof _adminInfosCorrection !== 'undefined' && !!_adminInfosCorrection);
+  }
+  function visible() { return !document.hidden && navigator.onLine !== false && !!session && !!role(); }
+  function detailKey(el) {
+    var card = el.closest('[data-demande]'), group = el.closest('[data-groupe-demandes]');
+    return page() + ':' + (el.id || (card ? card.dataset.demande : group ? group.dataset.groupeDemandes : '') + ':' + el.className);
+  }
+  function rememberDetails() {
+    document.querySelectorAll('.page.active details').forEach(function (el) { details.set(detailKey(el), el.open); });
+  }
+  function restoreDetails() {
+    document.querySelectorAll('.page.active details').forEach(function (el) {
+      var key = detailKey(el); if (details.has(key) && el.open !== details.get(key)) el.open = details.get(key);
+    });
+  }
+  function safe(cycle) {
+    if (!cycle) return true;
+    var ok = visible() && cycle.epoch === epoch && cycle.page === page() && cycle.revision === revision && !editing();
+    if (!ok && cycle.epoch === epoch) pending = true;
+    return ok;
+  }
+  function plan() {
+    clearTimeout(timer);
+    if (visible()) timer = setTimeout(function () { request(0); }, 10000);
+  }
+  window.hcSyncProfilClient = async function () {
+    var cycle = context, rows = await chargerDemandesClient();
+    if (!safe(cycle)) return;
+    if (window._currentClient) {
+      window._currentClient.demandes = rows;
+      window._currentClient.profil = rows[0] || {};
+      loadProfilClient();
+    }
+  };
+  window.hcSyncProfilPartenaire = async function () {
+    var cycle = context, conv = window._currentConvoyeur;
+    if (!conv) return;
+    var res = await sbAuth.from('convoyeurs').select('*').eq('id', conv.id).single();
+    if (res.error || !res.data || !safe(cycle)) return;
+    window._currentConvoyeur = res.data;
+    remplirProfilConvoyeur(res.data);
+    if (typeof chargerMesBadges === 'function') await chargerMesBadges();
+  };
+  window.hcSyncStatsPartenaire = async function () {
+    var cycle = context, conv = window._currentConvoyeur;
+    if (!conv) return;
+    var res = await sbAuth.from('convoyeurs').select('id,note,nb_missions,km_total').eq('id', conv.id).single();
+    if (res.error || !res.data || !safe(cycle) || window._currentConvoyeur !== conv) return;
+    Object.assign(conv, res.data);
+    var km = document.getElementById('conv-stat-km');
+    if (km) km.textContent = (conv.km_total || 0).toLocaleString('fr-FR');
+  };
+  // Seuls ces textes dérivés peuvent changer dans une fiche ouverte.
+  async function syncStatsDossier() {
+    var target = document.getElementById('dossier-stats-note');
+    if (role() !== 'admin' || !target || !target.closest('.modal-overlay.open')) return;
+    var id = target.dataset.partenaireId, token = epoch, user = session && session.user.id;
+    if (!id) return;
+    var res = await sbAuth.from('convoyeurs').select('id,note,nb_missions,km_total').eq('id', id).single();
+    if (res.error || !res.data || !visible() || token !== epoch || role() !== 'admin' ||
+        !session || session.user.id !== user || document.getElementById('dossier-stats-note') !== target ||
+        !target.closest('.modal-overlay.open')) return;
+    var c = res.data;
+    function set(id, value) {
+      var el = document.getElementById(id);
+      if (el && el.textContent !== String(value)) el.textContent = value;
+    }
+    set('dossier-stats-km', (c.km_total || 0) + ' km');
+    // La moyenne exacte et le nombre de missions terminées proviennent de
+    // leurs lectures respectives, pas des agrégats historiques non filtrés.
+    // Ne pas reconstruire les sections pendant qu’un administrateur lit un avis.
+    if(typeof chargerAvisPartenaire==='function'&&!target.closest('.modal-overlay').querySelector('#dossier-avis-liste details[open]')) await chargerAvisPartenaire(id);
+    if(typeof chargerMissionsEffectueesPartenaire==='function'&&!target.closest('.modal-overlay').querySelector('#dossier-missions-liste details[open]')) await chargerMissionsEffectueesPartenaire(id);
+    if (window._convoyeursActifsData && window._convoyeursActifsData[id]) Object.assign(window._convoyeursActifsData[id], c);
+  }
+  async function refresh() {
+    clearTimeout(debounce); debounce = null;
+    if (!visible()) { pending = true; return; }
+    if (running) { pending = true; plan(); return; }
+    if (editing()) {
+      pending = true; running = true;
+      try { await syncStatsDossier(); } catch (e) { /* Nouvelle tentative au prochain signal. */ }
+      finally { running = false; plan(); }
+      return;
+    }
+    running = true; pending = false; lastRun = Date.now(); rememberDetails();
+    var cycle = { epoch: ++epoch, page: page(), revision: revision };
+    var scroll = { x: window.scrollX, y: window.scrollY }, scrollChanged = false;
+    function scrolled() { scrollChanged = true; }
+    window.addEventListener('scroll', scrolled, { passive: true });
+    try {
+      var tasks = [];
+      (loaders[cycle.page] || []).forEach(function (name) {
+        if (typeof window[name] !== 'function') return;
+        context = cycle;
+        try { tasks.push(Promise.resolve(window[name](true))); }
+        catch (e) { pending = true; }
+        finally { context = null; }
+      });
+      if (role() === 'admin') {
+        if (!['admin-dashboard','admin-infos'].includes(cycle.page) && typeof chargerCentreInformationsAdmin === 'function') tasks.push(chargerCentreInformationsAdmin(true));
+        if (typeof majCompteursMenuAdmin === 'function') tasks.push(majCompteursMenuAdmin());
+        if (typeof majBadgeDemandes === 'function') tasks.push(majBadgeDemandes(true));
+        if (typeof majBadgeCandidatures === 'function') tasks.push(majBadgeCandidatures());
+      }
+      if (['client','convoyeur'].includes(role()) && typeof window.hcCompteursParcours === 'function') tasks.push(window.hcCompteursParcours());
+      if (role() === 'convoyeur' && typeof chargerBadgesIdentite === 'function') tasks.push(chargerBadgesIdentite());
+      if (typeof verifierAccesPartenaireEnCours === 'function' && role() === 'convoyeur') tasks.push(verifierAccesPartenaireEnCours());
+      if (window.HCNotifications) tasks.push(window.HCNotifications.refresh());
+      await Promise.allSettled(tasks);
+      restoreDetails();
+      if (safe(cycle) && !scrollChanged && window.scrollY !== scroll.y) window.scrollTo(scroll.x, scroll.y);
+    } finally {
+      window.removeEventListener('scroll', scrolled);
+      running = false; plan();
+      if (pending && !editing() && visible()) request(1000);
+    }
+  }
+  function request(delay) {
+    pending = true;
+    if (!visible() || running) return;
+    clearTimeout(debounce);
+    debounce = setTimeout(refresh, delay == null ? 700 : delay);
+  }
+  function disconnect() {
+    clearTimeout(timer); clearTimeout(debounce); timer = debounce = null; ++epoch;
+    channels.forEach(function (c) { sbAuth.removeChannel(c); }); channels = [];
+  }
+  async function connect() {
+    disconnect();
+    if (!visible()) return;
+    if (!sbAuth.channel) { plan(); request(0); return; }
+    var expected = epoch;
+    try {
+      await sbAuth.realtime.setAuth(session.access_token);
+      if (expected !== epoch || !visible()) return;
+      var topics = ['hc:user:' + session.user.id];
+      if (role() === 'admin') topics.push('hc:admin');
+      if (role() === 'convoyeur') topics.push('hc:partenaires');
+      topics.forEach(function (topic) {
+        var channel = sbAuth.channel(topic, { config: { private: true } })
+          .on('broadcast', { event: 'changed' }, function () { request(); })
+          .subscribe(function (status) { if (status === 'SUBSCRIBED') request(); });
+        channels.push(channel);
+      });
+    } catch (e) { /* Le contrôle périodique prend le relais. */ }
+    plan(); request(0);
+  }
+  document.addEventListener('input', function (e) {
+    ++revision;
+    if (e.target.closest('.page.active') && !/recherche|filtre|search/i.test(e.target.id || '') && e.target.type !== 'search') dirty.add(page());
+  }, true);
+  document.addEventListener('change', function (e) {
+    ++revision;
+    if (e.target.closest('.page.active') && !/recherche|filtre|search/i.test(e.target.id || '')) dirty.add(page());
+  }, true);
+  document.addEventListener('toggle', function (e) { if (e.target.matches('details')) details.set(detailKey(e.target), e.target.open); }, true);
+  document.addEventListener('focusout', function () { if (pending) request(500); });
+  document.addEventListener('reset', function () { dirty.delete(page()); request(); }, true);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) disconnect(); else connect(); });
+  window.addEventListener('offline', disconnect);
+  window.addEventListener('online', connect);
+  window.addEventListener('pageshow', function (e) { if (e.persisted) connect(); });
+  window.addEventListener('pagehide', disconnect);
+  window.addEventListener('hc:page', function () { currentPage = page(); dirty.delete(currentPage); ++revision; rememberDetails(); if (pending) request(); });
+  window.addEventListener('hc:role-ready', connect);
+  new MutationObserver(function () {
+    restoreDetails();
+    if (pending && !editing() && !running && Date.now() - lastRun > 1000) request();
+  }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+
+  // Après une écriture réussie : relecture immédiate, sans toucher au résultat HTTP.
+  var originalFetch = window.fetch;
+  window.fetch = function (input, options) {
+    var url = typeof input === 'string' ? input : input && input.url || '';
+    var method = (options && options.method || input && input.method || 'GET').toUpperCase();
+    var isWrite = url.indexOf(SUPABASE_URL + '/') === 0 && method !== 'GET' && method !== 'OPTIONS' &&
+      (!url.includes('/rpc/') || /\/(evaluer|enregistrer|valider|corriger|soumettre|accepter|refuser|publier|postuler|annuler|supprimer|confirmer|modifier|finaliser|decider|repondre|mettre)/.test(url));
+    var startRevision = revision, startPage = page();
+    return originalFetch.apply(this, arguments).then(function (response) {
+      if (isWrite && response.ok) (response.status === 204 ? Promise.resolve(null) : response.clone().text().then(function (text) { return text.trim() ? JSON.parse(text) : null; })).then(function (body) {
+        if (body === 0 || body === false || (Array.isArray(body) && !body.length) || (body && (body.ok === false || body.error))) return;
+        if (startRevision === revision && startPage === page()) dirty.delete(startPage);
+        request(300);
+      }).catch(function () { request(300); });
+      return response;
+    });
+  };
+  window.HCSync = { capture: function () { return context; }, safe: safe, request: request, refresh: refresh,
+    navigation: function () { ++epoch; ++revision; } };
+  if (typeof sbAuth !== 'undefined' && sbAuth) {
+    sbAuth.auth.onAuthStateChange(function (event, next) {
+      setTimeout(function () {
+        if (!next) { session = null; dirty.clear(); details.clear(); disconnect(); return; }
+        var changed = !session || session.user.id !== next.user.id;
+        session = next;
+        if (changed) { dirty.clear(); details.clear(); }
+        connect();
+      }, 0);
+    });
+    sbAuth.auth.getSession().then(function (r) { if (!session) { session = r.data && r.data.session; connect(); } });
+  }
+  var topbar = document.querySelector('.topbar');
+  if (topbar) {
+    var button = document.createElement('button'); button.className = 'btn btn-sm btn-outline';
+    button.textContent = 'Actualiser'; button.title = 'Les données se mettent aussi à jour automatiquement';
+    button.addEventListener('click', function () { request(0); });
+    // Le titre et les actions passent sur deux lignes si nécessaire sur mobile.
+    topbar.style.flexWrap = 'wrap'; topbar.style.gap = '10px';
+    var actions = topbar.querySelector('.topbar-actions') || topbar;
+    actions.style.flexWrap = 'wrap';
+    actions.appendChild(button);
+  }
+})();
+
+}
+</script>
 <script>
 (function(){
   const refresh=[...document.querySelectorAll('.topbar-actions button')].find(b=>b.textContent.trim()==='Actualiser');
