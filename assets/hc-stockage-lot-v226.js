@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 let epoch=0,inboxVersion=0,focus=null,mailFocus=null;
+const clientRequests=new WeakMap(),clientDisplayed=new WeakMap();
 const el=(tag,text)=>{const a=document.createElement(tag);if(text)a.textContent=text;return a;};
 const date=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?d.split('-').reverse().join('/'):'—';
 const moment=(d,h)=>date(d)+' à '+(h||'—');
@@ -12,8 +13,14 @@ const actor=()=>window._dernierAuthUserTraite;
 const valid=(t,uid,role,host)=>epoch===t&&actor()===uid&&uid&&currentRole===role&&host.isConnected;
 async function rpc(name,args){let r=await sbAuth.rpc('hc_stockage_lot_'+name+'_v226',args||{});if(r.error)throw Error('Suivi du lot momentanément indisponible.');return r.data;}
 function formField(name,type){const l=el('label',name+' '),i=el('input');i.type=type;i.required=true;l.append(i);return [l,i];}
-function render(host,rows,role,refresh,t,uid){
+function render(host,rows,role,refresh,t,uid,force=false){
  if(!valid(t,uid,role,host))return;
+ if(role==='client'){
+  if(window._currentClient?.authUserId!==uid)return;
+  const key=JSON.stringify(rows),shown=clientDisplayed.get(host);
+  if(!force&&shown?.uid===uid&&shown?.key===key)return;
+  clientDisplayed.set(host,{uid,key});
+ }
  host.replaceChildren(el('h3','Rendez-vous par véhicule'),el('p','Sélectionnez le véhicule concerné. Les autres rendez-vous restent inchangés.'));
  for(const v of rows){
   const card=el('article');card.dataset.hcLotVehicule=v.vehicule;card.className='card';card.append(el('h4',label(v)));
@@ -43,22 +50,34 @@ function render(host,rows,role,refresh,t,uid){
  if(focus&&role==='admin'){const row=Array.from(host.querySelectorAll('[data-hc-lot-vehicule]')).find(e=>e.dataset.hcLotVehicule===focus);if(row){focus=null;row.scrollIntoView({block:'center',behavior:'smooth'});}}
 }
 function shell(zone){let s=zone.querySelector('[data-hc-stockage-lot]');if(!s){s=el('section');s.dataset.hcStockageLot='';zone.append(s);}return s;}
+const hostRequests=new WeakMap();
 async function mount(zone,client,role,initial,t,uid){
  if(!valid(t,uid,role,zone))return;const host=shell(zone);
- const refresh=async()=>{try{const rows=await rpc('liste',{p_client_id:client});if(valid(t,uid,role,host))render(host,rows,role,refresh,t,uid);}catch(e){if(valid(t,uid,role,host))host.textContent=e.message;}};
+ if(role==='client')hostRequests.set(host,(hostRequests.get(host)||0)+1);
+ const refresh=async()=>{
+  const number=(hostRequests.get(host)||0)+1;hostRequests.set(host,number);
+  const root=role==='client'?zone.closest('#client-demandes-liste'):null;
+  if(root)clientRequests.set(root,(clientRequests.get(root)||0)+1);
+  const latest=()=>valid(t,uid,role,host)&&hostRequests.get(host)===number;
+  try{const rows=await rpc('liste',{p_client_id:client});if(latest())render(host,rows,role,refresh,t,uid,true);}
+  catch(e){if(latest()){clientDisplayed.delete(host);host.textContent=e.message;}}
+ };
  render(host,initial,role,refresh,t,uid);
 }
 async function client(demandes,zone,devis=[],devisIndisponibles=false){
- if(currentRole!=='client')return;const t=epoch,uid=actor();try{const rows=await rpc('liste',{p_client_id:null});if(!valid(t,uid,'client',zone)||!Array.isArray(rows))return;
+ if(currentRole!=='client')return;const t=epoch,uid=actor(),req=(clientRequests.get(zone)||0)+1;clientRequests.set(zone,req);
+ const active=()=>valid(t,uid,'client',zone)&&window._currentClient?.authUserId===uid&&clientRequests.get(zone)===req;
+ try{const rows=await rpc('liste',{p_client_id:null});if(!active())return;if(!Array.isArray(rows)){zone.querySelectorAll('[data-hc-stockage-lot]').forEach(x=>x.remove());return;}
  const params=new URLSearchParams(location.search),refs=params.getAll('stockage_devis'),ids=params.getAll('stockage_vehicule');
  const route=refs.length===1&&/^DEV-\d{4}-\d{4,8}$/.test(refs[0])&&ids.length===1&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ids[0]);
  const matches=route&&!devisIndisponibles?devis.filter(d=>d.reference===refs[0]):[];
  const target=matches.length===1?rows.filter(v=>v.client_id===String(matches[0].client_id)&&v.vehicule===ids[0]):[];
  const wanted=target.length===1?target[0]:null;
- if(route&&!wanted){const note=zone.querySelector('[data-hc-lot-mail-notice]');if(note)note.remove();const msg=el('p',devisIndisponibles?'Suivi momentanément indisponible. Actualisez.':'Impossible d’ouvrir ce véhicule avec ce compte. Retrouvez vos demandes ou vérifiez votre compte.');msg.dataset.hcLotMailNotice='';msg.setAttribute('role','status');zone.prepend(msg);}
- for(const d of demandes||[]){const vehicles=rows.filter(v=>v.client_id===String(d.id));if(!vehicles.length)continue;const card=Array.from(zone.querySelectorAll('article[data-demande]')).find(x=>x.dataset.demande===String(d.id));if(card){await mount(card,String(d.id),'client',vehicles,t,uid);
- if(wanted&&wanted.client_id===String(d.id)&&valid(t,uid,'client',zone)&&mailFocus!==uid+'/'+ids[0]){const selected=Array.from(card.querySelectorAll('[data-hc-lot-vehicule]')).find(x=>x.dataset.hcLotVehicule===ids[0]);if(selected){const parent=card.closest('details');if(parent)parent.open=true;mailFocus=uid+'/'+ids[0];selected.scrollIntoView({block:'center',behavior:'smooth'});}}}}
- }catch(_){}
+ const note=zone.querySelector('[data-hc-lot-mail-notice]');
+ if(route&&!wanted){const message=devisIndisponibles?'Suivi momentanément indisponible. Actualisez.':'Impossible d’ouvrir ce véhicule avec ce compte. Retrouvez vos demandes ou vérifiez votre compte.';if(note){if(note.textContent!==message)note.textContent=message;}else{const msg=el('p',message);msg.dataset.hcLotMailNotice='';msg.setAttribute('role','status');zone.prepend(msg);}}else note?.remove();
+ for(const d of demandes||[]){if(!active())return;const vehicles=rows.filter(v=>v.client_id===String(d.id));const card=Array.from(zone.querySelectorAll('article[data-demande]')).find(x=>x.dataset.demande===String(d.id));if(!vehicles.length){card?.querySelector('[data-hc-stockage-lot]')?.remove();continue;}if(card){await mount(card,String(d.id),'client',vehicles,t,uid);
+ if(wanted&&wanted.client_id===String(d.id)&&active()&&mailFocus!==uid+'/'+ids[0]){const selected=Array.from(card.querySelectorAll('[data-hc-lot-vehicule]')).find(x=>x.dataset.hcLotVehicule===ids[0]);if(selected){const parent=card.closest('details');if(parent)parent.open=true;mailFocus=uid+'/'+ids[0];selected.scrollIntoView({block:'center',behavior:'smooth'});}}}}
+ }catch(_){if(active())zone.querySelectorAll('[data-hc-stockage-lot]').forEach(x=>x.remove());}
 }
 async function admin(d,zone){if(currentRole!=='admin'||d?.type_service!=='stockage')return;const t=epoch,uid=actor();try{const rows=await rpc('liste',{p_client_id:d.id});if(valid(t,uid,'admin',zone)&&Array.isArray(rows)&&rows.length)await mount(zone,d.id,'admin',rows,t,uid);}catch(_){}}
 async function inbox(){

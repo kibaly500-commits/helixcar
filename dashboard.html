@@ -4242,6 +4242,12 @@ function _badgesSuiviDemandeClient(dv, lignes, erreurInfos, erreurDevis) {
   return badges;
 }
 var _demandesClientGeneration = 0;
+// Identité et rendu métier de référence du dernier cycle réussi, sans les modules asynchrones.
+const _hcDemandesStableRender = new WeakMap();
+window.addEventListener('hc-session-fermee',()=>{const z=document.getElementById('client-demandes-liste');if(z)_hcDemandesStableRender.delete(z);});
+function _hcDemandesRenderKey(markup) {
+  return markup.replace(/<details class="hc-demandes-accordeon" open>/g,'<details class="hc-demandes-accordeon">');
+}
 // Only IDs already read by the authenticated account, in bounded batches.
 async function _hcLireModesPaiement(nom,ids) {
  const uniques=[...new Set((ids||[]).filter(x=>typeof x==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(x)))];
@@ -4261,8 +4267,12 @@ async function loadDemandesClient() {
   const zone = document.getElementById('client-demandes-liste');
   if (!zone) return;
   const generation = ++_demandesClientGeneration;
+  const owner = window._dernierAuthUserTraite;
+  const sameOwner = () => !!owner && window._dernierAuthUserTraite === owner && window._currentClient?.authUserId === owner && currentRole === 'client';
+  if (!sameOwner()) return;
+  const ownerRender = _hcDemandesStableRender.get(zone)?.owner===owner;
   // Conserver les choix pendant les rechargements, sans ouvrir à la première visite.
-  const ouvertures = new Map(Array.from(zone.querySelectorAll('[data-groupe-demandes]'), g => [g.dataset.groupeDemandes, !!g.querySelector('.hc-demandes-accordeon')?.open]));
+  const ouvertures = new Map(ownerRender?Array.from(zone.querySelectorAll('[data-groupe-demandes]'), g => [g.dataset.groupeDemandes, !!g.querySelector('.hc-demandes-accordeon')?.open]):[]);
   if (!_hcSyncCycle && !zone.querySelector('[data-groupe-demandes]')) { zone.textContent = 'Chargement de vos demandes…'; }
   let demandes = [], devis = [], missions = [], devisIndisponibles = false;
   try {
@@ -4271,6 +4281,7 @@ async function loadDemandesClient() {
 devisIndisponibles=true;return [];}),chargerMissionsClient().catch(()=>null)]);
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
 
+    if (_hcSyncCycle && (!Array.isArray(r[0]) || !Array.isArray(r[1]) || !Array.isArray(r[2]))) return;
     demandes=r[0];devis=r[1];missions=r[2];
   } catch(e) {
  if (_hcSyncCycle) return;
@@ -4281,7 +4292,7 @@ devisIndisponibles=true;return [];}),chargerMissionsClient().catch(()=>null)]);
   const stockagesClotures = await _hcLireStockagesClotures(demandes,devis,missions);
   const documentsTest = new Set((await _hcLireModesPaiement('hc_documents_paiement_test_accessibles',(devis||[]).filter(d=>d.paiement_statut==='paye').map(d=>d.id))).map(r=>r.devis_id));
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
-  if(generation!==_demandesClientGeneration) return;
+  if(generation!==_demandesClientGeneration || !sameOwner()) return;
   if(window._currentClient) window._currentClient.demandes=demandes;
   const devisParDemande={};
   devis.forEach(function(dv){if(dv.client_id && !devisParDemande[dv.client_id])devisParDemande[dv.client_id]=dv;});
@@ -4297,7 +4308,7 @@ erreurInfos=true;}
   }));
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
 
-  if(generation!==_demandesClientGeneration)return;
+  if(generation!==_demandesClientGeneration || !sameOwner() || resultats.some(r=>!r))return;
   const groupes=[
     {cle:'devis',titre:'Vos devis',description:'Retrouvez le détail de nos propositions.'},
     {cle:'demandes',etats:['devis-preparation','informations','verification'],titre:'Demandes en cours',description:'Retrouvez le suivi de vos demandes et les éventuelles informations à compléter.'},
@@ -4309,8 +4320,8 @@ erreurInfos=true;}
     {cle:'indisponible',titre:'Suivi momentanément indisponible',description:'Actualisez la page pour retrouver le suivi de ces demandes.'}
   ];
   // Une ouverture faite pendant la requête doit également être conservée.
-  zone.querySelectorAll('[data-groupe-demandes]').forEach(g => ouvertures.set(g.dataset.groupeDemandes, !!g.querySelector('.hc-demandes-accordeon')?.open));
-  zone.innerHTML=(!demandes.length?'<p class="hc-demande-message">Vous n’avez pas encore de demande. Utilisez « Faire une nouvelle demande ».</p>':'')+groupes.map(function(g){
+  if (ownerRender) zone.querySelectorAll('[data-groupe-demandes]').forEach(g => ouvertures.set(g.dataset.groupeDemandes, !!g.querySelector('.hc-demandes-accordeon')?.open));
+  const markup=(!demandes.length?'<p class="hc-demande-message">Vous n’avez pas encore de demande. Utilisez « Faire une nouvelle demande ».</p>':'')+groupes.map(function(g){
     const selection=resultats.filter(r=>(g.etats||[g.cle]).includes(r.presentation.groupe)).sort(function(a,b){
       const ecart = (Date.parse(a.d.created_at)||0)-(Date.parse(b.d.created_at)||0);
       return (['devis','demandes','preparation','cloture'].includes(g.cle) ? -ecart : ecart) || String(a.d.id).localeCompare(String(b.d.id));
@@ -4350,6 +4361,17 @@ erreurInfos=true;}
         +'</div></details></article>';
     }).join('')+'</div>'+(accordeon?'</details>':'')+'</section>';
   }).join('');
+  const signature = _hcDemandesRenderKey(markup);
+  const oldRender = _hcDemandesStableRender.get(zone);
+  const sameDom = !!owner && oldRender?.owner===owner && oldRender?.signature===signature &&
+    zone.querySelector('[data-groupe-demandes]') && sameOwner();
+  if (!sameDom) {
+    // Conserver également l'ouverture des détails d'une demande lors d'un vrai changement.
+    const openCards = owner && oldRender?.owner===owner ? new Set(Array.from(zone.querySelectorAll('article[data-demande] .hc-demande-details[open]'),el=>el.closest('article[data-demande]').dataset.demande)) : new Set();
+    zone.innerHTML=markup;
+    zone.querySelectorAll('article[data-demande] .hc-demande-details').forEach(el=>{if(openCards.has(el.closest('article[data-demande]').dataset.demande))el.open=true;});
+    if (owner && sameOwner()) _hcDemandesStableRender.set(zone,{owner,signature});
+  }
   window.HCSuivi?.refreshCounts();
   const demandesStockageActives=demandes.filter(d=>!stockagesClotures.has(String(d.id)));
   void window.HCStockageAssurance?.client(demandesStockageActives,zone);

@@ -201,9 +201,28 @@ function draw(section,data,admin,refresh,requests,early){
   section.append(b,E('p','L’acceptation ne déclenche ni encaissement ni changement automatique des rendez-vous.'));
  }
 }
-async function mount(id,container,admin){if(!container||!id||container.querySelector('[data-hc-stockage-prolongation]'))return;
- const t=epoch,section=E('section');section.dataset.hcStockageProlongation=id;section.style.cssText='margin-top:12px;padding:14px;border:1px solid #d5e0eb;border-radius:10px';container.append(section);
- async function refresh(){try{const [d,requests,early]=await Promise.all([rpc('lire',{p_client_id:id}),rpc2('demandes_lire',{p_client_id:id}).catch(()=>null),retraitRpc('lire',{p_client_id:id}).catch(()=>null)]);if(t!==epoch||!section.isConnected)return;draw(section,d,admin,refresh,requests,early);}catch(e){if(section.isConnected&&t===epoch)section.remove();}}
+const clientRefreshers=new WeakMap(),clientCycles=new WeakMap();
+async function mount(id,container,admin){
+ if(!container||!id)return;
+ const existing=container.querySelector('[data-hc-stockage-prolongation]');
+ if(existing){if(!admin&&existing.dataset.hcStockageProlongation===String(id))await clientRefreshers.get(existing)?.(false);return;}
+ const t=epoch,uid=window._dernierAuthUserTraite,section=E('section');
+ if(!admin&&(!uid||window._currentClient?.authUserId!==uid))return;
+ section.dataset.hcStockageProlongation=id;section.style.cssText='margin-top:12px;padding:14px;border:1px solid #d5e0eb;border-radius:10px';container.append(section);
+ let req=0,previous=null;
+ const active=()=>t===epoch&&section.isConnected&&(admin||currentRole==='client'&&window._dernierAuthUserTraite===uid&&window._currentClient?.authUserId===uid);
+ async function refresh(force=true){
+  const ticket=++req;
+  try{
+   const [d,requests,early]=await Promise.all([rpc('lire',{p_client_id:id}),rpc2('demandes_lire',{p_client_id:id}).catch(()=>null),retraitRpc('lire',{p_client_id:id}).catch(()=>null)]);
+   if(!active()||ticket!==req)return;
+   const signature=JSON.stringify([d,requests,early]);
+   if(!admin&&!force&&previous===signature)return;
+   previous=signature;
+   draw(section,d,admin,()=>refresh(true),requests,early);
+  }catch(e){if(active()&&ticket===req)section.remove();}
+ }
+ if(!admin)clientRefreshers.set(section,refresh);
  await refresh();
 }
 async function listeDevis(zone){
@@ -241,17 +260,17 @@ root.HCStockageProlongation={
  planningBadge(row){return row?.clientPassage&&row?.plan?.kind==='apres_stockage'&&rappels.has(String(row.id))?'<p class="hc-planning-warning">Fin du stockage dans les prochaines 24 heures. Vérifier si une prolongation est nécessaire.</p>':'';},
  async client(demandes,zone,devis=[],devisIndisponibles=false){
  if(currentRole!=='client')return;
- const t=epoch,acteur=window._dernierAuthUserTraite,refs=new URLSearchParams(location.search).getAll('stockage_devis');
- const active=()=>t===epoch&&currentRole==='client'&&acteur&&window._dernierAuthUserTraite===acteur&&window._currentClient?.authUserId===acteur&&zone.isConnected&&document.getElementById('page-client-dashboard')?.classList.contains('active');
+ const t=epoch,acteur=window._dernierAuthUserTraite,refs=new URLSearchParams(location.search).getAll('stockage_devis'),cycle=(clientCycles.get(zone)||0)+1;clientCycles.set(zone,cycle);
+ const active=()=>t===epoch&&clientCycles.get(zone)===cycle&&currentRole==='client'&&acteur&&window._dernierAuthUserTraite===acteur&&window._currentClient?.authUserId===acteur&&zone.isConnected&&document.getElementById('page-client-dashboard')?.classList.contains('active');
  const ref=!new URLSearchParams(location.search).has('stockage_vehicule')&&refs.length===1&&/^DEV-\d{4}-\d{4,8}$/.test(refs[0])?refs[0]:null;
  const focus=ref&&active()&&mailFocus!==acteur+'/'+ref;
  const target=ref&&active()&&!devisIndisponibles?mailTarget(ref,demandes,devis):null;
- let focused=false;
- const notice=(message)=>{if(!active())return;const old=zone.querySelector('[data-hc-stockage-link-notice]');if(old)old.remove();const n=E('p',message);n.dataset.hcStockageLinkNotice='';n.setAttribute('role','status');zone.prepend(n);};
+ let focused=false,needsNotice=false;
+ const notice=(message)=>{if(!active())return;needsNotice=true;const old=zone.querySelector('[data-hc-stockage-link-notice]');if(old){if(old.textContent!==message)old.textContent=message;return;}const n=E('p',message);n.dataset.hcStockageLinkNotice='';n.setAttribute('role','status');zone.prepend(n);};
  const rows=Array.isArray(demandes)?demandes:[];
  const ordered=target?[...rows.filter(d=>String(d.id)===target),...rows.filter(d=>String(d.id)!==target)]:rows;
  for(const d of ordered){
-  if(t!==epoch||currentRole!=='client'||window._dernierAuthUserTraite!==acteur)return;
+  if(!active())return;
   if(d.type_service!=='stockage')continue;
   const card=Array.from(zone.querySelectorAll('article[data-demande]')).find(el=>el.dataset.demande===String(d.id));
   if(!card)continue;
@@ -266,6 +285,7 @@ root.HCStockageProlongation={
   }
  }
  if(ref&&active()&&!target){notice(devisIndisponibles?'Suivi momentanément indisponible. Actualisez pour reprendre.':'Impossible d’ouvrir ce rendez-vous avec ce compte. Retrouvez vos demandes ou vérifiez votre compte.');}
+ if(active()&&!needsNotice)zone.querySelector('[data-hc-stockage-link-notice]')?.remove();
  },
  async admin(d,zone){if(currentRole!=='admin'||d?.type_service!=='stockage')return;await mount(d.id,zone,true);}};
 root.addEventListener('hc-session-fermee',()=>{epoch++;inboxGeneration++;rappels.clear();ouvrirDossierDevis=null;mailFocus=null;quoteFocus=null;document.querySelectorAll('[data-hc-stockage-prolongation],[data-hc-stockage-avenants],[data-hc-stockage-link-notice],#hc-stockage-prolongation-inbox').forEach(e=>e.remove());});
