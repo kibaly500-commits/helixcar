@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const C=HCPlanningCalcul,esc=v=>escapeHtml(String(v??''));
-let rows=[],records=new Map(),retourRecords=new Map(),ticket=0,busy=false;
+let rows=[],records=new Map(),retourRecords=new Map(),ticket=0,busy=false,loading=false;
 const panel=()=>document.getElementById('hc-planning-list');
 const fmt=v=>v?String(v).replace(/(\d{4})-(\d{2})-(\d{2})T?(\d{2}:\d{2})?.*/,(_,y,m,d,h)=>`${d}/${m}/${y}${h?' à '+h:''}`):'À fixer';
 const minute=v=>String(v||'').replace(' ','T').slice(0,16);
@@ -85,7 +85,8 @@ function clientRows(clients){
  return result;
 }
 async function load(){
- if(busy)return;
+ if(busy||loading)return;
+ loading=true;
  const cycle=window.HCSync?window.HCSync.capture():null;
  const current=++ticket;
  if(!panel().hasChildNodes())panel().textContent='Chargement du planning…';
@@ -101,25 +102,29 @@ async function load(){
   const passages=clientRows(clients),retours=returnRows(data),ids=[...new Set([...candidates,...passages,...retours].map(r=>r.client_id))],ready=new Set(),currentKeys=new Map();
   // Même contrôle serveur que l'ouverture de la préparation : paiement,
   // informations fournies/validées, aucune correction en attente.
-  for(let i=0;i<ids.length;i+=4){
-   await Promise.all(ids.slice(i,i+4).map(async id=>{
-    const response=await sbAuth.rpc('source_preparation_missions',{p_client_id:id});
-    if(response.error){
-     if(/Dossier incomplet|Le devis doit être accepté et le paiement confirmé|Demande introuvable|^Dossier non validé : validation administrateur requise$/.test(response.error.message||''))return;
-     throw Error('La vérification des dossiers reste à effectuer. Réessayez.');
-    }
-    const source=response.data;
+  for(let i=0;i<ids.length;i+=20){
+   const batch=ids.slice(i,i+20);
+   const response=await sbAuth.rpc('hc_sources_planning_v159',{p_client_ids:batch});
+   if(response.error)throw Error('La vérification des dossiers reste à effectuer. Réessayez.');
+   if(!Array.isArray(response.data)||response.data.length!==batch.length)throw Error('Réponse de vérification indisponible.');
+   const seen=new Set();
+   for(const result of response.data){
+    const id=result.client_id;
+    if(!batch.includes(id)||seen.has(id)||typeof result.ready!=='boolean')throw Error('Réponse de vérification indisponible.');
+    seen.add(id);
+    if(!result.ready)continue;
+    const source=result.source;
     if(!source?.client||!Array.isArray(source.vehicules))throw Error('Réponse de vérification indisponible.');
     const plans=HCPreparation.preservePublished(HCPreparation.build(source.client,source.vehicules,source.point_remise),source.brouillons||[]);
-    if(plans.some(p=>p.missing?.length))return;
+    if(plans.some(p=>p.missing?.length))continue;
     currentKeys.set(id,new Set(plans.map(p=>p.key)));
     ready.add(id);
-   }));
+   }
    if(current!==ticket||_hcNavigationRole!=='admin')return;
   }
   if(window.HCSync&&!window.HCSync.safe(cycle))return;
   rows=[...candidates,...passages,...retours].filter(r=>ready.has(r.client_id)&&(r.returnEvent||hasTime(r))&&(r.clientPassage||r.mission_id||currentKeys.get(r.client_id)?.has(r.cle||r.plan.key)));records=new Map(states.map(r=>[r.preparation_id,r]));retourRecords=new Map(returns.map(r=>[r.preparation_id,r]));passageStates.forEach(r=>records.set(r.evenement,r));syncRetourStates();render();
- }catch(e){if(current===ticket){rows=[];records.clear();retourRecords.clear();panel().textContent='Le planning reste à actualiser. '+e.message;delete panel().dataset.contenu;}}
+ }catch(e){if(current===ticket){rows=[];records.clear();retourRecords.clear();panel().textContent='Le planning reste à actualiser. '+e.message;delete panel().dataset.contenu;}}finally{loading=false;}
 }
 function setContent(html){if(panel().dataset.contenu!==html){panel().innerHTML=html;panel().dataset.contenu=html;}}
 function render(){
