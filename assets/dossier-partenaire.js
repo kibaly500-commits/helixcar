@@ -82,11 +82,42 @@ function renduProfil(page,d,session){
  }
  window.HCRenouvellementV59?.partner(card,session,()=>meme(session));
 }
+// V233 : habillage du sélecteur natif uniquement ; le handler d'envoi existant reste intact.
+let portraitObserver=null, portraitPage=null;
+function retirerHabillagePortrait(){portraitObserver?.disconnect();portraitObserver=null;portraitPage=null;}
+function actualiserHabillagePortrait(page){
+ const box=page?.querySelector('#hc-portrait'), input=box?.querySelector('input[type="file"]');
+ if(!box||!input)return;
+ const image=box.querySelector('img');
+ let controle=box.querySelector('.hc-portrait-select-v233'), action=controle?.querySelector('button');
+ if(!action){
+  controle=noeud('div',null,'hc-portrait-select-v233');
+  action=bouton('Choisir une photo',()=>{if(!input.disabled)input.click();},'btn btn-outline btn-sm');
+  action.setAttribute('aria-label','Choisir une photo de profil professionnelle');
+  controle.append(action);
+  input.after(controle);
+  input.hidden=true;
+  box.classList.add('hc-portrait-ui-v233');
+ }
+ const texte=image&&!image.hidden?'Remplacer ma photo':'Choisir une photo';
+ if(action.textContent!==texte){action.textContent=texte;action.setAttribute('aria-label',texte+' de profil professionnelle');}
+ if(action.disabled!==input.disabled)action.disabled=input.disabled;
+}
+function suivreHabillagePortrait(page){
+ if(portraitPage!==page){
+  retirerHabillagePortrait();portraitPage=page;
+  portraitObserver=new MutationObserver(()=>{if(portraitPage===page&&currentRole==='convoyeur')actualiserHabillagePortrait(page);});
+  portraitObserver.observe(page,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden']});
+ }
+ actualiserHabillagePortrait(page);
+}
 async function ouvrir(pageId){
+ if(pageId!=='convoyeur-profil'||currentRole!=='convoyeur')retirerHabillagePortrait();
  if(currentRole!=='convoyeur'||!window._currentConvoyeur?.id)return;
  if(envoi)return;
  const page=el('page-'+pageId);if(!page)return;
  const isProfil=pageId==='convoyeur-profil',isCible=isProfil||['convoyeur-dashboard','convoyeur-opportunites','convoyeur-missions'].includes(pageId);if(!isCible)return;
+ if(isProfil)suivreHabillagePortrait(page);
  const ticket={id:window._currentConvoyeur.id,uid:window._currentConvoyeur.auth_user_id,generation:++generation};
  try{const d=await lire();if(!meme(ticket))return;lecture=d;if(isProfil)renduProfil(page,d,ticket);else {notice(zoneNotice(page),d);window.HCRenouvellementV59?.notice(page,()=>meme(ticket),()=>showPage('convoyeur-profil'));}}
  catch(e){if(!meme(ticket))return;const z=zoneNotice(page);z.hidden=false;z.textContent='Impossible de vérifier vos justificatifs pour le moment. Réessayez en ouvrant Mon profil.';}
@@ -101,6 +132,6 @@ async function afficherAdmin(id,c){
   window.HCRenouvellementV59?.admin(cible,id,()=>ticket===adminGeneration&&currentRole==='admin'&&el('hc-dossier-etat-admin')===cible&&cible.closest('.modal-overlay.open'));
  }catch(e){if(el('hc-dossier-etat-admin')===cible)cible.textContent='Vérification des pièces indisponible. Réouvrez le profil.';}
 }
-window.addEventListener('hc-session-fermee',()=>{generation++;lecture=null;envoi=false;});
+window.addEventListener('hc-session-fermee',()=>{generation++;lecture=null;envoi=false;retirerHabillagePortrait();});
 window.HCDossierPartenaire={ouvrir,afficherAdmin,ouvrirPiece};
 })();

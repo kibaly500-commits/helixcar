@@ -3,3 +3,50 @@
 .hc-dossier-piece{display:flex;flex-direction:column;gap:8px;padding:13px 0;border-bottom:1px solid #e4e0d8;overflow-wrap:anywhere}
 .hc-dossier-piece-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.hc-dossier-piece-head small{flex-shrink:0}.hc-dossier-piece-actions{display:flex;flex-wrap:wrap;gap:8px}
 .hc-dossier-piece .btn{min-height:40px}.hc-dossier-muted{color:#69717d;font-size:.82rem;margin:4px 0}.hc-dossier-attendu{color:#99621f;background:#fff2dc;border-radius:20px;padding:4px 8px;align-self:start;font-size:.78rem}.hc-dossier-ok{color:#2c714e;font-size:.78rem;font-weight:700}
+
+/* V233 — uniquement le dossier partenaire : cartes lisibles et actions compactes. */
+#page-convoyeur-profil #hc-dossier-partenaire{
+  --hc-doc-border:#dce5ef;--hc-doc-bg:#f8fafc;--hc-doc-text:#172b44;--hc-doc-ok:#22643d;--hc-doc-ok-bg:#e6f4eb;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;
+}
+.hc-mode-sombre #page-convoyeur-profil #hc-dossier-partenaire{
+  --hc-doc-border:#3b536d;--hc-doc-bg:#203149;--hc-doc-text:#eef5ff;--hc-doc-ok:#b7efcc;--hc-doc-ok-bg:#244439;
+}
+#page-convoyeur-profil #hc-dossier-partenaire>:not(.hc-dossier-piece){grid-column:1/-1}
+#page-convoyeur-profil #hc-dossier-partenaire>h3{margin:0;color:var(--hc-doc-text)}
+#page-convoyeur-profil #hc-dossier-partenaire>.hc-dossier-muted{margin:0 0 2px}
+#page-convoyeur-profil #hc-dossier-partenaire>.hc-dossier-piece{
+  min-width:0;gap:12px;padding:14px;border:1px solid var(--hc-doc-border);background:var(--hc-doc-bg);border-radius:11px;color:var(--hc-doc-text);margin:0;
+}
+#page-convoyeur-profil #hc-dossier-partenaire>.hc-dossier-piece .hc-dossier-piece-head{align-items:flex-start;flex-wrap:wrap}
+#page-convoyeur-profil #hc-dossier-partenaire>.hc-dossier-piece .hc-dossier-piece-head strong{min-width:0;overflow-wrap:anywhere}
+#page-convoyeur-profil #hc-dossier-partenaire>.hc-dossier-piece .hc-dossier-ok{color:var(--hc-doc-ok);background:var(--hc-doc-ok-bg);border-radius:999px;padding:4px 8px;line-height:1.2}
+#page-convoyeur-profil #hc-dossier-partenaire>.hc-dossier-piece .hc-dossier-muted:empty{display:none}
+#page-convoyeur-profil #hc-dossier-partenaire>.hc-dossier-piece .btn{min-height:44px;white-space:normal}
+#page-convoyeur-profil #demander-badges{background:#285b97!important;background-image:none!important;border-color:#285b97!important;color:#fff!important}
+#page-convoyeur-profil #demander-badges:hover{background:#1b477d!important;border-color:#1b477d!important}
+@media(max-width:850px){
+  #page-convoyeur-profil #hc-dossier-partenaire{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:480px){
+  #page-convoyeur-profil #hc-dossier-partenaire>.hc-dossier-piece{padding:12px;gap:10px}
+  #page-convoyeur-profil #hc-dossier-partenaire>.hc-dossier-piece .hc-dossier-piece-actions .btn{flex:1 1 112px}
+}
+
+/* Sélecteur de portrait en français ; l'input d'origine conserve son événement et ses contrôles. */
+#page-convoyeur-profil #hc-portrait.hc-portrait-ui-v233{
+ display:grid;grid-template-columns:100px minmax(0,1fr);gap:10px 18px;align-items:center;
+}
+#page-convoyeur-profil #hc-portrait.hc-portrait-ui-v233>h3,
+#page-convoyeur-profil #hc-portrait.hc-portrait-ui-v233>p{grid-column:1/-1;margin:0}
+#page-convoyeur-profil #hc-portrait.hc-portrait-ui-v233>img{width:100px;height:100px;object-fit:cover;margin:0;border-radius:11px}
+#page-convoyeur-profil #hc-portrait.hc-portrait-ui-v233>input[hidden],
+#page-convoyeur-profil #hc-portrait.hc-portrait-ui-v233>img[hidden],
+#page-convoyeur-profil #hc-portrait.hc-portrait-ui-v233>p[role="status"]:empty{display:none!important}
+#page-convoyeur-profil #hc-portrait.hc-portrait-ui-v233:has(>img[hidden]) .hc-portrait-select-v233{grid-column:1/-1}
+#page-convoyeur-profil #hc-portrait.hc-portrait-ui-v233 .hc-portrait-select-v233{min-width:0}
+#page-convoyeur-profil #hc-portrait.hc-portrait-ui-v233 button{min-height:44px;max-width:100%;white-space:normal}
+@media(max-width:480px){
+ #page-convoyeur-profil #hc-portrait.hc-portrait-ui-v233{grid-template-columns:80px minmax(0,1fr);column-gap:12px}
+ #page-convoyeur-profil #hc-portrait.hc-portrait-ui-v233>img{width:80px;height:80px}
+}

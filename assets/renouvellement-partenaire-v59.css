@@ -93,3 +93,11 @@
 
 /* V65 — formulaire RNE : une seule colonne, même alignement sur les trois contrôles. */
 #hc-renouvellement-partenaire-v59 [data-code="kbis"] .rn-upload>.rn-primary{width:100%;margin:0}
+
+/* V233 — seulement les pièces validées, sans modifier la disposition des formulaires à compléter. */
+#hc-renouvellement-partenaire-v59 .rn-doc:has(.rn-status.rn-valide) .rn-actions:has(>.btn):not(:has(.rn-upload,.rn-confirm)){
+  display:flex!important;flex-wrap:wrap;justify-content:flex-start;align-items:center;
+}
+#hc-renouvellement-partenaire-v59 .rn-doc:has(.rn-status.rn-valide) .rn-actions:has(>.btn):not(:has(.rn-upload,.rn-confirm))>.btn{
+  flex:0 1 auto;width:auto;min-width:120px;
+}
