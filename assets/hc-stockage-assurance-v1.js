@@ -16,14 +16,54 @@ function card(title){const a=el('section');a.className='hc-stockage-assurance';a
 async function lire(cid){const r=await sbAuth.rpc('hc_stockage_assurance_lire_v1',{p_client_id:cid});if(r.error||!r.data)throw Error('Indisponible');return r.data;}
 const generation=new WeakMap();
 function still(cid,target,role,ticket){return current(role)&&target?.isConnected&&generation.get(target)===ticket&&(role!=='admin'||typeof _infosDemandeEnCours!=='undefined'&&String(_infosDemandeEnCours)===String(cid));}
+const dateHeureFR=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?'Date non disponible':d.toLocaleString('fr-FR',{timeZone:'Europe/Paris'});};
+const decisionFR=v=>({oui:'Accepté',non:'Refusé',incertain:'Couverture incertaine',valide:'Validé',a_corriger:'Correction demandée',acceptee:'Acceptée',refusee:'Refusée',proposee:'Proposée',retiree:'Retirée',planifiee:'Planifiée'}[v]||String(v||'À vérifier'));
+async function lireHistorique(cid,detail=false,offset=0){const r=await sbAuth.rpc('hc_stockage_assurance_historique_v166',{p_client_id:cid,p_detail:detail,p_offset:offset,p_limit:30});if(r.error||!r.data)throw Error('Indisponible');return r.data;}
+function historique(cid,target,ticket,summary,wasOpen){
+ const detail=el('details');detail.className='hc-assurance-history';detail.style.cssText='margin-top:12px;border:1px solid #d4dfeb;background:white;border-radius:8px;padding:12px;';
+ const label=el('summary','Historique des déclarations et prolongations');label.style.cssText='cursor:pointer;color:#28528c;font-weight:600;';detail.append(label);
+ const body=el('div');body.setAttribute('aria-live','polite');detail.append(body);
+ let offset=0,loaded=false,busy=false;
+ const valid=()=>still(cid,target,'admin',ticket)&&detail.isConnected&&detail.open;
+ const line=(parent,name,val)=>{if(val===null||val===undefined||String(val).trim()==='')return;parent.append(el('p',name+' : '+String(val)));};
+ const decisionBox=(z,title)=>{const a=el('section');a.style.cssText='border-top:1px solid #d4dfeb;padding:12px 0;margin-top:8px;overflow-wrap:anywhere;';a.append(el('strong',title));return a;};
+ function renderDeclaration(row){const snap=row.snapshot, v=snap?.vehicule, doc=snap?.justificatif;
+  const item=decisionBox(row,[v?.lot==='retour'?'Véhicule de restitution':'Déclaration de stockage',v?.modele,v?.immatriculation].filter(Boolean).join(' · '));
+  line(item,'Réponse',decisionFR(row.decision));line(item,'Enregistrée le',dateHeureFR(row.date));
+  line(item,'Compte déclarant',snap?.nom_compte||row.auteur);line(item,'Référence devis',snap?.reference_devis||row.devis_id);
+  if(snap?.version_devis!=null)line(item,'Version du devis',snap.version_devis);
+  if(v){line(item,'VIN',v.vin);line(item,'Période de garde',dateFR(v.debut)+' au '+dateFR(v.fin));}
+  else item.append(el('p','Identité et période historiques détaillées non capturées à l’époque.'));
+  line(item,'Texte accepté / déclaré (version '+row.version_texte+')',row.texte);
+  if(row.controle){const c=row.controle;line(item,'Contrôle HelixCar',decisionFR(c.decision)+' le '+dateHeureFR(c.date));if(c.debut&&c.fin)line(item,'Couverture contrôlée',dateFR(c.debut)+' au '+dateFR(c.fin));line(item,'Motif',c.motif);}
+  if(row.piece_id){line(item,'Justificatif original',doc?.libelle||doc?.nom||'Document associé');
+   if(row.piece_disponible){const b=button('Voir le justificatif d’origine',async()=>{if(!valid())return;try{b.disabled=true;const r=await sbAuth.rpc('hc_stockage_assurance_justificatif_historique_v166',{p_client_id:cid,p_declaration:row.id});if(r.error||r.data?.code!=='OK'||!r.data.chemin||!valid())throw Error();const link=await sbAuth.storage.from('pieces-missions').createSignedUrl(r.data.chemin,120);if(link.error||!link.data?.signedUrl||!valid())throw Error();const a=el('a');a.href=link.data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';a.click();}catch(e){if(valid())window.alert('Justificatif original indisponible.');}finally{b.disabled=false;}});item.append(b);}
+   else item.append(el('p','Justificatif original indisponible ou différent du fichier enregistré.'));
+  }else item.append(el('p','Aucun justificatif associé à cette déclaration.'));
+  return item;
+ }
+ function renderProlongation(row){const item=decisionBox(row,'Prolongation de stockage');
+  line(item,'Proposition',dateHeureFR(row.date));line(item,'Ancien rendez-vous',dateFR(row.date_avant)+' à '+row.heure_avant);line(item,'Nouveau rendez-vous proposé',dateFR(row.date_apres)+' à '+row.heure_apres);line(item,'Supplément proposé',(Number(row.montant_centimes)/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'}));
+  line(item,'Conditions proposées (version '+row.version_texte+')',row.texte);
+  for(const z of row.decisions||[]){line(item,'Décision',decisionFR(z.decision)+' le '+dateHeureFR(z.date));if(z.motif)line(item,'Motif',z.motif);}
+  return item;
+ }
+ async function load(){if(busy||!valid())return;busy=true;body.append(el('p','Chargement des preuves…'));try{const data=await lireHistorique(cid,true,offset);if(!valid())return;body.replaceChildren(el('p',data.declarations_total+' déclaration(s) · '+data.prolongations_total+' prolongation(s)'));
+   for(const row of data.declarations||[])body.append(renderDeclaration(row));for(const row of data.prolongations||[])body.append(renderProlongation(row));
+   if(offset>0)body.append(button('Page précédente',()=>{offset=Math.max(0,offset-30);void load();}));if(data.has_more)body.append(button('Voir les entrées précédentes',()=>{offset+=30;void load();}));loaded=true;
+  }catch(e){if(valid())body.replaceChildren(el('p','Historique indisponible. Réessayez.'),button('Réessayer',()=>void load()));}finally{busy=false;}}
+ detail.addEventListener('toggle',()=>{if(detail.open&&!loaded)void load();});if(wasOpen)detail.open=true;return detail;
+}
 async function mount(cid,target,role){
  if(!current(role)||!target?.isConnected)return;
  const ticket=(generation.get(target)||0)+1;generation.set(target,ticket);
  if(!still(cid,target,role,ticket))return;
- target.querySelector(':scope > .hc-stockage-assurance')?.remove();
- let ctx;try{ctx=await lire(cid)}catch(e){return;}
- if(!still(cid,target,role,ticket)||ctx.active!==true)return;
+ const prior=target.querySelector(':scope > .hc-stockage-assurance');const wasOpen=!!prior?.querySelector('details.hc-assurance-history')?.open;prior?.remove();
+ let ctx=null,hist=null;if(role==='admin'){[ctx,hist]=await Promise.all([lire(cid).catch(()=>null),lireHistorique(cid,false).catch(()=>null)]);}else{try{ctx=await lire(cid)}catch(e){return;}}
+ if(!still(cid,target,role,ticket)||(ctx?.active!==true&&!hist?.active))return;
  const box=card('Assurance des véhicules confiés en stockage');box.setAttribute('aria-live','polite');
+ if(role==='admin'&&hist?.active)box.append(historique(cid,target,ticket,hist,wasOpen));
+ if(ctx?.active!==true){target.prepend(box);return;}
  if(ctx.origine==='convoyage_stockage_auto_v161')box.append(el('p','Cette déclaration concerne uniquement les périodes de garde chez HelixCar. Votre demande et votre devis de convoyage ne sont pas bloqués ; la couverture doit être vérifiée avant la prise en charge nécessitant ce stockage.'));
  box.append(el('p',ctx.ok?'Déclaration et justificatifs vérifiés. Ce contrôle ne constitue pas une garantie d’assurance.':'Chaque véhicule ne peut être réceptionné en stockage qu’après vérification de sa déclaration et de son justificatif.'));
  if(ctx.code!=='OK'||!Array.isArray(ctx.vehicules)){box.append(el('p','Les données du dossier doivent être vérifiées avant de poursuivre. Contactez HelixCar.'));target.prepend(box);return;}
@@ -61,7 +101,7 @@ async function mount(cid,target,role){
  target.prepend(box);
 }
 async function client(demandes,zone){if(!current('client'))return;for(const d of demandes||[]){if(!isStockage(d))continue;const target=Array.from(zone.querySelectorAll('article[data-demande]')).find(el=>el.dataset.demande===d.id);if(target)void mount(d.id,target,'client');}}
-function admin(d,zone){if(isStockage(d))return mount(d.id,zone,'admin');}
-if(typeof module!=='undefined'&&module.exports){module.exports={payload,isStockage,dateFR,text};return;}
+function admin(d,zone){if(d?.id)return mount(d.id,zone,'admin');}
+if(typeof module!=='undefined'&&module.exports){module.exports={payload,isStockage,dateFR,dateHeureFR,decisionFR,text};return;}
 window.HCStockageAssurance={client,admin};
 })();
