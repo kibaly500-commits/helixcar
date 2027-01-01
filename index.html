@@ -19986,6 +19986,11 @@ async function _submitClientFormInterne() {
         if (/^[0-9a-f-]{36}$/i.test(_hcWelcomeRunV123||'') && /^helixcarpro\+qa-v123-[a-z0-9-]+@gmail\.com$/i.test(String(email_val||''))) {
           try { var _hcWelcomeScopeV123=await _sb.rpc('hc_welcome_mail_test_optin_v123',{p_run:_hcWelcomeRunV123,p_email:email_val}); _hcWelcomeQaV123=!_hcWelcomeScopeV123.error&&_hcWelcomeScopeV123.data===true; } catch (_) {}
         }
+        // Recette déclarée côté serveur : même URL habituelle, sans paramètre de test.
+        // Hors adresse QA déclarée, le parcours existant n'est jamais modifié.
+        if (!_hcWelcomeQaV123 && /^helixcarpro\+qa-v123-[a-z0-9-]+@gmail\.com$/i.test(String(email_val||''))) {
+          try { var _hcWelcomeScopeV196=await _sb.rpc('hc_welcome_mail_test_optin_v196',{p_email:email_val}); _hcWelcomeQaV123=!_hcWelcomeScopeV196.error&&_hcWelcomeScopeV196.data===true; } catch (_) {}
+        }
       }
       // Un compte créé reçoit l'accueil ; une nouvelle demande d'un compte
       // existant reçoit uniquement sa confirmation. Ne jamais confondre
