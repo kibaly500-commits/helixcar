@@ -13,10 +13,11 @@ export function renderConfirmation(s){
  const prenom=String(s.prenom??'').trim().split(/\s+/)[0].slice(0,40);
  const decision=s.decision??'confirmee';if(!['confirmee','refusee'].includes(decision))throw Error('UNSAFE_DECISION');
  const refused=decision==='refusee';if(refused&&(typeof s.motif!=='string'||s.motif.trim().length<3||s.motif.length>300))throw Error('UNSAFE_REASON');
- const title=refused?'Votre demande de restitution anticipée': 'Votre restitution anticipée est confirmée';
+ const vehicleLabel=[s.vehicule.modele,s.vehicule.immatriculation].map(v=>v.replace(/[\r\n\t]+/g,' ').trim()).filter(Boolean).join(' · ');
+ const title=refused?'Restitution anticipée refusée pour un véhicule':'Restitution anticipée confirmée pour un véhicule';
  const subject='[TEST HELIXCAR] '+title+' — '+s.reference;
- const intro=refused?'Nous ne pouvons malheureusement pas avancer votre rendez-vous de récupération. Votre réservation reste inchangée.':'Votre demande de restitution anticipée est confirmée. Voici vos rendez-vous actualisés.';
- const rows=[['Véhicule',[s.vehicule.modele,s.vehicule.immatriculation].filter(Boolean).join(' · ')],['Dépôt inchangé',rdv(s.depot,s.heure_depot)],[refused?'Récupération maintenue':'Ancienne récupération',rdv(s.ancienne,s.heure_ancienne)],[refused?'Date souhaitée (non confirmée)':'Nouvelle récupération',rdv(s.nouvelle,s.heure_nouvelle)]];
+ const intro='Véhicule concerné : '+vehicleLabel+'. '+(refused?'Votre demande de restitution anticipée pour ce véhicule est refusée. Son créneau de récupération reste inchangé.':'Votre demande de restitution anticipée pour ce véhicule est confirmée. Voici ses rendez-vous actualisés.');
+ const rows=[['Véhicule',vehicleLabel],['Dépôt inchangé',rdv(s.depot,s.heure_depot)],[refused?'Récupération maintenue':'Ancienne récupération',rdv(s.ancienne,s.heure_ancienne)],[refused?'Date souhaitée (non confirmée)':'Nouvelle récupération',rdv(s.nouvelle,s.heure_nouvelle)]];
  if(refused)rows.push(['Motif',s.motif]);
  const url='https://'+HOST+'/index.html?connexion=1&stockage_devis='+encodeURIComponent(s.reference)+'&stockage_vehicule='+encodeURIComponent(s.vehicule.id);
  const lines=[prenom?'Bonjour '+prenom+',':'Bonjour,',intro,...rows.map(([k,v])=>k+' : '+v+'.'),'Les autres véhicules conservent leurs rendez-vous. Aucun débit ni remboursement automatique.','Voir mon rendez-vous de stockage : '+url,'À bientôt, L’équipe HelixCar','Scénario de recette : aucun déplacement ni paiement à effectuer.'];
