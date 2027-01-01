@@ -1,0 +1,1 @@
+SELECT cron.schedule('hc-stockage-avenant-mail-v216','* * * * *','select private.hc_stockage_avenant_mail_pump_v216(),private.hc_stockage_prolongation_mail_pump_v217(),private.hc_stockage_retrait_mail_pump_v221()');

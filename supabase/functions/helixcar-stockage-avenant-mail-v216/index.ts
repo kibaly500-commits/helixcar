@@ -3,6 +3,7 @@ import {PDFDocument,StandardFonts,rgb} from 'npm:pdf-lib@1.17.1';
 import {processAvenantMail,HOST} from './worker.mjs';
 import {generateAvenantPdf} from './pdf.mjs';
 import {processConfirmation} from './confirmation.mjs';
+import {processConfirmation as processEarly} from './early-worker.mjs';
 const headers={'Access-Control-Allow-Origin':HOST,'Access-Control-Allow-Headers':'authorization, apikey, x-client-info, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json'};
 const answer=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers});
 Deno.serve(async req=>{
@@ -15,7 +16,8 @@ Deno.serve(async req=>{
    const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false}});
    const allowed=await db.rpc('hc_verifier_email_recette_worker',{p_token:workerToken});
    if(allowed.error||allowed.data!==true)return answer({ok:false},403);
-   const body=await req.json();if(!body||Object.keys(body).some(k=>!['prolongation_id','event','actor'].includes(k))||!['quote_available','payment_received','planning_confirmed'].includes(body.event))return answer({ok:false},400);
+   const body=await req.json();if(!body||Object.keys(body).some(k=>!['prolongation_id','event','actor'].includes(k))||!['quote_available','payment_received','planning_confirmed','early_decision'].includes(body.event))return answer({ok:false},400);
+   if(body.event==='early_decision')return answer(await processEarly({db,id:body.prolongation_id,admin:body.actor,apiKey:Deno.env.get('RESEND_API_KEY')!}));
    if(body.event==='planning_confirmed')return answer(await processConfirmation({db,id:body.prolongation_id,admin:body.actor,apiKey:Deno.env.get('RESEND_API_KEY')!}));
    return answer(await processAvenantMail({db,id:body.prolongation_id,event:body.event,actor:body.actor,apiKey:Deno.env.get('RESEND_API_KEY')!,createPdf:async(s)=>{const doc=await generateAvenantPdf(s,{PDFDocument,StandardFonts,rgb});return doc.saveAsBase64();}}));
   }catch{return answer({ok:false},503);}
