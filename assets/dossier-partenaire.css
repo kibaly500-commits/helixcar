@@ -23,8 +23,8 @@
 #page-convoyeur-profil #hc-dossier-partenaire>.hc-dossier-piece .hc-dossier-ok{color:var(--hc-doc-ok);background:var(--hc-doc-ok-bg);border-radius:999px;padding:4px 8px;line-height:1.2}
 #page-convoyeur-profil #hc-dossier-partenaire>.hc-dossier-piece .hc-dossier-muted:empty{display:none}
 #page-convoyeur-profil #hc-dossier-partenaire>.hc-dossier-piece .btn{min-height:44px;white-space:normal}
-#page-convoyeur-profil #demander-badges{background:#285b97!important;background-image:none!important;border-color:#285b97!important;color:#fff!important}
-#page-convoyeur-profil #demander-badges:hover{background:#1b477d!important;border-color:#1b477d!important}
+#app.visible #page-convoyeur-profil button#demander-badges.btn-primary{background:#285b97!important;background-image:none!important;border-color:#285b97!important;color:#fff!important}
+#app.visible #page-convoyeur-profil button#demander-badges.btn-primary:hover{background:#1b477d!important;border-color:#1b477d!important}
 @media(max-width:850px){
   #page-convoyeur-profil #hc-dossier-partenaire{grid-template-columns:minmax(0,1fr)}
 }
