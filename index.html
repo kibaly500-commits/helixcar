@@ -20176,10 +20176,19 @@ async function _submitClientFormInterne() {
         return 'hc_creer_demande_preview_v177';
       });
     }
+    // V229: en recette, une demande saisie par l'administration suit le même circuit serveur.
+    if (rpcDepot === 'creer_demande_admin' && depotAdmin && _hcModeIntegre()
+        && location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'
+        && /^helixcarpro[+]qa-[a-z0-9._-]+@gmail[.]com$/i.test(String(email_val||''))) {
+      choixDepot = Promise.resolve(_sb.rpc('hc_preview_admin_request_mail_enabled_v229',{p_numero:depotAdmin})).then(function(scope) {
+        if (!scope || scope.error || scope.data !== true) throw new Error('Le circuit e-mail de recette administrateur n’est pas habilité. Aucun ancien e-mail ne sera envoyé.');
+        return 'hc_creer_demande_admin_preview_v229';
+      });
+    }
     return choixDepot.then(function(rpc){return _sb.rpc(rpc, paramsDepot).then(function(res){
       // Une création via la passerelle moderne ne doit jamais provoquer un ancien envoi EmailJS,
       // même si la confirmation de propriété du transport est absente dans la réponse.
-      if (rpc === 'hc_creer_demande_preview_v177' && !(res && res.error) && (!res || !res.data || res.data.mail_recette_serveur !== true)) {
+      if ((rpc === 'hc_creer_demande_preview_v177' || rpc === 'hc_creer_demande_admin_preview_v229') && !(res && res.error) && (!res || !res.data || res.data.mail_recette_serveur !== true)) {
         return { error: { message: 'HC_MAIL_SERVEUR_PREUVE_INCOMPLETE' } };
       }
       return res;
