@@ -3244,6 +3244,7 @@ async function rendreInfosDemandeAdmin(c) {
     + '</div>';
   window.HCDossiersPayes?.renderValidation(demande,devis,zone);
   void window.HCStockageAssurance?.admin(demande,zone);
+  void window.HCStockageProlongation?.admin(demande,zone);
 }
 
 // ============================================================
@@ -3643,6 +3644,7 @@ erreurInfos=true;}
   }).join('');
   window.HCSuivi?.refreshCounts();
   void window.HCStockageAssurance?.client(demandes,zone);
+  void window.HCStockageProlongation?.client(demandes,zone);
 }
 
 // ── LOT D01 — MES MISSIONS, MON PROFIL, MES ÉVALUATIONS ──────
@@ -16542,6 +16544,7 @@ function declencherChampFichier(id) {
 <script src="assets/edl-stockage-admin-v153.js"></script>
 <link rel="stylesheet" href="assets/remise-stockage-code-v154.css">
 <script src="assets/remise-stockage-code-v154.js"></script>
+<script src="assets/hc-stockage-prolongation-v1.js"></script>
 <script src="assets/planning-helixcar.js"></script>
 <script src="assets/retards-convoyage.js"></script>
 <script src="assets/remuneration-estimation.js"></script>
