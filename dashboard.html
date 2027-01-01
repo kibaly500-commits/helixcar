@@ -4244,7 +4244,7 @@ function _badgesSuiviDemandeClient(dv, lignes, erreurInfos, erreurDevis) {
 var _demandesClientGeneration = 0;
 // Identité et rendu métier de référence du dernier cycle réussi, sans les modules asynchrones.
 const _hcDemandesStableRender = new WeakMap();
-window.addEventListener('hc-session-fermee',()=>{const z=document.getElementById('client-demandes-liste');if(z)_hcDemandesStableRender.delete(z);});
+window.addEventListener('hc-session-fermee',()=>{const z=document.getElementById('client-demandes-liste');if(z){_hcDemandesStableRender.delete(z);_hcDemandesReadJobs.delete(z);}++_demandesClientGeneration;});
 function _hcDemandesRenderKey(markup) {
   return markup.replace(/<details class="hc-demandes-accordeon" open>/g,'<details class="hc-demandes-accordeon">');
 }
@@ -4261,15 +4261,41 @@ async function _hcLireModesPaiement(nom,ids) {
  }
  return result;
 }
+const _hcDemandesReadJobs = new WeakMap();
+const HC_DEMANDES_READ_TIMEOUT_MS = 14000;
 async function loadDemandesClient() {
-  var _hcSyncCycle = window.HCSync && window.HCSync.capture();
-
+  const _hcSyncCycle = window.HCSync && window.HCSync.capture();
   const zone = document.getElementById('client-demandes-liste');
   if (!zone) return;
-  const generation = ++_demandesClientGeneration;
   const owner = window._dernierAuthUserTraite;
   const sameOwner = () => !!owner && window._dernierAuthUserTraite === owner && window._currentClient?.authUserId === owner && currentRole === 'client';
   if (!sameOwner()) return;
+  // Une actualisation périodique ne doit pas annuler un premier chargement encore actif.
+  const activeJob = _hcDemandesReadJobs.get(zone);
+  if (_hcSyncCycle && activeJob?.owner===owner) return;
+  const generation = ++_demandesClientGeneration, job={owner,generation};
+  _hcDemandesReadJobs.set(zone,job);
+  let timeout, timedOut=false;
+  try {
+    await Promise.race([
+      _hcRenderDemandesClient(zone,owner,sameOwner,generation,_hcSyncCycle),
+      new Promise(resolve=>{timeout=setTimeout(()=>{timedOut=true;resolve();},HC_DEMANDES_READ_TIMEOUT_MS);})
+    ]);
+  } catch(e) { /* Conserver les données existantes en cas de panne de lecture. */ }
+  finally {
+    clearTimeout(timeout);
+    if(_hcDemandesReadJobs.get(zone)===job){
+      _hcDemandesReadJobs.delete(zone);
+      if(generation===_demandesClientGeneration&&sameOwner()){
+        if(timedOut)++_demandesClientGeneration; // Une réponse tardive ne peut pas repeindre une autre session.
+        if(!zone.querySelector('[data-groupe-demandes]') && document.getElementById('page-client-dashboard')?.classList.contains('active')){
+          zone.textContent='Le suivi de vos demandes est momentanément indisponible. Utilisez Actualiser pour reprendre.';
+        }
+      }
+    }
+  }
+}
+async function _hcRenderDemandesClient(zone,owner,sameOwner,generation,_hcSyncCycle) {
   const ownerRender = _hcDemandesStableRender.get(zone)?.owner===owner;
   // Conserver les choix pendant les rechargements, sans ouvrir à la première visite.
   const ouvertures = new Map(ownerRender?Array.from(zone.querySelectorAll('[data-groupe-demandes]'), g => [g.dataset.groupeDemandes, !!g.querySelector('.hc-demandes-accordeon')?.open]):[]);
@@ -6261,6 +6287,35 @@ async function _hcPreparerRoles(roleOuvert, email, authUserId) {
   _hcRendreSelecteurRoles(email, authUserId);
 }
 
+// Lecture de rôle pour une destination stockage : jamais de repli par email
+// ni de rôle inventé quand le réseau est indisponible. Un seul retry technique.
+async function _hcLireRolesLienStockage(authUserId) {
+  const active=()=>!!authUserId&&window._dernierAuthUserTraite===authUserId;
+  for(let attempt=0;attempt<2;attempt++){
+    if(!active())return {kind:'stale'};
+    let timer,result;
+    try{
+      if(typeof _sbAuthPret!=='function'||!_sbAuthPret())throw Error('Session non prête');
+      result=await Promise.race([sbAuth.rpc('roles_utilisateur'),new Promise(resolve=>{timer=setTimeout(()=>resolve({error:{code:'TIMEOUT'}}),5000);})]);
+    }catch(e){result={error:e};}finally{clearTimeout(timer);}
+    if(!active())return {kind:'stale'};
+    if(result&&!result.error&&Array.isArray(result.data)){
+      const roles=result.data.map(r=>typeof r==='string'?r:r?.role).filter(Boolean);
+      return {kind:'roles',roles};
+    }
+    const code=String(result?.error?.code||''),status=Number(result?.status||result?.error?.status||0);
+    if(['42501','PGRST301','PGRST302'].includes(code)||status===401||status===403)return {kind:'denied'};
+  }
+  return {kind:'technical'};
+}
+function _hcLienStockageIndisponible(ref,vehicule,avenant,technical){
+  const titre=technical?'Ce rendez-vous est momentanément indisponible.':'Ce rendez-vous ne peut pas être ouvert avec ce compte.';
+  _hcEcranAttente(titre,technical?'Réessayez ce lien dans quelques instants. Aucun rendez-vous n’a été modifié.':'Vérifiez votre compte client ou retrouvez votre espace.',true);
+  const a=document.querySelector('#attente-lien a');if(!a)return;
+  a.onclick=null;
+  a.href=technical?'dashboard.html?'+(avenant?'stockage_avenant=':'stockage_devis=')+encodeURIComponent(ref)+(vehicule?'&stockage_vehicule='+encodeURIComponent(vehicule):''):'dashboard.html';
+  a.textContent=technical?'Réessayer ce rendez-vous':'Accéder à mon espace';
+}
 async function finaliserSessionParUid(email, authUserId) {
   const contrat=window.HCContractDeepLink.current('dashboard')||window.HCContractDeepLink.resume('dashboard');
   if(contrat){
@@ -6278,18 +6333,23 @@ async function finaliserSessionParUid(email, authUserId) {
     return;
   }
   // Un lien stockage ne rattache aucun rôle ni dossier. Il ouvre uniquement l'espace client autorisé.
-  const paramsStockage=new URLSearchParams(location.search),refsStockage=paramsStockage.getAll('stockage_devis'),refsAvenant=paramsStockage.getAll('stockage_avenant');
-  if((refsStockage.length===1 && !refsAvenant.length && /^DEV-\d{4}-\d{4,8}$/.test(refsStockage[0])) || (refsAvenant.length===1 && !refsStockage.length && /^DEV-\d{4}-\d{4,8}-C\d{2,8}$/.test(refsAvenant[0]))){
-    const roles=await _hcRolesDeLaSession();
-    if(window._dernierAuthUserTraite!==authUserId)return;
+  const paramsStockage=new URLSearchParams(location.search),refsStockage=paramsStockage.getAll('stockage_devis'),refsAvenant=paramsStockage.getAll('stockage_avenant'),refsVehicule=paramsStockage.getAll('stockage_vehicule');
+  const simple=refsStockage.length===1&&!refsAvenant.length&&/^DEV-\d{4}-\d{4,8}$/.test(refsStockage[0])&&(!refsVehicule.length||refsVehicule.length===1&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(refsVehicule[0]));
+  const avenant=refsAvenant.length===1&&!refsStockage.length&&!refsVehicule.length&&/^DEV-\d{4}-\d{4,8}-C\d{2,8}$/.test(refsAvenant[0]);
+  if(simple||avenant){
+    const ref=avenant?refsAvenant[0]:refsStockage[0],vehicule=simple?refsVehicule[0]:null;
+    const lecture=await _hcLireRolesLienStockage(authUserId);
+    if(lecture.kind==='stale'||window._dernierAuthUserTraite!==authUserId)return;
+    if(lecture.kind==='technical'){window._hcRolesAutorises=[];_hcLienStockageIndisponible(ref,vehicule,avenant,true);return;}
+    const roles=lecture.kind==='roles'?lecture.roles:[];
     window._hcRolesAutorises=roles;
-    if(!window._hcLectureRolesEnErreur && roles.includes('client')){
+    if(roles.includes('client')){
       const ouvert=await _hcOuvrirEspace('client',email,authUserId);
+      if(window._dernierAuthUserTraite!==authUserId)return;
       if(ouvert!==false){_hcRendreSelecteurRoles(email,authUserId);return;}
+      _hcLienStockageIndisponible(ref,vehicule,avenant,true);return;
     }
-    _hcEcranAttente('Ce rendez-vous ne peut pas être ouvert avec ce compte.','Vérifiez votre compte client ou retrouvez votre espace.',true);
-    const a=document.querySelector('#attente-lien a');if(a){a.href='dashboard.html';a.onclick=null;a.textContent='Accéder à mon espace';}
-    return;
+    _hcLienStockageIndisponible(ref,vehicule,avenant,false);return;
   }
   // Doit précéder roles_utilisateur : au premier retour de confirmation,
   // le rôle n'existe précisément pas encore tant que cet appel n'a pas
