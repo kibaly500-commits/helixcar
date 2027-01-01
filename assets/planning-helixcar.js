@@ -76,7 +76,7 @@ function clientRows(clients){
    const exact=rdv&&/^\d{4}-\d{2}-\d{2}$/.test(rdv.date||'')&&/^([01]\d|2[0-3]):[0-5]\d$/.test(rdv.heure||'');
    for(const [kind,active,date,hour] of [
     ['avant_stockage',inbound,c.stockage_date_debut,c.stockage_heure_entree],
-    ['apres_stockage',outbound,exact?rdv.date:c.stockage_date_fin,exact?rdv.heure:multi?v.heure_recuperation_client:c.stockage_heure_sortie]
+    ['apres_stockage',outbound,exact?rdv.date:c.stockage_date_fin,exact?rdv.heure:multi?(String(v.heure_recuperation_client||'').trim()||(['recuperation_client','client'].includes(c.stockage_sortie)?c.stockage_heure_sortie:null)):c.stockage_heure_sortie]
    ]){
     if(!active)continue;
     const incoming=kind==='avant_stockage',time=date?(date+(hour?'T'+hour.slice(0,5):'')):null;
