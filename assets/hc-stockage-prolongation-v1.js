@@ -6,21 +6,73 @@ const money=c=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).
 const LABEL={proposee:'En attente de votre décision',acceptee:'Acceptée · couverture et nouvelle date à confirmer',refusee:'Refusée',retiree:'Retirée',planifiee:'Nouvelle date confirmée'};
 function cents(raw){if(typeof raw!=='string'||!/^\d{1,6}(?:[.,]\d{1,2})?$/.test(raw.trim()))return null;const p=raw.trim().replace(',','.').split('.');const n=Number(p[0])*100+Number((p[1]||'').padEnd(2,'0'));return Number.isSafeInteger(n)&&n<=10000000?n:null;}
 function valid(d,h,c){return /^\d{4}-\d{2}-\d{2}$/.test(d||'')&&/^([01]\d|2[0-3]):[0-5]\d$/.test(h||'')&&Number.isInteger(c)&&c>=0&&c<=10000000;}
-if(typeof module==='object'&&module.exports){module.exports={cents,valid,textDate,money,LABEL};return;}
-let epoch=0,rappels=new Set();
+const REQUEST_LABEL={en_attente:'Demande transmise · en attente de HelixCar',refusee_admin:'Demande refusée par HelixCar',proposee:'Proposition disponible',acceptee:'Proposition acceptée · à confirmer',refusee:'Proposition refusée',retiree:'Proposition retirée',planifiee:'Nouvelle date confirmée'};
+function requestValid(d,h,base){return /^\d{4}-\d{2}-\d{2}$/.test(d||'')&&/^([01]\d|2[0-3]):[0-5]\d$/.test(h||'')&&typeof base==='string'&&d>base;}
+if(typeof module==='object'&&module.exports){module.exports={cents,valid,requestValid,textDate,money,LABEL,REQUEST_LABEL};return;}
+let epoch=0,rappels=new Set(),inboxGeneration=0;
 function E(t,s){const e=document.createElement(t);if(s)e.textContent=s;return e;}
 function btn(label,fn,secondary=false){const b=E('button',label);b.type='button';b.className='btn btn-sm '+(secondary?'btn-outline':'btn-primary');b.addEventListener('click',fn);return b;}
 function field(label,type){const l=E('label',label+' '),i=E('input');i.type=type;i.required=true;i.style.cssText='display:block;width:100%;margin:4px 0 10px';l.append(i);return [l,i];}
 async function rpc(name,args){let r=await sbAuth.rpc('hc_stockage_prolongation_'+name+'_v1',args);if(r.error)throw new Error('Prolongation momentanément indisponible.');return r.data;}
-function notice(code){return ({PROPOSEE:'Proposition enregistrée.',DECISION_ENREGISTREE:'Décision enregistrée. Aucune somme prélevée.',DEJA_ENREGISTREE:'Décision déjà enregistrée.',RETIREE:'Proposition retirée.',PROPOSITION_EN_COURS:'Une proposition est déjà en cours.',PROPOSITION_INVALIDE:'Vérifiez la date, l’heure et le supplément.',HEURE_A_REVOIR:'Choisissez un autre créneau.',PROPOSITION_A_RECONTROLER:'Le dossier a changé ; actualisez.',DOSSIER_A_RECONTROLER:'Le dossier a changé ; actualisez.',PROPOSITION_CADUQUE:'Proposition caduque.',RECETTE_FERMEE:'Recette fermée.'})[code]||'Action non enregistrée. Actualisez le dossier.';}
-function draw(section,data,admin,refresh){
+async function rpc2(name,args){let r=await sbAuth.rpc('hc_stockage_prolongation_'+name+'_v2',args);if(r.error)throw new Error('Demande de prolongation momentanément indisponible.');return r.data;}
+function notice(code){return ({DEMANDE_ENREGISTREE:'Votre demande a été transmise à HelixCar. Votre réservation initiale reste valable.',DEJA_DEMANDEE:'Cette demande a déjà été transmise.',DEMANDE_EN_COURS:'Une demande est déjà en cours.',DEMANDE_INVALIDE:'Choisissez une date postérieure à la réservation initiale.',DEMANDE_REFUSEE:'Demande refusée. La réservation initiale reste valable.',DEJA_REFUSEE:'Demande déjà refusée.',DEJA_PROPOSEE:'Une proposition existe déjà.',MOTIF_REQUIS:'Indiquez le motif du refus.',DEMANDE_CLOSE:'Cette demande a déjà été traitée.',PROPOSEE:'Proposition enregistrée.',DECISION_ENREGISTREE:'Décision enregistrée. Aucune somme prélevée.',DEJA_ENREGISTREE:'Décision déjà enregistrée.',RETIREE:'Proposition retirée.',PROPOSITION_EN_COURS:'Une proposition est déjà en cours.',PROPOSITION_INVALIDE:'Vérifiez la date, l’heure et le supplément.',HEURE_A_REVOIR:'Choisissez un autre créneau.',PROPOSITION_A_RECONTROLER:'Le dossier a changé ; actualisez.',DOSSIER_A_RECONTROLER:'Le dossier a changé ; actualisez.',PROPOSITION_CADUQUE:'Proposition caduque.',RECETTE_FERMEE:'Recette fermée.'})[code]||'Action non enregistrée. Actualisez le dossier.';}
+function requestPanel(section,data,admin,refresh,requests,history,run){
+ if(!requests||!Array.isArray(requests.demandes)){section.append(E('p','Suivi des demandes momentanément indisponible. Actualisez pour reprendre.'));return true;}
+ const rows=requests.demandes,waiting=rows.find(p=>p.etat==='en_attente'),offerPending=history.some(p=>['proposee','acceptee'].includes(p.etat));
+ if(rows.length)section.append(E('h4','Demandes de prolongation'));
+ for(const p of rows){
+   const f=E('div');f.style.cssText='margin-top:10px;padding:12px;border:1px solid #d5e0eb;border-radius:10px';
+   f.append(E('strong',REQUEST_LABEL[p.etat]||p.etat),E('p','Date souhaitée : '+textDate(p.date_souhaitee)+' à '+p.heure_souhaitee+'.'),E('p','Réservation initiale : '+textDate(p.date_initiale)+' à '+p.heure_initiale+'.'));
+   if(p.motif_refus)f.append(E('p','Motif : '+p.motif_refus));
+   if(admin&&p.etat==='en_attente'){
+     if(p.traitable&&!offerPending){
+       const [dl,d]=field('Date proposée','date'),[hl,h]=field('Heure proposée','time'),[cl,c]=field('Supplément total TTC en EUR','text');d.value=p.date_souhaitee;d.min=data.date_fin;h.value=p.heure_souhaitee;c.inputMode='decimal';c.placeholder='0,00';
+       f.append(dl,hl,cl,E('p','Vous pouvez proposer une autre date si le planning ne permet pas celle demandée.'));
+       const b=btn('Envoyer la proposition',()=>{let n=cents(c.value);if(!requestValid(d.value,h.value,data.date_fin)||!valid(d.value,h.value,n)){f.querySelector('[data-hc-request-feedback]').textContent='Vérifiez la date, l’heure et le supplément.';return;}run(b,()=>rpc2('proposer_demande',{p_id:p.id,p_date:d.value,p_heure:h.value,p_montant_centimes:n}));});f.append(b);
+     }
+     if(p.refusable){const reason=E('textarea');reason.placeholder='Motif du refus (indisponibilité, etc.)';reason.maxLength=300;reason.required=true;const lab=E('label','Motif du refus ');lab.append(reason);f.append(E('p','Si le stockage ne peut pas être prolongé, refusez la demande. La date initiale reste valable.'),lab);
+       const b=btn('Refuser la demande',()=>{if(reason.value.trim().length<3){f.querySelector('[data-hc-request-feedback]').textContent='Indiquez le motif du refus.';return;}run(b,()=>rpc2('refuser_demande',{p_id:p.id,p_motif:reason.value}));},true);f.append(b);}
+     const feedback=E('p');feedback.dataset.hcRequestFeedback='';feedback.setAttribute('role','status');f.append(feedback);
+   }
+   section.append(f);
+ }
+ if(!admin&&data.code==='OK'&&data.scope_ouvert&&!waiting&&!offerPending){
+   const form=E('div');form.style.cssText='margin-top:12px;padding:12px;border:1px solid #d5e0eb;border-radius:10px';
+   form.append(E('h4','Demander une prolongation'),E('p','Indiquez la nouvelle date souhaitée. HelixCar vous confirmera sa disponibilité et le supplément. La réservation initiale reste valable.'));
+   const [dl,d]=field('Nouvelle date souhaitée','date'),[hl,h]=field('Heure souhaitée','time');d.min=data.date_fin;h.value=data.heure_fin;
+   const feedback=E('p');feedback.setAttribute('role','status');form.append(dl,hl,feedback);
+   const b=btn('Transmettre ma demande',()=>{if(!requestValid(d.value,h.value,data.date_fin)){feedback.textContent='Choisissez une nouvelle date postérieure à la date prévue.';return;}run(b,()=>rpc2('demander',{p_client_id:data.client_id,p_empreinte:data.empreinte,p_date:d.value,p_heure:h.value}));});
+   form.append(b);section.append(form);
+ }
+ return !!waiting;
+}
+async function adminInbox(){
+ const t=epoch,g=++inboxGeneration,host=document.getElementById('page-admin-dashboard');
+ if(currentRole!=='admin'||!host)return;
+ try{
+  const rows=await rpc2('boite_admin',{});
+  if(t!==epoch||g!==inboxGeneration||currentRole!=='admin'||!host.isConnected)return;
+  let card=document.getElementById('hc-stockage-prolongation-inbox');
+  if(!Array.isArray(rows)||!rows.length){card?.remove();return;}
+  if(!card){card=E('section');card.id='hc-stockage-prolongation-inbox';card.className='card';host.prepend(card);}
+  const title=E('h3',rows.length+' demande'+(rows.length===1?'':'s')+' de prolongation de stockage');
+  card.replaceChildren(title,E('p','Examinez la disponibilité avant de proposer un supplément ou de refuser.'));
+  for(const p of rows){
+   const row=E('div');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #d5e0eb;padding:10px 0';
+   const description=E('div');description.append(E('strong',p.reference||p.devis_reference||'Dossier'),E('p','Date souhaitée : '+textDate(p.date_souhaitee)+' à '+p.heure_souhaitee+(p.traitable?'':' · Dossier à contrôler')));
+   const b=btn('Examiner la demande',async()=>{if(currentRole!=='admin')return;b.disabled=true;try{await ouvrirFicheDemande(p.client_id);if(currentRole==='admin'&&_ficheDemandeActive===p.client_id)await mount(p.client_id,document.getElementById('fiche-demande-corps'),true);}finally{b.disabled=false;}},true);
+   row.append(description,b);card.append(row);
+  }
+ }catch(_){/* Aucun chiffre inventé ni action sans lecture serveur. */}
+}
+function draw(section,data,admin,refresh,requests){
  if(data.code==='HORS_SCOPE'){section.remove();return;} section.replaceChildren(E('h4','Prolongation du stockage'));
  const status=E('p');status.setAttribute('role','status');
  section.append(E('small','Recette · aucun paiement automatique'),status);
- if(data.code==='OK'){section.append(E('p','Fin du stockage actuellement prévue : '+textDate(data.date_fin)+' à '+data.heure_fin+'.'));if(data.rappel)section.append(E('p','Échéance dans les prochaines 24 heures. Contactez HelixCar si une prolongation est nécessaire.'));}
+ if(data.code==='OK'){section.append(E('p','Fin du stockage actuellement prévue : '+textDate(data.date_fin)+' à '+data.heure_fin+'.'));if(data.rappel)section.append(E('p','Échéance dans les prochaines 24 heures. Demandez une prolongation si nécessaire.'));}
  else section.append(E('p','Dossier à vérifier avant toute modification du planning.'));
  const history=Array.isArray(data.historique)?data.historique:[];
- async function run(b,fn){b.disabled=true;try{const result=await fn();status.textContent=notice(result?.code);await refresh();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}}
+ async function run(b,fn){b.disabled=true;try{const result=await fn();status.textContent=notice(result?.code);await refresh();if(admin)void adminInbox();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}}
  for(const p of history){
    const f=E('div');f.style.cssText='margin-top:10px;padding:12px;border:1px solid #d5e0eb;border-radius:10px';
    f.append(E('strong',LABEL[p.etat]||p.etat),E('p','Date demandée : '+textDate(p.date_apres)+' à '+p.heure_apres+' · Supplément total : '+money(p.montant_centimes)),E('p',p.texte));
@@ -33,7 +85,8 @@ function draw(section,data,admin,refresh){
    }
    section.append(f);
  }
- if(admin&&data.code==='OK'&&data.scope_ouvert&&!history.some(p=>['proposee','acceptee'].includes(p.etat))){
+ const demandeEnAttente=requestPanel(section,data,admin,refresh,requests,history,run);
+ if(admin&&data.code==='OK'&&data.scope_ouvert&&!demandeEnAttente&&!history.some(p=>['proposee','acceptee'].includes(p.etat))){
   const [dl,d]=field('Nouvelle date','date'),[hl,h]=field('Nouvelle heure','time'),[cl,c]=field('Supplément total TTC en EUR','text');c.inputMode='decimal';c.placeholder='0,00';h.value=data.heure_fin;d.min=data.date_fin;
   section.append(dl,hl,cl);
   const b=btn('Préparer la proposition',()=>{let n=cents(c.value);if(!valid(d.value,h.value,n)){status.textContent='Vérifiez la date, l’heure et le montant.';return;}run(b,()=>rpc('proposer',{p_client_id:data.client_id,p_empreinte:data.empreinte,p_date:d.value,p_heure:h.value,p_montant_centimes:n}));});
@@ -42,13 +95,14 @@ function draw(section,data,admin,refresh){
 }
 async function mount(id,container,admin){if(!container||!id||container.querySelector('[data-hc-stockage-prolongation]'))return;
  const t=epoch,section=E('section');section.dataset.hcStockageProlongation=id;section.style.cssText='margin-top:12px;padding:14px;border:1px solid #d5e0eb;border-radius:10px';container.append(section);
- async function refresh(){try{const d=await rpc('lire',{p_client_id:id});if(t!==epoch||!section.isConnected)return;draw(section,d,admin,refresh);}catch(e){if(section.isConnected&&t===epoch)section.remove();}}
+ async function refresh(){try{const [d,requests]=await Promise.all([rpc('lire',{p_client_id:id}),rpc2('demandes_lire',{p_client_id:id}).catch(()=>null)]);if(t!==epoch||!section.isConnected)return;draw(section,d,admin,refresh,requests);}catch(e){if(section.isConnected&&t===epoch)section.remove();}}
  await refresh();
 }
 root.HCStockageProlongation={
+ adminInbox,
  async planningLoad(){const t=epoch;try{const d=await rpc('rappels',{});if(t===epoch)rappels=new Set((Array.isArray(d)?d:[]).map(x=>String(x.evenement)));}catch{if(t===epoch)rappels.clear();}},
  planningBadge(row){return row?.clientPassage&&row?.plan?.kind==='apres_stockage'&&rappels.has(String(row.id))?'<p class="hc-planning-warning">Fin du stockage dans les prochaines 24 heures. Vérifier si une prolongation est nécessaire.</p>':'';},
  async client(demandes,zone){if(currentRole!=='client')return;for(const d of demandes||[]){if(d.type_service!=='stockage')continue;const card=Array.from(zone.querySelectorAll('article[data-demande]')).find(el=>el.dataset.demande===String(d.id));if(card)await mount(d.id,card,false);}},
  async admin(d,zone){if(currentRole!=='admin'||d?.type_service!=='stockage')return;await mount(d.id,zone,true);}};
-root.addEventListener('hc-session-fermee',()=>{epoch++;rappels.clear();document.querySelectorAll('[data-hc-stockage-prolongation]').forEach(e=>e.remove());});
+root.addEventListener('hc-session-fermee',()=>{epoch++;inboxGeneration++;rappels.clear();document.querySelectorAll('[data-hc-stockage-prolongation],#hc-stockage-prolongation-inbox').forEach(e=>e.remove());});
 })(typeof window==='object'?window:globalThis);
