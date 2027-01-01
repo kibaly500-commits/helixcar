@@ -33,6 +33,7 @@
    z.querySelector('[data-devis]').innerHTML=selection.map(d=>'<article class="hc-devis-item"><div><strong>'+esc(d.reference)+'</strong>'+(!d.prestation_depassee&&d.statut==='envoye'&&!d.consulte_le?'<span class="hc-nouveau">Nouveau</span>':'')+'<small>'+esc(d.date_envoi?_dvDateHeure(d.date_envoi):'')+'</small></div><span class="hc-devis-statut">'+esc(d.prestation_depassee?'Date dépassée':_etatDevisClient(d)?.texte||d.statut)+'</span><a class="btn btn-outline" href="devis.html?id='+encodeURIComponent(d.id)+'">Consulter le devis</a>'+(d.motif_refus?'<p class="hc-devis-note"><strong>Motif du refus :</strong> '+esc(d.motif_refus)+'</p>':'')+(d.prestation_depassee?'<p class="hc-devis-note">La date prévue est dépassée. Merci d’effectuer une nouvelle demande.</p>':'')+'</article>').join('')||'<p>Aucun devis dans cette rubrique.</p>';
   };
   z.querySelector('select').onchange=render;render();
+  if(window.HCStockageProlongation?.listeDevis)void window.HCStockageProlongation.listeDevis(z);
   afficherCompteurMenu('client-devis',rows.filter(d=>!d.prestation_depassee&&['envoye','consulte'].includes(d.statut)).length,'devis en attente de réponse');
  }
  window.hcChargerDevisClient=devis;

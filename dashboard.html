@@ -17842,13 +17842,32 @@ async function mount(id,container,admin){if(!container||!id||container.querySele
  async function refresh(){try{const [d,requests,early]=await Promise.all([rpc('lire',{p_client_id:id}),rpc2('demandes_lire',{p_client_id:id}).catch(()=>null),retraitRpc('lire',{p_client_id:id}).catch(()=>null)]);if(t!==epoch||!section.isConnected)return;draw(section,d,admin,refresh,requests,early);}catch(e){if(section.isConnected&&t===epoch)section.remove();}}
  await refresh();
 }
+async function listeDevis(zone){
+ if(currentRole!=='client'||!zone)return;const t=epoch;
+ let data;try{const r=await sbAuth.rpc('hc_stockage_avenants_mes_v218');if(r.error)throw r.error;data=r.data;}catch(_){return;}
+ if(t!==epoch||currentRole!=='client'||!zone.isConnected||!Array.isArray(data)||!data.length)return;
+ const old=zone.querySelector('[data-hc-stockage-avenants]');if(old)old.remove();
+ const section=E('section');section.dataset.hcStockageAvenants='1';section.style.cssText='margin-top:24px;padding-top:14px;border-top:1px solid #d5e0eb';
+ const filter=zone.querySelector('select');
+ const render=()=>{if(!section.isConnected)return;const f=filter?.value||'tous';
+   const list=data.filter(q=>f==='tous'||f==='attente'&&q.etat==='proposee'||f==='accepte'&&['acceptee','planifiee'].includes(q.etat)||f==='refuse'&&['refusee','retiree'].includes(q.etat)||f==='archives'&&q.etat==='expiree');
+   section.replaceChildren(E('h3','Devis complémentaires'));
+   if(!list.length){section.append(E('p','Aucun devis complémentaire dans cette rubrique.'));return;}
+   for(const q of list){const row=E('article');row.className='hc-devis-item';const title=E('div');title.append(E('strong',q.reference),E('small','Devis initial : '+q.devis_initial));const state=E('span',q.etat==='expiree'?'Date dépassée':(LABEL[q.etat]||q.etat)+' · '+money(q.montant_centimes)+(q.paye&&q.montant_centimes>0?' · Réglé en recette':''));state.className='hc-devis-statut';
+    const b=btn('Télécharger le PDF',async()=>{b.disabled=true;try{await pdfAvenant(q.id);}catch(e){row.append(E('p',e.message));}finally{b.disabled=false;}},true);
+    row.append(title,state,b);
+    const v=btn('Voir ma prestation',async()=>{if(currentRole!=='client')return;showPage('client-dashboard');const reveal=()=>{if(currentRole!=='client'||t!==epoch)return true;const card=Array.from(document.querySelectorAll('article[data-demande]')).find(el=>el.dataset.demande===String(q.client_id));if(!card)return false;const details=card.closest('details');if(details)details.open=true;card.scrollIntoView({block:'center',behavior:'smooth'});return true;};if(!reveal()){const ob=new MutationObserver(()=>{if(reveal())ob.disconnect();});ob.observe(document.body,{childList:true,subtree:true});setTimeout(()=>ob.disconnect(),5000);}},true);row.append(v);section.append(row);
+   }
+ };
+ zone.append(section);render();if(filter)filter.addEventListener('change',render);
+}
 root.HCStockageProlongation={
- adminInbox,
+ adminInbox,listeDevis,
  async planningLoad(){const t=epoch;try{const d=await rpc('rappels',{});if(t===epoch)rappels=new Set((Array.isArray(d)?d:[]).map(x=>String(x.evenement)));}catch{if(t===epoch)rappels.clear();}},
  planningBadge(row){return row?.clientPassage&&row?.plan?.kind==='apres_stockage'&&rappels.has(String(row.id))?'<p class="hc-planning-warning">Fin du stockage dans les prochaines 24 heures. Vérifier si une prolongation est nécessaire.</p>':'';},
  async client(demandes,zone){if(currentRole!=='client')return;for(const d of demandes||[]){if(d.type_service!=='stockage')continue;const card=Array.from(zone.querySelectorAll('article[data-demande]')).find(el=>el.dataset.demande===String(d.id));if(card)await mount(d.id,card,false);}},
  async admin(d,zone){if(currentRole!=='admin'||d?.type_service!=='stockage')return;await mount(d.id,zone,true);}};
-root.addEventListener('hc-session-fermee',()=>{epoch++;inboxGeneration++;rappels.clear();document.querySelectorAll('[data-hc-stockage-prolongation],#hc-stockage-prolongation-inbox').forEach(e=>e.remove());});
+root.addEventListener('hc-session-fermee',()=>{epoch++;inboxGeneration++;rappels.clear();document.querySelectorAll('[data-hc-stockage-prolongation],[data-hc-stockage-avenants],#hc-stockage-prolongation-inbox').forEach(e=>e.remove());});
 })(typeof window==='object'?window:globalThis);
 
 }
