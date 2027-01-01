@@ -24,7 +24,7 @@ async function mount(cid,target,role){
  let ctx;try{ctx=await lire(cid)}catch(e){return;}
  if(!still(cid,target,role,ticket)||ctx.active!==true)return;
  const box=card('Assurance des véhicules confiés en stockage');box.setAttribute('aria-live','polite');
- if(ctx.origine==='convoyage_stockage_auto_v161')box.append(el('p','Cette déclaration concerne uniquement la garde effective chez HelixCar entre les deux trajets de convoyage.'));
+ if(ctx.origine==='convoyage_stockage_auto_v161')box.append(el('p','Cette déclaration concerne uniquement les périodes de garde chez HelixCar. Votre demande et votre devis de convoyage ne sont pas bloqués ; la couverture doit être vérifiée avant la prise en charge nécessitant ce stockage.'));
  box.append(el('p',ctx.ok?'Déclaration et justificatifs vérifiés. Ce contrôle ne constitue pas une garantie d’assurance.':'Chaque véhicule ne peut être réceptionné en stockage qu’après vérification de sa déclaration et de son justificatif.'));
  if(ctx.code!=='OK'||!Array.isArray(ctx.vehicules)){box.append(el('p','Les données du dossier doivent être vérifiées avant de poursuivre. Contactez HelixCar.'));target.prepend(box);return;}
  if(ctx.scope_ouverte===false)box.append(el('p','Recette clôturée. Les déclarations et contrôles historiques restent consultables ; aucune nouvelle entrée.'));
