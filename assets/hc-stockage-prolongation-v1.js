@@ -243,7 +243,7 @@ root.HCStockageProlongation={
  if(currentRole!=='client')return;
  const t=epoch,acteur=window._dernierAuthUserTraite,refs=new URLSearchParams(location.search).getAll('stockage_devis');
  const active=()=>t===epoch&&currentRole==='client'&&acteur&&window._dernierAuthUserTraite===acteur&&window._currentClient?.authUserId===acteur&&zone.isConnected&&document.getElementById('page-client-dashboard')?.classList.contains('active');
- const ref=refs.length===1&&/^DEV-\d{4}-\d{4,8}$/.test(refs[0])?refs[0]:null;
+ const ref=!new URLSearchParams(location.search).has('stockage_vehicule')&&refs.length===1&&/^DEV-\d{4}-\d{4,8}$/.test(refs[0])?refs[0]:null;
  const focus=ref&&active()&&mailFocus!==acteur+'/'+ref;
  const target=ref&&active()&&!devisIndisponibles?mailTarget(ref,demandes,devis):null;
  let focused=false;

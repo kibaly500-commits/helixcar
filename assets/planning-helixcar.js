@@ -98,7 +98,7 @@ async function load(){
   if(window.HCEdlStockage)await window.HCEdlStockage.load();
   if(window.HCRemiseStockageCode)await window.HCRemiseStockageCode.loadAdmin();
   if(window.HCStockageProlongation)await window.HCStockageProlongation.planningLoad();
-  const response=await sbAuth.rpc('hc_planning_snapshot_v225');
+  const response=await sbAuth.rpc('hc_planning_snapshot_v226');
   if(response.error)throw Error('La lecture du planning reste indisponible. '+response.error.message);
   const snapshot=response.data;
   if(!snapshot||!['preparations','states','clients','returns','passages','checks'].every(k=>Array.isArray(snapshot[k])))throw Error('Réponse de vérification indisponible.');

@@ -107,7 +107,7 @@
       let entries,storageUnavailable=false;
       if(role==='client'){
         // La vue v_mes_missions filtre les dossiers de auth.uid() en base.
-        const [missions,passages]=await Promise.all([chargerMissionsClient(),Promise.resolve().then(()=>sbAuth.rpc('hc_mes_passages_stockage_v95')).catch(()=>({error:true}))]);
+        const [missions,passages]=await Promise.all([chargerMissionsClient(),Promise.resolve().then(()=>sbAuth.rpc('hc_mes_passages_stockage_v226')).catch(()=>({error:true}))]);
         entries=[...missions.filter(m=>PLANIFIEES.has(m.statut)).map(m=>({m})),...storageEntries(passages.error?[]:passages.data)];
         storageUnavailable=!!passages.error;
         if(window.HCRemiseStockageCode)await window.HCRemiseStockageCode.loadClient();
