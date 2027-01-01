@@ -1,7 +1,7 @@
 /* Candidat recette uniquement. Aucun effet sur les autres dossiers. */
 (function(){
 'use strict';
-const installStyle=()=>{if(document.getElementById('hc-stockage-layout-v230'))return;const link=document.createElement('link');link.id='hc-stockage-layout-v230';link.rel='stylesheet';link.href='assets/hc-stockage-layout-v230.css';document.head.append(link);};
+const installStyle=()=>{if(document.getElementById('hc-stockage-layout-v230'))return;const link=document.createElement('link');link.id='hc-stockage-layout-v230';link.rel='stylesheet';link.href='assets/hc-stockage-layout-v230.css?v=231';document.head.append(link);};
 const text={a_declarer:'Déclaration à compléter',non_confirme:'Stockage non confirmé',justificatif_manquant:'Justificatif à transmettre',a_controler:'Justificatif à contrôler',a_corriger:'Justificatif à corriger',valide:'Déclaration et justificatif vérifiés'};
 const el=(tag,txt)=>{const a=document.createElement(tag);if(txt!==undefined)a.textContent=txt;return a;};
 const isStockage=d=>['stockage','convoyage_stockage','convoyage'].includes(d?.type_service);
@@ -89,7 +89,7 @@ async function mount(cid,target,role){
    const status=el('p');status.setAttribute('role','status');
    const send=button('Je confirme cette déclaration',async()=>{const decision=f.querySelector('input:checked')?.value;const p=payload(cid,ctx,v,decision,select.value);if(!p){status.textContent='Choisissez Oui, Non ou Je ne sais pas.';return;}if(!still(cid,target,role,ticket))return;send.disabled=true;try{const r=await sbAuth.rpc('hc_stockage_assurance_declarer_v1',p);if(r.error||!['ENREGISTREE','DEJA_ENREGISTREE'].includes(r.data?.code))throw Error();await mount(cid,target,role);}catch(e){status.textContent='Déclaration non enregistrée. Actualisez le dossier puis réessayez.';send.disabled=false;}});
    f.addEventListener('change',()=>{const d=f.querySelector('input:checked')?.value;select.disabled=d!=='oui';send.textContent=d==='oui'?'Je confirme cette déclaration':'Enregistrer ma réponse';if(d==='non'||d==='incertain')status.textContent='Dans ce cas, le stockage ne pourra pas être confirmé.';else status.textContent='';});
-   select.disabled=true;block.append(f,docLabel,help,send,status);
+   select.disabled=true;if(['valide','a_controler'].includes(v.etat)){const edit=el('details');edit.className='hc-assurance-edit';edit.append(el('summary','Modifier ma déclaration'),f,docLabel,help,send,status);block.append(edit);}else{block.append(f,docLabel,help,send,status);}
   }else if(role==='admin'&&ctx.scope_ouverte!==false&&v.piece_id&&v.decision==='oui'&&v.etat==='a_controler'){
    const proof=button('Consulter le justificatif',async()=>{if(!still(cid,target,role,ticket))return;try{const r=await sbAuth.from('pieces_mission').select('chemin').eq('id',v.piece_id).eq('client_id',cid).single();if(r.error||!r.data?.chemin)throw Error();const signed=await sbAuth.storage.from('pieces-missions').createSignedUrl(r.data.chemin,120);if(signed.error||!signed.data?.signedUrl||!still(cid,target,role,ticket))throw Error();const a=el('a');a.href=signed.data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';a.click();}catch(e){window.alert('Justificatif indisponible.');}});
    const d1=el('input');d1.type='date';const d2=el('input');d2.type='date';for(const [label,input] of [['Début de couverture vérifié',d1],['Fin de couverture vérifiée',d2]]){const l=el('label',label);l.style.cssText='display:block;margin:8px 0';l.append(input);block.append(l);}
