@@ -1,17 +1,30 @@
 import {templates,renderMail} from '../helixcar-mails-v56/catalogue.mjs';
-export const supported=new Set('callback_admin application_admin quote_accepted quote_expired payment_failed refund_client info_received_admin info_correction_client mission_assigned_admin onsite_start onsite_finish mission_control_admin mission_cancelled_client mission_cancelled_partner mission_reminder_24_neutral mission_reminder_3h mission_reminder_30m cleaning_partner_reminder staffing_partner_reminder client_appointment_reminder document_request document_received document_correction document_validated partner_invoice_admin partner_invoice_correction partner_invoice_approved mission_changed mission_delay_admin billing_partner referral_reward loyalty_threshold partner_waitlisted review_request renewal_open renewal_mid renewal_final renewal_overdue info_client'.split(' '));
+export const supported=new Set('callback_admin application_admin quote_accepted quote_expired payment_failed refund_client info_received_admin info_correction_client mission_assigned_admin onsite_start onsite_finish mission_control_admin mission_cancelled_client mission_cancelled_partner mission_reminder_24_neutral mission_reminder_3h mission_reminder_30m mission_reminder_immediate cleaning_partner_reminder staffing_partner_reminder client_appointment_reminder document_request document_received document_correction document_validated partner_invoice_admin partner_invoice_correction partner_invoice_approved mission_changed mission_delay_admin billing_partner referral_reward loyalty_threshold partner_waitlisted review_request renewal_open renewal_mid renewal_final renewal_overdue info_client request_client request_admin callback_client opportunity mission_assigned_partner mission_assigned_client referral_sponsor account_welcome mission_closed_client mission_closed_partner storage_client_reminder'.split(' '));
 const QA='helixcarpro+qa-mail-v44-2031@gmail.com';
 const FROM='HelixCar <devis@helixcar.fr>';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const serviceLabels=Object.freeze({convoyage:'Convoyage automobile',nettoyage:'Nettoyage automobile',professionnel:'Renfort professionnel',stockage:'Stockage automobile',convoyage_stockage:'Convoyage et stockage',recette:'Activité de recette'});
 // Context is the verified RPC response, not request payload. All details except the métier enum
 // are deliberately synthetic; no actual amount/date/name/document/URL from business records.
-export function renderSourceQA(template,metier){
+export function renderSourceQA(template,metier,appointmentKind){
  if(!supported.has(template)||!Object.hasOwn(serviceLabels,metier))throw Error('UNSUPPORTED_TEMPLATE');
+ if(template==='mission_reminder_immediate'&&metier!=='convoyage')throw Error('UNVERIFIED_IMMEDIATE_KIND');
+ if(template==='storage_client_reminder'&&(metier!=='stockage'||!['depot','retrait'].includes(appointmentKind)))throw Error('UNVERIFIED_APPOINTMENT_KIND');
  const def=templates.find(x=>x.id===template);
- const fields={'Référence':'TEST-HC-V77','Date et heure':'12 janvier 2031 à 8 h 30 (fictif)','Montant TTC':'123,99 € (fictif)','Total remboursé à ce jour':'123,99 € (fictif)','Activités':serviceLabels[metier],'Prestation':serviceLabels[metier],'Document':'Document de recette','Avantage':'10 % (fictif)','Points':'200 (fictif)','Palier':'2 000 (fictif)','Année concernée':'2032 (fictif)','Date limite':'31 décembre 2031 (fictif)','Documents attendus':'2 documents (fictif)'};
+ const fields={'Numéro client':'CLI-TESTX (fictif)','Code parrainage':'HC0000 (fictif)','Référence':'TEST-HC-V77','Date et heure':'12 janvier 2031 à 8 h 30 (fictif)','Montant TTC':'123,99 € (fictif)','Total remboursé à ce jour':'123,99 € (fictif)','Activités':serviceLabels[metier],'Prestation':serviceLabels[metier],'Document':'Document de recette','Avantage':'10 % (fictif)','Points':'200 (fictif)','Palier':'2 000 (fictif)','Année concernée':'2032 (fictif)','Date limite':'31 décembre 2031 (fictif)','Documents attendus':'2 documents (fictif)'};
+ if(template==='storage_client_reminder'){fields['Rendez-vous']=appointmentKind==='depot'?'Dépôt du véhicule (fictif)':'Retrait du véhicule (fictif)';fields['Point de remise']='12 rue de l’Université, 93160 Noisy-le-Grand (repère : ALDI)';}
  const details=Object.fromEntries(def.fields.map(k=>[k,fields[k]??'Valeur fictive']));
  const r=renderMail(template,{prenom:'Camille',ref:'TEST-HC-V77',moment:'le 12 janvier 2031 à 8 h 30 (fictif)',details,actionUrl:'https://helixcar-qa.example.invalid/preview',allowedHosts:['helixcar-qa.example.invalid'],test:true,preview:true,reviewTest:template==='review_request'});
+ if(r.attachments||!r.html.includes('Aperçu de recette'))throw Error('UNSAFE_RENDER');
+ return Object.freeze({from:FROM,to:[QA],subject:'[TEST HELIXCAR] '+r.subject,html:r.html});
+}
+// Client document mail is derived only from a proved, exact QA source event. No recipient override.
+export function renderClientDocumentsQA(d){
+ if(!d||!['initial','reminder'].includes(d.phase)||typeof d.urgent!=='boolean'||d.convoyage!==true||d.storage!==false||typeof d.restitution!=='boolean'||!Number.isInteger(d.missing)||d.missing<1||d.missing>100||!UUID.test(d.client_id??'')||!/^DEV-[A-Za-z0-9-]{1,60}$/.test(d.reference??'')||(!d.urgent&&!/^\d{2}\/\d{2}\/\d{4} à \d{2}:\d{2}$/.test(d.deadline??'')))throw Error('UNVERIFIED_CLIENT_DOCUMENT_SOURCE');
+ const host='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app';
+ const actionUrl='https://'+host+'/index.html?connexion=1&documents_dossier='+encodeURIComponent(d.client_id);
+ const details={'Référence':d.reference,'Document':'Carte grise / titre de circulation · '+d.missing+' véhicule'+(d.missing===1?'':'s')};
+ const r=renderMail('document_request',{prenom:'Camille',ref:d.reference,details,actionUrl,allowedHosts:[host],clientDocuments:d,test:true,preview:true});
  if(r.attachments||!r.html.includes('Aperçu de recette'))throw Error('UNSAFE_RENDER');
  return Object.freeze({from:FROM,to:[QA],subject:'[TEST HELIXCAR] '+r.subject,html:r.html});
 }
@@ -22,8 +35,21 @@ export async function processOneRecipe({db,apiKey,runId,queueId,fetchFn=fetch}){
  if(!c||c.run_id!==runId||c.queue_id!==queueId||!UUID.test(c.event_id??'')||!UUID.test(c.claim_token??''))return {ok:false,state:'not_claimed'};
  const finish=async(state,provider=null)=>rpc(db,'hc_mail_qa_finish_v77',{p_run:runId,p_queue:queueId,p_claim:c.claim_token,p_state:state,p_provider:provider});
  let mail;
- try{mail=renderSourceQA(c.template_id,c.metier);}catch{await finish('failed');return {ok:false,state:'failed'};}
+ try{mail=c.template_id==='document_request'&&c.role==='client'?renderClientDocumentsQA(c.client_documents):renderSourceQA(c.template_id,c.metier,c.appointment_kind);}catch{await finish('failed');return {ok:false,state:'failed'};}
+ // Per-queue routing is chosen only by the protected server scope.
+ // No request JSON can nominate or override a recipient.
+ let route;
+ try{route=await rpc(db,'hc_zimbra_contact_route_v111',{p_run:runId,p_queue:queueId,p_claim:c.claim_token});}catch{await finish('failed');return {ok:false,state:'failed'};}
+ if(route==='contact'){
+   if(c.role!=='admin'||c.template_id!=='request_admin'){await finish('failed');return {ok:false,state:'failed'};}
+   mail=Object.freeze({...mail,to:['contact@helixcar.fr']});
+ }else if(route!=='qa'){await finish('failed');return {ok:false,state:'failed'};}
  if(await rpc(db,'hc_mail_qa_confirm_claim_v77',{p_run:runId,p_queue:queueId,p_claim:c.claim_token})!==true)return {ok:false,state:'obsolete'};
+ // Verify the exact Zimbra scope again at the last possible moment.
+ if(route==='contact'){
+   let recheck;try{recheck=await rpc(db,'hc_zimbra_contact_route_v111',{p_run:runId,p_queue:queueId,p_claim:c.claim_token});}catch{await finish('failed');return {ok:false,state:'failed'};}
+   if(recheck!=='contact'){await finish('failed');return {ok:false,state:'failed'};}
+ }
  try{
   const res=await fetchFn('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json','Idempotency-Key':'helixcar-qa-v77/'+c.event_id},body:JSON.stringify(mail)});
   if(!res.ok){const s=res.status>=400&&res.status<500&&res.status!==408&&res.status!==429?'failed':'ambiguous';await finish(s);return {ok:false,state:s};}
