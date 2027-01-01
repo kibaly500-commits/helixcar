@@ -109,7 +109,8 @@ export function renderMail(id,vars){
   title=d.phase==='reminder'?'Rappel : documents à transmettre':'Vos documents de mission';subject=(d.phase==='reminder'?'Rappel : documents à transmettre':'Documents à transmettre')+' · '+interpolate('{ref}',vars);action='Transmettre mes documents';
   body=[d.phase==='reminder'?'Nous attendons encore un document nécessaire à la préparation de votre prestation.':'Votre devis est accepté. Pour préparer votre prestation et trouver le prestataire dans les délais, merci de compléter les documents utiles dans votre espace.'];
   body.push(d.urgent?'Votre départ est proche : merci de transmettre les éléments demandés dès maintenant.':'Merci de transmettre les éléments demandés au plus tard le '+d.deadline+' (heure de Paris).');
-  if(d.convoyage)body.push('Merci de transmettre la carte grise ou le titre de circulation du véhicule afin que le convoyeur dispose du document approprié. Une copie pourra être imprimée si sa présentation est autorisée pour le trajet.');
+  if(d.convoyage)body.push('Pour la livraison, merci de transmettre la carte grise ou le titre de circulation du véhicule afin que le convoyeur dispose du document approprié. Une copie pourra être imprimée si sa présentation est autorisée pour le trajet.');
+  if(d.restitution===true)body.push('Pour la restitution, aucun document préalable n’est attendu : le titre de circulation sera à récupérer auprès de la personne qui remet le véhicule. Vous pouvez toutefois joindre un document de restitution si nécessaire.');
   body.push('Vous pouvez également joindre, selon votre besoin, un bon de livraison, une autorisation de récupération ou des consignes particulières. Ces exemples sont facultatifs : joignez uniquement les documents utiles.');
   if(d.storage)body.push('Si une garde chez HelixCar est prévue, confirmez également les conditions de stockage et associez le justificatif de couverture correspondant au véhicule et à sa période de garde.');
  }
