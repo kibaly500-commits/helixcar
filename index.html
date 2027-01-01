@@ -19786,6 +19786,10 @@ async function _submitClientFormInterne() {
         // LOT F01 — refus MÉTIER du serveur (migration 112) : la phrase
         // dit ce qui bloque et comment corriger. Jamais le message SQL.
         var _erreurSrv = String((r && r.error) || '');
+        if (_erreurSrv.indexOf('STOCKAGE_IDF_UNIQUEMENT') !== -1) {
+          _hcAfficherBandeauErreur('Le stockage automobile est actuellement disponible en Île-de-France uniquement. Contactez HelixCar pour organiser un convoyage vers notre point de stockage. Vos informations sont conservées.');
+          return;
+        }
         if (_erreurSrv.indexOf('HC_RESERVE_ENTREPRISES') !== -1) {
           _hcAfficherBandeauErreur(
             'Le nettoyage automobile professionnel est réservé aux entreprises. '
