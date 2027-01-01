@@ -100,3 +100,27 @@ dialog.hc-suivi.hc-suivi-client>header button{min-height:44px;min-width:65px;fle
 #app.visible #page-client-dashboard .btn-primary:not(.btn-red,.btn-danger,[data-danger],[data-hc-action*="supprim" i],[data-hc-action*="annul" i],[data-hc-action*="refus" i],[data-hc-action*="bloqu" i],[onclick*="supprim" i],[onclick*="annul" i],[onclick*="refus" i],[onclick*="bloqu" i]) {
  --hc-brand-action:#285b97;--hc-brand-action-hover:#1b477d;
 }
+
+/* V239 : la largeur ne dépend plus de la fin des lectures asynchrones du stockage direct.
+   Le point de remise est présent dès le rendu initial du dossier payé, avant les modules. */
+#app.visible #page-client-dashboard #client-demandes-liste .hc-demandes-grille:has(> .hc-demande-card > [data-point-remise]){
+ grid-template-columns:minmax(0,1fr)!important;align-items:start;
+}
+#app.visible #page-client-dashboard #client-demandes-liste .hc-demande-card:has(> [data-point-remise]){
+ height:auto!important;min-width:0;align-content:start;
+}
+#app.visible #page-client-dashboard #client-demandes-liste .hc-demande-card:has(> [data-point-remise]) > [data-point-remise]{
+ grid-column:1/-1;min-width:0;overflow-wrap:anywhere;
+}
+#app.visible #page-client-dashboard #client-demandes-liste .hc-demande-details>summary{
+ color:#285b97!important;cursor:pointer;
+}
+.hc-mode-sombre #app.visible #page-client-dashboard #client-demandes-liste .hc-demande-details>summary{
+ color:#b8dcff!important;
+}
+#app.visible #page-client-dashboard #client-demandes-liste .hc-nouveau{
+ color:#285b97!important;border-color:#cddff1!important;background:#edf4fc!important;
+}
+.hc-mode-sombre #app.visible #page-client-dashboard #client-demandes-liste .hc-nouveau{
+ color:#b8dcff!important;background:#294466!important;border-color:#485b72!important;
+}
