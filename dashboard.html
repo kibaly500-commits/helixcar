@@ -3588,10 +3588,66 @@ var LIB_STATUT_DEMANDE_CLIENT = {
   accepte: 'Acceptée', termine: 'Terminée', terminee: 'Terminée', annule: 'Annulée', annulee: 'Annulée'
 };
 
+// V202 : lecture seule d'une clôture de stockage direct prouvée côté serveur.
+// Le mouvement de fidélité spécifique est créé dans la même transaction que le
+// dernier passage confirmé (V97). Il est recoupé avec les passages actuels V95,
+// dont l'empreinte de dossier/devis est contrôlée par le serveur. Aucun statut écrit.
+function _hcStockageDirectCandidats(demandes,devis,missions) {
+  if(!Array.isArray(missions))return [];
+  const demandesAvecMission=new Set(missions.map(m=>String(m.client_id)));
+  const dernier=new Map();
+  for(const dv of devis||[])if(dv.client_id&&!dernier.has(String(dv.client_id)))dernier.set(String(dv.client_id),dv);
+  return (demandes||[]).flatMap(d=>{
+    const dv=dernier.get(String(d.id));
+    const nb=Number(d.nb_vehicules??d.stockage_nb_vehicules??1);
+    if(d.type_service!=='stockage'||!['depot_client','client'].includes(d.stockage_acheminement)||!['recuperation_client','client'].includes(d.stockage_sortie)||['annule','annulee'].includes(d.statut)||demandesAvecMission.has(String(d.id))||!dv||dv.statut!=='accepte'||dv.paiement_statut!=='paye'||(dv.version!=null&&dv.version_acceptee!=null&&Number(dv.version)!==Number(dv.version_acceptee))||!Number.isInteger(nb)||nb<1)return [];
+    return [{d,dv,nb}];
+  });
+}
+function _hcStockageDirectProuves(candidats,passages,mouvements) {
+  const result=new Map();
+  for(const c of candidats){
+    const {d,dv,nb}=c;
+    const credit=(mouvements||[]).some(m=>String(m.client_id)===String(d.id)&&String(m.reference_id)===String(dv.id)&&m.reference_type==='devis'&&m.motif==='prestation_payee'&&m.cle_dedoublonnage==='devis:'+dv.id+':prestation_payee'&&m.detail==='Stockage direct terminé et payé — devis '+(dv.reference||String(dv.id)));
+    if(!credit)continue;
+    const prefix='client:'+d.id+':';
+    const rows=(passages||[]).filter(p=>typeof p.event_id==='string'&&p.event_id.startsWith(prefix));
+    if(rows.length!==2*nb||new Set(rows.map(p=>p.event_id)).size!==rows.length)continue;
+    const byVehicle=new Map();let valid=true;
+    for(const p of rows){
+      const suffix=p.event_id.slice(prefix.length),m=suffix.match(/^([^:]+):(avant_stockage|apres_stockage)$/);
+      const etape=m?.[2]==='avant_stockage'?'depot':'retrait';
+      if(!m||p.etape!==etape||p.statut!=='terminee'||!p.jour||!/^\d{2}:\d{2}$/.test(p.heure||'')){valid=false;break;}
+      const pair=byVehicle.get(m[1])||{};if(pair[etape]){valid=false;break;}pair[etape]=p;byVehicle.set(m[1],pair);
+    }
+    if(!valid||byVehicle.size!==nb||[...byVehicle.values()].some(p=>!p.depot||!p.retrait||p.retrait.jour+'T'+p.retrait.heure<=p.depot.jour+'T'+p.depot.heure))continue;
+    const fin=rows.filter(p=>p.etape==='retrait').sort((a,b)=>(b.jour+'T'+b.heure).localeCompare(a.jour+'T'+a.heure))[0];
+    result.set(String(d.id),{d,dv,fin});
+  }
+  return result;
+}
+async function _hcLireStockagesClotures(demandes,devis,missions) {
+  const candidats=_hcStockageDirectCandidats(demandes,devis,missions);
+  if(!candidats.length)return new Map();
+  try{
+    const [passages,mouvements]=await Promise.all([
+      sbAuth.rpc('hc_mes_passages_stockage_v95'),
+      (async()=>{const all=[];for(let i=0;i<candidats.length;i+=100){
+        const lot=candidats.slice(i,i+100).map(c=>c.dv.id);
+        const r=await sbAuth.from('fidelite_mouvements').select('client_id,reference_id,reference_type,motif,cle_dedoublonnage,detail').in('reference_id',lot).eq('reference_type','devis').eq('motif','prestation_payee');
+        if(r.error)throw r.error;all.push(...(r.data||[]));
+      }return all;})()
+    ]);
+    if(passages.error||!Array.isArray(passages.data))return new Map();
+    return _hcStockageDirectProuves(candidats,passages.data,mouvements);
+  }catch(_){return new Map();}
+}
+
 // Présentation seulement : informations et paiement conservent leurs états serveur.
-function _presentationDemandeClient(d, dv, lignes, erreurInfos, erreurDevis, missions=[]) {
+function _presentationDemandeClient(d, dv, lignes, erreurInfos, erreurDevis, missions=[], stockageCloture=false) {
   const etat = (texte, couleur, message, action, groupe) => ({texte, couleur, message, action:action || null, groupe:groupe || 'cloture'});
   if (['annule','annulee'].includes(d.statut)) return etat('Demande annulée','neutre','Cette demande est clôturée.');
+  if (stockageCloture) return etat('Stockage terminé','vert','La restitution est confirmée. Retrouvez vos détails et documents.');
   if (['termine','terminee'].includes(d.statut)) return etat('Prestation terminée','vert','Retrouvez vos documents dans le détail de la demande.');
   // Les missions publiées sont la source du suivi opérationnel. La demande
   // peut garder un statut administratif « accepté » après attribution.
@@ -3696,6 +3752,7 @@ devisIndisponibles=true;return [];}),chargerMissionsClient().catch(()=>null)]);
     if(generation===_demandesClientGeneration) zone.textContent='Le suivi de vos demandes est momentanément indisponible. Utilisez Actualiser pour reprendre.';
     return;
   }
+  const stockagesClotures = await _hcLireStockagesClotures(demandes,devis,missions);
   const documentsTest = new Set((await _hcLireModesPaiement('hc_documents_paiement_test_accessibles',(devis||[]).filter(d=>d.paiement_statut==='paye').map(d=>d.id))).map(r=>r.devis_id));
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
   if(generation!==_demandesClientGeneration) return;
@@ -3710,7 +3767,7 @@ devisIndisponibles=true;return [];}),chargerMissionsClient().catch(()=>null)]);
  if (_hcSyncCycle) return;
 erreurInfos=true;}
     const dv=devisParDemande[d.id];
-    return {d,dv,lignes,erreurInfos,presentation:_presentationDemandeClient(d,dv,lignes,erreurInfos,devisIndisponibles,missions)};
+    return {d,dv,lignes,erreurInfos,presentation:_presentationDemandeClient(d,dv,lignes,erreurInfos,devisIndisponibles,missions,stockagesClotures.has(String(d.id)))};
   }));
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
 
@@ -3747,7 +3804,7 @@ erreurInfos=true;}
       const deplacementClient=depotClient && recuperationClient ? 'Pour déposer et récupérer votre véhicule.'
         : depotClient ? 'Pour déposer votre véhicule. HelixCar assure la livraison après stockage.'
         : 'Pour récupérer votre véhicule après stockage. HelixCar assure son acheminement.';
-      const pointRemise= !devisIndisponibles && _aStockage(d) && (depotClient || recuperationClient) && dv && dv.statut==='accepte' && paiement==='paye'
+      const pointRemise= !stockagesClotures.has(String(d.id)) && !devisIndisponibles && _aStockage(d) && (depotClient || recuperationClient) && dv && dv.statut==='accepte' && paiement==='paye'
         ? '<p class="hc-demande-message" data-point-remise><strong>Point de remise HelixCar</strong><br>'+deplacementClient+'<br>12 rue de l’Université, 93160 Noisy-le-Grand (repère : ALDI)</p>' : '';
       const etatDevis=_etatDevisClient(dv);
       let bouton='';
@@ -3768,8 +3825,9 @@ erreurInfos=true;}
     }).join('')+'</div>'+(accordeon?'</details>':'')+'</section>';
   }).join('');
   window.HCSuivi?.refreshCounts();
-  void window.HCStockageAssurance?.client(demandes,zone);
-  void window.HCStockageProlongation?.client(demandes,zone);
+  const demandesStockageActives=demandes.filter(d=>!stockagesClotures.has(String(d.id)));
+  void window.HCStockageAssurance?.client(demandesStockageActives,zone);
+  void window.HCStockageProlongation?.client(demandesStockageActives,zone);
 }
 
 // ── LOT D01 — MES MISSIONS, MON PROFIL, MES ÉVALUATIONS ──────
@@ -4001,8 +4059,10 @@ async function loadMissionsClient() {
   const ticket=(tbody._hcGeneration||0)+1;tbody._hcGeneration=ticket;
   const valid=()=>currentRole==='client'&&(window._dernierAuthUserTraite||null)===uid&&tbody.isConnected&&tbody._hcGeneration===ticket&&(!cycle||window.HCSync.safe(cycle));
   if(!tbody.children.length)_clientMissionsPeindre(tbody,'<tr><td colspan="6" style="text-align:center;color:#888;padding:20px">Chargement…</td></tr>');
-  let missions=[];
-  try{missions=await chargerMissionsSuiviClient();if(!valid())return;}
+  let missions=[],stockagesClotures=[];
+  try{missions=await chargerMissionsSuiviClient();if(!valid())return;
+    try{const [demandes,devis]=await Promise.all([chargerDemandesClient(),chargerDevisClient()]);stockagesClotures=[...(await _hcLireStockagesClotures(demandes,devis,missions)).values()];}catch(_){}
+    if(!valid())return;}
   catch(e){if(!valid()||cycle)return;if(!tbody.querySelector('[data-mission]'))_clientMissionsPeindre(tbody,'<tr><td colspan="6" style="text-align:center;color:var(--red);padding:20px">Le suivi de vos missions est momentanément indisponible. Utilisez Actualiser pour reprendre.</td></tr>');return;}
   tbody._hcRenderGeneration=ticket;
   const normaliser=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
@@ -4010,10 +4070,12 @@ async function loadMissionsClient() {
   // Une modification du filtre est volontaire ; ne jamais réinjecter un ancien résultat après changement de rôle/compte.
   if(currentRole!=='client'||(window._dernierAuthUserTraite||null)!==uid||tbody._hcRenderGeneration!==ticket)return;
   const q=normaliser(search?.value),resultats=q?missions.filter(m=>[m.reference,m.reference_courte,referenceMission(m)].some(v=>normaliser(v).includes(q))):missions;
-  const label=q?resultats.length+' résultat'+(resultats.length===1?'':'s')+' sur '+missions.length:missions.length+' prestation'+(missions.length===1?'':'s');
+  const autres=q?stockagesClotures.filter(c=>[c.d.numero_client,c.dv.reference].some(v=>normaliser(v).includes(q))):stockagesClotures;
+  const total=missions.length+stockagesClotures.length,visible=resultats.length+autres.length;
+  const label=q?visible+' résultat'+(visible===1?'':'s')+' sur '+total:total+' prestation'+(total===1?'':'s');
   if(sub&&sub.textContent!==label)sub.textContent=label;
-  let empty='';if(!resultats.length&&q)empty='<tr><td colspan="6" style="text-align:center;padding:20px">Aucune prestation ne correspond à cette référence.</td></tr>';
-  else if(!missions.length)empty='<tr><td colspan="6" style="text-align:center;color:#888;padding:20px">Aucune mission pour le moment. Vos missions apparaîtront ici dès que leur préparation sera finalisée.</td></tr>';
+  let empty='';if(!visible&&q)empty='<tr><td colspan="6" style="text-align:center;padding:20px">Aucune prestation ne correspond à cette référence.</td></tr>';
+  else if(!total)empty='<tr><td colspan="6" style="text-align:center;color:#888;padding:20px">Aucune mission pour le moment. Vos missions apparaîtront ici dès que leur préparation sera finalisée.</td></tr>';
   const html = resultats.map(function (m) {
     let evaluation = '';
     if (m.evaluee) evaluation = '<span class="badge badge-done">' + escapeHtml(String(m.evaluation_note)) + '/20</span>';
@@ -4025,6 +4087,9 @@ async function loadMissionsClient() {
       + '<td class="hc-client-date" data-label="Date"><span class="hc-client-date-content">' + escapeHtml(_missionDateClient(m)) + '</span></td>'
       + '<td class="hc-client-phase" data-label="Statut"><div><span class="badge '+(_suiviMissionClient(m).retard?'badge-refused':'badge-progress')+'">' + escapeHtml(_phaseMissionClient(m)) + '</span>'+_resumeEtapesMissionClient(m)+'</div></td>'
       + '<td class="hc-client-actions" data-label="Actions"><button class="btn btn-sm btn-outline" '+actionHtml('ouvrirRecapMissionClient',[m.id])+'>Voir le récapitulatif</button> <button type="button" class="btn btn-sm btn-outline" data-client-doc-count '+(m.statut==='terminee'||m.validee_paiement===true?'data-client-doc-closed ':'')+'data-suivi-docs="'+escapeHtml(m.id)+'">'+(m.statut==='terminee'||m.validee_paiement===true?'Consulter les documents':'Documents')+'</button> '+evaluation+'</td></tr>';
+  }).join('')+autres.map(({d,dv,fin})=>{
+    const date=String(fin.jour).split('-').reverse().join('/')+' à '+fin.heure;
+    return '<tr data-mission="stockage-'+escapeHtml(d.id)+'"><td class="hc-client-ref" data-label="Référence">'+escapeHtml(d.numero_client||dv.reference||'—')+'</td><td class="hc-client-kind" data-label="Prestation">Stockage automobile</td><td class="hc-client-route" data-label="Lieu">'+escapeHtml(d.stockage_ville||'Noisy-le-Grand')+'</td><td class="hc-client-date" data-label="Date"><span class="hc-client-date-content">'+escapeHtml(date)+'</span></td><td class="hc-client-phase" data-label="Statut"><span class="badge badge-done">Stockage terminé</span></td><td class="hc-client-actions" data-label="Actions"><button class="btn btn-sm btn-outline" '+actionHtml('ouvrirApercuDemandeClient',[d.id])+'>Voir le récapitulatif</button> <a class="btn btn-sm btn-outline" href="devis.html?id='+encodeURIComponent(dv.id)+'">Consulter le devis</a></td></tr>';
   }).join('');
   const paint=()=>{if(currentRole!=='client'||(window._dernierAuthUserTraite||null)!==uid||tbody._hcRenderGeneration!==ticket)return;_clientMissionsPeindre(tbody,empty||html);window.HCSuivi?.refreshCounts();};
   if(interaction.pointer!==null)interaction.pending=paint;else{interaction.pending=null;paint();}
@@ -4040,7 +4105,7 @@ async function loadMissionsResumeClient() {
   if (!zone) return;
   const generation = (zone._generationSuivi || 0) + 1;
   zone._generationSuivi = generation;
-  let missions = [], resultats = [];
+  let missions = [], resultats = [], stockagesClotures=new Map();
   try {
     const [ms, demandes, devis] = await Promise.all([
       chargerMissionsSuiviClient(), chargerDemandesClient(), chargerDevisClient()
@@ -4048,13 +4113,15 @@ async function loadMissionsResumeClient() {
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
 
     missions = ms;
+    stockagesClotures=await _hcLireStockagesClotures(demandes,devis,ms);
+    if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
     const parDemande = {};
     devis.forEach(dv => { if (dv.client_id && !parDemande[dv.client_id]) parDemande[dv.client_id] = dv; });
     resultats = await Promise.all(demandes.map(async d => {
       const lignes = await chargerInformationsDemande(d.id);
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
 
-      return {id:d.id, groupe:_presentationDemandeClient(d, parDemande[d.id], lignes, false, false, ms).groupe};
+      return {id:d.id, groupe:_presentationDemandeClient(d, parDemande[d.id], lignes, false, false, ms,stockagesClotures.has(String(d.id))).groupe};
     }));
   if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
 
@@ -4070,7 +4137,7 @@ async function loadMissionsResumeClient() {
   const enVerification = compterDossiers('verification');
   const parPhase=missions.map(_suiviMissionClient);
   const comptePhase=g=>parPhase.filter(s=>s.groupe===g).length;
-  const planifiees=comptePhase('planifiee'), verificationPrestations=comptePhase('finalisation'),enCours=comptePhase('en-cours'),terminees=comptePhase('terminee');
+  const planifiees=comptePhase('planifiee'), verificationPrestations=comptePhase('finalisation'),enCours=comptePhase('en-cours'),terminees=comptePhase('terminee')+stockagesClotures.size;
   const restitutionAVenir=comptePhase('restitution-a-venir'), restitutionEnCours=comptePhase('restitution-en-cours'), retards=parPhase.filter(p=>p.retard).length, retardDepart=comptePhase('retard');
   const aEvaluer = missions.filter(m => m.statut === 'terminee' && !m.evaluee).length;
   // L'étape réellement en cours est prioritaire. Sinon, le rendez-vous
