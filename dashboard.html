@@ -3993,7 +3993,7 @@ function loadProfilClient() {
   var _hcSyncCycle = window.HCSync && window.HCSync.capture();
 
   const c = window._currentClient || {};
-  const d = (c.demandes || [])[0] || {};
+  const d = (c.demandes || [])[0] || c.profil || {};
   const mettre = function (id, v) { const el = document.getElementById(id); if (el) el.value = v || ''; };
   mettre('profil-client-prenom', d.prenom);
   mettre('profil-client-nom', d.nom);
@@ -4005,7 +4005,7 @@ function loadProfilClient() {
   if (note) {
     note.textContent = (c.demandes || []).length
       ? 'Ces informations sont reprises de votre dernière demande. Pour les modifier, indiquez-le lors de votre prochaine demande ou contactez HelixCar.'
-      : 'Aucune demande enregistrée pour ce compte : vos coordonnées seront reprises de votre première demande.';
+      : (d.prenom || d.nom || d.telephone ? 'Ces informations proviennent de votre inscription. Pour les modifier, contactez HelixCar.' : 'Aucune demande enregistrée pour ce compte : vos coordonnées seront reprises de votre première demande.');
   }
 }
 
