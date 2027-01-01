@@ -38,7 +38,17 @@
     var label = (input.closest('.modal-form-group') || wrap.parentElement).querySelector('label');
     var name = label ? label.textContent.replace(/\s+/g, ' ').trim() : (input.type === 'date' ? 'Date' : 'Horaire');
     var value = input.type === 'date' && input.value ? _formaterDateFr(input.value) : input.value;
-    trigger.setAttribute('aria-label', name + (value ? ' : ' + value : ' : choisir'));
+    // L'affichage natif dépend de la langue du navigateur (MM/JJ sur
+    // certains appareils). Le bouton porte donc le même libellé français
+    // que celui annoncé au lecteur d'écran, sans toucher à la valeur ISO.
+    var visibleValue = input.type === 'time' && /^\d{2}:\d{2}/.test(value) ? value.slice(0,5) : value;
+    var displayValue = visibleValue || (input.type === 'date' ? 'JJ/MM/AAAA' : 'HH:MM');
+    if (document.body.classList.contains('hc-integre')) {
+      if (trigger.textContent !== displayValue) trigger.textContent = displayValue;
+      trigger.classList.toggle('hc-picker-empty', !visibleValue);
+      wrap.classList.add('hc-picker-localized');
+    }
+    trigger.setAttribute('aria-label', name + (visibleValue ? ' : ' + visibleValue : ' : choisir'));
   }
   function scan() {
     observer.disconnect();
