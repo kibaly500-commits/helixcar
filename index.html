@@ -19738,7 +19738,19 @@ async function _submitClientFormInterne() {
       delete paramsDepot.p_token;
       paramsDepot.p_run = qaRunDemande;
     }
-    return _sb.rpc(rpcDepot, paramsDepot)
+    // V177 : la demande ordinaire de la prévisualisation utilise le pilote serveur
+    // seulement si l'identité de recette authentifiée est explicitement habilitée.
+    // Aucun retour à EmailJS si le contrôle serveur a échoué.
+    var choixDepot = Promise.resolve(rpcDepot);
+    if (rpcDepot === 'creer_demande_avec_vehicules' && !depotAdmin && _hcModeIntegre()
+        && location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'
+        && /^helixcarpro\+qa-[a-z0-9-]+@gmail\.com$/i.test(String(email_val||''))) {
+      choixDepot = Promise.resolve(_sb.rpc('hc_preview_request_mail_enabled_v177')).then(function(scope) {
+        if (!scope || scope.error || typeof scope.data !== 'boolean') throw new Error('Impossible de vérifier le circuit e-mail de recette. Réessayez.');
+        return scope.data ? 'hc_creer_demande_preview_v177' : rpcDepot;
+      });
+    }
+    return choixDepot.then(function(rpc){return _sb.rpc(rpc, paramsDepot);})
       .then(function (res) {
         if (res && res.error) return { error: res.error.message || String(res.error) };
         var retour = res && res.data;
