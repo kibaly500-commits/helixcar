@@ -1,3 +1,4 @@
+@import url("./hc-stockage-layout-v230.css?v=231");
 /* Espace client seulement : une vraie carte mission, sans tableau défilant sur mobile. */
 #page-client-missions .hc-client-missions-wrap{min-width:0;max-width:100%}
 #page-client-missions .hc-client-missions-grid{width:100%;min-width:0;table-layout:auto}
@@ -87,4 +88,15 @@ dialog.hc-suivi.hc-suivi-client>header button{min-height:44px;min-width:65px;fle
 #page-client-devis section>.hc-devis-item:has(>button:nth-of-type(2))>button:last-child{justify-self:start;width:auto}
 @media(max-width:768px){
   #page-client-devis section>.hc-devis-item:has(>button:nth-of-type(2))>button:last-child{justify-self:stretch;width:100%}
+}
+
+/* V238 : la mise en page stockage est chargée sans dépendre de l'activation d'un module métier. */
+#app.visible #page-client-dashboard #client-demandes-liste .hc-demandes-grille:has(> .hc-demande-card > :is(.hc-stockage-assurance,[data-hc-stockage-prolongation],[data-hc-stockage-lot])) {
+ grid-template-columns:minmax(0,1fr)!important;align-items:start;
+}
+#app.visible #page-client-dashboard #client-demandes-liste .hc-demande-card > :is(.hc-stockage-assurance,[data-hc-stockage-prolongation],[data-hc-stockage-lot]){
+ grid-column:1/-1!important;width:100%!important;max-width:100%;min-width:0;justify-self:stretch;
+}
+#app.visible #page-client-dashboard .btn-primary:not(.btn-red,.btn-danger,[data-danger],[data-hc-action*="supprim" i],[data-hc-action*="annul" i],[data-hc-action*="refus" i],[data-hc-action*="bloqu" i],[onclick*="supprim" i],[onclick*="annul" i],[onclick*="refus" i],[onclick*="bloqu" i]) {
+ --hc-brand-action:#285b97;--hc-brand-action-hover:#1b477d;
 }
