@@ -4508,11 +4508,17 @@ async function deciderCandidature(candidatureId, etat) {
       else _hcNote('opportunite-message',message,'erreur');
       return;
     }
-    const res = await sbAuth.rpc('decider_candidature', { p_candidature_id: candidatureId, p_etat: etat });
+    const pilotAssignment=etat==='retenu'&&window.location.hostname==='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'&&candidatureId==='6f464c33-7fff-456b-9bfd-e79943127296'&&mission.id==='f82da59b-bf39-4d38-81c4-df25ba31ad32';
+    let res;
+    if(pilotAssignment){
+      const eligible=await sbAuth.rpc('hc_assignment_preview_enabled_v184',{p_candidature_id:candidatureId});
+      if(eligible.error||eligible.data!==true)throw new Error('Recette mail indisponible : la décision n’a pas été effectuée.');
+      res=await sbAuth.rpc('hc_decider_candidature_preview_v184',{p_candidature_id:candidatureId});
+    }else res=await sbAuth.rpc('decider_candidature', { p_candidature_id: candidatureId, p_etat: etat });
     if (res && res.error) throw new Error(res.error.message);
     const r = (res && res.data) || {};
     const msgs = {
-      POURVUE: 'Besoin entièrement pourvu : ' + (r.retenus || 0) + ' sur ' + (r.requis || 0) + '. L\'opportunité passe en « Pourvue / clôturée » ; le client est à informer (e-mail manquant, intention journalisée).',
+      POURVUE: 'Besoin entièrement pourvu : ' + (r.retenus || 0) + ' sur ' + (r.requis || 0) + '. L\'opportunité passe en « Pourvue / clôturée » ; '+(r.mail_recette_serveur===true?'trois e-mails de recette mis en file pour envoi. Réceptions à vérifier.':'le client est à informer (e-mail manquant, intention journalisée).'),
       DECIDEE: 'Décision enregistrée' + (r.etat === 'retenu' ? ' : ' + (r.retenus || 0) + ' retenu(s) sur ' + (r.requis || 0) + '.' : '.'),
       ROUVERTE: 'Sélection annulée : l\'opportunité repasse « À pourvoir » (' + (r.retenus || 0) + ' sur ' + (r.requis || 0) + ').',
       INCHANGEE: 'Cet état était déjà celui de la candidature.',
