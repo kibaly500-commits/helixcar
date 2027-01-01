@@ -1,6 +1,7 @@
 /* Candidat recette uniquement. Aucun effet sur les autres dossiers. */
 (function(){
 'use strict';
+const installStyle=()=>{if(document.getElementById('hc-stockage-layout-v230'))return;const link=document.createElement('link');link.id='hc-stockage-layout-v230';link.rel='stylesheet';link.href='assets/hc-stockage-layout-v230.css';document.head.append(link);};
 const text={a_declarer:'Déclaration à compléter',non_confirme:'Stockage non confirmé',justificatif_manquant:'Justificatif à transmettre',a_controler:'Justificatif à contrôler',a_corriger:'Justificatif à corriger',valide:'Déclaration et justificatif vérifiés'};
 const el=(tag,txt)=>{const a=document.createElement(tag);if(txt!==undefined)a.textContent=txt;return a;};
 const isStockage=d=>['stockage','convoyage_stockage','convoyage'].includes(d?.type_service);
@@ -70,10 +71,10 @@ async function mount(cid,target,role){
  if(ctx.scope_ouverte===false)box.append(el('p','Recette clôturée. Les déclarations et contrôles historiques restent consultables ; aucune nouvelle entrée.'));
  if(role==='client'&&ctx.vehicules.length)box.append(el('p',ctx.texte));
  if(role==='client'&&ctx.vehicules.length>1&&ctx.vehicules.some(v=>v.lot==='retour'))box.append(el('p','Un même justificatif peut être associé aux deux véhicules s’il couvre chacun pendant toute sa période de stockage.'));
- for(const v of ctx.lots_a_preciser||[]){const pending=el('section');pending.style.cssText='padding:12px 0;border-top:1px solid #d4dfeb';pending.append(el('strong',[(v.lot==='retour'?'Véhicule de restitution':'Véhicule'),v.modele,v.immatriculation].filter(Boolean).join(' · ')),el('p','Les informations de stockage de ce véhicule restent à préciser. Aucun dépôt ne peut être confirmé pour lui à ce stade.'));box.append(pending);}
+ for(const v of ctx.lots_a_preciser||[]){const pending=el('section');pending.className='hc-assurance-vehicule';pending.style.cssText='padding:12px 0;border-top:1px solid #d4dfeb';pending.append(el('strong',[(v.lot==='retour'?'Véhicule de restitution':'Véhicule'),v.modele,v.immatriculation].filter(Boolean).join(' · ')),el('p','Les informations de stockage de ce véhicule restent à préciser. Aucun dépôt ne peut être confirmé pour lui à ce stade.'));box.append(pending);}
  if(!ctx.vehicules.length&&!(ctx.lots_a_preciser||[]).length){box.append(el('p','Les données du dossier doivent être vérifiées avant de poursuivre. Contactez HelixCar.'));target.prepend(box);return;}
  for(const v of ctx.vehicules){
-  const block=el('section');block.style.cssText='padding:12px 0;border-top:1px solid #d4dfeb';block.append(el('strong',[v.lot==='retour'?'Véhicule de restitution':null,(v.modele||'Véhicule'),v.immatriculation].filter(Boolean).join(' · ')),el('p',text[v.etat]||'À vérifier'));
+  const block=el('section');block.className='hc-assurance-vehicule';block.style.cssText='padding:12px 0;border-top:1px solid #d4dfeb';block.append(el('strong',[v.lot==='retour'?'Véhicule de restitution':null,(v.modele||'Véhicule'),v.immatriculation].filter(Boolean).join(' · ')),el('p',text[v.etat]||'À vérifier'));
   if(v.debut&&v.fin)block.append(el('p','Période de la déclaration : du '+dateFR(v.debut)+' au '+dateFR(v.fin)));
   if(ctx.origine==='convoyage_stockage_auto_v161'&&v.horaires_precises===false)block.append(el('small','Les horaires de réception et de départ seront confirmés dans le planning.'));
   if(v.cree_le){const date=new Date(v.cree_le);if(!isNaN(date))block.append(el('small','Déclaration enregistrée le '+date.toLocaleString('fr-FR',{timeZone:'Europe/Paris'})));}
@@ -103,5 +104,5 @@ async function mount(cid,target,role){
 async function client(demandes,zone){if(!current('client'))return;for(const d of demandes||[]){if(!isStockage(d))continue;const target=Array.from(zone.querySelectorAll('article[data-demande]')).find(el=>el.dataset.demande===d.id);if(target)void mount(d.id,target,'client');}}
 function admin(d,zone){if(d?.id)return mount(d.id,zone,'admin');}
 if(typeof module!=='undefined'&&module.exports){module.exports={payload,isStockage,dateFR,dateHeureFR,decisionFR,text};return;}
-window.HCStockageAssurance={client,admin};
+installStyle();window.HCStockageAssurance={client,admin};
 })();
