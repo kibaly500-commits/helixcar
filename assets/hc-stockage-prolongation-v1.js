@@ -9,7 +9,14 @@ function valid(d,h,c){return /^\d{4}-\d{2}-\d{2}$/.test(d||'')&&/^([01]\d|2[0-3]
 const REQUEST_LABEL={en_attente:'Demande transmise · en attente de HelixCar',refusee_admin:'Demande refusée par HelixCar',proposee:'Proposition disponible',acceptee:'Proposition acceptée · à confirmer',refusee:'Proposition refusée',retiree:'Proposition retirée',planifiee:'Nouvelle date confirmée'};
 function requestValid(d,h,base){return /^\d{4}-\d{2}-\d{2}$/.test(d||'')&&/^([01]\d|2[0-3]):[0-5]\d$/.test(h||'')&&typeof base==='string'&&d>base;}
 if(typeof module==='object'&&module.exports){module.exports={cents,valid,requestValid,textDate,money,LABEL,REQUEST_LABEL};return;}
-let epoch=0,rappels=new Set(),inboxGeneration=0,ouvrirDossierDevis=null;
+let epoch=0,rappels=new Set(),inboxGeneration=0,ouvrirDossierDevis=null,mailFocus=null,quoteFocus=null;
+function mailTarget(ref,demandes,devis){
+ if(!/^DEV-\d{4}-\d{4,8}$/.test(ref||'')||!Array.isArray(demandes)||!Array.isArray(devis))return null;
+ const matches=devis.filter(d=>d.reference===ref);
+ if(matches.length!==1||!matches[0].client_id)return null;
+ const rows=demandes.filter(d=>d.id===matches[0].client_id&&d.type_service==='stockage');
+ return rows.length===1?String(rows[0].id):null;
+}
 function E(t,s){const e=document.createElement(t);if(s)e.textContent=s;return e;}
 function btn(label,fn,secondary=false){const b=E('button',label);b.type='button';b.className='btn btn-sm '+(secondary?'btn-outline':'btn-primary');b.addEventListener('click',fn);return b;}
 function field(label,type){const l=E('label',label+' '),i=E('input');i.type=type;i.required=true;i.style.cssText='display:block;width:100%;margin:4px 0 10px';l.append(i);return [l,i];}
@@ -202,28 +209,65 @@ async function mount(id,container,admin){if(!container||!id||container.querySele
 async function listeDevis(zone){
  if(currentRole!=='client'||!zone)return;const t=epoch;
  let data;try{const r=await sbAuth.rpc('hc_stockage_avenants_mes_v218');if(r.error)throw r.error;data=r.data;}catch(_){return;}
- if(t!==epoch||currentRole!=='client'||!zone.isConnected||!Array.isArray(data)||!data.length)return;
+ if(t!==epoch||currentRole!=='client'||!zone.isConnected||!Array.isArray(data))return;
+ const params=new URLSearchParams(location.search),refs=params.getAll('stockage_avenant'),acteur=window._dernierAuthUserTraite;
+ const ref=refs.length===1&&!params.has('stockage_devis')&&/^DEV-\d{4}-\d{4,8}-C\d{2,8}$/.test(refs[0])?refs[0]:null;
+ const active=()=>t===epoch&&currentRole==='client'&&acteur&&window._dernierAuthUserTraite===acteur&&window._currentClient?.authUserId===acteur&&zone.isConnected&&document.getElementById('page-client-devis')?.classList.contains('active');
+ const focus=ref&&active()&&quoteFocus!==acteur+'/'+ref;
+ const matches=focus?data.filter(q=>q.reference===ref&&q.devis_initial===ref.replace(/-C\d+$/,'')):[];
+ const target=matches.length===1?matches[0]:null;
+ if(!data.length&&!focus)return;
  const old=zone.querySelector('[data-hc-stockage-avenants]');if(old)old.remove();
  const section=E('section');section.dataset.hcStockageAvenants='1';section.style.cssText='margin-top:24px;padding-top:14px;border-top:1px solid #d5e0eb';
  const filter=zone.querySelector('select');
+ if(focus&&filter)filter.value='tous';
+ let focusedRow=null;
  const render=()=>{if(!section.isConnected)return;const f=filter?.value||'tous';
    const list=data.filter(q=>f==='tous'||f==='attente'&&q.etat==='proposee'||f==='accepte'&&['acceptee','planifiee'].includes(q.etat)||f==='refuse'&&['refusee','retiree'].includes(q.etat)||f==='archives'&&q.etat==='expiree');
    section.replaceChildren(E('h3','Devis complémentaires'));
+   if(focus&&!target)section.append(E('p','Impossible d’ouvrir ce devis complémentaire avec ce compte. Retrouvez vos devis ou vérifiez votre compte.'));
    if(!list.length){section.append(E('p','Aucun devis complémentaire dans cette rubrique.'));return;}
    for(const q of list){const row=E('article');row.className='hc-devis-item';const title=E('div');title.append(E('strong',q.reference),E('small','Devis initial : '+q.devis_initial));const state=E('span',q.etat==='expiree'?'Date dépassée':(LABEL[q.etat]||q.etat)+' · '+money(q.montant_centimes)+(q.paye&&q.montant_centimes>0?' · Réglé en recette':''));state.className='hc-devis-statut';
     const b=btn('Télécharger le PDF',async()=>{b.disabled=true;try{await pdfAvenant(q.id);}catch(e){row.append(E('p',e.message));}finally{b.disabled=false;}},true);
     row.append(title,state,b);
-    const v=btn('Voir ma prestation',async()=>{if(currentRole!=='client')return;ouvrirDossierDevis=String(q.client_id);showPage('client-dashboard');},true);row.append(v);section.append(row);
+    const v=btn('Voir ma prestation',async()=>{if(currentRole!=='client')return;ouvrirDossierDevis=String(q.client_id);showPage('client-dashboard');},true);row.append(v);section.append(row);if(target&&q===target)focusedRow=row;
    }
  };
- zone.append(section);render();if(filter)filter.addEventListener('change',render);
+ zone.append(section);render();if(focus&&active()){quoteFocus=acteur+'/'+ref;if(focusedRow?.isConnected){focusedRow.setAttribute('tabindex','-1');focusedRow.scrollIntoView({block:'center',behavior:'smooth'});}}if(filter)filter.addEventListener('change',render);
 }
 root.HCStockageProlongation={
  adminInbox,listeDevis,
  async planningLoad(){const t=epoch;try{const d=await rpc('rappels',{});if(t===epoch)rappels=new Set((Array.isArray(d)?d:[]).map(x=>String(x.evenement)));}catch{if(t===epoch)rappels.clear();}},
  planningBadge(row){return row?.clientPassage&&row?.plan?.kind==='apres_stockage'&&rappels.has(String(row.id))?'<p class="hc-planning-warning">Fin du stockage dans les prochaines 24 heures. Vérifier si une prolongation est nécessaire.</p>':'';},
- async client(demandes,zone){if(currentRole!=='client')return;for(const d of demandes||[]){if(d.type_service!=='stockage')continue;const card=Array.from(zone.querySelectorAll('article[data-demande]')).find(el=>el.dataset.demande===String(d.id));if(card){await mount(d.id,card,false);if(ouvrirDossierDevis===String(d.id)&&currentRole==='client'&&document.getElementById('page-client-dashboard')?.classList.contains('active')){ouvrirDossierDevis=null;const details=card.closest('details');if(details)details.open=true;card.scrollIntoView({block:'center',behavior:'smooth'});}}}},
+ async client(demandes,zone,devis=[],devisIndisponibles=false){
+ if(currentRole!=='client')return;
+ const t=epoch,acteur=window._dernierAuthUserTraite,refs=new URLSearchParams(location.search).getAll('stockage_devis');
+ const active=()=>t===epoch&&currentRole==='client'&&acteur&&window._dernierAuthUserTraite===acteur&&window._currentClient?.authUserId===acteur&&zone.isConnected&&document.getElementById('page-client-dashboard')?.classList.contains('active');
+ const ref=refs.length===1&&/^DEV-\d{4}-\d{4,8}$/.test(refs[0])?refs[0]:null;
+ const focus=ref&&active()&&mailFocus!==acteur+'/'+ref;
+ const target=focus&&!devisIndisponibles?mailTarget(ref,demandes,devis):null;
+ let focused=false;
+ const notice=(message)=>{if(!active())return;const old=zone.querySelector('[data-hc-stockage-link-notice]');if(old)old.remove();const n=E('p',message);n.dataset.hcStockageLinkNotice='';n.setAttribute('role','status');zone.prepend(n);};
+ const rows=Array.isArray(demandes)?demandes:[];
+ const ordered=target?[...rows.filter(d=>String(d.id)===target),...rows.filter(d=>String(d.id)!==target)]:rows;
+ for(const d of ordered){
+  if(t!==epoch||currentRole!=='client'||window._dernierAuthUserTraite!==acteur)return;
+  if(d.type_service!=='stockage')continue;
+  const card=Array.from(zone.querySelectorAll('article[data-demande]')).find(el=>el.dataset.demande===String(d.id));
+  if(!card)continue;
+  await mount(d.id,card,false);
+  if(!active()||!card.isConnected)continue;
+  if((focus&&target===String(d.id))||ouvrirDossierDevis===String(d.id)){
+   ouvrirDossierDevis=null;const details=card.closest('details');if(details)details.open=true;
+   const rendezvous=card.querySelector('[data-hc-stockage-prolongation]');
+   if(focus&&target===String(d.id)){focused=true;mailFocus=acteur+'/'+ref;if(!rendezvous)notice('Rendez-vous indisponible pour le moment. Retrouvez vos prestations ou actualisez.');}
+   (rendezvous||card).scrollIntoView({block:'center',behavior:'smooth'});
+  }
+ }
+ if(focus&&!focused&&active()){if(!devisIndisponibles)mailFocus=acteur+'/'+ref;notice(devisIndisponibles?'Suivi momentanément indisponible. Actualisez pour reprendre.':'Impossible d’ouvrir ce rendez-vous avec ce compte. Retrouvez vos demandes ou vérifiez votre compte.');}
+ },
  async admin(d,zone){if(currentRole!=='admin'||d?.type_service!=='stockage')return;await mount(d.id,zone,true);}};
-root.addEventListener('hc-session-fermee',()=>{epoch++;inboxGeneration++;rappels.clear();ouvrirDossierDevis=null;document.querySelectorAll('[data-hc-stockage-prolongation],[data-hc-stockage-avenants],#hc-stockage-prolongation-inbox').forEach(e=>e.remove());});
+root.addEventListener('hc-session-fermee',()=>{epoch++;inboxGeneration++;rappels.clear();ouvrirDossierDevis=null;mailFocus=null;quoteFocus=null;document.querySelectorAll('[data-hc-stockage-prolongation],[data-hc-stockage-avenants],[data-hc-stockage-link-notice],#hc-stockage-prolongation-inbox').forEach(e=>e.remove());});
 })(typeof window==='object'?window:globalThis);
+
 

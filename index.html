@@ -21078,6 +21078,10 @@ function _hcDestinationApresConnexion() {
   var edl=params.get('edl');
   if(params.get('connexion')==='1' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,199}\/(DEP|ARR|RDEP|RARR)$/i.test(edl||'')) return 'edl.html?code='+encodeURIComponent(edl);
   if(params.get('connexion')==='1' && params.get('mes_missions')==='1') return 'dashboard.html?mes_missions=1';
+  var avenantRefs=params.getAll('stockage_avenant');
+  if(params.get('connexion')==='1' && avenantRefs.length===1 && /^DEV-\d{4}-\d{4,8}-C\d{2,8}$/.test(avenantRefs[0]) && !params.has('stockage_devis') && !params.has('documents_dossier') && !params.has('devis_id') && !params.has('edl') && !params.has('mes_missions')) return 'dashboard.html?stockage_avenant='+encodeURIComponent(avenantRefs[0]);
+  var stockageRefs=params.getAll('stockage_devis');
+  if(params.get('connexion')==='1' && !params.has('stockage_avenant') && stockageRefs.length===1 && /^DEV-\d{4}-\d{4,8}$/.test(stockageRefs[0]) && !params.has('documents_dossier') && !params.has('devis_id') && !params.has('edl') && !params.has('mes_missions')) return 'dashboard.html?stockage_devis='+encodeURIComponent(stockageRefs[0]);
   var dossierDocs=params.get('documents_dossier');
   if(params.get('connexion')==='1' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(dossierDocs||'')) return 'dashboard.html?documents_dossier='+encodeURIComponent(dossierDocs);
   if (params.get('connexion') === '1' && /^[0-9a-f-]{36}$/i.test(id || '')) return 'devis.html?id=' + encodeURIComponent(id);
