@@ -53,18 +53,18 @@ async function adminInbox(){
  const t=epoch,g=++inboxGeneration,host=document.getElementById('page-admin-dashboard');
  if(currentRole!=='admin'||!host)return;
  try{
-  const response=await sbAuth.rpc('hc_stockage_prolongation_boite_admin_v3',{}); if(response.error)throw Error('Boîte prolongations momentanément indisponible.'); const rows=response.data;
+  const response=await sbAuth.rpc('hc_stockage_prolongation_boite_admin_v4',{}); if(response.error)throw Error('Boîte prolongations momentanément indisponible.'); const rows=response.data;
   if(t!==epoch||g!==inboxGeneration||currentRole!=='admin'||!host.isConnected)return;
   let card=document.getElementById('hc-stockage-prolongation-inbox');
   if(!Array.isArray(rows)||!rows.length){card?.remove();return;}
   if(!card){card=E('section');card.id='hc-stockage-prolongation-inbox';card.className='card';host.prepend(card);}
-  const pending=rows.filter(p=>p.etat!=='a_confirmer').length, accepted=rows.length-pending;
-  const title=E('h3',pending?pending+' demande'+(pending===1?'':'s')+' de prolongation de stockage'+(accepted?' · '+accepted+' à confirmer':''):accepted+' prolongation'+(accepted===1?'':'s')+' à confirmer');
+  const pending=rows.filter(p=>p.etat!=='a_confirmer'&&p.etat!=='mail_en_attente').length,accepted=rows.filter(p=>p.etat==='a_confirmer').length,mails=rows.filter(p=>p.etat==='mail_en_attente').length;
+  const title=E('h3',[pending?pending+' demande'+(pending===1?'':'s')+' de prolongation de stockage':'',accepted?accepted+' prolongation'+(accepted===1?'':'s')+' à confirmer':'',mails?mails+' courriel'+(mails===1?'':'s')+' de prolongation à traiter':''].filter(Boolean).join(' · '));
   card.replaceChildren(title,E('p','Examinez la disponibilité avant de proposer, refuser ou confirmer une prolongation.'));
   for(const p of rows){
    const row=E('div');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #d5e0eb;padding:10px 0';
-   const description=E('div');description.append(E('strong',p.reference||p.devis_reference||'Dossier'),E('p',(p.etat==='a_confirmer'?'Date acceptée par le client : ':'Date souhaitée : ')+textDate(p.date_souhaitee)+' à '+p.heure_souhaitee+(p.traitable?'':' · Dossier à contrôler')));
-   const b=btn(p.etat==='a_confirmer'?'Examiner la confirmation':'Examiner la demande',async()=>{if(currentRole!=='admin')return;b.disabled=true;try{await ouvrirFicheDemande(p.client_id);if(currentRole==='admin'&&_ficheDemandeActive===p.client_id)await mount(p.client_id,document.getElementById('fiche-demande-infos')||document.getElementById('fiche-demande-corps'),true);}finally{b.disabled=false;}},true);
+   const description=E('div');description.append(E('strong',p.reference||p.devis_reference||'Dossier'),E('p',(p.etat==='mail_en_attente'?'Nouvelle date confirmée : ':p.etat==='a_confirmer'?'Date acceptée par le client : ':'Date souhaitée : ')+textDate(p.date_souhaitee)+' à '+p.heure_souhaitee+(p.traitable?'':' · Dossier à contrôler')));
+   const b=btn(p.etat==='mail_en_attente'?'Examiner le courriel':p.etat==='a_confirmer'?'Examiner la confirmation':'Examiner la demande',async()=>{if(currentRole!=='admin')return;b.disabled=true;try{await ouvrirFicheDemande(p.client_id);if(currentRole==='admin'&&_ficheDemandeActive===p.client_id)await mount(p.client_id,document.getElementById('fiche-demande-infos')||document.getElementById('fiche-demande-corps'),true);}finally{b.disabled=false;}},true);
    row.append(description,b);card.append(row);
   }
  }catch(_){/* Aucun chiffre inventé ni action sans lecture serveur. */}
@@ -95,7 +95,7 @@ function draw(section,data,admin,refresh,requests){
      if(admin){
        const note=E('p','Vérification du courriel de confirmation…');note.setAttribute('role','status');f.append(note);
        const updateMail=async()=>{try{const e=await etatConfirmationRecette(p.id);if(!f.isConnected)return;note.textContent=({pending:'Courriel de confirmation en attente.',claimed:'Envoi en cours de vérification.',accepted:'Courriel de confirmation accepté par le prestataire d’envoi.',failed:'Envoi non confirmé : vérifier avant de renvoyer.',ambiguous:'Résultat incertain : vérifier avant toute nouvelle tentative.',absent:'Aucun courriel de confirmation enregistré.'})[e]||'État du courriel indisponible.';if(e==='pending'&&data.scope_ouvert&&!f.querySelector('[data-hc-mail-reprise]')){
-         const send=btn('Envoyer le courriel de confirmation (recette)',async()=>{send.disabled=true;try{await envoyerConfirmationRecette(p.id);}catch(_){}finally{send.remove();await updateMail();}});send.dataset.hcMailReprise='';f.append(send);
+         const send=btn('Envoyer le courriel de confirmation (recette)',async()=>{send.disabled=true;try{await envoyerConfirmationRecette(p.id);}catch(_){}finally{send.remove();await updateMail();void adminInbox();}});send.dataset.hcMailReprise='';f.append(send);
        }}catch(_){if(f.isConnected)note.textContent='État du courriel indisponible.';}};
        void updateMail();
      }
