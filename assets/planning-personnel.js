@@ -77,10 +77,11 @@
       const subtitle=onsite(m)?m.ville_intervention:[m.marque_modele,m.immatriculation].filter(Boolean).join(' · ');
       const statut=passage(m)?(m.statut==='terminee'?'Effectué':'Prévu'):role==='client'?_phaseMissionClient(m):x.etat?.texte||statusLabels[k];
       return '<article class="hcp-event"><div class="hcp-event-top"><small>'+esc(referenceMission(m)||'Mission')+'</small><span class="hcp-status" data-state="'+k+'">'+esc(statut)+'</span></div><h3>'+esc(title)+'</h3>'+(subtitle?'<p>'+esc(subtitle)+'</p>':'')+'<ul>'+x.events.map(e=>'<li><strong>'+esc(e.time||'Heure à préciser')+'</strong> <span>'+esc(e.label)+'</span></li>').join('')+'</ul><button class="btn btn-outline" type="button" data-hcp-open="'+esc(m.id)+'">'+(passage(m)?'Voir mes demandes':'Voir la mission')+'</button></article>';
-    }).join(''):'<div class="hcp-zero"><span aria-hidden="true">🗓</span><strong>'+(role==='client'?'Aucune mission ni rendez-vous prévu ce jour':'Aucune mission prévue ce jour')+'</strong><p>Choisissez une autre date ou changez de mois.</p></div>')+'</div></section></div>'+(s.storageUnavailable?'<p role="status">Les rendez-vous de stockage restent à actualiser. Vos missions restent consultables.</p>':'');
+    }).join(''):'<div class="hcp-zero"><span aria-hidden="true">🗓</span><strong>'+(role==='client'?'Aucune mission ni rendez-vous prévu ce jour':'Aucune mission prévue ce jour')+'</strong><p>Choisissez une autre date ou changez de mois.</p></div>')+'</div></section></div>'+(s.storageUnavailable?'<p role="status">Les rendez-vous de stockage restent à actualiser. Vos missions restent consultables.</p>':'')+(role==='client'?(window.HCRemiseStockageCode?.clientPanel()||''):'');
     el.onclick=async ev=>{
       if(!active(role)||owner(role)!==s.owner)return;
       const b=ev.target.closest('button');if(!b)return;
+      if(role==='client'&&b.dataset.hcRemiseClient){await window.HCRemiseStockageCode?.openClient(b.dataset.hcRemiseClient);return;}
       if(b.hasAttribute('data-hcp-shift')){s.month=shift(s.month,Number(b.dataset.hcpShift));s.day=s.month+'-01';}
       else if(b.hasAttribute('data-hcp-today')){s.day=today();s.month=s.day.slice(0,7);}
       else if(b.dataset.hcpDay){s.day=b.dataset.hcpDay;}
@@ -109,6 +110,7 @@
         const [missions,passages]=await Promise.all([chargerMissionsClient(),Promise.resolve().then(()=>sbAuth.rpc('hc_mes_passages_stockage_v95')).catch(()=>({error:true}))]);
         entries=[...missions.filter(m=>PLANIFIEES.has(m.statut)).map(m=>({m})),...storageEntries(passages.error?[]:passages.data)];
         storageUnavailable=!!passages.error;
+        if(window.HCRemiseStockageCode)await window.HCRemiseStockageCode.loadClient();
       }else{
         const conv=window._currentConvoyeur,groupes=HCPartenaireMissions.partition(await lireMissionsPartenaire(conv),id);
         entries=[...groupes.a_venir,...groupes.en_cours,...groupes.historique].filter(x=>PLANIFIEES.has(x.m.statut));
