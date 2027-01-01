@@ -21963,6 +21963,39 @@ function selectRCProfil(val) {
 
 
 
+// V186 : dépôt de candidature privé, pilote exact de recette. Les autres parcours restent inchangés.
+var _hcPrivateCandidateV186=null;
+var HC_PRIVATE_CANDIDATE_QA='kibaly500+qa-private-candidature-v186@gmail.com';
+function _hcCandidatePrivateEnabledV186(email){return window.location.hostname==='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'&&email===HC_PRIVATE_CANDIDATE_QA;}
+async function _hcCandidatePrivateCallV186(action,fields){
+  if(!_hcPrivateCandidateV186)throw Error('Dépôt privé indisponible.');
+  const d=_hcPrivateCandidateV186;
+  const r=await fetch(SUPABASE_URL+'/functions/v1/helixcar-candidature-docs-qa-v186',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify(Object.assign({action,id:d.id,secret:d.secret,email:HC_PRIVATE_CANDIDATE_QA},fields||{}))});
+  const v=await r.json();if(!r.ok||v?.ok!==true)throw Error(v?.code||'Dépôt non confirmé.');return v;
+}
+async function _hcCandidatePrivateStartV186(){
+  if(!_hcPrivateCandidateV186){
+    if(!window.crypto?.randomUUID||!window.crypto?.getRandomValues)throw Error('Navigateur non compatible.');
+    const secret=Array.from(window.crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+    _hcPrivateCandidateV186={id:window.crypto.randomUUID(),secret,videoToken:null};
+  }
+  return _hcCandidatePrivateCallV186('reserve');
+}
+async function _hcCandidatePrivateUploadV186(inputId,code){
+  const f=document.getElementById(inputId)?.files?.[0];if(!f||f.size>10*1024*1024||!['application/pdf','image/jpeg','image/png'].includes(f.type))return null;
+  try{
+    const b=new Uint8Array(await f.arrayBuffer());let str='';for(let i=0;i<b.length;i+=8192)str+=String.fromCharCode.apply(null,b.subarray(i,i+8192));
+    const r=await _hcCandidatePrivateCallV186('upload',{code,mime:f.type,base64:btoa(str)});
+    return typeof r.chemin==='string'?r.chemin:null;
+  }catch(_){return null;}
+}
+async function _hcCandidatePrivateFinaliseV186(payload){
+  try{
+    const {prenom,nom,civilite,email,telephone,experience,activites,metiers,video_upload_jeton_hash}=payload;
+    const r=await _hcCandidatePrivateCallV186('finalize',{videoHash:video_upload_jeton_hash,profile:{prenom,nom,civilite,email,telephone,experience,activites,metiers}});
+    return {ok:true,id:r.id};
+  }catch(e){return {error:e.message||'Dépôt privé non confirmé.'};}
+}
 async function uploadFichier(inputId, prefixe) {
   var input = document.getElementById(inputId);
   if (!input || !input.files || input.files.length === 0) return null;
@@ -22122,11 +22155,14 @@ async function submitConvoyeurForm() {
   // n'est PAS une absence de fichier mais un ÉCHEC D'UPLOAD réel
   // (réseau, storage, permissions) : on interrompt sans jamais insérer
   // une candidature portant une URL null.
-  var id_url     = await uploadFichier('conv-doc-identite', 'identite');
-  var permis_url = await uploadFichier('conv-doc-permis', 'permis');
-  var kbis_url   = await uploadFichier('conv-doc-kbis', 'kbis');
+  var privatePilot=_hcCandidatePrivateEnabledV186(email);
+  if(privatePilot){try{await _hcCandidatePrivateStartV186();}catch(e){if(btn){btn.textContent=btnTxt;btn.disabled=false;}_convAfficherEchecCandidature(e.message==='EMAIL_DEJA_UTILISE'?'Cette adresse est déjà utilisée.':'Dépôt privé de recette indisponible. Aucun fichier envoyé vers le stockage historique.');return;}}
+  var deposer=privatePilot?_hcCandidatePrivateUploadV186:uploadFichier;
+  var id_url     = await deposer('conv-doc-identite', 'identite');
+  var permis_url = await deposer('conv-doc-permis', 'permis');
+  var kbis_url   = await deposer('conv-doc-kbis', 'kbis');
   var rcProFournie = _fichierPresent('conv-doc-rcpro');
-  var rc_pro_url = rcProFournie ? await uploadFichier('conv-doc-rcpro', 'rcpro') : null;
+  var rc_pro_url = rcProFournie ? await deposer('conv-doc-rcpro', 'rcpro') : null;
 
   var echecs = [];
   if (!id_url)     echecs.push("la pièce d'identité");
@@ -22177,7 +22213,8 @@ async function submitConvoyeurForm() {
   // c'est la fonction serveur qui les renseigne.
   var videoAEnvoyer = _convVideoRequise() && _convVideo;
   if (videoAEnvoyer) {
-    _convJetonEnvoi = _convGenererJetonEnvoi();
+    if(privatePilot){if(!_hcPrivateCandidateV186.videoToken)_hcPrivateCandidateV186.videoToken=_convGenererJetonEnvoi();_convJetonEnvoi=_hcPrivateCandidateV186.videoToken;}
+    else _convJetonEnvoi = _convGenererJetonEnvoi();
     var empreinteJeton = null;
     try { empreinteJeton = await _convEmpreinteJeton(_convJetonEnvoi); }
     catch (e) { empreinteJeton = null; }
@@ -22191,14 +22228,14 @@ async function submitConvoyeurForm() {
     payloadCandidature.video_upload_jeton_hash = empreinteJeton;
   }
 
-  var rInsert = await supabaseInsert('convoyeurs', payloadCandidature);
+  var rInsert = privatePilot ? (videoAEnvoyer ? await _hcCandidatePrivateFinaliseV186(payloadCandidature) : {error:'Vidéo obligatoire pour ce pilote.'}) : await supabaseInsert('convoyeurs', payloadCandidature);
   if (!rInsert || rInsert.error) {
     var erreurEmailDejaUtilise = !!(rInsert && typeof rInsert.error === 'string'
       && /EMAIL_DEJA_UTILISE|convoyeurs_email_normalise_unique/i.test(rInsert.error));
     if (btn) { btn.textContent = btnTxt; btn.disabled = false; }
     // Les documents sont deja partis : sans candidature pour les
     // referencer, ce sont des orphelins. On les retire.
-    await Promise.all([id_url, permis_url, kbis_url, rc_pro_url].filter(Boolean).map(_supprimerFichierTeleverse));
+    if(!privatePilot)await Promise.all([id_url, permis_url, kbis_url, rc_pro_url].filter(Boolean).map(_supprimerFichierTeleverse));
     // Le detail technique est deja dans la console (supabaseInsert).
     // Le candidat, lui, lit une phrase qu'il peut comprendre et suivre —
     // jamais un code SQL ni un nom de table.

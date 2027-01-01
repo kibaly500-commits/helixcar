@@ -8077,6 +8077,20 @@ function loadCandidatures() {
     });
 }
 
+function hcCandidaturePiecePriveeV186(ref){
+  return typeof ref==='string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\/dossier\/(identite|permis|kbis|rcpro)-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(pdf|jpg|jpeg|png)$/.test(ref);
+}
+async function hcOuvrirCandidaturePiecePriveeV186(ref){
+  if(currentRole!=='admin'||!hcCandidaturePiecePriveeV186(ref))return;
+  const onglet=window.open('','_blank');if(onglet)onglet.opener=null;
+  try{
+    const session=await sbAuth.auth.getSession();
+    if(session.error||!session.data?.session?.user?.id)throw Error('AUTH');
+    const r=await sbAuth.storage.from('convoyeurs-documents').createSignedUrl(ref,120);
+    if(r.error||!r.data?.signedUrl)throw Error('ACCESS');
+    if(onglet)onglet.location=r.data.signedUrl;else window.open(r.data.signedUrl,'_blank','noopener,noreferrer');
+  }catch(_){if(onglet)onglet.close();alert('Document indisponible ou accès non autorisé. Contactez HelixCar.');}
+}
 function openDossierSb(id) {
   const c = (window._candidaturesData || {})[id];
   if (!c) return;
@@ -8086,6 +8100,7 @@ function openDossierSb(id) {
   // L'URL vient de la base : « javascript:… » s'exécuterait au clic, et
   // un guillemet suffisait à sortir de l'attribut href.
   const docLink = function(url, label) {
+    if(hcCandidaturePiecePriveeV186(url))return '<button type="button" class="badge badge-active" style="border:0;cursor:pointer" '+actionHtml('hcOuvrirCandidaturePiecePriveeV186',[url])+'>Voir '+escapeHtml(label)+'</button>';
     var u = urlSure(url);
     return u
       ? '<a href="' + escapeHtml(u) + '" target="_blank" rel="noopener noreferrer" class="badge badge-active" style="text-decoration:none">✅ Voir ' + escapeHtml(label) + '</a>'
@@ -8820,6 +8835,7 @@ function annuairePiecesProfil(c){
   ];
 }
 function annuairePieceProfilHtml(p){
+  if(hcCandidaturePiecePriveeV186(p.url))return '<button type="button" class="btn btn-sm btn-outline" '+actionHtml('hcOuvrirCandidaturePiecePriveeV186',[p.url])+'>Consulter</button>';
   const u=urlSure(p.url);
   if(u)return '<a href="'+escapeHtml(u)+'" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Consulter</a>';
   if(p.url)return '<span class="hc-annuaire-muted">Pièce référencée · accès à vérifier</span>';
@@ -16349,7 +16365,7 @@ function declencherChampFichier(id) {
   'envoyerLettreVoitureSignee', 'genererDevis', 'marquerDemandeNonLue',
   'marquerFacturePayee', 'modifierPrixDevis', 'openDossierSb',
   'validerToutesReponses', 'loadInfosClient', 'ouvrirCompletionDemande', 'ouvrirFicheDemande', 'ouvrirLettreVoiture',
-  'ouvrirPhotosMission', 'ouvrirRibPartenaire', 'ouvrirVideoCandidature', 'previsualiserDevis',
+  'ouvrirPhotosMission', 'hcOuvrirCandidaturePiecePriveeV186', 'ouvrirRibPartenaire', 'ouvrirVideoCandidature', 'previsualiserDevis',
   'ouvrirReclassementCandidature', 'choisirCandidatures', 'rendreCandidatures', 'renvoyerLienCreationPartenaire', 'showPage', 'supprimerConvoyeur', 'terminerMission',
   'terminerMissionNettoyage', 'validerConvoyeur',
   'validerMissionPourPaiement', 'validerPrestationNettoyage', 'voirConvoyeurSb', 'ouvrirProfilCandidature', 'ouvrirGestionMetiersPartenaire',
