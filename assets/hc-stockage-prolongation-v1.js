@@ -15,6 +15,9 @@ function btn(label,fn,secondary=false){const b=E('button',label);b.type='button'
 function field(label,type){const l=E('label',label+' '),i=E('input');i.type=type;i.required=true;i.style.cssText='display:block;width:100%;margin:4px 0 10px';l.append(i);return [l,i];}
 async function rpc(name,args){let r=await sbAuth.rpc('hc_stockage_prolongation_'+name+'_v1',args);if(r.error)throw new Error('Prolongation momentanément indisponible.');return r.data;}
 async function rpc2(name,args){let r=await sbAuth.rpc('hc_stockage_prolongation_'+name+'_v2',args);if(r.error)throw new Error('Demande de prolongation momentanément indisponible.');return r.data;}
+async function envoyerConfirmationRecette(id){let r=await sbAuth.functions.invoke('helixcar-mail-prolongation-qa-v210',{body:{prolongation_id:id}});if(r.error||!r.data?.ok)throw Error('Envoi à vérifier.');return r.data;}
+async function etatConfirmationRecette(id){let r=await sbAuth.rpc('hc_stockage_prolongation_mail_status_v210',{p_id:id});if(r.error)throw Error('Indisponible');return r.data;}
+
 function notice(code){return ({DEMANDE_ENREGISTREE:'Votre demande a été transmise à HelixCar. Votre réservation initiale reste valable.',DEJA_DEMANDEE:'Cette demande a déjà été transmise.',DEMANDE_EN_COURS:'Une demande est déjà en cours.',DEMANDE_INVALIDE:'Choisissez une date postérieure à la réservation initiale.',DEMANDE_REFUSEE:'Demande refusée. La réservation initiale reste valable.',DEJA_REFUSEE:'Demande déjà refusée.',DEJA_PROPOSEE:'Une proposition existe déjà.',MOTIF_REQUIS:'Indiquez le motif du refus.',DEMANDE_CLOSE:'Cette demande a déjà été traitée.',PROPOSEE:'Proposition enregistrée.',DECISION_ENREGISTREE:'Décision enregistrée. Aucune somme prélevée.',PLANIFIEE:'Nouvelle date de restitution confirmée en recette. Aucun encaissement.',DEJA_PLANIFIEE:'Nouvelle date déjà confirmée.',DISPONIBILITE_A_CONFIRMER:'Vérifiez la disponibilité du créneau.',COUVERTURE_A_VERIFIER:'Vérifiez la déclaration et son justificatif.',COUVERTURE_PROLONGEE_INSUFFISANTE:'La couverture ne va pas jusqu’à la nouvelle date : demandez un justificatif actualisé.',RESTITUTION_DEJA_ENGAGEE:'La restitution a déjà été engagée. Vérifiez le dossier avant de modifier le rendez-vous.',ACCORD_CLIENT_REQUIS:'L’accord du client est requis.',DEJA_ENREGISTREE:'Décision déjà enregistrée.',RETIREE:'Proposition retirée.',PROPOSITION_EN_COURS:'Une proposition est déjà en cours.',PROPOSITION_INVALIDE:'Vérifiez la date, l’heure et le supplément.',HEURE_A_REVOIR:'Choisissez un autre créneau.',PROPOSITION_A_RECONTROLER:'Le dossier a changé ; actualisez.',DOSSIER_A_RECONTROLER:'Le dossier a changé ; actualisez.',PROPOSITION_CADUQUE:'Proposition caduque.',RECETTE_FERMEE:'Recette fermée.'})[code]||'Action non enregistrée. Actualisez le dossier.';}
 function requestPanel(section,data,admin,refresh,requests,history,run){
  if(!requests||!Array.isArray(requests.demandes)){section.append(E('p','Suivi des demandes momentanément indisponible. Actualisez pour reprendre.'));return true;}
@@ -76,17 +79,27 @@ function draw(section,data,admin,refresh,requests){
  async function run(b,fn){b.disabled=true;try{const result=await fn();status.textContent=notice(result?.code);await refresh();if(admin)void adminInbox();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}}
  for(const p of history){
    const f=E('div');f.style.cssText='margin-top:10px;padding:12px;border:1px solid #d5e0eb;border-radius:10px';
-   f.append(E('strong',LABEL[p.etat]||p.etat),E('p','Date proposée par HelixCar : '+textDate(p.date_apres)+' à '+p.heure_apres+' · Supplément total : '+money(p.montant_centimes)),E('p',p.texte));
+   f.append(E('strong',LABEL[p.etat]||p.etat),E('p','Date proposée par HelixCar : '+textDate(p.date_apres)+' à '+p.heure_apres+' · Supplément total : '+money(p.montant_centimes)));
+   if(p.etat==='planifiee'){const h=E('details');h.append(E('summary','Déclaration acceptée (historique)'),E('p',p.texte));f.append(h);}else f.append(E('p',p.texte));
    if(p.etat==='acceptee'){
      f.append(E('p','Prolongation acceptée. La date initiale reste valable jusqu’à la vérification de la couverture et du créneau.'));
      if(admin&&data.code==='OK'&&data.scope_ouvert&&data.projection_autorisee){
        const check=E('input');check.type='checkbox';const label=E('label',' J’ai vérifié la disponibilité de ce créneau et la couverture jusqu’à la nouvelle date.');label.prepend(check);
-       const b=btn('Confirmer la nouvelle date',()=>run(b,()=>rpc2('planifier',{p_id:p.id,p_disponibilite_confirmee:check.checked})));
+       const b=btn('Confirmer la nouvelle date',()=>run(b,async()=>{const r=await rpc2('planifier',{p_id:p.id,p_disponibilite_confirmee:check.checked});if(r?.code==='PLANIFIEE'){try{await envoyerConfirmationRecette(p.id);}catch(_){/* L’accord est enregistré indépendamment du transport; file conservée. */}}return r;}));
        b.disabled=true;check.onchange=()=>b.disabled=!check.checked;
        f.append(label,E('br'),b,E('p','Recette : le supplément n’est pas encaissé.'));
      }
    }
-   if(p.etat==='planifiee')f.append(E('p','Rendez-vous de restitution modifié : '+textDate(p.date_avant)+' à '+p.heure_avant+' → '+textDate(p.date_apres)+' à '+p.heure_apres+'. Le dépôt reste inchangé. Supplément de '+money(p.montant_centimes)+' non encaissé en recette.'));
+   if(p.etat==='planifiee'){
+     f.append(E('p','Rendez-vous de restitution modifié : '+textDate(p.date_avant)+' à '+p.heure_avant+' → '+textDate(p.date_apres)+' à '+p.heure_apres+'. Le dépôt reste inchangé. Supplément de '+money(p.montant_centimes)+' non encaissé en recette.'));
+     if(admin){
+       const note=E('p','Vérification du courriel de confirmation…');note.setAttribute('role','status');f.append(note);
+       const updateMail=async()=>{try{const e=await etatConfirmationRecette(p.id);if(!f.isConnected)return;note.textContent=({pending:'Courriel de confirmation en attente.',claimed:'Envoi en cours de vérification.',accepted:'Courriel de confirmation accepté par le prestataire d’envoi.',failed:'Envoi non confirmé : vérifier avant de renvoyer.',ambiguous:'Résultat incertain : vérifier avant toute nouvelle tentative.',absent:'Aucun courriel de confirmation enregistré.'})[e]||'État du courriel indisponible.';if(e==='pending'&&data.scope_ouvert&&!f.querySelector('[data-hc-mail-reprise]')){
+         const send=btn('Envoyer le courriel de confirmation (recette)',async()=>{send.disabled=true;try{await envoyerConfirmationRecette(p.id);}catch(_){}finally{send.remove();await updateMail();}});send.dataset.hcMailReprise='';f.append(send);
+       }}catch(_){if(f.isConnected)note.textContent='État du courriel indisponible.';}};
+       void updateMail();
+     }
+   }
    if(data.code==='OK'&&data.scope_ouvert&&p.etat==='proposee'){
      if(admin){const reason=E('textarea');reason.placeholder='Motif du retrait de la proposition';reason.maxLength=300;f.append(reason);
        const b=btn('Retirer la proposition',()=>run(b,()=>rpc('retirer',{p_id:p.id,p_motif:reason.value})),true);f.append(b);}
