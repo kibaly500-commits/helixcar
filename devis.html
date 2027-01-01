@@ -415,7 +415,8 @@
   var qaInfo = !token && !!devisId && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && new URLSearchParams(window.location.search).get('hc_qa_infos') === '1';
   var qaDocs = !token && devisId === 'a0a1435a-128d-45ce-8530-010c08d08ac8' && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && new URLSearchParams(window.location.search).get('hc_qa_docs') === '1';
   var qaDocs179 = !token && devisId === 'c62ee750-dfc8-4996-8fe4-1648f9a349ce' && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && new URLSearchParams(window.location.search).get('hc_qa_docs_multi') === '1';
-  var qaSuccess = qaDocs179 || qaDocs || qaInfo || !token && !!devisId && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && new URLSearchParams(window.location.search).get('hc_qa_success') === '1';
+  var qaDocs181 = !token && devisId === 'b77b3b08-b281-4396-a2bd-36fea2b8da76' && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && new URLSearchParams(window.location.search).get('hc_qa_docs_pro') === '1';
+  var qaSuccess = qaDocs181 || qaDocs179 || qaDocs || qaInfo || !token && !!devisId && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && new URLSearchParams(window.location.search).get('hc_qa_success') === '1';
 
   // ── Échappement HTML (V50.5C.1A, conservé à l'identique) ──
   function echapperHtml(valeur) {
@@ -904,7 +905,7 @@
         if(qaAttempt){demande.qa_attempt_id=qaAttempt;headers.apikey=SUPABASE_KEY;}
         if(qaSuccess){headers.apikey=SUPABASE_KEY;}
       }
-      var rep=await fetch(qaDocs179 ? SUPABASE_URL + '/functions/v1/helixcar-paiement-docs-qa-v179' : qaDocs ? SUPABASE_URL + '/functions/v1/helixcar-paiement-docs-qa-v178' : qaInfo ? SUPABASE_URL + '/functions/v1/helixcar-paiement-infos-qa-v107' : qaSuccess ? SUPABASE_URL + '/functions/v1/helixcar-paiement-parrainage-qa-v94' : qaAttempt ? SUPABASE_URL + '/functions/v1/helixcar-paiement-refuse-qa-v84' : URL_PAIEMENT_RECETTE,{method:'POST',headers:headers,body:JSON.stringify(demande)});
+      var rep=await fetch(qaDocs181 ? SUPABASE_URL + '/functions/v1/helixcar-paiement-docs-qa-v181' : qaDocs179 ? SUPABASE_URL + '/functions/v1/helixcar-paiement-docs-qa-v179' : qaDocs ? SUPABASE_URL + '/functions/v1/helixcar-paiement-docs-qa-v178' : qaInfo ? SUPABASE_URL + '/functions/v1/helixcar-paiement-infos-qa-v107' : qaSuccess ? SUPABASE_URL + '/functions/v1/helixcar-paiement-parrainage-qa-v94' : qaAttempt ? SUPABASE_URL + '/functions/v1/helixcar-paiement-refuse-qa-v84' : URL_PAIEMENT_RECETTE,{method:'POST',headers:headers,body:JSON.stringify(demande)});
       var corps=await rep.json();if(!rep.ok||!corps.ok)throw new Error(corps.message||'Simulation impossible.');
       if(sortie)sortie.textContent=corps.message;
       if(corps.paiement_statut==='paye')setTimeout(chargerEtAfficherDevis,500);
