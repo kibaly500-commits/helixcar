@@ -110,10 +110,14 @@ export function renderMail(id,vars){
   body=[d.phase==='reminder'?'Nous attendons encore les documents nécessaires à la préparation de votre prestation.':'Votre devis est accepté. Pour préparer votre prestation et trouver un prestataire dans les délais, merci de transmettre les documents demandés depuis votre espace.'];
   body.push(d.urgent?'Votre départ est proche : merci de transmettre les documents demandés dès maintenant.':'Merci de transmettre les documents demandés au plus tard le '+d.deadline+' (heure de Paris).');
  }
+ if(id==='request_client'&&vars.clientRequest===true){
+  title='Votre demande de devis est enregistrée';subject='Votre demande de devis est enregistrée · '+interpolate('{ref}',vars);action='Suivre ma demande';
+  body=['Merci de renouveler votre confiance à HelixCar.','Votre demande de devis a bien été enregistrée. Notre équipe vous transmettra votre devis par e-mail.','Conservez votre numéro client pour vos prochains échanges avec HelixCar.'];
+ }
  if(id==='convoyage_proof_rejected')body.splice(1,0,refusalMessage(vars.refusalReasonCode));
  const firstName=typeof vars.prenom==='string'?vars.prenom.trim().replace(/[\r\n]+/g,' '):'';
  const greeting=firstName?'Bonjour '+firstName+',':'Bonjour,';
- const fields=(id==='document_request'&&vars.clientDocuments?['Référence']:m.fields).map(k=>[k,vars.details?.[k]]);if(fields.some(([k,v])=>v===undefined||v===null||String(v).trim()===''))throw Error('Détail manquant');
+ const fields=(id==='document_request'&&vars.clientDocuments?['Référence']:id==='request_client'&&vars.clientRequest===true?['Référence','Numéro client']:m.fields).map(k=>[k,vars.details?.[k]]);if(fields.some(([k,v])=>v===undefined||v===null||String(v).trim()===''))throw Error('Détail manquant');
  const reviewTest=id==='review_request'&&vars.test===true&&vars.preview===true&&vars.reviewTest===true;
  const actionUrl=id==='review_request'&&!reviewTest?REVIEW_URL:vars.actionUrl;
  if(action){const u=new URL(actionUrl);if(u.protocol!=='https:'||u.username||u.password||!(id==='review_request'&&!reviewTest?u.href===REVIEW_URL:vars.allowedHosts?.includes(u.hostname)))throw Error('Invalid action URL');}
