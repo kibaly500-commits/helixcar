@@ -498,6 +498,22 @@ const RESEND_FROM_TEMPORAIRE = "HelixCar <onboarding@resend.dev>";
 const HELIXCAR_EMAIL_CONTACT = "contact@helixcar.fr";
 const VERROU_ENVOI_MINUTES = 2;
 
+
+// V175 — habillage de la prévisualisation, sans changement du destinataire,
+// lien canonique, PDF, journal, expéditeur ni mécanisme de renvoi.
+export function renderDevisBleuV175(salutationClient: string, reference: string, urlClient: string, renvoi: boolean, infoRemise = "") {
+  const esc = echapperHtmlServeur;
+  const sujet = "Votre devis HelixCar — " + reference;
+  const titre = "Votre devis est disponible";
+  const introduction = renvoi
+    ? "Merci pour votre confiance. Nous vous transmettons de nouveau votre devis HelixCar."
+    : "Merci pour votre confiance. Nous avons le plaisir de vous transmettre votre devis HelixCar.";
+  const suite = "Vous pouvez consulter notre proposition et l’accepter ou la refuser en ligne, depuis votre espace sécurisé. Votre devis est également joint au format PDF.";
+  const html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(sujet)+'</title></head><body style="margin:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#14243b;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f5f9"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fff;border:1px solid #dce4ee;border-radius:12px;overflow:hidden"><tr><td style="height:5px;background:#234b85;background-image:linear-gradient(90deg,#234b85,#a63f4b);font-size:0">&nbsp;</td></tr><tr><td style="padding:28px 30px 21px;border-bottom:1px solid #e6ecf2"><span style="font-size:26px;font-weight:bold;letter-spacing:1px;color:#152842">HELI<span style="color:#a63f4b">X</span>CAR</span><br><span style="font-size:9px;letter-spacing:2px;color:#5a6980">SERVICES AUTOMOBILES</span></td></tr><tr><td style="padding:28px 30px"><div style="font-size:11px;letter-spacing:1.6px;color:#315b95;font-weight:bold;text-transform:uppercase">Devis</div><h1 style="font-size:24px;line-height:1.22;margin:12px 0 23px;color:#14243b">'+esc(titre)+'</h1>'+[salutationClient,introduction,suite,...(infoRemise?[infoRemise]:[])].map(p=>'<p style="font-size:15px;line-height:1.65;margin:0 0 14px">'+esc(p)+'</p>').join('')+'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:22px 0;background:#f2f6fb;border:1px solid #e0e8f2;border-radius:8px"><tr><td style="padding:10px 14px;color:#53657c;font-size:12px">Référence du devis</td><td align="right" style="padding:10px 14px;font-size:14px;font-weight:bold;overflow-wrap:anywhere">'+esc(reference)+'</td></tr></table><p style="margin:24px 0 22px"><a href="'+esc(urlClient)+'" style="background:#28528c;color:#fff;text-decoration:none;padding:14px 21px;display:inline-block;border-radius:8px;font-size:14px;font-weight:bold">Consulter mon devis &rarr;</a></p><p style="font-size:15px;line-height:1.6;margin:20px 0 0">À bientôt,<br><strong>L’équipe HelixCar</strong></p></td></tr><tr><td style="background:#f7f9fb;padding:18px 30px;border-top:1px solid #e6ecf2;color:#56667c;font-size:12px;line-height:1.6">HelixCar · Services automobiles<br>Une question ? Contactez-nous à contact@helixcar.fr.</td></tr></table></td></tr></table></body></html>';
+  const text = [salutationClient, introduction, suite, ...(infoRemise?[infoRemise]:[]), "Référence du devis : "+reference, "Consulter mon devis : "+urlClient, "À bientôt,\nL’équipe HelixCar", "Contact : contact@helixcar.fr"].join("\n\n");
+  return {html,text};
+}
+
 export async function actionSendEmail(
   sb: any, req: Request, corps: any, cors: Record<string, string>,
   env: Record<string, string | undefined>, fetchFn: typeof fetch,
@@ -663,10 +679,12 @@ export async function actionSendEmail(
     `Ce lien sécurisé vous permet de consulter votre devis et de l'accepter ou de le refuser en ligne.\n\n` +
     `Cordialement,\nL'équipe HelixCar`;
 
+  const mailBleuV175 = req.headers.get("origin") === "https://helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app"
+    ? renderDevisBleuV175(salutationClient, devisActuel.reference, urlClient, renvoi, infoRemise) : null;
   const payload = {
     from: env.RESEND_FROM || RESEND_FROM_TEMPORAIRE, to: [destinataire], subject: sujet,
     reply_to: env.RESEND_REPLY_TO || HELIXCAR_EMAIL_CONTACT,
-    html: htmlEmail, text: texteEmail,
+    html: mailBleuV175?.html ?? htmlEmail, text: mailBleuV175?.text ?? texteEmail,
     attachments: [{ filename: nomPieceJointe, content: pdfBase64Standard }],
   };
   const { data: operation, error: creationError } = await sb.from("devis_envoi_operations").insert({
