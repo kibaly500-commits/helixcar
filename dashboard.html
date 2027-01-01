@@ -17703,7 +17703,7 @@ async function adminInbox(){
   for(const p of rows){
    const row=E('div');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #d5e0eb;padding:10px 0';
    const description=E('div');description.append(E('strong',p.reference||p.devis_reference||'Dossier'),E('p','Date souhaitée : '+textDate(p.date_souhaitee)+' à '+p.heure_souhaitee+(p.traitable?'':' · Dossier à contrôler')));
-   const b=btn('Examiner la demande',async()=>{if(currentRole!=='admin')return;b.disabled=true;try{await ouvrirFicheDemande(p.client_id);if(currentRole==='admin'&&_ficheDemandeActive===p.client_id)await mount(p.client_id,document.getElementById('fiche-demande-corps'),true);}finally{b.disabled=false;}},true);
+   const b=btn('Examiner la demande',async()=>{if(currentRole!=='admin')return;b.disabled=true;try{await ouvrirFicheDemande(p.client_id);if(currentRole==='admin'&&_ficheDemandeActive===p.client_id)await mount(p.client_id,document.getElementById('fiche-demande-infos')||document.getElementById('fiche-demande-corps'),true);}finally{b.disabled=false;}},true);
    row.append(description,b);card.append(row);
   }
  }catch(_){/* Aucun chiffre inventé ni action sans lecture serveur. */}
@@ -17718,7 +17718,7 @@ function draw(section,data,admin,refresh,requests){
  async function run(b,fn){b.disabled=true;try{const result=await fn();status.textContent=notice(result?.code);await refresh();if(admin)void adminInbox();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}}
  for(const p of history){
    const f=E('div');f.style.cssText='margin-top:10px;padding:12px;border:1px solid #d5e0eb;border-radius:10px';
-   f.append(E('strong',LABEL[p.etat]||p.etat),E('p','Date demandée : '+textDate(p.date_apres)+' à '+p.heure_apres+' · Supplément total : '+money(p.montant_centimes)),E('p',p.texte));
+   f.append(E('strong',LABEL[p.etat]||p.etat),E('p','Date proposée par HelixCar : '+textDate(p.date_apres)+' à '+p.heure_apres+' · Supplément total : '+money(p.montant_centimes)),E('p',p.texte));
    if(p.etat==='acceptee')f.append(E('p','Prolongation acceptée. Date non encore effective : preuve de couverture complémentaire et synchronisation planning à valider.'));
    if(data.code==='OK'&&data.scope_ouvert&&p.etat==='proposee'){
      if(admin){const reason=E('textarea');reason.placeholder='Motif du retrait de la proposition';reason.maxLength=300;f.append(reason);
