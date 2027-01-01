@@ -6560,6 +6560,58 @@ body.hc-modal-open > *:not(.modal-overlay)::after {
 }
 </style>
 <link rel="stylesheet" href="assets/pr6-mobile-form.css">
+<style id="hc-pr6-mobile-form-css-fallback">
+#modal-client .hc-picker-field{display:block;position:relative;min-width:0;flex:1;}
+#modal-client .hc-picker-field>input{width:100%;pointer-events:none;}
+#modal-client .hc-picker-trigger{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;border-radius:8px;cursor:pointer;padding:0;}
+#modal-client .hc-picker-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+#modal-client .hc-picker-trigger:disabled{cursor:default;}
+/* Le champ natif conserve sa bordure, son état et sa valeur technique.
+   Le libellé visible du bouton est indépendant de la locale de Chrome/Safari. */
+body.hc-integre #modal-client .hc-picker-localized>input{color:transparent!important;-webkit-text-fill-color:transparent!important;}
+body.hc-integre #modal-client .hc-picker-localized>input::-webkit-datetime-edit{opacity:0!important;}
+body.hc-integre #modal-client .hc-picker-localized>.hc-picker-trigger{display:flex;align-items:center;justify-content:flex-start;padding:0 16px;text-align:left;font:inherit;color:var(--ink,#182431);}
+body.hc-integre #modal-client .hc-picker-localized>.hc-picker-trigger.hc-picker-empty{opacity:.64;}
+body.hc-integre #modal-client .hc-picker-localized>.hc-picker-trigger:disabled{opacity:.60;}
+#hc-client-mobile-backdrop{position:fixed;inset:0;min-height:100vh;min-height:100lvh;background:#f4f5f6;z-index:199;pointer-events:none;}
+#hc-client-mobile-backdrop[hidden]{display:none!important;}
+@media(max-width:720px){
+  html.hc-client-mobile-open{overflow:hidden;}
+  html.hc-client-mobile-open body{position:fixed;top:var(--hc-page-y,0px);left:0;right:0;width:100%;overflow:hidden;}
+  body:not(.hc-integre) #modal-client.modal-overlay.open{
+    top:var(--hc-visible-top,0px);bottom:auto;height:var(--hc-visible-height,100dvh);
+    padding:0!important;background:#f4f5f6;backdrop-filter:none;-webkit-backdrop-filter:none;
+    overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;box-sizing:border-box;
+  }
+  body:not(.hc-integre) #modal-client.open>.modal{
+    width:calc(100% - 16px);max-width:none;min-height:calc(100% - 16px)!important;flex-shrink:0;
+    margin:8px;border:1px solid rgba(16,24,32,.10)!important;border-radius:22px!important;padding:16px 14px 20px!important;box-sizing:border-box;
+  }
+  body:not(.hc-integre) #modal-client.open>.modal::before{display:none;}
+  #modal-client #client-modal-titre{font-size:1.3rem;min-height:40px;line-height:1.2;margin-bottom:4px;}
+  #modal-client #client-modal-sous-titre{margin-bottom:12px!important;line-height:1.35!important;}
+  #modal-client #client-step-indicator{margin-bottom:14px!important;}
+  #modal-client .form-step[data-step="1"] .modal-form-group,
+  #modal-client .form-step[data-step="2"] .modal-form-group{margin-bottom:10px;}
+  #modal-client .form-step[data-step="1"] .modal-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px;}
+  #modal-client .form-step[data-step="1"] .modal-row>.modal-form-group{min-width:0;}
+  #modal-client .form-step[data-step="1"] input,
+  #modal-client .form-step[data-step="1"] .hc-select-btn{height:44px;min-height:44px;box-sizing:border-box;padding-top:8px!important;padding-bottom:8px!important;}
+  #modal-client .form-step[data-step="2"] label.radio-opt{min-height:44px;padding:10px 12px!important;}
+  #modal-client .form-step[data-step="2"] .hc-step2-acc{margin:8px 0;}
+  #modal-client .form-step[data-step="2"] .hc-step2-acc-head{padding:11px 12px!important;}
+  #modal-client .form-step[data-step="2"] .hc-step2-acc-body{padding:6px 12px 12px!important;}
+  #modal-client .form-step[data-step="2"] .hc-delai-group{margin-top:16px!important;padding-top:12px!important;}
+}
+
+@media(max-width:720px){
+  #modal-client .modal-form-group input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="file"]),
+  #modal-client .modal-form-group textarea,#modal-client .modal-form-group select,
+  #modal-client .hc-select-btn,#modal-client .hc-picker-trigger{border-radius:16px!important;}
+  #modal-client .btn,#modal-client .radio-opt,#modal-client .modal-close{border-radius:16px!important;}
+}
+
+</style>
 <style>.hc-chrono-note{font-size:12px;line-height:1.45;color:#686d73;margin:10px 0;text-align:left}.hc-cal-jour[data-hc-repere]:disabled{cursor:default;pointer-events:none}</style>
 <style id="hc-connexion-palette-v27" media="screen">
 /* HelixCar • transition d’identité vers les espaces connectés.
@@ -26022,6 +26074,120 @@ console.log('HelixCar ' + window.HC_VERSION);
 
 
 <script src="assets/pr6-mobile-form.js"></script>
+<script id="hc-pr6-mobile-form-js-fallback">
+// Formulaire client public et intégré : accès aux sélecteurs sans focus natif.
+(function () {
+  'use strict';
+  var modal = document.getElementById('modal-client');
+  if (!modal || window.__hcPr6MobileFormReady) return;
+  window.__hcPr6MobileFormReady = true;
+  var selector = 'input[type="date"],input[type="time"]';
+  function enhance(input) {
+    if (input.type === 'date' && !_hcContexteChamp(input.id)) return;
+    var wrap = input.parentElement;
+    if (!wrap.classList.contains('hc-picker-field')) {
+      wrap = document.createElement('span');
+      wrap.className = 'hc-picker-field';
+      input.before(wrap); wrap.appendChild(input);
+      var button = document.createElement('button');
+      button.type = 'button'; button.className = 'hc-picker-trigger';
+      button.setAttribute('aria-haspopup', 'dialog');
+      button.dataset.field = input.id;
+      wrap.appendChild(button);
+      button.addEventListener('click', function () {
+        if (input.disabled) return;
+        var active = document.activeElement;
+        if (active && active !== document.body) active.blur();
+        if (input.type === 'date') _hcOuvrirCalendrier(input);
+        else _hpOuvrirPicker(input);
+      });
+    }
+    // Le champ reste la source des valeurs et de la validation. Seul le
+    // bouton reçoit les interactions tactiles et la navigation au clavier.
+    input.readOnly = true; input.tabIndex = -1;
+    input.setAttribute('inert', '');
+    input.setAttribute('inputmode', 'none');
+    input.setAttribute('aria-hidden', 'true');
+    var trigger = wrap.querySelector('.hc-picker-trigger');
+    trigger.disabled = input.disabled;
+    trigger.setAttribute('aria-invalid', input.getAttribute('aria-invalid') || 'false');
+    var error = document.getElementById(input.id + '-err');
+    if (error) trigger.setAttribute('aria-describedby', error.id);
+    var label = (input.closest('.modal-form-group') || wrap.parentElement).querySelector('label');
+    var name = label ? label.textContent.replace(/\s+/g, ' ').trim() : (input.type === 'date' ? 'Date' : 'Horaire');
+    var value = input.type === 'date' && input.value ? _formaterDateFr(input.value) : input.value;
+    // L'affichage natif dépend de la langue du navigateur (MM/JJ sur
+    // certains appareils). Le bouton porte donc le même libellé français
+    // que celui annoncé au lecteur d'écran, sans toucher à la valeur ISO.
+    var visibleValue = input.type === 'time' && /^\d{2}:\d{2}/.test(value) ? value.slice(0,5) : value;
+    var displayValue = visibleValue || (input.type === 'date' ? 'JJ/MM/AAAA' : 'HH:MM');
+    if (document.body.classList.contains('hc-integre')) {
+      if (trigger.textContent !== displayValue) trigger.textContent = displayValue;
+      trigger.classList.toggle('hc-picker-empty', !visibleValue);
+      wrap.classList.add('hc-picker-localized');
+    }
+    trigger.setAttribute('aria-label', name + (visibleValue ? ' : ' + visibleValue : ' : choisir'));
+  }
+  function scan() {
+    observer.disconnect();
+    try {
+      modal.querySelectorAll(selector).forEach(enhance);
+      var end = (document.getElementById('stock-fin') || {}).value;
+      modal.querySelectorAll('[data-hc-stock-fin-rappel]').forEach(function (el) {
+        var text = 'Date de fin de stockage choisie à l’étape précédente : ' + (_formaterDateFr(end) || 'À renseigner');
+        if (el.textContent !== text) el.textContent = text;
+      });
+    } finally { observer.observe(modal, {childList:true, subtree:true, attributes:true, attributeFilter:['disabled','aria-invalid']}); }
+  }
+  var observer = new MutationObserver(scan);
+  modal.addEventListener('change', scan);
+  scan();
+  // La fermeture du calendrier ne doit pas redonner le focus au champ natif.
+  window._hcFocusApresDate = function (input) {
+    var button = input.parentElement.querySelector('.hc-picker-trigger');
+    if (button && !button.disabled) button.focus({preventScroll:true});
+  };
+
+  // Fond indépendant de visualViewport : Safari révèle une partie du
+  // viewport de mise en page sous sa barre translucide lorsque le clavier
+  // réduit la zone de saisie. Cette surface doit rester opaque en entier.
+  var backdrop = document.createElement('div');
+  backdrop.id = 'hc-client-mobile-backdrop';
+  backdrop.hidden = true;
+  backdrop.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(backdrop);
+  var locked = false, pageY = 0, frame = 0;
+  function updateViewport() {
+    frame = 0;
+    var mobile = window.matchMedia('(max-width:720px)').matches;
+    var publicOpen = mobile && modal.classList.contains('open') && !document.body.classList.contains('hc-integre');
+    backdrop.hidden = !publicOpen;
+    if (publicOpen && !locked) {
+      pageY = window.scrollY; locked = true;
+      document.body.style.setProperty('--hc-page-y', -pageY + 'px');
+      document.documentElement.classList.add('hc-client-mobile-open');
+    } else if (!publicOpen && locked) {
+      locked = false;
+      document.documentElement.classList.remove('hc-client-mobile-open');
+      document.body.style.removeProperty('--hc-page-y');
+      window.scrollTo(0, pageY);
+    }
+    if (!publicOpen) return;
+    var vv = window.visualViewport;
+    modal.style.setProperty('--hc-visible-top', (vv ? vv.offsetTop : 0) + 'px');
+    modal.style.setProperty('--hc-visible-height', (vv ? vv.height : window.innerHeight) + 'px');
+  }
+  function scheduleViewport() { if (!frame) frame = requestAnimationFrame(updateViewport); }
+  new MutationObserver(scheduleViewport).observe(modal, {attributes:true,attributeFilter:['class']});
+  window.addEventListener('resize', scheduleViewport);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scheduleViewport);
+    window.visualViewport.addEventListener('scroll', scheduleViewport);
+  }
+  updateViewport();
+})();
+
+</script>
 <script src="assets/pr6-chronologie.js"></script>
 
 

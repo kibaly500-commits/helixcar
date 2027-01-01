@@ -2,7 +2,8 @@
 (function () {
   'use strict';
   var modal = document.getElementById('modal-client');
-  if (!modal) return;
+  if (!modal || window.__hcPr6MobileFormReady) return;
+  window.__hcPr6MobileFormReady = true;
   var selector = 'input[type="date"],input[type="time"]';
   function enhance(input) {
     if (input.type === 'date' && !_hcContexteChamp(input.id)) return;
