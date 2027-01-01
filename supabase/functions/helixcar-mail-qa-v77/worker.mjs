@@ -28,6 +28,14 @@ export function renderClientDocumentsQA(d){
  if(r.attachments||!r.html.includes('Aperçu de recette'))throw Error('UNSAFE_RENDER');
  return Object.freeze({from:FROM,to:[QA],subject:'[TEST HELIXCAR] '+r.subject,html:r.html});
 }
+// Confirmation d'une demande authentifiée, à partir de la seule preuve QA V110.
+export function renderClientRequestQA(d){
+ if(!d||!/^HC-\d{4}-\d{4,8}$/.test(d.reference??'')||!/^CLI-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(d.numero_client??'')||typeof d.prenom!=='string'||!d.prenom.trim()||d.prenom.length>60||/[\r\n]/.test(d.prenom))throw Error('UNVERIFIED_CLIENT_REQUEST_SOURCE');
+ const host='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app';
+ const r=renderMail('request_client',{prenom:d.prenom,ref:d.reference,details:{'Référence':d.reference,'Numéro client':d.numero_client},actionUrl:'https://'+host+'/index.html?connexion=1',allowedHosts:[host],clientRequest:true,test:true,preview:true});
+ if(r.attachments||!r.html.includes('Aperçu de recette'))throw Error('UNSAFE_RENDER');
+ return Object.freeze({from:FROM,to:[QA],subject:'[TEST HELIXCAR] '+r.subject,html:r.html});
+}
 async function rpc(db,name,args){const v=await db.rpc(name,args);if(v.error)throw Error('PERSISTENCE');return v.data;}
 export async function processOneRecipe({db,apiKey,runId,queueId,fetchFn=fetch}){
  if(!UUID.test(runId??'')||!UUID.test(queueId??'')||!apiKey)return {ok:false,state:'invalid'};
@@ -35,7 +43,7 @@ export async function processOneRecipe({db,apiKey,runId,queueId,fetchFn=fetch}){
  if(!c||c.run_id!==runId||c.queue_id!==queueId||!UUID.test(c.event_id??'')||!UUID.test(c.claim_token??''))return {ok:false,state:'not_claimed'};
  const finish=async(state,provider=null)=>rpc(db,'hc_mail_qa_finish_v77',{p_run:runId,p_queue:queueId,p_claim:c.claim_token,p_state:state,p_provider:provider});
  let mail;
- try{mail=c.template_id==='document_request'&&c.role==='client'?renderClientDocumentsQA(c.client_documents):renderSourceQA(c.template_id,c.metier,c.appointment_kind);}catch{await finish('failed');return {ok:false,state:'failed'};}
+ try{mail=c.template_id==='document_request'&&c.role==='client'?renderClientDocumentsQA(c.client_documents):c.template_id==='request_client'&&c.role==='client'&&Object.hasOwn(c,'client_request')?renderClientRequestQA(c.client_request):renderSourceQA(c.template_id,c.metier,c.appointment_kind);}catch{await finish('failed');return {ok:false,state:'failed'};}
  // Per-queue routing is chosen only by the protected server scope.
  // No request JSON can nominate or override a recipient.
  let route;
