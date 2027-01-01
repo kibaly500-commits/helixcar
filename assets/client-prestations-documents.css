@@ -69,3 +69,22 @@ dialog.hc-suivi.hc-suivi-client>header button{min-height:44px;min-width:65px;fle
 .hc-suivi-client [role=status]:empty{display:none}
 .hc-suivi-client [hidden]{display:none!important}
 @media(max-width:768px){dialog.hc-suivi.hc-suivi-client{width:calc(100vw - 24px);max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);padding:0 14px 14px}dialog.hc-suivi.hc-suivi-client>header{padding:12px 0}dialog.hc-suivi.hc-suivi-client>header h2{font-size:1.02rem}.hc-suivi-client .hc-doc-list .hc-suivi-actions>button,.hc-suivi-client .hc-doc-list .hc-suivi-actions>a{width:100%}}
+
+/* V236 — informations client et avenants : couleurs fonctionnelles et zones tactiles lisibles. */
+#app.visible #page-client-infos .hc-infos-eyebrow{color:#285b97!important;--hc-dark-red:#285b97}
+#app.visible #page-client-infos .hc-infos-overview>span{background:#edf4fc;color:#314966;border:1px solid #dce7f3}
+#app.visible #page-client-infos .hc-infos-overview strong{color:#285b97!important}
+.hc-mode-sombre #app.visible #page-client-infos .hc-infos-eyebrow{color:#b4d7ff!important;--hc-dark-red:#b4d7ff}
+.hc-mode-sombre #app.visible #page-client-infos .hc-infos-overview>span{background:#203149!important;color:#dcecff!important;border-color:#3b536d!important}
+.hc-mode-sombre #app.visible #page-client-infos .hc-infos-overview strong{color:#b4d7ff!important}
+#app.visible #page-client-infos #client-infos-liste .card-header .btn-primary{
+  --hc-brand-action:#285b97;--hc-brand-action-hover:#1b477d;background:#285b97!important;border-color:#285b97!important;color:#fff!important;
+  min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+}
+#app.visible #page-client-infos #client-infos-liste .card-header .btn-primary:hover{background:#1b477d!important;border-color:#1b477d!important}
+#page-client-devis section>.hc-devis-item>.hc-devis-statut{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#page-client-devis section>.hc-devis-item>button{min-height:44px;max-width:100%;white-space:normal}
+#page-client-devis section>.hc-devis-item:has(>button:nth-of-type(2))>button:last-child{justify-self:start;width:auto}
+@media(max-width:768px){
+  #page-client-devis section>.hc-devis-item:has(>button:nth-of-type(2))>button:last-child{justify-self:stretch;width:100%}
+}
