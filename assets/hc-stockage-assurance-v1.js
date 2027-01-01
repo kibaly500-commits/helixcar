@@ -25,12 +25,15 @@ async function mount(cid,target,role){
  if(!still(cid,target,role,ticket)||ctx.active!==true)return;
  const box=card('Assurance des véhicules confiés en stockage');box.setAttribute('aria-live','polite');
  if(ctx.origine==='convoyage_stockage_auto_v161')box.append(el('p','Cette déclaration concerne uniquement la garde effective chez HelixCar entre les deux trajets de convoyage.'));
- box.append(el('p',ctx.ok?'Déclaration et justificatifs vérifiés. Ce contrôle ne constitue pas une garantie d’assurance.':'Stockage non confirmé tant que la déclaration et les justificatifs de tous les véhicules n’ont pas été contrôlés.'));
- if(ctx.code!=='OK'||!Array.isArray(ctx.vehicules)||!ctx.vehicules.length){box.append(el('p','Les données du dossier doivent être vérifiées avant de poursuivre. Contactez HelixCar.'));target.prepend(box);return;}
+ box.append(el('p',ctx.ok?'Déclaration et justificatifs vérifiés. Ce contrôle ne constitue pas une garantie d’assurance.':'Chaque véhicule ne peut être réceptionné en stockage qu’après vérification de sa déclaration et de son justificatif.'));
+ if(ctx.code!=='OK'||!Array.isArray(ctx.vehicules)){box.append(el('p','Les données du dossier doivent être vérifiées avant de poursuivre. Contactez HelixCar.'));target.prepend(box);return;}
  if(ctx.scope_ouverte===false)box.append(el('p','Recette clôturée. Les déclarations et contrôles historiques restent consultables ; aucune nouvelle entrée.'));
- if(role==='client')box.append(el('p',ctx.texte));
+ if(role==='client'&&ctx.vehicules.length)box.append(el('p',ctx.texte));
+ if(role==='client'&&ctx.vehicules.length>1&&ctx.vehicules.some(v=>v.lot==='retour'))box.append(el('p','Un même justificatif peut être associé aux deux véhicules s’il couvre chacun pendant toute sa période de stockage.'));
+ for(const v of ctx.lots_a_preciser||[]){const pending=el('section');pending.style.cssText='padding:12px 0;border-top:1px solid #d4dfeb';pending.append(el('strong',[(v.lot==='retour'?'Véhicule de restitution':'Véhicule'),v.modele,v.immatriculation].filter(Boolean).join(' · ')),el('p','Les informations de stockage de ce véhicule restent à préciser. Aucun dépôt ne peut être confirmé pour lui à ce stade.'));box.append(pending);}
+ if(!ctx.vehicules.length&&!(ctx.lots_a_preciser||[]).length){box.append(el('p','Les données du dossier doivent être vérifiées avant de poursuivre. Contactez HelixCar.'));target.prepend(box);return;}
  for(const v of ctx.vehicules){
-  const block=el('section');block.style.cssText='padding:12px 0;border-top:1px solid #d4dfeb';block.append(el('strong',[(v.modele||'Véhicule'),v.immatriculation].filter(Boolean).join(' · ')),el('p',text[v.etat]||'À vérifier'));
+  const block=el('section');block.style.cssText='padding:12px 0;border-top:1px solid #d4dfeb';block.append(el('strong',[v.lot==='retour'?'Véhicule de restitution':null,(v.modele||'Véhicule'),v.immatriculation].filter(Boolean).join(' · ')),el('p',text[v.etat]||'À vérifier'));
   if(v.debut&&v.fin)block.append(el('p','Période de stockage : du '+dateFR(v.debut)+' au '+dateFR(v.fin)));
   if(ctx.origine==='convoyage_stockage_auto_v161'&&v.horaires_precises===false)block.append(el('small','Les horaires de réception et de départ seront confirmés dans le planning.'));
   if(v.cree_le){const date=new Date(v.cree_le);if(!isNaN(date))block.append(el('small','Déclaration enregistrée le '+date.toLocaleString('fr-FR',{timeZone:'Europe/Paris'})));}
