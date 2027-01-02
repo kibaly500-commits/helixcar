@@ -2366,6 +2366,31 @@ function permits(r,roles,active){return r?.valid===true&&Array.isArray(roles)&&r
 const api=Object.freeze({route,parse,permits});if(typeof module==='object'&&module.exports){module.exports=api;return;}if(!root.HCAccountMailDeepLink)root.HCAccountMailDeepLink=api;
 })(typeof window==='object'?window:globalThis);
 </script>
+<script src="assets/admin-source-mail-deeplink.js"></script>
+<script data-hc-js-fallback="assets/admin-source-mail-deeplink.js">/* Identifiants de destination, jamais des droits d'accès. Administration uniquement. */
+(function(root){'use strict';
+const PART=/^PART-\d{4,8}$/;
+const UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i,REF=/^HC-\d{4}-\d{4,8}$/,QUOTE=/^DEV-\d{4}-\d{4,8}$/;
+const keys=Object.freeze({recontact_admin:'recontact',candidature_admin:'candidature',devis_admin:'devis'});
+const invalid=()=>({present:true,valid:false});
+function route(key,id,version=null){if(!Object.hasOwn(keys,key)||typeof id!=='string')return invalid();const kind=keys[key];if(!UUID.test(id)&&!(kind==='candidature'&&PART.test(id)))return invalid();if(kind==='devis'?(!Number.isSafeInteger(version)||version<1||version>99999999):version!==null)return invalid();if(UUID.test(id))id=id.toLowerCase();const q=key+'='+encodeURIComponent(id)+(kind==='devis'?'&version_devis='+version:'');return Object.freeze({present:true,valid:true,role:'admin',kind,key,id,version,dashboard:'dashboard.html?'+q,login:'index.html?connexion=1&'+q});}
+function parse(search,login=false){const p=new URLSearchParams(search||''),hits=Object.keys(keys).flatMap(key=>p.getAll(key).map(id=>({key,id})));if(!hits.length)return {present:false,valid:false};if(hits.length!==1)return invalid();const {key,id}=hits[0],quote=key==='devis_admin',versions=p.getAll('version_devis');if([...p.keys()].some(k=>k!==key&&!(quote&&k==='version_devis')&&!(login&&k==='connexion'))||login&&(p.getAll('connexion').length!==1||p.get('connexion')!=='1')||quote&&(versions.length!==1||!/^\d{1,8}$/.test(versions[0])||String(Number(versions[0]))!==versions[0]))return invalid();return route(key,id,quote?Number(versions[0]):null);}
+const allowedStatus=new Set(['en_attente','liste_attente','refuse']);
+const denied=(r)=>['42501','PGRST301','PGRST302'].includes(String(r?.error?.code))||[401,403].includes(Number(r?.status));
+function quoteMatches(d,r){return !!d&&d.id===r.id&&d.version===r.version&&d.version_acceptee===r.version&&d.version_envoyee===r.version&&d.statut==='accepte'&&typeof d.date_acceptation==='string'&&d.date_acceptation.length>0&&d.annule_le===null&&QUOTE.test(d.reference??'')&&UUID.test(d.client_id??'')&&['en_attente','paye'].includes(d.paiement_statut)&&d.prix!==null&&d.prix!==''&&Number.isFinite(Number(d.prix))&&Number(d.prix)>=0;}
+async function resolve({route:r,db,roles,active}){
+ if(!r?.valid||!Array.isArray(roles)||!roles.includes('admin')||!active())return {kind:'denied'};
+ try{
+  const pick=r.kind==='recontact'?['recontacts','id,created_at,prenom,nom,telephone,email,profil,motif,message']:r.kind==='candidature'?['convoyeurs','*']:r.kind==='devis'?['devis','id,client_id,reference,version,version_acceptee,version_envoyee,statut,paiement_statut,prix,date_acceptation,annule_le']:null;if(!pick)return {kind:'denied'};
+  const keyField=r.kind==='candidature'&&PART.test(r.id)?'numero_partenaire':'id';const x=await db.from(pick[0]).select(pick[1]).eq(keyField,r.id).limit(2);if(!active())return {kind:'stale'};if(x.error)return {kind:denied(x)?'denied':'technical'};if(!Array.isArray(x.data))return {kind:'technical'};if(x.data.length!==1||x.data[0]?.[keyField]!==r.id||!UUID.test(x.data[0]?.id??''))return {kind:'denied'};const row=x.data[0];
+  if(r.kind==='recontact')return {kind:'found',row};if(r.kind==='candidature')return allowedStatus.has(row.statut)?{kind:'found',row}:{kind:'changed'};
+  if(!quoteMatches(row,r))return {kind:'changed'};
+  const c=await db.from('clients').select('id,numero_client').eq('id',row.client_id).limit(2);if(!active())return {kind:'stale'};if(c.error)return {kind:denied(c)?'denied':'technical'};if(!Array.isArray(c.data))return {kind:'technical'};if(c.data.length!==1||c.data[0]?.id!==row.client_id||!REF.test(c.data[0]?.numero_client??''))return {kind:'denied'};return {kind:'found',row,client:c.data[0]};
+ }catch{return {kind:active()?'technical':'stale'};}
+}
+const api=Object.freeze({route,parse,resolve,quoteMatches});if(typeof module==='object'&&module.exports){module.exports=api;return;}if(!root.HCAdminSourceMailDeepLink)root.HCAdminSourceMailDeepLink=api;
+})(typeof window==='object'?window:globalThis);
+</script>
 <script src="assets/return-doc-mail-deeplink.js"></script>
 <script data-hc-js-fallback="assets/return-doc-mail-deeplink.js">/* Identifiant de demande ou retour signé, jamais droit d'accès. */
 (function(root){
@@ -3857,6 +3882,8 @@ function _hcEcranAttente(titre, texte, avecLien) {
 // porte qu'un mot-clé : le site choisit lui-même la phrase affichée.
 // Remplaçable par les tests (aucune navigation réelle en file://).
 window._hcRetourVitrine = window._hcRetourVitrine || function (motif) {
+  const routeAdminMail=window.HCAdminSourceMailDeepLink.parse(location.search||'');
+  if(!motif&&routeAdminMail.valid){try{location.replace(routeAdminMail.login);}catch(e){location.href=routeAdminMail.login;}return;}
   const routeRetour=window.HCReturnDocMailDeepLink.parse(location.search||'');
   if(!motif&&routeRetour.valid){try{location.replace(routeRetour.login);}catch(e){location.href=routeRetour.login;}return;}
   const routePiece=window.HCPieceMailDeepLink.parse(location.search||'');
@@ -4096,7 +4123,7 @@ async function finaliserSessionClient(email, alertEl, authUserId, signOutSiEchec
   // réellement confirmée, identique à celle de la demande, et le secret
   // correspondant. Un échec ne bloque JAMAIS l'ouverture de l'espace.
   try {
-    if (!window.HCReturnDocMailDeepLink.parse(location.search||'').present && !window.HCPieceMailDeepLink.parse(location.search||'').present && !window.HCDocumentMailDeepLink.parse(location.search||'').present && !window.HCInvoiceMailDeepLink.parse(location.search||'').present && !window.HCAccountMailDeepLink.parse(location.search||'').present && !window.HCMissionMailDeepLink.parse(location.search||'').present && !window.HCRequestDeepLink.parse(location.search||'').present && !window.HCStockageLotRoute.parse(location.search||'').present && typeof _hcReclamerDemandesEnAttente === 'function' && _sbAuthPret()) {
+    if (!window.HCAdminSourceMailDeepLink.parse(location.search||'').present && !window.HCReturnDocMailDeepLink.parse(location.search||'').present && !window.HCPieceMailDeepLink.parse(location.search||'').present && !window.HCDocumentMailDeepLink.parse(location.search||'').present && !window.HCInvoiceMailDeepLink.parse(location.search||'').present && !window.HCAccountMailDeepLink.parse(location.search||'').present && !window.HCMissionMailDeepLink.parse(location.search||'').present && !window.HCRequestDeepLink.parse(location.search||'').present && !window.HCStockageLotRoute.parse(location.search||'').present && typeof _hcReclamerDemandesEnAttente === 'function' && _sbAuthPret()) {
       await _hcReclamerDemandesEnAttente(sbAuth);
     }
   } catch (e) {
@@ -7213,7 +7240,51 @@ async function _hcOuvrirLienRetourDocMail(r,email,authUserId){
   if(same()&&result?.kind!=='found'&&result?.kind!=='stale')_hcLienRetourDocMailIndisponible(r,result?.kind==='technical');
 }
 
+
+let _hcAdminSourceMailTarget=null;
+function _hcLienAdminSourceIndisponible(r,kind){
+  const technical=kind==='technical',changed=kind==='changed';
+  _hcEcranAttente(technical?'Ce dossier est momentanément indisponible.':changed?'Ce dossier a changé depuis l’envoi de ce mail.':'Ce dossier ne peut pas être ouvert avec ce compte.','Vérifiez votre accès ou retrouvez votre espace.',true);
+  const a=document.querySelector('#attente-lien a');if(a){a.onclick=null;a.href=technical&&r.valid?r.dashboard:'dashboard.html';a.textContent=technical?'Réessayer ce dossier':'Accéder à mon espace';}
+}
+function _hcRetourAdminSourceMail(target){
+  if(_hcAdminSourceMailTarget!==target||!target.same())return;
+  _hcAdminSourceMailTarget=null;try{history.replaceState(history.state,'','dashboard.html');}catch(e){}
+  if(target.route.kind==='candidature')delete (window._candidaturesData||{})[target.recordId];
+  demarrerSurveillanceDemandes();showPage('admin-dashboard');
+}
+function _hcFermerAdminSourceMail(id){const t=_hcAdminSourceMailTarget;if(!t)return;if((id==='dossier'&&t.route.kind==='candidature')||(id==='fiche-demande'&&t.route.kind==='devis'))_hcRetourAdminSourceMail(t);}
+window.addEventListener('hc:role-ready',()=>{const t=_hcAdminSourceMailTarget;if(t&&!t.same())_hcAdminSourceMailTarget=null;});
+window.addEventListener('hc-session-fermee',()=>{_hcAdminSourceMailTarget=null;});
+async function _hcAttendreAdminSourceMail(active,kind,doc=document,root=window,delay=10000){
+ const ready=()=>active()&&(kind==='recontact'?typeof root.HCAdminContactMail?.show==='function':kind==='candidature'?typeof openDossierSb==='function'&&!!doc.getElementById('modal-dossier'):typeof ouvrirFicheDemande==='function'&&!!doc.getElementById('modal-fiche-demande'));
+ if(ready())return true;if(!active()||doc.readyState!=='loading')return false;
+ return new Promise(resolve=>{let timer;const finish=()=>{clearTimeout(timer);doc.removeEventListener('DOMContentLoaded',finish);resolve(ready());};doc.addEventListener('DOMContentLoaded',finish,{once:true});timer=setTimeout(finish,delay);if(doc.readyState!=='loading')finish();});
+}
+async function _hcOuvrirLienAdminSourceMail(r,email,authUserId){
+ const generation=_hcAuthGeneration,active=()=>!!authUserId&&window._dernierAuthUserTraite===authUserId&&generation===_hcAuthGeneration;
+ if(!active())return;if(!r.valid){_hcLienAdminSourceIndisponible(r,'denied');return;}
+ const lecture=await _hcLireRolesLienStockage(authUserId);if(!active()||lecture.kind==='stale')return;
+ if(lecture.kind==='technical'){window._hcRolesAutorises=[];_hcLienAdminSourceIndisponible(r,'technical');return;}
+ const roles=lecture.kind==='roles'?lecture.roles:[];window._hcRolesAutorises=roles;
+ const result=await window.HCAdminSourceMailDeepLink.resolve({route:r,db:sbAuth,roles,active});if(!active()||result.kind==='stale')return;if(result.kind!=='found'){_hcLienAdminSourceIndisponible(r,result.kind);return;}
+ let ouvert;try{ouvert=await _hcOuvrirEspace('admin',email,authUserId,{ciblePiece:result.row.id});}catch(e){if(active())_hcLienAdminSourceIndisponible(r,'technical');return;}if(!active())return;
+ const same=()=>active()&&currentRole==='admin'&&window._currentAdmin?.auth_user_id===authUserId;
+ if(ouvert===false||!same()){_hcLienAdminSourceIndisponible(r,'technical');return;}
+ _hcRendreSelecteurRoles(email,authUserId);
+ const ready=await _hcAttendreAdminSourceMail(same,r.kind);if(!same())return;if(!ready){_hcLienAdminSourceIndisponible(r,'technical');return;}
+ // Read one exact authorised record again immediately before display. No list, no action by URL.
+ const latest=await window.HCAdminSourceMailDeepLink.resolve({route:r,db:sbAuth,roles:['admin'],active:same});if(!same()||latest.kind==='stale')return;if(latest.kind!=='found'){_hcLienAdminSourceIndisponible(r,latest.kind);return;}
+ if(latest.row.id!==result.row.id){_hcLienAdminSourceIndisponible(r,'changed');return;}const target={route:r,same,recordId:latest.row.id};_hcAdminSourceMailTarget=target;
+ if(r.kind==='recontact'){if(!window.HCAdminContactMail.show({row:latest.row,guard:same,retour:()=>_hcRetourAdminSourceMail(target)}))_hcLienAdminSourceIndisponible(r,'technical');}
+ else if(r.kind==='candidature'){window._candidaturesData={ [latest.row.id]:latest.row };_retourAnnuaireProfil=null;openDossierSb(latest.row.id);}
+ else{showPage('admin-devis',{cibleDemandeAdmin:latest.client.id});if(same())await ouvrirFicheDemande(latest.client.id,same,latest.client.numero_client,r);}
+}
+
 async function finaliserSessionParUid(email, authUserId) {
+  const routeAdminMail=window.HCAdminSourceMailDeepLink.parse(location.search||'');
+  if(routeAdminMail.present){await _hcOuvrirLienAdminSourceMail(routeAdminMail,email,authUserId);return;}
+
   const routeRetour=window.HCReturnDocMailDeepLink.parse(location.search||'');
   if(routeRetour.present){await _hcOuvrirLienRetourDocMail(routeRetour,email,authUserId);return;}
 
@@ -7775,6 +7846,7 @@ function closeModal(id) {
   // chemin que ce soit, ne laisse jamais un drapeau derrière : une
   // connexion normale ultérieure ne rouvrira pas ce formulaire.
   if (id === 'reinit-mdp') _hcEffacerDrapeauReinit();
+  if(typeof _hcFermerAdminSourceMail==='function')_hcFermerAdminSourceMail(id);
 }
 
 document.querySelectorAll('.modal-overlay').forEach(o => {
@@ -14088,7 +14160,7 @@ function _afficherJournalEnvois() {
 }
 
 var _ficheDemandeActive = null, _ficheDemandeGeneration = 0;
-async function ouvrirFicheDemande(clientId, routeActive=null, ref=null) {
+async function ouvrirFicheDemande(clientId, routeActive=null, ref=null, quoteTarget=null) {
   if(currentRole!=='admin'||!_sbAuthPret()||(typeof routeActive==='function'&&!routeActive()))return;
   var generation = ++_ficheDemandeGeneration;
   const authGeneration=_hcAuthGeneration, actor=window._dernierAuthUserTraite;
@@ -14104,6 +14176,7 @@ async function ouvrirFicheDemande(clientId, routeActive=null, ref=null) {
     const data=await window.HCRequestDeepLink.adminRecap({id:String(clientId),ref,db:sbAuth,active});
     if(!active()||data.kind==='stale')return;
     if(data.kind!=='found'){if(data.kind==='technical')console.warn('Fiche demande : lecture indisponible',data.stage);throw new Error(data.kind==='denied'?'DEMANDE_REFUSEE':'DONNEES_INDISPONIBLES');}
+    if(quoteTarget&&!window.HCAdminSourceMailDeepLink.quoteMatches(data.devis,quoteTarget)){corps.textContent='Ce devis a changé depuis l’envoi du mail. Fermez cette fiche pour retrouver votre espace.';return;}
     const c=Object.assign({},data.client,{_vehicules:data.vehicles});
     if(data.devis)_devisParClient[String(clientId)]=data.devis;else delete _devisParClient[String(clientId)];
     if(_hcListeDemandesPartielle){_demandesDevisListe=[c];_rendreTableDemandesDevis([c]);}
@@ -14120,7 +14193,7 @@ async function ouvrirFicheDemande(clientId, routeActive=null, ref=null) {
     if(!active()||!corps)return;
     const permission=e?.message==='DEMANDE_REFUSEE';if(!permission&&e?.message!=='DONNEES_INDISPONIBLES')console.warn('Fiche demande : rendu interrompu',e?.name||'Erreur');
     corps.textContent=permission?'Cette demande ne peut pas être ouverte avec ce compte.':'Le récapitulatif est momentanément indisponible.';
-    if(!permission){const retry=document.createElement('button');retry.type='button';retry.className='btn btn-outline';retry.textContent='Réessayer cette demande';retry.onclick=()=>{if(active())ouvrirFicheDemande(clientId,routeActive,ref);};corps.appendChild(retry);}
+    if(!permission){const retry=document.createElement('button');retry.type='button';retry.className='btn btn-outline';retry.textContent='Réessayer cette demande';retry.onclick=()=>{if(active())ouvrirFicheDemande(clientId,routeActive,ref,quoteTarget);};corps.appendChild(retry);}
   }
 }
 function _rendreFicheDemande(c) {
@@ -21254,6 +21327,20 @@ if(!window.HCMissions&&!document.getElementById('page-admin-operations')&&!docum
   root.addEventListener('hc-session-fermee',close);
  }
 })(typeof window==='object'?window:globalThis);
+</script>
+<script src="assets/admin-source-mail-view.js"></script>
+<script data-hc-js-fallback="assets/admin-source-mail-view.js">/* Fiche de recontact ciblée. Données textuelles rendues sans HTML injecté. */
+(function(root){'use strict';if(root.HCAdminContactMail)return;
+let current=null;function node(tag,text){const e=document.createElement(tag);if(text!=null)e.textContent=String(text);return e;}
+function show({row,guard,retour}){
+ if(!row||typeof guard!=='function'||!guard())return false;
+ current?.dispose();const dialog=node('dialog'),head=node('header'),h=node('h2','Demande de recontact'),close=node('button','Fermer');close.type='button';close.className='btn btn-outline';head.append(h,close);dialog.className='hc-suivi hc-suivi-client';dialog.setAttribute('aria-label','Demande de recontact');const body=node('div');body.className='hc-suivi-content';const card=node('article');card.className='card';const titre=node('h3',[row.prenom,row.nom].filter(Boolean).join(' ')||'Demande reçue');card.append(titre);
+ function field(label,value,href){const d=node('div'),lab=node('strong',label),v=node(href?'a':'p',value||'—');d.className='hc-doc-context-recap';if(href)v.href=href;v.style.whiteSpace='pre-wrap';v.style.overflowWrap='anywhere';d.append(lab,v);card.append(d);}
+ const t=String(row.telephone||'').trim(),mail=String(row.email||'').trim(),plainTel=t.replace(/[\s()-]/g,'');const date=new Date(row.created_at||'');field('Date',Number.isFinite(date.getTime())?date.toLocaleString('fr-FR',{timeZone:'Europe/Paris'}):null);field('Téléphone',t,/^\+?[0-9]{7,16}$/.test(plainTel)?'tel:'+plainTel:null);field('E-mail',mail,/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(mail)?'mailto:'+mail:null);field('Profil',row.profil);field('Motif',row.motif);field('Message',row.message);body.append(card);dialog.append(head,body);document.body.append(dialog);
+ const self={dispose(){self.returning=false;if(dialog.open)dialog.close();else dialog.remove();},returning:true};current=self;const stale=()=>{if(!guard())self.dispose();};const finish=()=>{root.removeEventListener('hc:role-ready',stale);root.removeEventListener('hc-session-fermee',stale);dialog.remove();if(current===self)current=null;if(self.returning&&guard())retour?.();};root.addEventListener('hc:role-ready',stale);root.addEventListener('hc-session-fermee',stale);dialog.addEventListener('close',finish,{once:true});close.onclick=()=>dialog.close();dialog.showModal();return true;
+}
+root.HCAdminContactMail=Object.freeze({show});
+})(window);
 </script>
 <script src="assets/piece-mail-view.js?v=406"></script>
 <script data-hc-js-fallback="assets/piece-mail-view.js">/* Fiche ciblée d'une pièce privée. Les actions ne partent qu'après un clic et une seconde vérification. */
