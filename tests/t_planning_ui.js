@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),{lancerNavigateur,urlFichier}=require
  await page.clock.setFixedTime(new Date('2026-11-07T12:00:00Z'));
  await page.goto(urlFichier('dashboard.html'));
  await page.evaluate(()=>{
-  document.getElementById('login-screen').style.display='none';document.getElementById('app').classList.add('visible');_hcNavigationRole='admin';
+  document.getElementById('login-screen').style.display='none';document.getElementById('app').classList.add('visible');_hcNavigationRole='admin';currentRole='admin';window._dernierAuthUserTraite='admin-test';
   const c={id:'client-1',type_service:'stockage',stockage_acheminement:'helixcar',stockage_sortie:'helixcar',stockage_date_debut:'2026-11-08',stockage_date_fin:'2026-11-16'};
   const v={id:'veh1',position:1,marque_modele:'Renault Clio',immatriculation:'AA-123-BB',vin:'VIN',adresse_depart_rue:'3 rue Exemple',code_postal_depart:'75001',ville_depart:'Paris',adresse_arrivee_rue:'8 rue Livraison',code_postal_arrivee:'78000',ville_arrivee:'Versailles',date_prise_en_charge:'2026-11-08',date_livraison:'2026-11-16',heure_prise_en_charge:'09:00',heure_livraison:'14:00'};
   const plans=HCPreparation.build(c,[v],HCPlanningCalcul.POINT);plans[0].mission.date_livraison='2026-11-08T10:45';plans[0].heure_remise='10:45';plans[1].mission.date_prise_en_charge='2026-11-16T12:15';plans[1].heure_retrait='12:15';
@@ -15,7 +15,16 @@ const assert=require('node:assert/strict'),{lancerNavigateur,urlFichier}=require
   window.__clients=[];
   sbFetchToutePage=async path=>path.startsWith('planning_passages_clients')?[]:path.startsWith('clients?')?__clients:path.startsWith('preparations')?[...__rows,{...__rows[0],id:'direct',plan:{...__rows[0].plan,kind:'direct'}},{...__rows[0],id:'cancelled',missions:{statut:'annulee'}}]:__states;
   sbAuth.rpc=async(name,args)=>{
-   __calls.push({name,args});if(name==='source_preparation_missions'){
+   __calls.push({name,args});
+   if(name==='hc_planning_snapshot_v226'){
+    if(Object.values(__blocked).some(e=>e==='Network error'))return {error:{message:'Network error'}};
+    const preparations=[...__rows,{...__rows[0],id:'direct',plan:{...__rows[0].plan,kind:'direct'}},{...__rows[0],id:'cancelled',missions:{statut:'annulee'}}];
+    const ids=[...new Set([...preparations.map(r=>r.client_id),...__clients.map(c=>c.id)])];
+    const checks=ids.map(id=>({client_id:id,ready:!__blocked[id],source:__blocked[id]?null:(__clients.find(c=>c.id===id)?{client:__clients.find(c=>c.id===id),vehicules:__clients.find(c=>c.id===id).vehicules,point_remise:HCPlanningCalcul.POINT,brouillons:[]}:__source)}));
+    return {data:{preparations,states:__states,clients:__clients,returns:[],passages:[],checks}};
+   }
+   if(['hc_edl_stockage_pilotes_v153','hc_passage_stockage_liste_v348','hc_remise_stockage_liste_v154'].includes(name))return {data:[]};
+   if(name==='source_preparation_missions'){
     if(__blocked[args.p_client_id])return {error:{message:__blocked[args.p_client_id]}};
     const client=__clients.find(c=>c.id===args.p_client_id);
     return {data:client?{client,vehicules:client.vehicules,point_remise:HCPlanningCalcul.POINT}:__source};
@@ -135,9 +144,10 @@ const assert=require('node:assert/strict'),{lancerNavigateur,urlFichier}=require
  await page.locator('[data-planning-action="enregistrer"]').click();
  await page.waitForFunction(()=>__rows[0].plan.mission.date_livraison.endsWith('11:30'));
  assert.equal(await page.evaluate(()=>__rows[0].plan.mission.date_prise_en_charge),'2026-11-08T09:00');
- await page.evaluate(()=>{__blocked={'self':'Network error'};});await page.locator('#hc-planning-refresh').click();await page.waitForFunction(()=>document.getElementById('hc-planning-list').innerText.includes('vérification des dossiers'));
- assert.equal(await page.locator('[data-planning-id]').count(),0);
- await page.locator('#hc-planning-kind').selectOption('apres_stockage');assert.equal(await page.locator('[data-planning-id]').count(),0);
+ await page.evaluate(()=>{__blocked={'self':'Network error'};});await page.locator('#hc-planning-refresh').click();await page.waitForFunction(()=>document.getElementById('hc-planning-list').innerText.includes('Derniers rendez-vous connus'));
+ assert.ok(await page.locator('[data-planning-id]').count()>0,'Dernier planning visible en lecture seule');
+ assert.equal(await page.locator('[data-planning-action]:not([disabled])').count(),0,'Aucune action pendant une panne de lecture');
+ await page.locator('#hc-planning-kind').selectOption('apres_stockage');assert.equal(await page.locator('[data-planning-action]:not([disabled])').count(),0);
  await page.evaluate(()=>window.dispatchEvent(new Event('hc-session-fermee')));assert.equal(await page.locator('[data-planning-id]').count(),0);
  assert.deepEqual(errors,[]);await page.close();console.log('PASS planning UI '+width+' : filtres, adresses privées, confirmation, conflits, clés, horaires manuels sauvegardés et déconnexion');
  }}finally{await browser.close();}})().catch(e=>{console.error('Error planning UI diagnostic: '+String(e.stack||e).replace(/\n/g,' | '));process.exitCode=1;});

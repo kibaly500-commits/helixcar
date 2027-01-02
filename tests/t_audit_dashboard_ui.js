@@ -35,10 +35,13 @@ const L=require('./lib');const {urlFichier}=require('./env');
     await page.evaluate(id=>document.getElementById('page-'+id).appendChild(qaLong()),id);
     L.check(w+' '+id+' : visible et sans débordement document',await page.evaluate(id=>document.getElementById('page-'+id).getBoundingClientRect().width>0 && document.documentElement.scrollWidth<=innerWidth+2,id));
     L.check(w+' '+id+' : actions du bandeau accessibles',await page.evaluate(()=>{
-      const buttons=[...document.querySelectorAll('.topbar button')];
-      return buttons.length>=2 && buttons.every(button=>{
-        const r=button.getBoundingClientRect();
-        return r.width>0 && r.height>0 && r.left>=0 && r.right<=innerWidth+2 && r.top>=0 && r.bottom<=innerHeight;
+      // Les boutons d'un panneau fermé, l'avatar conditionnel et Face ID
+      // ne sont pas des actions du bandeau tant qu'ils sont masqués.
+      const required=['#hc-notifs-toggle','.topbar-actions .hc-pm-logout','.topbar-actions .hc-pm-refresh'].map(sel=>document.querySelector(sel));
+      const optional=['#hc-partner-top-avatar','#hc-passkey-register'].map(sel=>document.querySelector(sel)).filter(b=>b&&!b.hidden&&getComputedStyle(b).display!=='none'&&getComputedStyle(b).visibility!=='hidden');
+      return required.every(Boolean)&&[...required,...optional].every(button=>{
+        const r=button.getBoundingClientRect(),style=getComputedStyle(button);
+        return !button.hidden && style.display!=='none' && style.visibility!=='hidden' && r.width>0 && r.height>0 && r.left>=0 && r.right<=innerWidth+2 && r.top>=0 && r.bottom<=innerHeight;
       });
     }));
     const scroll=await page.evaluate(({id,w})=>{
