@@ -109,6 +109,35 @@
 
   }).join('')+'</div>':'<div class="hm-empty">Aucune mission dans cette rubrique'+(q||type||client?' avec ces filtres':'')+'.</div>';
  }
+ function missionItem(m,o,c,p,prep,quotes,evaluations){
+    const type=typePrestation(m,c);
+    m={...m,type_mission:type};const linked=devisLie(m,prep,quotes,null);
+    return {key:m.id,quote:linked.devis,quoteExact:linked.exact,plan:prep?.plan,partnerData:p,avis:avisPartenaire(evaluations,m.convoyeur_id),m,opp:o,step:etape(m,o,debutDepasse(m)||missionArchivee(datesCiviles(m))),type,clientId:m.client_id,ref:referenceMission(m),vehicle:[m.marque_modele,m.immatriculation].filter(Boolean).join(' · '),label:libelleType(type),title:missionSurPlace(m)?m.prestation||m.ville_intervention||'Intervention':[m.ville_depart,m.ville_arrivee].filter(Boolean).join(' → '),when:date(m),end:m.date_fin_intervention||m.date_livraison,customer:name(c),partner:p?name(p):Number(o?.nb_retenus)>0?o.nb_retenus+' partenaire(s) retenu(s)':'',amount:m.remuneration_prevue,search:[referenceMission(m),c?.numero_client,name(c),name(p),m.marque_modele,m.immatriculation,m.ville_depart,m.ville_arrivee].join(' ').toLocaleLowerCase('fr')};
+ }
+ async function ouvrirMissionExacte(id,guard=null){
+  if(currentRole!=='admin'||!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id||''))return false;
+  const uid=window._dernierAuthUserTraite,generationAuth=_hcAuthGeneration,ticket=++detailGeneration;
+  const contextValide=()=>!!uid&&window._dernierAuthUserTraite===uid&&_hcAuthGeneration===generationAuth&&currentRole==='admin'&&(!guard||guard());
+  if(!contextValide())return false;
+  detailItem=null;detailPanel='resume';openModal('mission-gestion');el('hm-detail-title').textContent='Mission';el('hm-detail').textContent='Chargement de cette mission…';
+  const active=()=>contextValide()&&detailGeneration===ticket&&detail.classList.contains('open');
+  const erreur=(texte,retry)=>{if(!active())return false;const host=el('hm-detail');host.textContent=texte;if(retry){const button=document.createElement('button');button.type='button';button.className='btn btn-outline';button.textContent='Réessayer cette mission';button.onclick=()=>{if(active())ouvrirMissionExacte(id,guard);};host.append(button);}return false;};
+  try{
+   const r=await sbAuth.rpc('hc_mission_lien_cible_v390',{p_mission:id,p_role:'admin'});
+   if(!active())return false;
+   if(r.error||!r.data)return erreur('Cette mission est momentanément indisponible.',true);
+   const d=r.data;
+   if(d.code!=='OK')return erreur(['ACCES_REFUSE','ABSENT'].includes(d.code)?'Cette mission ne peut pas être ouverte avec ce compte.':'Les informations de cette mission doivent être vérifiées.',d.code==='DOSSIER_A_REVALIDER');
+   if(d.role!=='admin'||d.id!==id||d.mission?.id!==id||d.opportunite&&d.opportunite.mission_id!==id||d.client&&d.client.id!==d.mission.client_id||d.partenaire&&d.partenaire.id!==d.mission.convoyeur_id||d.devis&&d.devis.client_id!==d.mission.client_id)return erreur('Mission non vérifiable.',false);
+   const m={...d.mission,_includeCustomFin:true};const quotes=d.devis?[d.devis]:[];
+   if(masquerBrouillonDossier(m,d.opportunite,d.a_devis))return erreur('Ce brouillon relève de la demande à préparer.',false);
+   if(window.HCDocsSignes)await HCDocsSignes.charger([m]);
+   if(window.HCFinMission&&window.HCPartenaireMissions)await HCFinMission.charger([m],sbFetchToutePage,HCPartenaireMissions.classement);
+   if(!active())return false;
+   const item=missionItem(m,d.opportunite,d.client,d.partenaire,d.preparation,quotes,d.avis);
+   await manage(item);return contextValide();
+  }catch(e){return erreur('Cette mission est momentanément indisponible.',true);}
+ }
  async function read(){
   if(currentRole!=='admin')return;
   window.HCKm?.load();
@@ -128,11 +157,7 @@
    const cm=new Map(customers.map(c=>[c.id,c])),pm=new Map(partners.map(p=>[p.id,p])),om=new Map(),pr=new Map(preparations.map(p=>[p.id,p]));
    for(const o of opps)if(!om.has(o.mission_id))om.set(o.mission_id,o);
    const latest=new Map();for(const d of quotes)if(!latest.has(d.client_id)||String(d.date_generation)>String(latest.get(d.client_id).date_generation))latest.set(d.client_id,d);
-   const result=missions.filter(m=>!masquerBrouillonDossier(m,om.get(m.id),latest.has(m.client_id))).map(m=>{
-    const o=om.get(m.id),c=cm.get(m.client_id),type=typePrestation(m,c),p=pm.get(m.convoyeur_id);
-    m={...m,type_mission:type};const prep=pr.get(m.preparation_id),linked=devisLie(m,prep,quotes,latest.get(m.client_id));
-    return {key:m.id,quote:linked.devis,quoteExact:linked.exact,plan:prep?.plan,partnerData:p,avis:avisPartenaire(evaluations,m.convoyeur_id),m,opp:o,step:etape(m,o,debutDepasse(m)||missionArchivee(datesCiviles(m))),type,clientId:m.client_id,ref:referenceMission(m),vehicle:[m.marque_modele,m.immatriculation].filter(Boolean).join(' · '),label:libelleType(type),title:missionSurPlace(m)?m.prestation||m.ville_intervention||'Intervention':[m.ville_depart,m.ville_arrivee].filter(Boolean).join(' → '),when:date(m),end:m.date_fin_intervention||m.date_livraison,customer:name(c),partner:p?name(p):Number(o?.nb_retenus)>0?o.nb_retenus+' partenaire(s) retenu(s)':'',amount:m.remuneration_prevue,search:[referenceMission(m),c?.numero_client,name(c),name(p),m.marque_modele,m.immatriculation,m.ville_depart,m.ville_arrivee].join(' ').toLocaleLowerCase('fr')};
-   });
+   const result=missions.filter(m=>!masquerBrouillonDossier(m,om.get(m.id),latest.has(m.client_id))).map(m=>missionItem(m,om.get(m.id),cm.get(m.client_id),pm.get(m.convoyeur_id),pr.get(m.preparation_id),quotes,evaluations));
    const paid=customers.filter(c=>HCDossiersPayes.estPaye(latest.get(c.id)));
    const nextSources=new Map(),nextValidation=new Map();let unavailable=0;
    for(let i=0;i<paid.length;i+=4){
@@ -184,7 +209,7 @@
   window.HCSignalements?.priority(el('hc-signal-priority'));
  }
  async function dossier(id){
-  await loadDemandesDevis(true);if(currentRole==='admin')ouvrirFicheDemande(id);
+  if(currentRole==='admin'){showPage('admin-devis',{cibleDemandeAdmin:String(id)});await ouvrirFicheDemande(id);}
  }
  function fact(label,value){return '<div><dt>'+esc(label)+'</dt><dd>'+esc(value||'—')+'</dd></div>';}
  function detailResume(x){
@@ -242,7 +267,7 @@
  });
  ['hm-type','hm-diffusion'].forEach(id=>el(id).addEventListener('change',render));el('hm-search').addEventListener('input',render);
  document.addEventListener('click',e=>{const b=e.target.closest('[data-hm-priority]');if(b){step=b.dataset.hmPriority;finFiltre=b.dataset.hmFinPriority||'tous';client=null;showPage('admin-operations');}});
- window.HCMissions={...api,async refreshCandidatures(id,message,ok){if(!detail.classList.contains('open')||detailPanel!=='partenaires'||detailItem?.opp?.id!==id)return false;const key=detailItem.key;await chargerMissionsUnifiees();if(!detail.classList.contains('open')||detailItem?.key!==key)return false;detailItem=items.find(x=>x.key===key)||detailItem;await afficherDetailPanel('partenaires');const zone=el('hm-candidature-message');if(zone){zone.textContent=message;zone.className=ok?'hm-success':'hm-error';}return true;},async openMission(id){await chargerMissionsUnifiees();if(currentRole!=='admin')return;const x=items.find(x=>x.m.id===id);if(x)await manage(x);},validationStatus(id){return validations.get(String(id))||'CHARGEMENT';},link(id){return sources.has(String(id))||items.some(x=>x.clientId===String(id)&&(x.virtual||x.opp?.publiee_le||x.m.convoyeur_id||!['brouillon','en_attente'].includes(x.m.statut)));},open(id){client=id||null;step='preparer';el('hm-search').value='';el('hm-type').value='';el('hm-diffusion').value='';showPage('admin-operations');},badge(id){return this.link(id)?'<span class="hm-transfer">Transmis aux missions</span><button class="btn btn-sm btn-outline" '+actionHtml('voirMissionsDemande',[id])+'>Voir les missions</button>':'';}};
+ window.HCMissions={...api,async refreshCandidatures(id,message,ok){if(!detail.classList.contains('open')||detailPanel!=='partenaires'||detailItem?.opp?.id!==id)return false;const key=detailItem.key;await chargerMissionsUnifiees();if(!detail.classList.contains('open')||detailItem?.key!==key)return false;detailItem=items.find(x=>x.key===key)||detailItem;await afficherDetailPanel('partenaires');const zone=el('hm-candidature-message');if(zone){zone.textContent=message;zone.className=ok?'hm-success':'hm-error';}return true;},async openMission(id,guard=null){return ouvrirMissionExacte(id,guard);},validationStatus(id){return validations.get(String(id))||'CHARGEMENT';},link(id){return sources.has(String(id))||items.some(x=>x.clientId===String(id)&&(x.virtual||x.opp?.publiee_le||x.m.convoyeur_id||!['brouillon','en_attente'].includes(x.m.statut)));},open(id){client=id||null;step='preparer';el('hm-search').value='';el('hm-type').value='';el('hm-diffusion').value='';showPage('admin-operations');},badge(id){return this.link(id)?'<span class="hm-transfer">Transmis aux missions</span><button class="btn btn-sm btn-outline" '+actionHtml('voirMissionsDemande',[id])+'>Voir les missions</button>':'';}};
  HC_ACTIONS.voirMissionsDemande=id=>window.HCMissions.open(id);
  window.addEventListener('hc-session-fermee',()=>{generation++;detailGeneration++;detailItem=null;items=[];sources.clear();validations.clear();client=null;step='preparer';el('hm-list').replaceChildren();el('hm-detail').replaceChildren();el('hm-priorites')?.remove();});
  const suivi=document.createElement('select');suivi.id='hm-devis-suivi';suivi.setAttribute('aria-label','Suivi des dossiers');suivi.innerHTML='<option value="a_traiter">À traiter</option><option value="payes_a_verifier">Payés à vérifier</option><option value="transmis">Transmis aux missions</option><option value="">Tous les dossiers</option>';el('recherche-devis').after(suivi);suivi.addEventListener('change',()=>filtrerDemandesDevis(el('recherche-devis').value));

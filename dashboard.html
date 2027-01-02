@@ -2158,7 +2158,7 @@ body.scroll-verrouille { overflow: hidden; }
 .hc-pm-search input{font:inherit;min-width:0;flex:1;min-height:44px;padding:9px 10px;border:1px solid var(--gray-light);border-radius:8px;color:inherit;background:var(--white)}
 .hc-pm-search button{min-height:44px;margin:0;font-size:.8rem}
 .hc-pm-search small{display:block;color:var(--gray);margin-top:5px;font-size:.72rem}
-#conv-missions-onglets[hidden],#conv-missions-search-clear[hidden]{display:none!important}
+#conv-missions-onglets[hidden],#conv-missions-search-clear[hidden],#hc-pm-recherche-list[hidden],#hc-pm-lien-direct[hidden]{display:none!important}
 .hc-pm-search-group{grid-column:1/-1}
 .hc-pm-search-group h3{margin:0 0 9px;font-size:.9rem}
 </style>
@@ -2313,6 +2313,57 @@ async function adminRecap({id,ref=null,db,active,wait=(ms)=>new Promise(resolve=
 const api=Object.freeze({parse,route,resolve,adminRecap});
 if(typeof module==='object'&&module.exports){module.exports=api;return;}
 if(!root.HCRequestDeepLink)root.HCRequestDeepLink=api;
+})(typeof window==='object'?window:globalThis);
+</script>
+<script src="assets/mission-mail-deeplink.js"></script>
+<script data-hc-js-fallback="assets/mission-mail-deeplink.js">/* Le lien contient seulement un identifiant opaque et le rôle visé, pas un droit d'accès. */
+(function(root){
+'use strict';
+const UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const ROLES=Object.freeze({client:'mission_client',partenaire:'mission_partenaire',admin:'mission_admin'});
+function route(role,id){
+ if(!Object.hasOwn(ROLES,role)||typeof id!=='string'||!UUID.test(id))return {present:true,valid:false};
+ const query=ROLES[role]+'='+encodeURIComponent(id.toLowerCase());
+ return Object.freeze({present:true,valid:true,role,id:id.toLowerCase(),dashboard:'dashboard.html?'+query,login:'index.html?connexion=1&'+query});
+}
+function parse(search,login=false){
+ const p=new URLSearchParams(search||''),found=Object.entries(ROLES).flatMap(([role,key])=>p.getAll(key).map(id=>({role,key,id})));
+ if(!found.length)return {present:false,valid:false};
+ if(found.length!==1)return {present:true,valid:false};
+ const {role,key,id}=found[0];
+ if([...p.keys()].some(k=>k!==key&&!(login&&k==='connexion'))||login&&(p.getAll('connexion').length!==1||p.get('connexion')!=='1'))return {present:true,valid:false};
+ return route(role,id);
+}
+async function resolve({route:r,db,roles,active}){
+ if(!r?.valid||!Array.isArray(roles)||!roles.includes(r.role)||!active())return {kind:'denied'};
+ try{
+  const result=r.role==='partenaire'?await db.rpc('hc_mission_lien_cible_v390',{p_mission:r.id,p_role:'partenaire'}):await db.from(r.role==='client'?'v_mes_missions':'missions').select('id,type_mission').eq('id',r.id).limit(2);
+  if(!active())return {kind:'stale'};
+  if(result.error)return {kind:['42501','PGRST301','PGRST302'].includes(String(result.error.code))||[401,403].includes(Number(result.status))?'denied':'technical'};
+  if(r.role==='partenaire'){
+   const d=result.data;if(!d||typeof d.code!=='string')return {kind:'technical'};
+   if(d.code!=='OK')return {kind:['ACCES_REFUSE','ABSENT'].includes(d.code)?'denied':'technical'};
+   if(d.role!=='partenaire'||d.id!==r.id||d.mission?.id!==r.id||!UUID.test(String(d.partenaire_id||''))||d.mission.partenaire_retenu!==true)return {kind:'denied'};
+   return {kind:'found',id:r.id,type:d.mission.type_mission,mission:d.mission,partenaire_id:d.partenaire_id};
+  }
+  if(!Array.isArray(result.data))return {kind:'technical'};
+  if(result.data.length!==1||String(result.data[0]?.id||'').toLowerCase()!==r.id)return {kind:'denied'};
+  const m=result.data[0];return {kind:'found',id:r.id,type:m.type_mission||'convoyage'};
+ }catch(_){return {kind:active()?'technical':'stale'};}
+}
+const api=Object.freeze({parse,route,resolve});
+if(typeof module==='object'&&module.exports){module.exports=api;return;}
+if(!root.HCMissionMailDeepLink)root.HCMissionMailDeepLink=api;
+})(typeof window==='object'?window:globalThis);
+</script>
+<script src="assets/account-mail-deeplink.js"></script>
+<script data-hc-js-fallback="assets/account-mail-deeplink.js">/* Liens de mails vers des rubriques personnelles déjà existantes. Aucun identifiant personnel dans l'URL. */
+(function(root){'use strict';
+const TARGETS=Object.freeze({fidelite:{role:'client',page:'client-fidelite',section:'client-fidelite-page'},parrainage:{role:'client',page:'client-fidelite',section:'hc-referral-card'},renouvellement:{role:'partenaire',page:'convoyeur-profil',section:'hc-renouvellement-partenaire-v59'}});
+function route(target){if(!Object.hasOwn(TARGETS,target))return{present:true,valid:false};const q='espace_mail='+target;return Object.freeze({present:true,valid:true,target,...TARGETS[target],dashboard:'dashboard.html?'+q,login:'index.html?connexion=1&'+q});}
+function parse(search,login=false){const p=new URLSearchParams(search||''),items=p.getAll('espace_mail');if(!items.length)return{present:false,valid:false};if(items.length!==1||[...p.keys()].some(k=>k!=='espace_mail'&&!(login&&k==='connexion'))||login&&(p.getAll('connexion').length!==1||p.get('connexion')!=='1'))return {present:true,valid:false};return route(items[0]);}
+function permits(r,roles,active){return r?.valid===true&&Array.isArray(roles)&&roles.includes(r.role)&&active()===true;}
+const api=Object.freeze({route,parse,permits});if(typeof module==='object'&&module.exports){module.exports=api;return;}if(!root.HCAccountMailDeepLink)root.HCAccountMailDeepLink=api;
 })(typeof window==='object'?window:globalThis);
 </script>
 </head>
@@ -3023,7 +3074,8 @@ if(!root.HCRequestDeepLink)root.HCRequestDeepLink=api;
           <button type="button" class="btn btn-outline" data-suivi-docs=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 3h7l5 5v13H5V3h2Z"/><path d="M14 3v6h6M8 13h8M8 17h8"/></svg>Mes documents</button>
           <button type="button" class="btn btn-outline" onclick="showPage('convoyeur-planning')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Mon planning</button>
         </div>
-        <div class="hc-pm-search"><label for="conv-missions-search">Rechercher une mission</label><div><input id="conv-missions-search" type="search" placeholder="Référence, ex. HC-2026-0039" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-outline" id="conv-missions-search-clear" hidden>Effacer</button></div><small>La recherche couvre tous les onglets.</small></div>
+        <div id="hc-pm-lien-direct" class="filtre-client-devis" hidden><div><strong>Mission ouverte depuis un lien direct</strong><span class="filtre-client-devis-label">Vous consultez uniquement cette mission.</span></div><button type="button" class="btn btn-outline" onclick="showPage('convoyeur-missions')">Afficher toutes mes missions</button></div>
+        <div id="hc-pm-recherche-list" class="hc-pm-search"><label for="conv-missions-search">Rechercher une mission</label><div><input id="conv-missions-search" type="search" placeholder="Référence, ex. HC-2026-0039" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-outline" id="conv-missions-search-clear" hidden>Effacer</button></div><small>La recherche couvre tous les onglets.</small></div>
         <div class="hc-pm-onglets" id="conv-missions-onglets" aria-label="État des missions">
           <button type="button" id="conv-missions-a_venir" class="hc-pm-onglet" data-hc-action="choisirPeriodeMissionsPartenaire" data-hc-a0="a_venir" aria-pressed="true">À venir <span class="hc-pm-nombre" id="conv-count-a_venir">—</span></button>
           <button type="button" id="conv-missions-en_cours" class="hc-pm-onglet" data-hc-action="choisirPeriodeMissionsPartenaire" data-hc-a0="en_cours" aria-pressed="false">En cours <span class="hc-pm-nombre" id="conv-count-en_cours">—</span></button>
@@ -3674,6 +3726,10 @@ function _hcEcranAttente(titre, texte, avecLien) {
 // porte qu'un mot-clé : le site choisit lui-même la phrase affichée.
 // Remplaçable par les tests (aucune navigation réelle en file://).
 window._hcRetourVitrine = window._hcRetourVitrine || function (motif) {
+  const routeCompte=window.HCAccountMailDeepLink.parse(location.search||'');
+  if(!motif&&routeCompte.valid){try{location.replace(routeCompte.login);}catch(e){location.href=routeCompte.login;}return;}
+  const routeMission=window.HCMissionMailDeepLink.parse(location.search||'');
+  if(!motif&&routeMission.valid){try{location.replace(routeMission.login);}catch(e){location.href=routeMission.login;}return;}
   const routeDemande=window.HCRequestDeepLink.parse(location.search||'');
   if(!motif&&routeDemande.valid){try{location.replace(routeDemande.login);}catch(e){location.href=routeDemande.login;}return;}
   const routeLot=window.HCStockageLotRoute.parse(location.search||'');
@@ -3687,10 +3743,17 @@ window._hcRetourVitrine = window._hcRetourVitrine || function (motif) {
   try { location.replace(cible); } catch (e) { location.href = cible; }
 };
 
-async function finaliserSessionConvoyeur(email, alertEl, authUserId, signOutSiEchec) {
+async function finaliserSessionConvoyeur(email, alertEl, authUserId, signOutSiEchec, destination=null) {
+  const generation=_hcAuthGeneration;
   if (signOutSiEchec === undefined) signOutSiEchec = true;
   let rows = null;
-  if (authUserId) {
+  const lienCible=!!(destination?.cibleMission||destination?.cibleCompte);
+  if(lienCible){
+    if(!authUserId||!_sbAuthPret())return false;
+    try{const r=await sbAuth.from('convoyeurs').select('*').eq('auth_user_id',authUserId).order('created_at',{ascending:false}).limit(1);if(r.error)return false;rows=r.data;}
+    catch(e){return false;}
+    if(_hcAuthGeneration!==generation||window._dernierAuthUserTraite!==authUserId||!rows?.length||rows[0].auth_user_id!==authUserId)return false;
+  }else if (authUserId) {
     rows = await sbFetch('convoyeurs?auth_user_id=eq.' + encodeURIComponent(authUserId) + '&order=created_at.desc&limit=1');
   }
   if(window.HCContractDeepLink.current('dashboard')?.kind==='partenaire' && (!authUserId || !rows?.length || rows[0].auth_user_id!==authUserId))return false;
@@ -3725,12 +3788,15 @@ async function finaliserSessionConvoyeur(email, alertEl, authUserId, signOutSiEc
     document.querySelectorAll('.page.active').forEach(p=>p.classList.remove('active'));
     const autres=(window._hcRolesAutorises||[]).filter(r=>r!=='partenaire').map(r=>({label: r==='admin'?'Accéder à mon espace admin':'Accéder à mon espace client',ouvrir:()=>_hcOuvrirEspace(r,email,authUserId)}));
     window.HCPortraitGate.ouvrir(conv,authUserId,async()=>{
+      if(destination?.cibleCompte&&destination.routeCompte?.valid&&window._dernierAuthUserTraite===authUserId&&generation===_hcAuthGeneration){await _hcOuvrirLienCompteMail(destination.routeCompte,email,authUserId);return currentRole==='convoyeur';}
+      if(destination?.cibleMission&&destination.routeMission?.valid&&window._dernierAuthUserTraite===authUserId&&generation===_hcAuthGeneration){await _hcOuvrirLienMissionMail(destination.routeMission,email,authUserId);return currentRole==='convoyeur';}
       const ok=await finaliserSessionConvoyeur(email,null,authUserId,false);
       if(ok!==false)_hcRendreSelecteurRoles(email,authUserId);
       return ok;
     },autres);
     return true;
   }
+  if(generation!==_hcAuthGeneration)return false;
   window._currentConvoyeur = conv;
   currentRole = 'convoyeur';
   remplirProfilConvoyeur(conv);
@@ -3739,7 +3805,7 @@ async function finaliserSessionConvoyeur(email, alertEl, authUserId, signOutSiEc
   initApp({
     role: 'convoyeur',
     name: (conv.prenom || '') + ' ' + (conv.nom || ''),
-    initials: (conv.prenom || '?')[0].toUpperCase()
+    initials: (conv.prenom || '?')[0].toUpperCase(),cibleMission:destination?.cibleMission||null,cibleCompte:destination?.cibleCompte||null
   });
   _appliquerCiviliteEspacePartenaire(conv);
   return true;
@@ -3872,7 +3938,7 @@ function _hcInitialesClient(c) {
   return String(base).trim().slice(0, 2).toUpperCase() || '?';
 }
 
-async function finaliserSessionClient(email, alertEl, authUserId, signOutSiEchec) {
+async function finaliserSessionClient(email, alertEl, authUserId, signOutSiEchec, destination=null) {
   const authGeneration = _hcAuthGeneration;
   if (signOutSiEchec === undefined) signOutSiEchec = true;
   if (!authUserId) return false;
@@ -3888,7 +3954,7 @@ async function finaliserSessionClient(email, alertEl, authUserId, signOutSiEchec
   // réellement confirmée, identique à celle de la demande, et le secret
   // correspondant. Un échec ne bloque JAMAIS l'ouverture de l'espace.
   try {
-    if (!window.HCRequestDeepLink.parse(location.search||'').present && !window.HCStockageLotRoute.parse(location.search||'').present && typeof _hcReclamerDemandesEnAttente === 'function' && _sbAuthPret()) {
+    if (!window.HCAccountMailDeepLink.parse(location.search||'').present && !window.HCMissionMailDeepLink.parse(location.search||'').present && !window.HCRequestDeepLink.parse(location.search||'').present && !window.HCStockageLotRoute.parse(location.search||'').present && typeof _hcReclamerDemandesEnAttente === 'function' && _sbAuthPret()) {
       await _hcReclamerDemandesEnAttente(sbAuth);
     }
   } catch (e) {
@@ -3928,7 +3994,7 @@ async function finaliserSessionClient(email, alertEl, authUserId, signOutSiEchec
     role: 'client',
     roleLabel: premiere.type_client === 'pro' ? 'Client professionnel' : 'Client',
     name: _hcIdentiteClient(premiere),
-    initials: _hcInitialesClient(premiere)
+    initials: _hcInitialesClient(premiere),cibleMission:destination?.cibleMission||null,cibleCompte:destination?.cibleCompte||null
   });
   return true;
 }
@@ -6486,7 +6552,7 @@ async function finaliserSessionAdmin(email, alertEl, authUserId, signOutSiEchec,
     role: 'admin',
     name: admin.email || email,
     initials: ((admin.email || email || '?')[0] || '?').toUpperCase(),
-    cibleDemandeAdmin: destination?.cibleDemandeAdmin || null
+    cibleDemandeAdmin: destination?.cibleDemandeAdmin || null,cibleMission:destination?.cibleMission||null
   });
   return true;
 }
@@ -6689,8 +6755,8 @@ async function _hcOuvrirEspace(role, email, authUserId, destination=null) {
   window._hcRoleActif = role;
   let ouvert;
   if (role === 'admin')           ouvert = await finaliserSessionAdmin(email, null, authUserId, false, destination);
-  else if (role === 'partenaire') ouvert = await finaliserSessionConvoyeur(email, null, authUserId, false);
-  else                            ouvert = await finaliserSessionClient(email, null, authUserId, false);
+  else if (role === 'partenaire') ouvert = await finaliserSessionConvoyeur(email, null, authUserId, false, destination);
+  else                            ouvert = await finaliserSessionClient(email, null, authUserId, false, destination);
   // Un espace qui n'a PAS pu s'ouvrir ne doit jamais etre presente
   // comme ouvert : on revient a celui d'ou l'on vient, plutot que de
   // laisser un selecteur qui affirme une bascule qui n'a pas eu lieu.
@@ -6799,7 +6865,71 @@ async function _hcOuvrirLienDemande(r,email,authUserId){
   if(r.role==='client')showPage('client-dashboard',{cibleDemande:result.id});
   else{showPage('admin-devis',{cibleDemandeAdmin:result.id});if(active()&&currentRole==='admin')await ouvrirFicheDemande(result.id,active,r.ref);}
 }
+function _hcLienMissionMailIndisponible(r,technical){
+  _hcEcranAttente(technical?'Cette mission est momentanément indisponible.':'Cette mission ne peut pas être ouverte avec ce compte.',technical?'Réessayez ce lien dans quelques instants.':'Vérifiez votre compte ou accédez à votre espace.',true);
+  const a=document.querySelector('#attente-lien a');if(a){a.onclick=null;a.href=technical&&r.valid?r.dashboard:'dashboard.html';a.textContent=technical?'Réessayer cette mission':'Accéder à mon espace';}
+}
+async function _hcOuvrirLienMissionMail(r,email,authUserId){
+  const generation=_hcAuthGeneration;
+  const active=()=>!!authUserId&&window._dernierAuthUserTraite===authUserId&&generation===_hcAuthGeneration;
+  if(!active())return;
+  if(!r.valid){_hcLienMissionMailIndisponible(r,false);return;}
+  const lecture=await _hcLireRolesLienStockage(authUserId);
+  if(!active()||lecture.kind==='stale')return;
+  if(lecture.kind==='technical'){window._hcRolesAutorises=[];_hcLienMissionMailIndisponible(r,true);return;}
+  const roles=lecture.kind==='roles'?lecture.roles:[];window._hcRolesAutorises=roles;
+  const found=await window.HCMissionMailDeepLink.resolve({route:r,db:sbAuth,roles,active});
+  if(!active()||found.kind==='stale')return;
+  if(found.kind!=='found'){_hcLienMissionMailIndisponible(r,found.kind==='technical');return;}
+  let ouvert;try{ouvert=await _hcOuvrirEspace(r.role,email,authUserId,{cibleMission:found.id,routeMission:r});}catch(e){if(active())_hcLienMissionMailIndisponible(r,true);return;}
+  if(!active())return;
+  // A partner portrait check is a legitimate intermediate step, not an access failure.
+  if(r.role==='partenaire'&&currentRole==='convoyeur-portrait'&&ouvert!==false)return;
+  const expected=r.role==='partenaire'?'convoyeur':r.role,same=()=>active()&&currentRole===expected&&(expected!=='client'||window._currentClient?.authUserId===authUserId);
+  if(ouvert===false||!same()){_hcLienMissionMailIndisponible(r,true);return;}
+  _hcRendreSelecteurRoles(email,authUserId);
+  if(r.role==='client'){showPage('client-missions',{cibleMissionClient:found.id});if(same())await ouvrirRecapMissionClient(found.id);return;}
+  if(r.role==='admin'){showPage('admin-operations',{cibleMissionAdmin:found.id});if(same()&&window.HCMissions)await window.HCMissions.openMission(found.id,same);return;}
+  const conv=window._currentConvoyeur;
+  if(!conv||conv.auth_user_id!==authUserId||conv.id!==found.partenaire_id){_hcLienMissionMailIndisponible(r,false);return;}
+  const target={route:r,conv,guard:same,revision:0};_hcMissionPartenaireCible=target;
+  showPage('convoyeur-missions',{cibleMissionPartenaire:found.id});
+  await _hcPeindreMissionPartenaireCible(target,found);
+}
+function _hcLienCompteMailIndisponible(r,technical){
+  _hcEcranAttente(technical?'Cette rubrique est momentanément indisponible.':'Cette rubrique ne peut pas être ouverte avec ce compte.',technical?'Réessayez ce lien dans quelques instants.':'Vérifiez votre compte ou accédez à votre espace.',true);
+  const a=document.querySelector('#attente-lien a');if(a){a.onclick=null;a.href=technical&&r.valid?r.dashboard:'dashboard.html';a.textContent=technical?'Réessayer ce lien':'Accéder à mon espace';}
+}
+function _hcCiblerRubriqueCompte(r,active){
+  const host=document.getElementById('page-'+r.page);if(!host||!active())return;
+  const visible=()=>active()&&host.classList.contains('active');
+  const notice=document.createElement('p');notice.className='hc-note';notice.setAttribute('role','status');notice.textContent='Ouverture de la rubrique…';host.prepend(notice);
+  let observer,timer;const stop=()=>{observer?.disconnect();clearTimeout(timer);};
+  const seek=()=>{if(!visible()){stop();notice.remove();return true;}const box=document.getElementById(r.section);if(!box||box.hidden||!box.childElementCount)return false;
+    if(r.target==='fidelite'&&!box.querySelector('.fid-resume'))return false;
+    stop();notice.remove();box.scrollIntoView({block:'start'});return true;};
+  if(!seek()){observer=new MutationObserver(seek);observer.observe(host,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class']});timer=setTimeout(()=>{stop();if(visible())notice.textContent='La rubrique demandée n’est pas disponible pour le moment. Actualisez votre profil ou votre espace fidélité.';else notice.remove();},8000);}
+}
+async function _hcOuvrirLienCompteMail(r,email,authUserId){
+  const generation=_hcAuthGeneration,active=()=>!!authUserId&&window._dernierAuthUserTraite===authUserId&&generation===_hcAuthGeneration;
+  if(!active())return;if(!r.valid){_hcLienCompteMailIndisponible(r,false);return;}
+  const lecture=await _hcLireRolesLienStockage(authUserId);if(!active()||lecture.kind==='stale')return;
+  if(lecture.kind==='technical'){window._hcRolesAutorises=[];_hcLienCompteMailIndisponible(r,true);return;}
+  const roles=lecture.kind==='roles'?lecture.roles:[];window._hcRolesAutorises=roles;
+  if(!window.HCAccountMailDeepLink.permits(r,roles,active)){_hcLienCompteMailIndisponible(r,false);return;}
+  let ouvert;try{ouvert=await _hcOuvrirEspace(r.role,email,authUserId,{cibleCompte:r.target,routeCompte:r});}catch(e){if(active())_hcLienCompteMailIndisponible(r,true);return;}if(!active())return;
+  if(r.role==='partenaire'&&currentRole==='convoyeur-portrait'&&ouvert!==false)return;
+  const role=r.role==='partenaire'?'convoyeur':'client',same=()=>active()&&currentRole===role&&(role==='client'?window._currentClient?.authUserId===authUserId:window._currentConvoyeur?.auth_user_id===authUserId);
+  if(ouvert===false||!same()){_hcLienCompteMailIndisponible(r,true);return;}
+  _hcRendreSelecteurRoles(email,authUserId);
+  if(r.target==='renouvellement'){const previous=document.getElementById(r.section);if(previous)previous.hidden=true;}
+  showPage(r.page);_hcCiblerRubriqueCompte(r,same);
+}
 async function finaliserSessionParUid(email, authUserId) {
+  const routeCompte=window.HCAccountMailDeepLink.parse(location.search||'');
+  if(routeCompte.present){await _hcOuvrirLienCompteMail(routeCompte,email,authUserId);return;}
+  const routeMission=window.HCMissionMailDeepLink.parse(location.search||'');
+  if(routeMission.present){await _hcOuvrirLienMissionMail(routeMission,email,authUserId);return;}
   const routeDemande=window.HCRequestDeepLink.parse(location.search||'');
   if(routeDemande.present){await _hcOuvrirLienDemande(routeDemande,email,authUserId);return;}
   const routeLot=window.HCStockageLotRoute.parse(location.search||'');
@@ -6933,7 +7063,9 @@ function initApp(user) {
   const paramsAvenantMail=new URLSearchParams(location.search), refAvenantMail=paramsAvenantMail.getAll('stockage_avenant');
   const destinationAvenantMail=user.role==='client'&&refAvenantMail.length===1&&!paramsAvenantMail.has('stockage_devis')&&/^DEV-\d{4}-\d{4,8}-C\d{2,8}$/.test(refAvenantMail[0]);
   const ouvertureDirecteAdmin=user.role==='admin'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(user.cibleDemandeAdmin||'');
-  if(!ouvertureDirecteAdmin)showPage(contratPartenaire?'convoyeur-profil':destinationAvenantMail?'client-devis':destinationParrainage?'client-fidelite':user.role==='convoyeur'&&new URLSearchParams(location.search).get('mes_missions')==='1'?'convoyeur-missions':user.role + '-dashboard');
+  const ouvertureDirecteMission=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(user.cibleMission||'');
+  const ouvertureDirecteCompte=['fidelite','parrainage','renouvellement'].includes(user.cibleCompte);
+  if(!ouvertureDirecteAdmin&&!ouvertureDirecteMission&&!ouvertureDirecteCompte)showPage(contratPartenaire?'convoyeur-profil':destinationAvenantMail?'client-devis':destinationParrainage?'client-fidelite':user.role==='convoyeur'&&new URLSearchParams(location.search).get('mes_missions')==='1'?'convoyeur-missions':user.role + '-dashboard');
   if(contratPartenaire){const zone=document.getElementById('page-convoyeur-profil');const section=document.getElementById('hc-contract-partner-convoyeur-profil')||window.HCContractDeepLink.notice(zone,'Mon contrat partenaire');window.HCContractDeepLink.focus(section);}
 
   // Surveillance des nouvelles demandes de devis (admin uniquement)
@@ -7218,7 +7350,7 @@ function showPage(id, options) {
   document.getElementById('topbar-title').textContent = t[0];
   document.getElementById('topbar-sub').textContent = t[1];
   if (id === 'admin-dashboard') { chargerAccueilAdmin(); if(window.chargerMissionsUnifiees)chargerMissionsUnifiees(); }
-  if (id === 'admin-operations') { chargerMissionsUnifiees(); }
+  if (id === 'admin-operations' && !options.cibleMissionAdmin) { chargerMissionsUnifiees(); }
   if (id === 'admin-clients') { chargerClientsAdmin(); }
   if (id === 'admin-metiers') { chargerValidationMetiers(); }
   if (id === 'convoyeur-profil') { chargerMesBadges(); }
@@ -7228,14 +7360,15 @@ function showPage(id, options) {
   if (id === 'convoyeur-communications' && currentRole==='convoyeur') window.HCCommunications?.partner();
   if (id === 'admin-missions' || id === 'admin-autres-missions') { loadMissions(); }
   if (id === 'convoyeur-dashboard') { loadDashboardMissionsPreview(); }
-  if (id === 'convoyeur-missions') { loadMissionsConvoyeur(); }
+  if (id === 'convoyeur-missions' && !options.cibleMissionPartenaire) { _hcQuitterMissionPartenaireCible();loadMissionsConvoyeur(); }
+  else if(id!=='convoyeur-missions'&&_hcMissionPartenaireCible)_hcQuitterMissionPartenaireCible();
   if (id === 'convoyeur-historique') { loadHistoriqueConvoyeur(); }
   if (id === 'convoyeur-facturation') { loadFacturationConvoyeur(); }
   if (id === 'client-dashboard') { const owner=window._dernierAuthUserTraite,targetId=options.cibleDemande;const job=loadDemandesClient();if(typeof targetId==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(targetId))void Promise.resolve(job).then(()=>{if(!owner||window._dernierAuthUserTraite!==owner||currentRole!=='client'||!document.getElementById('page-client-dashboard')?.classList.contains('active'))return;const zone=document.getElementById('client-demandes-liste'),target=zone&&Array.from(zone.querySelectorAll('article[data-demande]')).find(el=>el.dataset.demande===targetId);if(!target)return;const group=target.closest('details.hc-demandes-accordeon');if(group)group.open=true;const details=target.querySelector('.hc-demande-details');if(details)details.open=true;target.scrollIntoView({block:'center',behavior:'smooth'});});loadFideliteCarte(); loadMissionsResumeClient(); }
   if (id === 'admin-recompenses') { loadRecompensesAdmin(); }
   if (id === 'client-fidelite') { loadFideliteClient(); }
   if (id === 'client-infos') { loadInfosClient(); }
-  if (id === 'client-missions') { loadMissionsClient(); }
+  if (id === 'client-missions' && !options.cibleMissionClient) { loadMissionsClient(); }
   if (id === 'client-planning') { window.chargerPlanningClient?.(); }
   if (id === 'convoyeur-planning') { window.chargerPlanningConvoyeur?.(); }
   if (id === 'client-notation') { loadEvaluationsClient(); }
@@ -11804,14 +11937,46 @@ function validerPrestationNettoyage(missionId) {
   });
 }
 
-var periodeMissionsPartenaire='a_venir',missionsPartenaireCache=null;
+var periodeMissionsPartenaire='a_venir',missionsPartenaireCache=null,_hcMissionPartenaireCible=null;
+function _hcEtatMissionPartenaireCible(active){
+  const banner=document.getElementById('hc-pm-lien-direct'),search=document.getElementById('hc-pm-recherche-list'),tabs=document.getElementById('conv-missions-onglets');
+  if(banner)banner.hidden=!active;if(search)search.hidden=!!active;if(tabs)tabs.hidden=!!active;
+}
+function _hcQuitterMissionPartenaireCible(){_hcMissionPartenaireCible=null;_hcEtatMissionPartenaireCible(false);}
+async function _hcPeindreMissionPartenaireCible(target,found=null){
+  const conv=target.conv,zone=document.getElementById('conv-missions-table'),cycle=window.HCSync?.capture();
+  const ticket=++target.revision;
+  const active=()=>_hcMissionPartenaireCible===target&&target.revision===ticket&&target.guard()&&window._currentConvoyeur===conv&&document.getElementById('page-convoyeur-missions')?.classList.contains('active')&&(!cycle||window.HCSync.safe(cycle));
+  if(!active()||!zone)return false;
+  _hcEtatMissionPartenaireCible(true);
+  const fail=()=>{if(!active())return false;peindreMissionsPartenaire(zone,'<div class="hc-pm-vide" role="status">Mission momentanément indisponible. <button class="btn btn-outline" type="button" onclick="chargerMissionsAttribuees()">Réessayer cette mission</button></div>');return false;};
+  try{
+    const r=found||await window.HCMissionMailDeepLink.resolve({route:target.route,db:sbAuth,roles:['partenaire'],active});
+    if(!active())return false;
+    if(r.kind!=='found'||r.id!==target.route.id||r.partenaire_id!==conv.id||r.mission?.id!==target.route.id)return fail();
+    const m={...r.mission};
+    if(m.convoyeur_id===conv.id){await Promise.all([window.HCDocsSignes&&HCDocsSignes.charger([m]),window.HCFinMission&&HCFinMission.charger([m],sbFetchToutePage,HCPartenaireMissions.classement)]);}
+    if(!active())return false;
+    const etat=HCPartenaireMissions.classement(m);
+    if(!etat?.rubrique)return fail();
+    document.getElementById('conv-rubrique-titre').textContent='Votre mission';
+    document.getElementById('conv-missions-sub').textContent='Référence et état de la prestation concernée.';
+    const old=zone.querySelector('details'),opened=old?.open;
+    const changed=peindreMissionsPartenaire(zone,carteMissionPartenaire({m,etat},conv,'lien'));
+    const card=[...zone.querySelectorAll('[data-mission-partenaire]')].find(v=>v.dataset.missionPartenaire===m.id);
+    if(!card)return fail();const details=card.querySelector('details');if(details&&(found||changed&&opened))details.open=true;
+    if(found)card.scrollIntoView({block:'start'});
+    if(window.HCRetards)await window.HCRetards.mount(zone);if(window.HCSignalements)await window.HCSignalements.mount(zone);
+    return active();
+  }catch(e){return fail();}
+}
 const RUBRIQUES_MISSIONS_PARTENAIRE={
   a_venir:{titre:'À venir',aide:'Vos missions planifiées ou à démarrer.',vide:'Aucune mission à venir.'},
   en_cours:{titre:'En cours',aide:'Vos missions commencées et les prochaines actions à accomplir.',vide:'Aucune mission en cours.'},
   historique:{titre:'Historique',aide:'Missions closes ou dont l’échéance est passée. Une mention « À régulariser » indique un suivi non terminé.',vide:'Aucune mission dans l’historique.'}
 };
 window.addEventListener('hc-session-fermee',()=>{
-  periodeMissionsPartenaire='a_venir';missionsPartenaireLecture=null;missionsPartenaireCache=null;
+  periodeMissionsPartenaire='a_venir';missionsPartenaireLecture=null;missionsPartenaireCache=null;_hcQuitterMissionPartenaireCible();
   effacerRechercheMissionsPartenaire();
   document.getElementById('conv-dashboard-documents').hidden=true;
   for(const id of ['conv-missions-table','conv-dashboard-missions-preview','conv-dashboard-missions-documents']){
@@ -11869,6 +12034,7 @@ document.getElementById('conv-missions-search')?.addEventListener('input',filtre
 document.getElementById('conv-missions-search-clear')?.addEventListener('click',()=>{effacerRechercheMissionsPartenaire();filtrerRechercheMissionsPartenaire();document.getElementById('conv-missions-search')?.focus();});
 function loadHistoriqueConvoyeur() { return choisirPeriodeMissionsPartenaire('historique'); }
 async function chargerMissionsAttribuees() {
+  if(_hcMissionPartenaireCible)return _hcPeindreMissionPartenaireCible(_hcMissionPartenaireCible);
   const periode=periodeMissionsPartenaire,zone=document.getElementById('conv-missions-table'),conv=window._currentConvoyeur;
   const cycle=window.HCSync&&window.HCSync.capture();
   selectionMissionsPartenaire(periode);
