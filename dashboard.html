@@ -2739,6 +2739,10 @@ if(!root.HCRequestDeepLink)root.HCRequestDeepLink=api;
             </div>
             <button type="button" class="btn btn-sm btn-outline" onclick="afficherToutesDemandesAdmin()">Afficher toutes les demandes</button>
           </div>
+          <div id="hc-demande-lien-direct" class="filtre-client-devis" hidden>
+            <div><strong>Demande ouverte depuis un lien direct</strong><span class="filtre-client-devis-label">Seul ce dossier est chargé. Pour rechercher dans les autres demandes, affichez la liste complète.</span></div>
+            <button type="button" class="btn btn-sm btn-outline" id="hc-demande-toutes" onclick="loadDemandesDevis(true)">Afficher toutes les demandes</button>
+          </div>
           <div class="hc-devis-toolbar" aria-label="Recherche et filtres de demandes">
             <div class="hc-devis-recherche">
               <label for="recherche-devis">Rechercher</label>
@@ -7246,7 +7250,7 @@ function showPage(id, options) {
   if (id === 'admin-facturation') { loadFacturationAdmin(); }
   if (id === 'admin-devis') {
     if(currentRole==='admin'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(options.cibleDemandeAdmin||'')){
-      _hcListeDemandesPartielle=true;_demandesDevisListe=[];_devisParClient={};
+      _hcListeDemandesPartielle=true;_demandesDevisListe=[];_devisParClient={};_hcAfficherEtatDemandesPartiel();
       const corps=document.getElementById('tbody-demandes-devis');if(corps)corps.innerHTML='<tr><td colspan="11" style="text-align:center;padding:20px">Demande ouverte depuis un lien direct. Actualisez pour voir toutes les demandes.</td></tr>';
     }else loadDemandesDevis();
   }
@@ -13150,6 +13154,7 @@ function _statutDevisBadge(statut, d) {
 // Charge les demandes (clients ayant réellement demandé un convoyage)
 function loadDemandesDevis(silencieux) {
   var _hcSyncCycle = window.HCSync && window.HCSync.capture();
+  if(_hcListeDemandesPartielle&&_hcSyncCycle)return; // seule une navigation/commande explicite charge la liste complète.
 
   var tbody = document.getElementById('tbody-demandes-devis');
   var alerte = document.getElementById('devis-alerte-table');
@@ -13206,7 +13211,7 @@ function loadDemandesDevis(silencieux) {
 
     // Une "demande de devis" = un client qui a renseigné un convoyage
     _demandesDevisListe = clients.filter(_estDemandeDeDevis);
-    _hcListeDemandesPartielle = false;
+    _hcListeDemandesPartielle = false;_hcAfficherEtatDemandesPartiel();
 
     _mettreAJourFiltreDemandesCompte();
     filtrerDemandesDevis((document.getElementById('recherche-devis')||{}).value);
@@ -13296,17 +13301,23 @@ function _cleStatutDevis(d) {
   if(d.statut==='envoye'&&d.consulte_le)return 'consulte';
   return d.statut||'nouveau';
 }
+function _hcAfficherEtatDemandesPartiel(){
+  const banner=document.getElementById('hc-demande-lien-direct'),partiel=!!_hcListeDemandesPartielle;
+  if(banner)banner.hidden=!partiel;
+  ['recherche-devis','hm-devis-suivi','filtre-informations-devis','filtre-statut-devis'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=partiel;});
+}
 function _rendreTableDemandesDevis(liste) {
+  _hcAfficherEtatDemandesPartiel();
   const suivi=document.getElementById('hm-devis-suivi')?.value||'';
-  if(window.HCMissions&&suivi)liste=(liste||[]).filter(c=>suivi==='payes_a_verifier'?HCDossiersPayes.aTraiter(_devisParClient[String(c.id)],HCMissions.link(c.id)):suivi==='transmis'?HCMissions.link(c.id):!HCMissions.link(c.id));
+  if(!_hcListeDemandesPartielle&&window.HCMissions&&suivi)liste=(liste||[]).filter(c=>suivi==='payes_a_verifier'?HCDossiersPayes.aTraiter(_devisParClient[String(c.id)],HCMissions.link(c.id)):suivi==='transmis'?HCMissions.link(c.id):!HCMissions.link(c.id));
   var choixInfos=(document.getElementById('filtre-informations-devis')||{}).value||'';
-  liste=(liste||[]).filter(function(c){return _filtreInfosDemande(c,choixInfos);});
+  liste=(liste||[]).filter(function(c){return _hcListeDemandesPartielle||_filtreInfosDemande(c,choixInfos);});
   var choixStatut=(document.getElementById('filtre-statut-devis')||{}).value||'';
-  if(choixStatut)liste=(liste||[]).filter(function(c){return _cleStatutDevis(_devisParClient[String(c.id)])===choixStatut;});
+  if(!_hcListeDemandesPartielle&&choixStatut)liste=(liste||[]).filter(function(c){return _cleStatutDevis(_devisParClient[String(c.id)])===choixStatut;});
   var tbody = document.getElementById('tbody-demandes-devis');
   if (!tbody) return;
   liste=liste.slice().sort((a,b)=>new Date(b.activite_demande_le||b.created_at||0)-new Date(a.activite_demande_le||a.created_at||0));
-  if(window.HCDossiersPayes?.renderCards(liste,suivi==='payes_a_verifier'))return;
+  if(window.HCDossiersPayes?.renderCards(liste,!_hcListeDemandesPartielle&&suivi==='payes_a_verifier'))return;
   if (!liste || liste.length === 0) {
     tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#999;padding:20px">Aucune demande correspondant aux filtres.</td></tr>';
     return;
@@ -13339,6 +13350,7 @@ function _rendreTableDemandesDevis(liste) {
 }
 
 function filtrerDemandesDevis(texte) {
+  if(_hcListeDemandesPartielle){_rendreTableDemandesDevis(_demandesDevisListe);return;}
   var q = (texte || '').toLowerCase().trim();
   var demandesDuCompte = _demandesDuCompteAdmin(_demandesDevisListe);
   if (!q) { _rendreTableDemandesDevis(demandesDuCompte); return; }
@@ -13625,7 +13637,7 @@ async function ouvrirFicheDemande(clientId, routeActive=null, ref=null) {
     if(data.kind!=='found'){if(data.kind==='technical')console.warn('Fiche demande : lecture indisponible',data.stage);throw new Error(data.kind==='denied'?'DEMANDE_REFUSEE':'DONNEES_INDISPONIBLES');}
     const c=Object.assign({},data.client,{_vehicules:data.vehicles});
     if(data.devis)_devisParClient[String(clientId)]=data.devis;else delete _devisParClient[String(clientId)];
-    if(_hcListeDemandesPartielle)_demandesDevisListe=[c];
+    if(_hcListeDemandesPartielle){_demandesDevisListe=[c];_rendreTableDemandesDevis([c]);}
     c._informationsValidees = data.infos.filter(function(l){return l.statut === 'validee';});
     var correspondances = {restit_adresse:'adresse_restit_rue', restit_date:'date_restitution'};
     c._informationsValidees.forEach(function(l) {
@@ -17494,19 +17506,41 @@ function _rafraichirEtatLecture() {
 function _ecrireEtatLecture(clientId, valeur, messageErreur) {
   var c = _demandesDevisListe.filter(function (x) { return String(x.id) === String(clientId); })[0];
   if (!c) return;
+  const acteur=window._dernierAuthUserTraite,generationAuth=_hcAuthGeneration;
+  const active=()=>currentRole==='admin'&&!!acteur&&window._dernierAuthUserTraite===acteur&&_hcAuthGeneration===generationAuth&&_demandesDevisListe.includes(c);
+  if(!active()||!_sbAuthPret())return;
+  const partiel=_hcListeDemandesPartielle;
   var precedent = c.vue_admin_at;
   c.vue_admin_at = valeur;
   _rafraichirEtatLecture();
 
   var conditionActivite = c.activite_demande_le ? '&activite_demande_le=eq.' + encodeURIComponent(c.activite_demande_le) : '&activite_demande_le=is.null';
-  return sbFetch('clients?id=eq.' + encodeURIComponent(clientId) + conditionActivite, {
-    method: 'PATCH',
-    headers: { 'Prefer': 'return=representation' },
-    body: JSON.stringify({ vue_admin_at: valeur })
-  }).then(function(rows){
-    if(!Array.isArray(rows)||!rows.length){return loadDemandesDevis(true);}
+  const lecture=()=>{
+    if(!partiel)return sbFetch('clients?id=eq.' + encodeURIComponent(clientId) + conditionActivite, {
+      method: 'PATCH',headers:{'Prefer':'return=representation'},body:JSON.stringify({vue_admin_at:valeur})
+    });
+    // Le lien direct ne passe pas par un ancien helper avec repli anonyme.
+    let q=sbAuth.from('clients').update({vue_admin_at:valeur}).eq('id',clientId);
+    q=c.activite_demande_le?q.eq('activite_demande_le',c.activite_demande_le):q.is('activite_demande_le',null);
+    return q.select('id,vue_admin_at,activite_demande_le').then(r=>{if(r.error)throw Error('Marqueur indisponible');return r.data;});
+  };
+  return Promise.resolve().then(()=>{if(!active())return null;return lecture();}).then(function(rows){
+    if(!active())return;
+    if(!Array.isArray(rows)||!rows.length){
+      if(!partiel)return loadDemandesDevis(true);
+      if(!_hcListeDemandesPartielle)return;
+      // Une autre activité sur ce dossier a pu gagner la course. Relire
+      // uniquement le marqueur de ce dossier, sous la session admin.
+      return sbAuth.from('clients').select('id,vue_admin_at,activite_demande_le').eq('id',clientId).single().then(r=>{
+        if(!active()||!_hcListeDemandesPartielle)return;
+        if(r.error||!r.data||String(r.data.id)!==String(clientId))throw Error('Marqueur indisponible');
+        Object.assign(c,r.data);_rafraichirEtatLecture();
+      });
+    }
+    if(partiel&&(rows.length!==1||String(rows[0]?.id)!==String(clientId)))throw Error('Marqueur non vérifiable');
     Object.assign(c,rows[0]);_rafraichirEtatLecture();
   }).catch(function (e) {
+    if(!active())return;
     console.error(messageErreur, e);
     c.vue_admin_at = precedent;              // rollback : jamais d'état incohérent
     _rafraichirEtatLecture();

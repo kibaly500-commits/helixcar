@@ -15,7 +15,7 @@ assert.equal(mixed.some(e=>e.cle==='complet'),false);
 (async()=>{const b=await L.launch();try{
 const p=await b.newPage({viewport:{width:1440,height:900}});await p.route('**/*',r=>/^(file:|about:|data:)/.test(r.request().url())?r.continue():r.abort());await p.goto(L.urlFichier('dashboard.html'));
 await p.evaluate(()=>{
- currentRole='admin';_sbAuthPret=()=>true;
+ currentRole='admin';window._dernierAuthUserTraite='00000000-0000-4000-8000-000000000001';_sbAuthPret=()=>true; // session admin fictive, comme en recette locale.
  _demandesDevisListe=[{id:'a',numero_client:'HC-A',type_service:'stockage'},{id:'b',numero_client:'HC-B',type_service:'nettoyage'},{id:'c',numero_client:'HC-C',type_service:'convoyage'}];
  _devisParClient={a:{statut:'accepte',paiement_statut:'paye'}};
  sbFetchToutePage=async path=>path.startsWith('clients?')?[{id:'a',informations_confirmees_le:'2026-09-26'},{id:'b',informations_confirmees_le:'2026-09-26'},{id:'c'}]:[{client_id:'a',cle:'nom',ancienne_valeur:'Ancien nom'}];
