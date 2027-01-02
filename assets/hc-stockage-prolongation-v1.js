@@ -17,6 +17,32 @@ function mailTarget(ref,demandes,devis){
  const rows=demandes.filter(d=>d.id===matches[0].client_id&&d.type_service==='stockage');
  return rows.length===1?String(rows[0].id):null;
 }
+function initialRendezvous(d,quote){
+ if(d?.type_service!=='stockage'||!quote||quote.client_id!==d.id||quote.statut!=='accepte'||quote.paiement_statut!=='paye')return [];
+ const n=Number(d.stockage_nb_vehicules),rows=[];
+ if(!Number.isInteger(n)||n<1||n>100)return [];
+ const label=n===1?'de votre véhicule':'de vos '+n+' véhicules';
+ const add=(name,date,heure)=>{
+  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;
+  const dt=new Date(date+'T00:00:00Z');if(!Number.isFinite(dt.valueOf())||dt.toISOString().slice(0,10)!==date)return false;
+  if(typeof heure!=='string'||!/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(heure))return false;
+  rows.push([name+' '+label,textDate(date)+' à '+heure.slice(0,5)]);return true;
+ };
+ if(d.stockage_acheminement==='depot_client'&&!add('Dépôt',d.stockage_date_debut,d.stockage_heure_entree))return [];
+ if(d.stockage_sortie==='recuperation_client'&&!add('Récupération',d.stockage_date_fin,d.stockage_heure_sortie))return [];
+ if(rows.length===2&&d.stockage_date_debut+'T'+d.stockage_heure_entree.slice(0,5)>=d.stockage_date_fin+'T'+d.stockage_heure_sortie.slice(0,5))return [];
+ return rows;
+}
+function initialRendezvousPanel(card,d,quote){
+ const already=card.querySelector('[data-hc-stockage-rdv-initial]');
+ const point=card.querySelector('[data-point-remise]');
+ const rows=point?initialRendezvous(d,quote):[];
+ if(!rows.length){already?.remove();return null;}
+ const section=already||E('section');section.dataset.hcStockageRdvInitial='';section.style.cssText='margin-top:12px;padding:14px;border:1px solid #d5e0eb;border-radius:10px';
+ const title=E('h4','Créneaux prévus à la réservation');const content=rows.map(([label,value])=>{const row=E('p');row.append(E('strong',label),E('br'),document.createTextNode(value));return row;});
+ section.replaceChildren(title,...content,E('p','Attendez la validation de votre dossier et de votre assurance avant de vous déplacer. Les éventuelles modifications figurent dans votre suivi.'));
+ if(!already)point.after(section);return section;
+}
 function E(t,s){const e=document.createElement(t);if(s)e.textContent=s;return e;}
 function btn(label,fn,secondary=false){const b=E('button',label);b.type='button';b.className='btn btn-sm '+(secondary?'btn-outline':'btn-primary');b.addEventListener('click',fn);return b;}
 function field(label,type){const l=E('label',label+' '),i=E('input');i.type=type;i.required=true;i.style.cssText='display:block;width:100%;margin:4px 0 10px';l.append(i);return [l,i];}
@@ -276,10 +302,15 @@ root.HCStockageProlongation={
   if(!card)continue;
   await mount(d.id,card,false);
   if(!active()||!card.isConnected)continue;
-  if(target===String(d.id)&&!card.querySelector('[data-hc-stockage-prolongation]'))notice('Rendez-vous indisponible pour le moment. Retrouvez vos prestations ou actualisez.');
+  if(target===String(d.id)){
+   const suivi=card.querySelector('[data-hc-stockage-prolongation]');
+   if(suivi){card.querySelector('[data-hc-stockage-rdv-initial]')?.remove();zone.querySelector('[data-hc-stockage-link-notice]')?.remove();}
+   else if(!initialRendezvousPanel(card,d,devis.find(q=>q.reference===ref&&q.client_id===d.id)))notice('Rendez-vous indisponible pour le moment. Retrouvez vos prestations ou actualisez.');
+   else zone.querySelector('[data-hc-stockage-link-notice]')?.remove();
+  }
   if((focus&&target===String(d.id))||ouvrirDossierDevis===String(d.id)){
    ouvrirDossierDevis=null;const details=card.closest('details');if(details)details.open=true;
-   const rendezvous=card.querySelector('[data-hc-stockage-prolongation]');
+   const rendezvous=card.querySelector('[data-hc-stockage-prolongation]')||card.querySelector('[data-hc-stockage-rdv-initial]');
    if(focus&&target===String(d.id)){focused=true;mailFocus=acteur+'/'+ref;}
    (rendezvous||card).scrollIntoView({block:'center',behavior:'smooth'});
   }
@@ -288,7 +319,7 @@ root.HCStockageProlongation={
  if(active()&&!needsNotice)zone.querySelector('[data-hc-stockage-link-notice]')?.remove();
  },
  async admin(d,zone){if(currentRole!=='admin'||d?.type_service!=='stockage')return;await mount(d.id,zone,true);}};
-root.addEventListener('hc-session-fermee',()=>{epoch++;inboxGeneration++;rappels.clear();ouvrirDossierDevis=null;mailFocus=null;quoteFocus=null;document.querySelectorAll('[data-hc-stockage-prolongation],[data-hc-stockage-avenants],[data-hc-stockage-link-notice],#hc-stockage-prolongation-inbox').forEach(e=>e.remove());});
+root.addEventListener('hc-session-fermee',()=>{epoch++;inboxGeneration++;rappels.clear();ouvrirDossierDevis=null;mailFocus=null;quoteFocus=null;document.querySelectorAll('[data-hc-stockage-prolongation],[data-hc-stockage-rdv-initial],[data-hc-stockage-avenants],[data-hc-stockage-link-notice],#hc-stockage-prolongation-inbox').forEach(e=>e.remove());});
 })(typeof window==='object'?window:globalThis);
 
 
