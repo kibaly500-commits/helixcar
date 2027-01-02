@@ -18777,7 +18777,7 @@ async function inbox(){
  try{const rows=await rpc('boite_admin');if(i!==inboxVersion||!valid(t,uid,'admin',home)||!Array.isArray(rows))return;
  let card=document.getElementById('hc-stockage-lot-inbox');if(!rows.length){card?.remove();return;}if(!card){card=el('section');card.id='hc-stockage-lot-inbox';card.className='card';home.prepend(card);}
  card.replaceChildren(el('h3',rows.length+' restitution(s) anticipée(s) de véhicules en lot'));
- for(const r of rows){const row=el('div');row.append(el('strong',r.reference+' · '+label(r)),el('p','Date souhaitée : '+moment(r.date_souhaitee,r.heure_souhaitee)),btn('Examiner ce véhicule',()=>{if(!valid(t,uid,'admin',home))return;focus=r.vehicule;ouvrirFicheDemande(r.client_id);}));card.append(row);}
+ for(const r of rows){const row=el('div');const x=r.estimation;row.append(el('strong',r.reference+' · '+label(r)),el('p','Date souhaitée : '+moment(r.date_souhaitee,r.heure_souhaitee)));if(x?.ok===true&&x.action_financiere===false&&x.vehicule===r.vehicule&&Number.isSafeInteger(x.maximum_centimes)&&x.maximum_centimes>=0&&Number.isInteger(x.jours_entiers)){const summary=el('p','Régularisation estimée : jusqu’à '+(x.maximum_centimes/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+' · '+x.jours_entiers+' journée'+(x.jours_entiers===1?'':'s')+' entière'+(x.jours_entiers===1?'':'s')+' potentiellement libérée'+(x.jours_entiers===1?'':'s'));summary.className='hc-restitution-estimation-v345';row.append(summary);}row.append(btn('Examiner ce véhicule',()=>{if(!valid(t,uid,'admin',home))return;focus=r.vehicule;ouvrirFicheDemande(r.client_id);}));card.append(row);}
  }catch(_){}
 }
 root.HCStockageLot={client,admin,inbox:async()=>{await inbox();void root.HCStockageLotExtension?.inbox();}};
