@@ -8046,6 +8046,21 @@ function permits(r,roles,active){return r?.valid===true&&Array.isArray(roles)&&r
 const api=Object.freeze({route,parse,permits});if(typeof module==='object'&&module.exports){module.exports=api;return;}if(!root.HCAccountMailDeepLink)root.HCAccountMailDeepLink=api;
 })(typeof window==='object'?window:globalThis);
 </script>
+<script src="assets/invoice-mail-deeplink.js"></script>
+<script data-hc-js-fallback="assets/invoice-mail-deeplink.js">/* Exact supplier invoice links. A UUID is a destination, never an authorization. */
+(function(root){'use strict';const UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;const roles=Object.freeze({admin:'facture_admin',partenaire:'facture_partenaire'});
+function route(role,id){if(!Object.hasOwn(roles,role)||typeof id!=='string'||!UUID.test(id))return{present:true,valid:false};const q=roles[role]+'='+encodeURIComponent(id.toLowerCase());return Object.freeze({present:true,valid:true,role,id:id.toLowerCase(),dashboard:'dashboard.html?'+q,login:'index.html?connexion=1&'+q,page:role==='admin'?'admin-facturation':'convoyeur-facturation'});}
+function parse(search,login=false){const p=new URLSearchParams(search||''),hits=Object.entries(roles).flatMap(([role,key])=>p.getAll(key).map(id=>({role,key,id})));if(!hits.length)return{present:false,valid:false};if(hits.length!==1)return{present:true,valid:false};const {role,key,id}=hits[0];if([...p.keys()].some(k=>k!==key&&!(login&&k==='connexion'))||login&&(p.getAll('connexion').length!==1||p.get('connexion')!=='1'))return {present:true,valid:false};return route(role,id);}
+async function resolve({route:r,db,roles:grants,active,partenaireId}){if(!r?.valid||!Array.isArray(grants)||!grants.includes(r.role)||!active())return{kind:'denied'};if(r.role==='partenaire'&&!UUID.test(partenaireId||''))return{kind:'denied'};try{
+ let q=db.from('factures_convoyeur').select('id,reference,convoyeur_id,mission_ids,montant_total,statut,date_generation,date_validation,date_paiement_prevue,date_paiement,correction_commentaire').eq('id',r.id);if(r.role==='partenaire')q=q.eq('convoyeur_id',partenaireId);
+ const res=await q.limit(2);if(!active())return{kind:'stale'};if(res.error)return {kind:['42501','PGRST301','PGRST302'].includes(String(res.error.code))||[401,403].includes(Number(res.status))?'denied':'technical'};
+ if(!Array.isArray(res.data))return{kind:'technical'};if(res.data.length!==1)return{kind:'denied'};const f=res.data[0];if(f.id!==r.id||!UUID.test(f.convoyeur_id||'')||r.role==='partenaire'&&f.convoyeur_id!==partenaireId)return{kind:'denied'};
+ if(!Array.isArray(f.mission_ids)||!f.mission_ids.length||new Set(f.mission_ids).size!==f.mission_ids.length||f.mission_ids.some(id=>!UUID.test(id))||typeof f.reference!=='string'||!f.reference||!Number.isFinite(Number(f.montant_total))||Number(f.montant_total)<0||!['en_attente','a_corriger','validee','payee'].includes(f.statut))return{kind:'technical'};
+ return{kind:'found',facture:f};
+}catch(e){return{kind:active()?'technical':'stale'};}}
+const out=Object.freeze({route,parse,resolve});if(typeof module==='object'&&module.exports){module.exports=out;return;}if(!root.HCInvoiceMailDeepLink)root.HCInvoiceMailDeepLink=out;
+})(typeof window==='object'?window:globalThis);
+</script>
 </head>
 
 <body>
@@ -21270,6 +21285,8 @@ async function demanderReinitialisationMotDePasse() {
 // Retour de devis limité à cette page : aucune URL arbitraire acceptée.
 function _hcDestinationApresConnexion() {
   var params = new URLSearchParams(window.location.search || '');
+  var routeFacture=window.HCInvoiceMailDeepLink.parse(window.location.search||'',true);
+  if(routeFacture.present)return routeFacture.valid?routeFacture.dashboard:'dashboard.html';
   var routeCompte=window.HCAccountMailDeepLink.parse(window.location.search||'',true);
   if(routeCompte.present)return routeCompte.valid?routeCompte.dashboard:'dashboard.html';
   var routeMission=window.HCMissionMailDeepLink.parse(window.location.search||'',true);

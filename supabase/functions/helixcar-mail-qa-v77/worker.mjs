@@ -44,6 +44,41 @@ export function renderAdminRequestQA(d,metier){
  if(r.attachments||!r.html.includes('Aperçu de recette'))throw Error('UNSAFE_RENDER');
  return Object.freeze({from:FROM,to:[QA],subject:'[TEST HELIXCAR] '+r.subject,html:r.html});
 }
+// Destination métier exacte pour les futures recettes de mission. Les anciens
+// spécimens restent conservés ; aucune remise en file ni envoi automatique ajouté.
+const missionTemplates=Object.freeze({admin:new Set(['mission_assigned_admin','mission_control_admin','mission_delay_admin'])});
+export function renderMissionSourceQA(template,role,metier,context){
+ if(!Object.hasOwn(missionTemplates,role)||!missionTemplates[role].has(template)||!supported.has(template)||!Object.hasOwn(serviceLabels,metier)||metier==='recette'||context?.role!==role||context?.template_id!==template||!UUID.test(context?.id??'')||!/^HC-\d{4}-\d{4,8}$/.test(context?.reference??''))throw Error('UNVERIFIED_MISSION_ROUTE');
+ const def=templates.find(x=>x.id===template);
+ if(def.fields.includes('Date et heure')&&!/^\d{2}\/\d{2}\/\d{4} à \d{2}:\d{2}$/.test(context.date_heure??''))throw Error('UNVERIFIED_MISSION_TIME');
+ const host='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app';
+ const actionUrl='https://'+host+'/index.html?connexion=1&mission_'+role+'='+encodeURIComponent(context.id);
+ const fields={'Référence':context.reference,'Date et heure':context.date_heure,'Prestation':serviceLabels[metier]};
+ const details=Object.fromEntries(def.fields.map(k=>[k,fields[k]]));
+ if(Object.values(details).some(v=>typeof v!=='string'||!v))throw Error('UNVERIFIED_MISSION_DETAIL');
+ const r=renderMail(template,{prenom:role==='admin'?'':'Camille',ref:context.reference,moment:context.date_heure?'le '+context.date_heure:'',details,actionUrl,allowedHosts:[host],test:true,preview:true});
+ if(r.attachments||!r.html.includes('Aperçu de recette'))throw Error('UNSAFE_RENDER');
+ return Object.freeze({from:FROM,to:[QA],subject:'[TEST HELIXCAR] '+r.subject,html:r.html});
+}
+const accountTemplates=Object.freeze({client:new Set(['loyalty_threshold']),parrain:new Set(['referral_reward','referral_sponsor'])});
+export function renderAccountSourceQA(template,role,context){
+ if(!Object.hasOwn(accountTemplates,role)||!accountTemplates[role].has(template)||context?.role!==role||context?.template_id!==template)throw Error('UNVERIFIED_ACCOUNT_ROUTE');
+ const count=v=>Number.isSafeInteger(v)&&v>=0,format=v=>v.toLocaleString('fr-FR');let fields={},target;
+ if(template==='loyalty_threshold'){
+  if(context.target!=='fidelite'||!count(context.points)||!count(context.threshold)||context.threshold<1||context.points<context.threshold)throw Error('UNVERIFIED_LOYALTY_CONTEXT');
+  target='fidelite';fields={'Points':format(context.points),'Palier':format(context.threshold)};
+ }else if(template==='referral_reward'){
+  if(context.target!=='parrainage'||context.discount!==10||context.points!==200)throw Error('UNVERIFIED_REFERRAL_REWARD');
+  target='parrainage';fields={'Avantage':'10 %','Points':'200'};
+ }else{
+  if(context.target!=='parrainage'||!/^HC[0-9]{4}$/.test(context.code??''))throw Error('UNVERIFIED_REFERRAL_CODE');
+  target='parrainage';fields={'Code parrainage':context.code};
+ }
+ const host='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app';
+ const r=renderMail(template,{prenom:'Camille',details:fields,actionUrl:'https://'+host+'/index.html?connexion=1&espace_mail='+target,allowedHosts:[host],test:true,preview:true});
+ if(r.attachments||!r.html.includes('Aperçu de recette'))throw Error('UNSAFE_RENDER');
+ return Object.freeze({from:FROM,to:[QA],subject:'[TEST HELIXCAR] '+r.subject,html:r.html});
+}
 async function rpc(db,name,args){const v=await db.rpc(name,args);if(v.error)throw Error('PERSISTENCE');return v.data;}
 export async function processOneRecipe({db,apiKey,runId,queueId,fetchFn=fetch}){
  if(!UUID.test(runId??'')||!UUID.test(queueId??'')||!apiKey)return {ok:false,state:'invalid'};
@@ -51,7 +86,7 @@ export async function processOneRecipe({db,apiKey,runId,queueId,fetchFn=fetch}){
  if(!c||c.run_id!==runId||c.queue_id!==queueId||!UUID.test(c.event_id??'')||!UUID.test(c.claim_token??''))return {ok:false,state:'not_claimed'};
  const finish=async(state,provider=null)=>rpc(db,'hc_mail_qa_finish_v77',{p_run:runId,p_queue:queueId,p_claim:c.claim_token,p_state:state,p_provider:provider});
  let mail;
- try{mail=c.template_id==='document_request'&&c.role==='client'?renderClientDocumentsQA(c.client_documents):c.template_id==='request_client'&&c.role==='client'&&Object.hasOwn(c,'client_request')?renderClientRequestQA(c.client_request):c.template_id==='request_admin'&&c.role==='admin'&&Object.hasOwn(c,'admin_request')?renderAdminRequestQA(c.admin_request,c.metier):renderSourceQA(c.template_id,c.metier,c.appointment_kind);}catch{await finish('failed');return {ok:false,state:'failed'};}
+ try{if(Object.values(accountTemplates).some(v=>v.has(c.template_id))&&!accountTemplates[c.role]?.has(c.template_id)||Object.values(missionTemplates).some(v=>v.has(c.template_id))&&!missionTemplates[c.role]?.has(c.template_id))throw Error('UNVERIFIED_ROUTED_ROLE');if(accountTemplates[c.role]?.has(c.template_id)){const context=await rpc(db,'hc_mail_qa_account_route_v392',{p_run:runId,p_queue:queueId,p_claim:c.claim_token});mail=renderAccountSourceQA(c.template_id,c.role,context);}else if(missionTemplates[c.role]?.has(c.template_id)){const context=await rpc(db,'hc_mail_qa_mission_route_v385',{p_run:runId,p_queue:queueId,p_claim:c.claim_token});mail=renderMissionSourceQA(c.template_id,c.role,c.metier,context);}else mail=c.template_id==='document_request'&&c.role==='client'?renderClientDocumentsQA(c.client_documents):c.template_id==='request_client'&&c.role==='client'&&Object.hasOwn(c,'client_request')?renderClientRequestQA(c.client_request):c.template_id==='request_admin'&&c.role==='admin'&&Object.hasOwn(c,'admin_request')?renderAdminRequestQA(c.admin_request,c.metier):renderSourceQA(c.template_id,c.metier,c.appointment_kind);}catch{await finish('failed');return {ok:false,state:'failed'};}
  // Per-queue routing is chosen only by the protected server scope.
  // No request JSON can nominate or override a recipient.
  let route;

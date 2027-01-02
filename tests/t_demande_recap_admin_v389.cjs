@@ -28,7 +28,7 @@ const run=(o={},active=()=>true)=>{let mock=dbFactory(o);return api.adminRecap({
  let active=true;let m=dbFactory({},name=>{if(name==='clients')active=false});let x=await api.adminRecap({id:ID,ref:REF,db:m.db,active:()=>active,wait:async()=>{}});eq(x.kind,'stale');eq(m.log.length,1);
  r=await run({vehicules:(n,args)=>({data:n===1?Array.from({length:100},(_,i)=>vehicle(i+1)):[vehicle(101)]})});eq(r.result.vehicles.length,101);eq(r.log.filter(x=>x[0]==='vehicules').map(x=>x.at(-1)),[['range',0,99],['range',100,199]]);
  const dash=fs.readFileSync(__dirname+'/../dashboard.html','utf8'),index=fs.readFileSync(__dirname+'/../index.html','utf8'),source=fs.readFileSync(__dirname+'/../assets/request-deeplink-v362.js','utf8').trim();
- eq(dash.includes(source),true);eq(index.includes(source),true);eq(dash.includes("if(!ouvertureDirecteAdmin&&!ouvertureDirecteMission&&!ouvertureDirecteCompte)showPage("),true);
+ eq(dash.includes(source),true);eq(index.includes(source),true);eq(dash.includes("if(!ouvertureDirecteAdmin&&!ouvertureDirecteMission&&!ouvertureDirecteCompte&&!ouvertureDirecteFacture)showPage("),true);
  eq(dash.includes("showPage('admin-devis',{cibleDemandeAdmin:result.id})"),true);eq(dash.includes("await ouvrirFicheDemande(result.id,active,r.ref)"),true);
  const fn=dash.slice(dash.indexOf('async function ouvrirFicheDemande'),dash.indexOf('function _rendreFicheDemande'));
  eq(fn.includes("HCRequestDeepLink.adminRecap"),true);eq(fn.includes("sbFetch"),false);eq(fn.includes("Réessayer cette demande"),true);eq(dash.includes("if(_hcListeDemandesPartielle)majBadgeDemandes(true)"),true);

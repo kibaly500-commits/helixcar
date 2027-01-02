@@ -2366,6 +2366,21 @@ function permits(r,roles,active){return r?.valid===true&&Array.isArray(roles)&&r
 const api=Object.freeze({route,parse,permits});if(typeof module==='object'&&module.exports){module.exports=api;return;}if(!root.HCAccountMailDeepLink)root.HCAccountMailDeepLink=api;
 })(typeof window==='object'?window:globalThis);
 </script>
+<script src="assets/invoice-mail-deeplink.js"></script>
+<script data-hc-js-fallback="assets/invoice-mail-deeplink.js">/* Exact supplier invoice links. A UUID is a destination, never an authorization. */
+(function(root){'use strict';const UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;const roles=Object.freeze({admin:'facture_admin',partenaire:'facture_partenaire'});
+function route(role,id){if(!Object.hasOwn(roles,role)||typeof id!=='string'||!UUID.test(id))return{present:true,valid:false};const q=roles[role]+'='+encodeURIComponent(id.toLowerCase());return Object.freeze({present:true,valid:true,role,id:id.toLowerCase(),dashboard:'dashboard.html?'+q,login:'index.html?connexion=1&'+q,page:role==='admin'?'admin-facturation':'convoyeur-facturation'});}
+function parse(search,login=false){const p=new URLSearchParams(search||''),hits=Object.entries(roles).flatMap(([role,key])=>p.getAll(key).map(id=>({role,key,id})));if(!hits.length)return{present:false,valid:false};if(hits.length!==1)return{present:true,valid:false};const {role,key,id}=hits[0];if([...p.keys()].some(k=>k!==key&&!(login&&k==='connexion'))||login&&(p.getAll('connexion').length!==1||p.get('connexion')!=='1'))return {present:true,valid:false};return route(role,id);}
+async function resolve({route:r,db,roles:grants,active,partenaireId}){if(!r?.valid||!Array.isArray(grants)||!grants.includes(r.role)||!active())return{kind:'denied'};if(r.role==='partenaire'&&!UUID.test(partenaireId||''))return{kind:'denied'};try{
+ let q=db.from('factures_convoyeur').select('id,reference,convoyeur_id,mission_ids,montant_total,statut,date_generation,date_validation,date_paiement_prevue,date_paiement,correction_commentaire').eq('id',r.id);if(r.role==='partenaire')q=q.eq('convoyeur_id',partenaireId);
+ const res=await q.limit(2);if(!active())return{kind:'stale'};if(res.error)return {kind:['42501','PGRST301','PGRST302'].includes(String(res.error.code))||[401,403].includes(Number(res.status))?'denied':'technical'};
+ if(!Array.isArray(res.data))return{kind:'technical'};if(res.data.length!==1)return{kind:'denied'};const f=res.data[0];if(f.id!==r.id||!UUID.test(f.convoyeur_id||'')||r.role==='partenaire'&&f.convoyeur_id!==partenaireId)return{kind:'denied'};
+ if(!Array.isArray(f.mission_ids)||!f.mission_ids.length||new Set(f.mission_ids).size!==f.mission_ids.length||f.mission_ids.some(id=>!UUID.test(id))||typeof f.reference!=='string'||!f.reference||!Number.isFinite(Number(f.montant_total))||Number(f.montant_total)<0||!['en_attente','a_corriger','validee','payee'].includes(f.statut))return{kind:'technical'};
+ return{kind:'found',facture:f};
+}catch(e){return{kind:active()?'technical':'stale'};}}
+const out=Object.freeze({route,parse,resolve});if(typeof module==='object'&&module.exports){module.exports=out;return;}if(!root.HCInvoiceMailDeepLink)root.HCInvoiceMailDeepLink=out;
+})(typeof window==='object'?window:globalThis);
+</script>
 </head>
 <body>
 
@@ -2855,7 +2870,9 @@ const api=Object.freeze({route,parse,permits});if(typeof module==='object'&&modu
         </div>
       </div>
 <!-- ADMIN: Facturation -->
+      <style>.hc-facture-direct[hidden]{display:none!important}.page[data-hc-facture-cible="1"]> :not(.hc-facture-direct){display:none!important}</style>
       <div class="page" id="page-admin-facturation">
+        <section class="card hc-facture-direct" id="hc-facture-direct-admin" hidden><div class="card-header"><div><div class="card-title">Facture ouverte depuis un lien direct</div><div class="card-sub">Seule cette facture est affichée.</div></div><button type="button" class="btn btn-outline" onclick="showPage('admin-facturation')">Afficher toutes les factures</button></div><div id="hc-facture-direct-contenu-admin" role="status">Chargement…</div></section>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px">
           <div class="stat-card yellow"><div class="stat-label">Factures en attente</div><div class="stat-value" id="fc-admin-stat-attente">…</div><div class="stat-sub">À valider</div></div>
           <div class="stat-card blue"><div class="stat-label">Factures à payer</div><div class="stat-value" id="fc-admin-stat-a-payer">…</div><div class="stat-sub">Paiement sous 9 jours ouvrés</div></div>
@@ -3089,6 +3106,7 @@ const api=Object.freeze({route,parse,permits});if(typeof module==='object'&&modu
 
       <!-- CONVOYEUR: Facturation -->
       <div class="page" id="page-convoyeur-facturation">
+        <section class="card hc-facture-direct" id="hc-facture-direct-convoyeur" hidden><div class="card-header"><div><div class="card-title">Facture ouverte depuis un lien direct</div><div class="card-sub">Seule cette facture est affichée.</div></div><button type="button" class="btn btn-outline" onclick="showPage('convoyeur-facturation')">Afficher toutes les factures</button></div><div id="hc-facture-direct-contenu-convoyeur" role="status">Chargement…</div></section>
         <div class="alert alert-info" id="facturation-consignes" style="display:block;line-height:1.6">
           <div><strong>Facturez une mission ou plusieurs, au choix.</strong></div>
           <div>Les missions doivent être validées par HelixCar. Pour un convoyage, ajoutez aussi la lettre de voiture signée dans « Mes missions ».</div>
@@ -3726,6 +3744,8 @@ function _hcEcranAttente(titre, texte, avecLien) {
 // porte qu'un mot-clé : le site choisit lui-même la phrase affichée.
 // Remplaçable par les tests (aucune navigation réelle en file://).
 window._hcRetourVitrine = window._hcRetourVitrine || function (motif) {
+  const routeFacture=window.HCInvoiceMailDeepLink.parse(location.search||'');
+  if(!motif&&routeFacture.valid){try{location.replace(routeFacture.login);}catch(e){location.href=routeFacture.login;}return;}
   const routeCompte=window.HCAccountMailDeepLink.parse(location.search||'');
   if(!motif&&routeCompte.valid){try{location.replace(routeCompte.login);}catch(e){location.href=routeCompte.login;}return;}
   const routeMission=window.HCMissionMailDeepLink.parse(location.search||'');
@@ -3747,7 +3767,7 @@ async function finaliserSessionConvoyeur(email, alertEl, authUserId, signOutSiEc
   const generation=_hcAuthGeneration;
   if (signOutSiEchec === undefined) signOutSiEchec = true;
   let rows = null;
-  const lienCible=!!(destination?.cibleMission||destination?.cibleCompte);
+  const lienCible=!!(destination?.cibleMission||destination?.cibleCompte||destination?.cibleFacture);
   if(lienCible){
     if(!authUserId||!_sbAuthPret())return false;
     try{const r=await sbAuth.from('convoyeurs').select('*').eq('auth_user_id',authUserId).order('created_at',{ascending:false}).limit(1);if(r.error)return false;rows=r.data;}
@@ -3788,6 +3808,7 @@ async function finaliserSessionConvoyeur(email, alertEl, authUserId, signOutSiEc
     document.querySelectorAll('.page.active').forEach(p=>p.classList.remove('active'));
     const autres=(window._hcRolesAutorises||[]).filter(r=>r!=='partenaire').map(r=>({label: r==='admin'?'Accéder à mon espace admin':'Accéder à mon espace client',ouvrir:()=>_hcOuvrirEspace(r,email,authUserId)}));
     window.HCPortraitGate.ouvrir(conv,authUserId,async()=>{
+      if(destination?.cibleFacture&&destination.routeFacture?.valid&&window._dernierAuthUserTraite===authUserId&&generation===_hcAuthGeneration){await _hcOuvrirLienFactureMail(destination.routeFacture,email,authUserId);return currentRole==='convoyeur';}
       if(destination?.cibleCompte&&destination.routeCompte?.valid&&window._dernierAuthUserTraite===authUserId&&generation===_hcAuthGeneration){await _hcOuvrirLienCompteMail(destination.routeCompte,email,authUserId);return currentRole==='convoyeur';}
       if(destination?.cibleMission&&destination.routeMission?.valid&&window._dernierAuthUserTraite===authUserId&&generation===_hcAuthGeneration){await _hcOuvrirLienMissionMail(destination.routeMission,email,authUserId);return currentRole==='convoyeur';}
       const ok=await finaliserSessionConvoyeur(email,null,authUserId,false);
@@ -3805,7 +3826,7 @@ async function finaliserSessionConvoyeur(email, alertEl, authUserId, signOutSiEc
   initApp({
     role: 'convoyeur',
     name: (conv.prenom || '') + ' ' + (conv.nom || ''),
-    initials: (conv.prenom || '?')[0].toUpperCase(),cibleMission:destination?.cibleMission||null,cibleCompte:destination?.cibleCompte||null
+    initials: (conv.prenom || '?')[0].toUpperCase(),cibleMission:destination?.cibleMission||null,cibleCompte:destination?.cibleCompte||null,cibleFacture:destination?.cibleFacture||null
   });
   _appliquerCiviliteEspacePartenaire(conv);
   return true;
@@ -3954,7 +3975,7 @@ async function finaliserSessionClient(email, alertEl, authUserId, signOutSiEchec
   // réellement confirmée, identique à celle de la demande, et le secret
   // correspondant. Un échec ne bloque JAMAIS l'ouverture de l'espace.
   try {
-    if (!window.HCAccountMailDeepLink.parse(location.search||'').present && !window.HCMissionMailDeepLink.parse(location.search||'').present && !window.HCRequestDeepLink.parse(location.search||'').present && !window.HCStockageLotRoute.parse(location.search||'').present && typeof _hcReclamerDemandesEnAttente === 'function' && _sbAuthPret()) {
+    if (!window.HCInvoiceMailDeepLink.parse(location.search||'').present && !window.HCAccountMailDeepLink.parse(location.search||'').present && !window.HCMissionMailDeepLink.parse(location.search||'').present && !window.HCRequestDeepLink.parse(location.search||'').present && !window.HCStockageLotRoute.parse(location.search||'').present && typeof _hcReclamerDemandesEnAttente === 'function' && _sbAuthPret()) {
       await _hcReclamerDemandesEnAttente(sbAuth);
     }
   } catch (e) {
@@ -6552,7 +6573,7 @@ async function finaliserSessionAdmin(email, alertEl, authUserId, signOutSiEchec,
     role: 'admin',
     name: admin.email || email,
     initials: ((admin.email || email || '?')[0] || '?').toUpperCase(),
-    cibleDemandeAdmin: destination?.cibleDemandeAdmin || null,cibleMission:destination?.cibleMission||null
+    cibleDemandeAdmin: destination?.cibleDemandeAdmin || null,cibleMission:destination?.cibleMission||null,cibleFacture:destination?.cibleFacture||null
   });
   return true;
 }
@@ -6939,7 +6960,50 @@ async function _hcOuvrirLienCompteMail(r,email,authUserId){
   if(r.target==='renouvellement'){const previous=document.getElementById(r.section);if(previous)previous.hidden=true;}
   showPage(r.page);_hcCiblerRubriqueCompte(r,same);
 }
+var _hcFactureCible=null;
+function _hcQuitterFactureCible(){
+ _hcFactureCible=null;
+ for(const prefix of ['admin','convoyeur']){const page=document.getElementById('page-'+prefix+'-facturation'),card=document.getElementById('hc-facture-direct-'+prefix),host=document.getElementById('hc-facture-direct-contenu-'+prefix);if(page)page.removeAttribute('data-hc-facture-cible');if(card)card.hidden=true;if(host)host.replaceChildren();}
+}
+window.addEventListener('hc-session-fermee',_hcQuitterFactureCible);
+function _hcLienFactureIndisponible(r,technical){_hcEcranAttente(technical?'Cette facture est momentanément indisponible.':'Cette facture ne peut pas être ouverte avec ce compte.','Vérifiez votre accès ou réessayez.',true);const a=document.querySelector('#attente-lien a');if(a){a.onclick=null;a.href=technical&&r.valid?r.dashboard:'dashboard.html';a.textContent=technical?'Réessayer cette facture':'Accéder à mon espace';}}
+async function _hcRendreFactureCible(target){
+ const r=target.route,prefix=r.role==='admin'?'admin':'convoyeur',page=document.getElementById('page-'+prefix+'-facturation'),card=document.getElementById('hc-facture-direct-'+prefix),host=document.getElementById('hc-facture-direct-contenu-'+prefix),cycle=window.HCSync?.capture(),ticket=++target.revision;
+ const active=()=>_hcFactureCible===target&&target.revision===ticket&&target.guard()&&page?.classList.contains('active')&&(!cycle||window.HCSync.safe(cycle));if(!active()||!host||!card)return false;
+ page.setAttribute('data-hc-facture-cible','1');card.hidden=false;if(!cycle||!host.firstElementChild)host.textContent='Chargement de cette facture…';
+ const fail=technical=>{if(!active())return false;host.textContent=technical?'Cette facture est momentanément indisponible.':'Cette facture ne peut pas être ouverte avec ce compte.';if(technical){const a=document.createElement('button');a.type='button';a.className='btn btn-outline';a.textContent='Réessayer cette facture';a.onclick=()=>_hcRendreFactureCible(target);host.append(a);}return false;};
+ try{
+ const result=await window.HCInvoiceMailDeepLink.resolve({route:r,db:sbAuth,roles:[r.role],active,partenaireId:target.partenaireId});if(!active())return false;if(result.kind!=='found')return fail(result.kind==='technical');const f=result.facture;
+ let ligne='',headers=[];
+ if(r.role==='partenaire'){
+  ligne=_hcLigneFacturePartenaire(f);headers=['N° Facture','Missions','Total','Date','Statut'];
+ }else{
+  const fields=!factureEstRecette(f)&&f.statut==='validee'?'id,prenom,nom,rib_iban':'id,prenom,nom';
+  const p=await sbAuth.from('convoyeurs').select(fields).eq('id',f.convoyeur_id).limit(2);if(!active())return false;if(p.error||p.data?.length!==1||p.data[0].id!==f.convoyeur_id)return fail(true);const c=p.data[0];
+  const refs={};for(let i=0;i<f.mission_ids.length;i+=40){const ids=f.mission_ids.slice(i,i+40),read=await sbAuth.from('missions').select('id,reference_courte,reference').in('id',ids).limit(ids.length+1);if(!active())return false;if(read.error||!Array.isArray(read.data)||read.data.some(m=>!ids.includes(m.id)))return fail(true);read.data.forEach(m=>{refs[m.id]=referenceMission(m);});}
+  if(f.mission_ids.some(id=>!refs[id]))return fail(true);const convoyeurs={[c.id]:[c.prenom,c.nom].filter(Boolean).join(' ')};
+  const missionsTxt=facture=>(facture.mission_ids||[]).map(id=>'<button class="btn btn-sm btn-outline" data-suivi-mission="'+escapeHtml(id)+'">'+escapeHtml(refs[id])+'</button>').join(' ');
+  if(factureEstRecette(f)){ligne=_hcLigneFactureAdminRecette(f,convoyeurs,missionsTxt);headers=['N° TEST','Professionnel','Missions incluses','Total simulé','Date','Statut / action de recette'];}
+  else if(['en_attente','a_corriger'].includes(f.statut)){ligne=_hcLigneFactureAdminAttente(f,convoyeurs,missionsTxt);headers=['N° Facture','Professionnel','Missions incluses','Total','Date émission','Action'];}
+  else if(f.statut==='validee'){window._convoyeursActifsData=window._convoyeursActifsData||{};window._convoyeursActifsData[c.id]=Object.assign({},window._convoyeursActifsData[c.id]||{},c);ligne=_hcLigneFactureAdminValidee(f,convoyeurs,missionsTxt);headers=['N° Facture','Professionnel','Missions incluses','Total','Validée le','Paiement prévu','Action'];}
+  else{ligne=_hcLigneFactureAdminPayee(f,convoyeurs,missionsTxt);headers=['N° Facture','Professionnel','Missions incluses','Total','Payée le'];}
+ }
+ if(!active())return false;ligne=ligne.replace(/^<tr(?: id="facture-[a-f0-9-]+")?>/i,'<tr data-facture-cible="'+escapeHtml(f.id)+'">');host.innerHTML='<div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+escapeHtml(h)+'</th>').join('')+'</tr></thead><tbody>'+ligne+'</tbody></table></div>';return true;
+ }catch(e){return fail(true);}
+}
+async function _hcOuvrirLienFactureMail(r,email,authUserId){
+ const authGeneration=_hcAuthGeneration,active=()=>!!authUserId&&window._dernierAuthUserTraite===authUserId&&authGeneration===_hcAuthGeneration;
+ if(!active())return;if(!r.valid){_hcLienFactureIndisponible(r,false);return;}const lecture=await _hcLireRolesLienStockage(authUserId);if(!active()||lecture.kind==='stale')return;
+ if(lecture.kind==='technical'){window._hcRolesAutorises=[];_hcLienFactureIndisponible(r,true);return;}const roles=lecture.kind==='roles'?lecture.roles:[];window._hcRolesAutorises=roles;if(!roles.includes(r.role)){_hcLienFactureIndisponible(r,false);return;}
+ let ouvert;try{ouvert=await _hcOuvrirEspace(r.role,email,authUserId,{cibleFacture:r.id,routeFacture:r});}catch(e){if(active())_hcLienFactureIndisponible(r,true);return;}if(!active())return;
+ if(r.role==='partenaire'&&currentRole==='convoyeur-portrait'&&ouvert!==false)return;
+ const expected=r.role==='admin'?'admin':'convoyeur',conv=window._currentConvoyeur,guard=()=>active()&&currentRole===expected&&(expected==='admin'?window._currentAdmin?.auth_user_id===authUserId:window._currentConvoyeur===conv&&conv?.auth_user_id===authUserId);
+ if(ouvert===false||!guard()){_hcLienFactureIndisponible(r,true);return;}
+ _hcRendreSelecteurRoles(email,authUserId);_hcQuitterFactureCible();const target={route:r,guard,partenaireId:r.role==='partenaire'?conv.id:null,revision:0};_hcFactureCible=target;showPage(r.page,{cibleFacture:r.id});await _hcRendreFactureCible(target);
+}
 async function finaliserSessionParUid(email, authUserId) {
+  const routeFacture=window.HCInvoiceMailDeepLink.parse(location.search||'');
+  if(routeFacture.present){await _hcOuvrirLienFactureMail(routeFacture,email,authUserId);return;}
   const routeCompte=window.HCAccountMailDeepLink.parse(location.search||'');
   if(routeCompte.present){await _hcOuvrirLienCompteMail(routeCompte,email,authUserId);return;}
   const routeMission=window.HCMissionMailDeepLink.parse(location.search||'');
@@ -7079,7 +7143,8 @@ function initApp(user) {
   const ouvertureDirecteAdmin=user.role==='admin'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(user.cibleDemandeAdmin||'');
   const ouvertureDirecteMission=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(user.cibleMission||'');
   const ouvertureDirecteCompte=['fidelite','parrainage','renouvellement'].includes(user.cibleCompte);
-  if(!ouvertureDirecteAdmin&&!ouvertureDirecteMission&&!ouvertureDirecteCompte)showPage(contratPartenaire?'convoyeur-profil':destinationAvenantMail?'client-devis':destinationParrainage?'client-fidelite':user.role==='convoyeur'&&new URLSearchParams(location.search).get('mes_missions')==='1'?'convoyeur-missions':user.role + '-dashboard');
+  const ouvertureDirecteFacture=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(user.cibleFacture||'');
+  if(!ouvertureDirecteAdmin&&!ouvertureDirecteMission&&!ouvertureDirecteCompte&&!ouvertureDirecteFacture)showPage(contratPartenaire?'convoyeur-profil':destinationAvenantMail?'client-devis':destinationParrainage?'client-fidelite':user.role==='convoyeur'&&new URLSearchParams(location.search).get('mes_missions')==='1'?'convoyeur-missions':user.role + '-dashboard');
   if(contratPartenaire){const zone=document.getElementById('page-convoyeur-profil');const section=document.getElementById('hc-contract-partner-convoyeur-profil')||window.HCContractDeepLink.notice(zone,'Mon contrat partenaire');window.HCContractDeepLink.focus(section);}
 
   // Surveillance des nouvelles demandes de devis (admin uniquement)
@@ -7377,7 +7442,8 @@ function showPage(id, options) {
   if (id === 'convoyeur-missions' && !options.cibleMissionPartenaire) { _hcQuitterMissionPartenaireCible();loadMissionsConvoyeur(); }
   else if(id!=='convoyeur-missions'&&_hcMissionPartenaireCible)_hcQuitterMissionPartenaireCible();
   if (id === 'convoyeur-historique') { loadHistoriqueConvoyeur(); }
-  if (id === 'convoyeur-facturation') { loadFacturationConvoyeur(); }
+  if(_hcFactureCible&&(!options.cibleFacture||id!==_hcFactureCible.route.page))_hcQuitterFactureCible();
+  if (id === 'convoyeur-facturation' && !options.cibleFacture) { loadFacturationConvoyeur(); }
   if (id === 'client-dashboard') { const owner=window._dernierAuthUserTraite,targetId=options.cibleDemande;const job=loadDemandesClient();if(typeof targetId==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(targetId))void Promise.resolve(job).then(()=>{if(!owner||window._dernierAuthUserTraite!==owner||currentRole!=='client'||!document.getElementById('page-client-dashboard')?.classList.contains('active'))return;const zone=document.getElementById('client-demandes-liste'),target=zone&&Array.from(zone.querySelectorAll('article[data-demande]')).find(el=>el.dataset.demande===targetId);if(!target)return;const group=target.closest('details.hc-demandes-accordeon');if(group)group.open=true;const details=target.querySelector('.hc-demande-details');if(details)details.open=true;target.scrollIntoView({block:'center',behavior:'smooth'});});loadFideliteCarte(); loadMissionsResumeClient(); }
   if (id === 'admin-recompenses') { loadRecompensesAdmin(); }
   if (id === 'client-fidelite') { loadFideliteClient(); }
@@ -7394,7 +7460,7 @@ function showPage(id, options) {
   if (id === 'admin-opportunites') { loadOpportunitesAdmin(); }
   if (id === 'admin-planning' && window.HCPlanning) { window.HCPlanning.load(); }
   if (id === 'convoyeur-opportunites') { loadOpportunitesPartenaire(); }
-  if (id === 'admin-facturation') { loadFacturationAdmin(); }
+  if (id === 'admin-facturation' && !options.cibleFacture) { loadFacturationAdmin(); }
   if (id === 'admin-devis') {
     if(currentRole==='admin'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(options.cibleDemandeAdmin||'')){
       _hcListeDemandesPartielle=true;_demandesDevisListe=[];_devisParClient={};_hcAfficherEtatDemandesPartiel();
@@ -12120,7 +12186,49 @@ function remunerationFacturable(m) {
 }
 
 // --- Côté convoyeur ---
+function _hcLigneFacturePartenaire(f){
+        const missionsTxt = (f.mission_ids || []).length + ' mission(s)';
+        const dateTxt = f.date_generation ? new Date(f.date_generation).toLocaleDateString('fr-FR') : '—';
+        const badge = factureStatutAffichage(f);
+        return '<tr><td><strong>' + escapeHtml(f.reference) + '</strong></td><td>' + missionsTxt + '</td>'
+          + '<td style="color:var(--green);font-weight:700">' + f.montant_total + ' €</td>'
+          + '<td>' + dateTxt + '</td><td>' + badge + (f.correction_commentaire?'<p>'+escapeHtml(f.correction_commentaire)+'</p>':'')+(f.statut==='a_corriger'?'<button class="btn btn-outline" data-facture-resubmit="'+f.id+'">Soumettre à nouveau</button>':'') + '</td></tr>';
+}
+function _hcLigneFactureAdminRecette(f,convoyeurs,missionsTxt){
+        const dateTxt=f.date_generation?new Date(f.date_generation).toLocaleDateString('fr-FR'):'—';
+        const actions=f.statut==='en_attente'?'<button class="btn btn-sm btn-primary" '+actionHtml('accepterFactureConvoyeur',[f.id,true])+'>Valider le test</button> <button class="btn btn-sm btn-outline" data-facture-correction="'+escapeHtml(f.id)+'">À corriger</button>':'';
+        return '<tr id="facture-'+escapeHtml(f.id)+'"><td><strong style="font-family:monospace">'+escapeHtml(f.reference)+'</strong></td><td>'+escapeHtml(convoyeurs[f.convoyeur_id]||'—')+'</td><td>'+missionsTxt(f)+'</td><td>'+escapeHtml(String(f.montant_total))+' €</td><td>'+dateTxt+'</td><td>'+factureStatutAffichage(f)+(f.correction_commentaire?'<p>'+escapeHtml(f.correction_commentaire)+'</p>':'')+actions+'</td></tr>';
+      }
+function _hcLigneFactureAdminAttente(f,convoyeurs,missionsTxt){
+          const dateTxt = f.date_generation ? new Date(f.date_generation).toLocaleDateString('fr-FR') : '—';
+          return '<tr id="facture-'+f.id+'"><td><strong style="font-family:monospace">' + escapeHtml(f.reference) + '</strong></td>'
+            + '<td>' + escapeHtml(convoyeurs[f.convoyeur_id] || '—') + '</td>'
+            + '<td>' + missionsTxt(f) + '</td>'
+            + '<td style="font-weight:700;color:var(--green)">' + f.montant_total + ' €</td>'
+            + '<td>' + dateTxt + '</td>'
+            + '<td>'+(f.statut==='a_corriger'?'<span class="badge badge-pending">Correction demandée</span><p>'+escapeHtml(f.correction_commentaire||'')+'</p>':'<button class="btn btn-sm btn-primary" '+actionHtml('accepterFactureConvoyeur',[f.id])+'>Valider</button> <button class="btn btn-sm btn-outline" data-facture-correction="'+f.id+'">À corriger</button>')+'</td></tr>';
+        }
+function _hcLigneFactureAdminValidee(f,convoyeurs,missionsTxt){
+          const dateValTxt = f.date_validation ? new Date(f.date_validation).toLocaleDateString('fr-FR') : '—';
+          const datePaieTxt = f.date_paiement_prevue ? new Date(f.date_paiement_prevue).toLocaleDateString('fr-FR') : '—';
+          return '<tr id="facture-'+f.id+'"><td><strong style="font-family:monospace">' + escapeHtml(f.reference) + '</strong></td>'
+            + '<td>' + escapeHtml(convoyeurs[f.convoyeur_id] || '—') + '</td>'
+            + '<td>' + missionsTxt(f) + '</td>'
+            + '<td style="font-weight:700;color:var(--green)">' + f.montant_total + ' €</td>'
+            + '<td>' + dateValTxt + '</td>'
+            + '<td>' + datePaieTxt + '</td>'
+            + '<td>'+_lienRibAdmin((window._convoyeursActifsData||{})[f.convoyeur_id])+' <button class="btn btn-sm btn-dark" ' + actionHtml('marquerFacturePayee', [f.id]) + '>💸 Marquer payée</button></td></tr>';
+        }
+function _hcLigneFactureAdminPayee(f,convoyeurs,missionsTxt){
+          const datePaieTxt = f.date_paiement ? new Date(f.date_paiement).toLocaleDateString('fr-FR') : '—';
+          return '<tr id="facture-'+f.id+'"><td><strong style="font-family:monospace">' + escapeHtml(f.reference) + '</strong></td>'
+            + '<td>' + escapeHtml(convoyeurs[f.convoyeur_id] || '—') + '</td>'
+            + '<td>' + missionsTxt(f) + '</td>'
+            + '<td style="font-weight:700;color:var(--green)">' + f.montant_total + ' €</td>'
+            + '<td>' + datePaieTxt + '</td></tr>';
+        }
 function loadFacturationConvoyeur() {
+  if(_hcFactureCible?.route.role==='partenaire')return _hcRendreFactureCible(_hcFactureCible);
   var _hcSyncTasks = [];
 
   var _hcSyncCycle = window.HCSync && window.HCSync.capture();
@@ -12205,14 +12313,7 @@ function loadFacturationConvoyeur() {
     if (factures.length === 0) {
       histEl.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#888;padding:14px">Aucune facture générée pour le moment</td></tr>';
     } else {
-      histEl.innerHTML = factures.map(function(f) {
-        const missionsTxt = (f.mission_ids || []).length + ' mission(s)';
-        const dateTxt = f.date_generation ? new Date(f.date_generation).toLocaleDateString('fr-FR') : '—';
-        const badge = factureStatutAffichage(f);
-        return '<tr><td><strong>' + escapeHtml(f.reference) + '</strong></td><td>' + missionsTxt + '</td>'
-          + '<td style="color:var(--green);font-weight:700">' + f.montant_total + ' €</td>'
-          + '<td>' + dateTxt + '</td><td>' + badge + (f.correction_commentaire?'<p>'+escapeHtml(f.correction_commentaire)+'</p>':'')+(f.statut==='a_corriger'?'<button class="btn btn-outline" data-facture-resubmit="'+f.id+'">Soumettre à nouveau</button>':'') + '</td></tr>';
-      }).join('');
+      histEl.innerHTML = factures.map(_hcLigneFacturePartenaire).join('');
     }
   }).catch(function(e) {
  if (_hcSyncCycle) return;
@@ -12280,6 +12381,7 @@ function genererFactureConvoyeur() {
 
 // --- Côté admin ---
 function loadFacturationAdmin() {
+  if(_hcFactureCible?.route.role==='admin')return _hcRendreFactureCible(_hcFactureCible);
   var _hcSyncTasks = [];
 
   var _hcSyncCycle = window.HCSync && window.HCSync.capture();
@@ -12315,11 +12417,7 @@ function loadFacturationAdmin() {
     const recetteCard=document.getElementById('fc-admin-recette-card'),recetteEl=document.getElementById('fc-admin-recette');
     if(recetteCard&&recetteEl){
       recetteCard.style.display=facturesRecette.length?'':'none';
-      recetteEl.innerHTML=facturesRecette.map(function(f){
-        const dateTxt=f.date_generation?new Date(f.date_generation).toLocaleDateString('fr-FR'):'—';
-        const actions=f.statut==='en_attente'?'<button class="btn btn-sm btn-primary" '+actionHtml('accepterFactureConvoyeur',[f.id,true])+'>Valider le test</button> <button class="btn btn-sm btn-outline" data-facture-correction="'+escapeHtml(f.id)+'">À corriger</button>':'';
-        return '<tr id="facture-'+escapeHtml(f.id)+'"><td><strong style="font-family:monospace">'+escapeHtml(f.reference)+'</strong></td><td>'+escapeHtml(convoyeurs[f.convoyeur_id]||'—')+'</td><td>'+missionsTxt(f)+'</td><td>'+escapeHtml(String(f.montant_total))+' €</td><td>'+dateTxt+'</td><td>'+factureStatutAffichage(f)+(f.correction_commentaire?'<p>'+escapeHtml(f.correction_commentaire)+'</p>':'')+actions+'</td></tr>';
-      }).join('');
+      recetteEl.innerHTML=facturesRecette.map(f=>_hcLigneFactureAdminRecette(f,convoyeurs,missionsTxt)).join('');
     }
 
     document.getElementById('fc-admin-stat-attente').textContent = enAttente.length;
@@ -12332,40 +12430,15 @@ function loadFacturationAdmin() {
 
     attenteEl.innerHTML = enAttente.length === 0
       ? '<tr><td colspan="6" style="text-align:center;color:#888;padding:14px">Aucune facture en attente</td></tr>'
-      : enAttente.map(function(f) {
-          const dateTxt = f.date_generation ? new Date(f.date_generation).toLocaleDateString('fr-FR') : '—';
-          return '<tr id="facture-'+f.id+'"><td><strong style="font-family:monospace">' + escapeHtml(f.reference) + '</strong></td>'
-            + '<td>' + escapeHtml(convoyeurs[f.convoyeur_id] || '—') + '</td>'
-            + '<td>' + missionsTxt(f) + '</td>'
-            + '<td style="font-weight:700;color:var(--green)">' + f.montant_total + ' €</td>'
-            + '<td>' + dateTxt + '</td>'
-            + '<td>'+(f.statut==='a_corriger'?'<span class="badge badge-pending">Correction demandée</span><p>'+escapeHtml(f.correction_commentaire||'')+'</p>':'<button class="btn btn-sm btn-primary" '+actionHtml('accepterFactureConvoyeur',[f.id])+'>Valider</button> <button class="btn btn-sm btn-outline" data-facture-correction="'+f.id+'">À corriger</button>')+'</td></tr>';
-        }).join('');
+      : enAttente.map(f=>_hcLigneFactureAdminAttente(f,convoyeurs,missionsTxt)).join('');
 
     aPayerEl.innerHTML = validees.length === 0
       ? '<tr><td colspan="7" style="text-align:center;color:#888;padding:14px">Aucune facture à payer</td></tr>'
-      : validees.map(function(f) {
-          const dateValTxt = f.date_validation ? new Date(f.date_validation).toLocaleDateString('fr-FR') : '—';
-          const datePaieTxt = f.date_paiement_prevue ? new Date(f.date_paiement_prevue).toLocaleDateString('fr-FR') : '—';
-          return '<tr id="facture-'+f.id+'"><td><strong style="font-family:monospace">' + escapeHtml(f.reference) + '</strong></td>'
-            + '<td>' + escapeHtml(convoyeurs[f.convoyeur_id] || '—') + '</td>'
-            + '<td>' + missionsTxt(f) + '</td>'
-            + '<td style="font-weight:700;color:var(--green)">' + f.montant_total + ' €</td>'
-            + '<td>' + dateValTxt + '</td>'
-            + '<td>' + datePaieTxt + '</td>'
-            + '<td>'+_lienRibAdmin((window._convoyeursActifsData||{})[f.convoyeur_id])+' <button class="btn btn-sm btn-dark" ' + actionHtml('marquerFacturePayee', [f.id]) + '>💸 Marquer payée</button></td></tr>';
-        }).join('');
+      : validees.map(f=>_hcLigneFactureAdminValidee(f,convoyeurs,missionsTxt)).join('');
 
     payeesEl.innerHTML = payees.length === 0
       ? '<tr><td colspan="5" style="text-align:center;color:#888;padding:14px">Aucune facture payée pour le moment</td></tr>'
-      : payees.map(function(f) {
-          const datePaieTxt = f.date_paiement ? new Date(f.date_paiement).toLocaleDateString('fr-FR') : '—';
-          return '<tr id="facture-'+f.id+'"><td><strong style="font-family:monospace">' + escapeHtml(f.reference) + '</strong></td>'
-            + '<td>' + escapeHtml(convoyeurs[f.convoyeur_id] || '—') + '</td>'
-            + '<td>' + missionsTxt(f) + '</td>'
-            + '<td style="font-weight:700;color:var(--green)">' + f.montant_total + ' €</td>'
-            + '<td>' + datePaieTxt + '</td></tr>';
-        }).join('');
+      : payees.map(f=>_hcLigneFactureAdminPayee(f,convoyeurs,missionsTxt)).join('');
   }).catch(function(e) {
  if (_hcSyncCycle) return;
 
