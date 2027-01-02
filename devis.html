@@ -624,8 +624,10 @@ if (!window.HCContractDeepLink) {
   var qaSuccess = qaStockage228 || qaStockage206 || qaStockage199 || qaDocs183 || qaDocs181 || qaDocs179 || qaDocs || qaInfo || !token && !!devisId && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && new URLSearchParams(window.location.search).get('hc_qa_success') === '1';
 
   // New exact QA path, independent of all legacy test endpoints. No embedded identity.
-  var qaInitialRequested=!token&&!!devisId&&window.location.hostname==='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'&&new URLSearchParams(location.search).get('hc_qa_stockage_initial')==='1';
-  var qaInitialMode=qaInitialRequested&&!qaAttempt&&!qaSuccess&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(devisId);
+  var qaInitialBaseRequested=!token&&!!devisId&&window.location.hostname==='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'&&new URLSearchParams(location.search).get('hc_qa_stockage_initial')==='1';
+  var qaReferralRequested=!token&&!!devisId&&window.location.hostname==='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'&&new URLSearchParams(location.search).get('hc_qa_stockage_parrainage')==='1';
+  var qaInitialRequested=qaInitialBaseRequested||qaReferralRequested;
+  var qaInitialMode=qaInitialRequested&&!(qaInitialBaseRequested&&qaReferralRequested)&&!qaAttempt&&!qaSuccess&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(devisId);
   var qaInitialCapable=false, qaInitialAttempted=false, qaInitialRes='';
 
   async function lireCapaciteInitialeV316(g,chargement,devis){
@@ -633,7 +635,7 @@ if (!window.HCContractDeepLink) {
     try{
       var session=await sessionPourDevis(g);
       if(!session||!generationValide(g)||chargement!==numeroChargement||!authDevis?.rpc)return false;
-      var r=await authDevis.rpc('hc_paiement_stockage_initial_capacite_v316',{p_devis_id:devisId});
+      var r=await authDevis.rpc(qaReferralRequested?'hc_paiement_stockage_parrainage_capacite_v358':'hc_paiement_stockage_initial_capacite_v316',{p_devis_id:devisId});
       return !r.error&&r.data===true&&generationValide(g)&&chargement===numeroChargement&&utilisateurSession(session)===compteDevis;
     }catch(_){return false;}
   }
@@ -647,7 +649,7 @@ if (!window.HCContractDeepLink) {
     try{
       const session=await sessionPourDevis(g);
       if(!session||!generationValide(g))throw Error('SESSION');
-      const response=await fetch(SUPABASE_URL+'/functions/v1/helixcar-paiement-stockage-initial-qa-v316',{
+      const response=await fetch(SUPABASE_URL+'/functions/v1/'+(qaReferralRequested?'helixcar-paiement-stockage-parrainage-qa-v358':'helixcar-paiement-stockage-initial-qa-v316'),{
         method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_KEY},
         body:JSON.stringify({devis_id:devisId,scenario:'success'}),signal:controller.signal});
       const result=await response.json();
