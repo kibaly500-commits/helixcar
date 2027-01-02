@@ -18445,7 +18445,33 @@ async function client(demandes,zone,devis=[],devisIndisponibles=false){
  }
  }catch(_){if(active())zone.querySelectorAll('[data-hc-stockage-lot]').forEach(x=>x.remove());}
 }
-async function admin(d,zone){if(currentRole!=='admin'||d?.type_service!=='stockage')return;const t=epoch,uid=actor();try{const rows=await rpc('liste',{p_client_id:d.id});if(valid(t,uid,'admin',zone)&&Array.isArray(rows)&&rows.length)await mount(zone,d.id,'admin',rows,t,uid);}catch(_){}}
+async function admin(d,zone){
+ if(currentRole!=='admin'||d?.type_service!=='stockage')return;const t=epoch,uid=actor(),generation=_ficheDemandeGeneration;
+ const active=()=>valid(t,uid,'admin',zone)&&_ficheDemandeGeneration===generation&&String(_ficheDemandeActive)===String(d.id);
+ try{
+  const rows=await rpc('liste',{p_client_id:d.id});
+  if(!active()||!Array.isArray(rows))return;
+  if(rows.length){zone.querySelector('[data-hc-lot-open-v332]')?.remove();await mount(zone,d.id,'admin',rows,t,uid);return;}
+  const cap=await sbAuth.rpc('hc_stockage_lot_extension_open_cap_v332',{p_client:d.id});
+  if(!active())return;
+  const previous=zone.querySelector('[data-hc-lot-open-v332]');
+  if(cap.error||cap.data!==true){previous?.remove();return;}
+  if(previous)return;
+  const panel=el('section');panel.dataset.hcLotOpenV332='';panel.className='card';
+  const info=el('p');info.setAttribute('role','status');
+  const b=btn('Ouvrir la recette de prolongation',async()=>{
+   if(!active()||b.disabled)return;b.disabled=true;
+   try{
+    const reply=await sbAuth.rpc('hc_stockage_lot_extension_open_v332',{p_client:d.id});
+    if(!active())return;
+    if(reply.error||reply.data?.ok!==true||reply.data?.code!=='RECETTE_OUVERTE'){info.textContent='Recette non ouverte. Vérifiez le dossier.';b.disabled=false;return;}
+    panel.remove();await admin(d,zone);
+   }catch(_){if(active()){info.textContent='Recette non ouverte. Réessayez après vérification.';b.disabled=false;}}
+  });
+  panel.append(el('h3','Recette de prolongation individuelle'),el('p','Un véhicule fictif uniquement. Les autres véhicules restent inchangés. Aucun débit ni courriel à cette étape.'),b,info);
+  zone.append(panel);
+ }catch(_){}
+}
 async function inbox(){
  if(currentRole!=='admin')return;const t=epoch,i=++inboxVersion,uid=actor(),home=document.getElementById('page-admin-dashboard');if(!home)return;
  try{const rows=await rpc('boite_admin');if(i!==inboxVersion||!valid(t,uid,'admin',home)||!Array.isArray(rows))return;
@@ -18455,7 +18481,7 @@ async function inbox(){
  }catch(_){}
 }
 root.HCStockageLot={client,admin,inbox:async()=>{await inbox();void root.HCStockageLotExtension?.inbox();}};
-root.addEventListener('hc-session-fermee',()=>{epoch++;inboxVersion++;focus=null;mailFocus=null;document.querySelectorAll('[data-hc-stockage-lot],[data-hc-lot-mail-notice],[data-hc-lot-payment-notice],#hc-stockage-lot-inbox').forEach(e=>e.remove());});
+root.addEventListener('hc-session-fermee',()=>{epoch++;inboxVersion++;focus=null;mailFocus=null;document.querySelectorAll('[data-hc-lot-open-v332],[data-hc-stockage-lot],[data-hc-lot-mail-notice],[data-hc-lot-payment-notice],#hc-stockage-lot-inbox').forEach(e=>e.remove());});
 })(window);
 
 </script>
