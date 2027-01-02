@@ -106,7 +106,7 @@
       else if(b.dataset.hcpDay){s.day=b.dataset.hcpDay;}
       else if(b.dataset.hcpOpen){
         const x=s.rows.find(v=>v.m.id===b.dataset.hcpOpen);if(!x)return;
-        if(role==='client'){if(passage(x.m)){const dossier=x.m.id.split(':')[1];if(!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(dossier))return;showPage('client-dashboard');const zone=document.getElementById('client-demandes-liste'),actor=owner('client');if(zone){const seek=()=>{if(currentRole!=='client'||owner('client')!==actor||!document.getElementById('page-client-dashboard')?.classList.contains('active'))return true;const target=Array.from(zone.querySelectorAll('article[data-demande]')).find(el=>el.dataset.demande===dossier);if(!target)return false;const group=target.closest('details');if(group)group.open=true;const details=target.querySelector('.hc-demande-details');if(details)details.open=true;target.scrollIntoView({block:'center',behavior:'smooth'});return true;};if(!seek()){const watch=new MutationObserver(()=>{if(seek())watch.disconnect();});watch.observe(zone,{childList:true,subtree:true});setTimeout(()=>watch.disconnect(),5000);}}return;}ouvrirRecapMissionClient(x.m.id);return;}
+        if(role==='client'){if(passage(x.m)){const dossier=x.m.id.split(':')[1];if(!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(dossier))return;showPage('client-dashboard',{cibleDemande:dossier});return;}ouvrirRecapMissionClient(x.m.id);return;}
         selectionMissionsPartenaire(x.etat.rubrique);showPage('convoyeur-missions');await chargerMissionsAttribuees();
         if(currentRole!=='convoyeur'||owner(role)!==s.owner)return;
         const card=[...document.querySelectorAll('#conv-missions-table [data-mission-partenaire]')].find(v=>v.dataset.missionPartenaire===x.m.id);
