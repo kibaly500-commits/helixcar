@@ -24398,8 +24398,22 @@ const body=()=>dialog?.querySelector('[data-body]');
 async function read(row,t){const x=await rpc('lire',{p_client:row.client_id,p_event:row.evenement,p_admin:t.role==='admin'});if(!safe(t)||x?.code!=='OK'||key(x)!==key(row))return null;(t.role==='admin'?adminData:clientData).set(key(row),x);return x;}
 function result(row){const div=E('div','✓ Code vérifié pour ce passage. La confirmation des clés reste distincte.');div.className='hcrs-proof';return div;}
 function common(row){return {p_client:row.client_id,p_event:row.evenement};}
+function createHistory(row,t){
+ const wrap=E('details');wrap.className='hc-tier-card hc-history-v371';
+ const summary=E('summary','Historique des autorisations');summary.style.cursor='pointer';summary.style.fontWeight='600';wrap.append(summary);
+ const content=E('div');content.setAttribute('role','status');wrap.append(content);
+ let loaded=false;
+ wrap.addEventListener('toggle',async()=>{if(!wrap.open||loaded||!safe(t))return;loaded=true;content.textContent='Chargement…';
+  try{const response=await sbAuth.rpc('hc_passage_stockage_historique_v371',{p_client:row.client_id,p_event:row.evenement});
+   if(!safe(t)||!wrap.isConnected)return;if(response.error||response.data?.code!=='OK'||!Array.isArray(response.data.historique)){content.textContent='Historique indisponible pour ce rendez-vous.';loaded=false;return;}
+   content.replaceChildren();if(!response.data.historique.length){content.append(E('p','Aucune personne autorisée enregistrée.'));return;}
+   for(const entry of response.data.historique){const item=E('div');item.style.cssText='padding:10px 0;border-bottom:1px solid #d5e4f2';item.append(E('strong',entry.nom||'Personne autorisée'),E('p','Autorisation enregistrée · '+fmt(entry.enregistre_le)));if(entry.annule_le)item.append(E('p','Autorisation annulée · '+fmt(entry.annule_le)));content.append(item);}
+  }catch{if(safe(t)&&wrap.isConnected){content.textContent='Historique temporairement indisponible.';loaded=false;}}
+ });
+ return wrap;
+}
 function renderClient(row,t,ownerConfirmed=false){
- clearSecret();const b=body();if(!b)return;b.replaceChildren();if(row.etat==='VERIFIE'){b.append(result(row));return;}if(row.etat==='A_REVALIDER'){b.append(E('p','Le rendez-vous a changé après vérification. HelixCar doit contrôler le passage avant toute nouvelle confirmation.'));return;}
+ clearSecret();const b=body();if(!b)return;b.replaceChildren();if(row.etat==='VERIFIE'){b.append(result(row),createHistory(row,t));return;}if(row.etat==='A_REVALIDER'){b.append(E('p','Le rendez-vous a changé après vérification. HelixCar doit contrôler le passage avant toute nouvelle confirmation.'));return;}
  const tier=!!row.nom_tiers,ownerSelected=!tier&&(ownerConfirmed||row.beneficiaire==='titulaire');
  b.innerHTML='<p class="hcrs-note hc-passage-short">Code disponible 30 min avant, jusqu’à 2 h après le rendez-vous.</p><h3>Qui '+(row.phase==='reception'?'dépose':'récupère')+' ce véhicule ?</h3>'+
  '<fieldset class="hc-tier-card hc-person-choice-v370" aria-label="Personne présente" style="border:1px solid #d5e4f2;margin:0 0 12px;padding:10px 12px;display:grid;gap:8px;min-width:0"><style>.hcpv348-dialog .hc-person-choice-v370 label{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;flex-direction:row!important;min-height:44px;margin:0!important;padding:8px 10px;border:1px solid #d8e3ee;border-radius:9px;font-size:1rem;text-align:left!important;white-space:normal!important;cursor:pointer;background:var(--card-bg,#fff)}.hcpv348-dialog .hc-person-choice-v370 label:has(input:checked){border-color:#315e8b;background:#eaf3fb}.hcpv348-dialog .hc-person-choice-v370 label input[type=radio]{appearance:auto!important;width:18px!important;height:18px!important;min-width:18px!important;flex:0 0 18px!important;margin:0!important;padding:0!important;accent-color:#245581}.hcpv348-dialog .hc-person-choice-v370 label span{flex:1;min-width:0;line-height:1.35}.hc-mode-sombre .hcpv348-dialog .hc-person-choice-v370 label{background:#263c54;color:#e3edf8;border-color:#425f80}.hc-mode-sombre .hcpv348-dialog .hc-person-choice-v370 label:has(input:checked){background:#314b65}</style>'+
@@ -24407,7 +24421,7 @@ function renderClient(row,t,ownerConfirmed=false){
  '<label><input type="radio" name="passage-personne" value="tiers" '+(tier?'checked':'')+'><span>Une personne autorisée</span></label></fieldset>'+
  (tier?'<div class="hc-tier-card"><small>Personne autorisée</small><strong>'+esc(row.nom_tiers)+'</strong><button type="button" class="btn btn-outline" data-modifier>Modifier</button></div>':'')+
  '<form data-mandat hidden><label>Prénom et nom de la personne<input name="nom" maxlength="150" required placeholder="Ex. Camille Martin"></label><label class="hcrs-check"><input name="atteste" type="checkbox" required> J’autorise cette personne pour ce véhicule et ce rendez-vous.</label><button class="btn btn-primary" type="submit">Enregistrer</button><button class="btn btn-outline" type="button" data-annuler-saisie>Retour</button></form><form data-generate '+(tier||ownerSelected?'':'hidden')+'><button type="submit" class="btn btn-primary">Afficher mon code</button></form>';
- const editBtn=b.querySelector('[data-modifier]'),mandateForm=b.querySelector('[data-mandat]'),genForm=b.querySelector('[data-generate]'),ownRadio=b.querySelector('[value="titulaire"]'),tierRadio=b.querySelector('[value="tiers"]');
+ b.append(createHistory(row,t));const editBtn=b.querySelector('[data-modifier]'),mandateForm=b.querySelector('[data-mandat]'),genForm=b.querySelector('[data-generate]'),ownRadio=b.querySelector('[value="titulaire"]'),tierRadio=b.querySelector('[value="tiers"]');
  let chosen=tier?'tiers':ownerSelected?'titulaire':'';
  function edit(){if(busy||!safe(t))return;mandateForm.hidden=false;genForm.hidden=true;mandateForm.elements.nom.value=row.nom_tiers||'';mandateForm.elements.nom.focus();}
  if(editBtn)editBtn.onclick=edit;
@@ -24511,7 +24525,16 @@ function clientActionForEvent(eventId){
  const x=matches[0];
  return '<button type="button" class="btn btn-outline" data-hc-passage-client-v348="'+esc(key(x))+'">'+esc(x.etat==='VERIFIE'?'Voir la confirmation':x.phase==='reception'?'Code de dépôt et autorisation':'Code de récupération et autorisation')+'</button>';
 }
-root.HCPassageStockageCodeV348={loadAdmin:()=>load('admin'),loadClient:()=>load('client'),hasAdmin:r=>role()==='admin'&&mapOwner.admin===uid()&&adminData.has(key(r)),mountEdlStep,clientActionForEvent,adminButton:r=>role()==='admin'&&mapOwner.admin===uid()&&!(r.clientPassage&&root.HCEdlStockage?.canOpen?.(r))?adminButton(r,adminData):'',clientPanel:()=>role()==='client'&&mapOwner.client===uid()?clientPanel([...clientData.values()]):'',openAdmin:r=>mapOwner.admin===uid()?open('admin',adminData.get(key(r))):null,openClient:k=>mapOwner.client===uid()?open('client',clientData.get(k)):null};
+function clientHistoryAction(eventId){
+ if(role()!=='client'||!uid()||typeof eventId!=='string'||!/^client:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}:(principal|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}):(avant_stockage|apres_stockage)$/.test(eventId))return '';
+ return '<button type="button" class="btn btn-outline" data-hc-passage-history-v371="'+esc(eventId)+'">Historique des autorisations</button>';
+}
+function openHistory(eventId,vehicle){
+ if(!clientHistoryAction(eventId))return;const parts=eventId.split(':');
+ const row={client_id:parts[1],evenement:eventId,phase:parts[3]==='avant_stockage'?'reception':'restitution',identite_vehicule:{modele:vehicle?.modele||'',plaque:vehicle?.plaque||''}};
+ const t=begin(row);const subtitle=dialog.querySelector('.hcrs-head p');if(subtitle)subtitle.textContent=title(row)+(vehicle?.date?' · '+vehicle.date:'');const w=createHistory(row,t);body().replaceChildren(w);w.open=true;
+}
+root.HCPassageStockageCodeV348={clientHistoryAction,openHistory,loadAdmin:()=>load('admin'),loadClient:()=>load('client'),hasAdmin:r=>role()==='admin'&&mapOwner.admin===uid()&&adminData.has(key(r)),mountEdlStep,clientActionForEvent,adminButton:r=>role()==='admin'&&mapOwner.admin===uid()&&!(r.clientPassage&&root.HCEdlStockage?.canOpen?.(r))?adminButton(r,adminData):'',clientPanel:()=>role()==='client'&&mapOwner.client===uid()?clientPanel([...clientData.values()]):'',openAdmin:r=>mapOwner.admin===uid()?open('admin',adminData.get(key(r))):null,openClient:k=>mapOwner.client===uid()?open('client',clientData.get(k)):null};
 root.addEventListener('hc-session-fermee',()=>{close();adminData.clear();clientData.clear();mapOwner={admin:null,client:null};});root.addEventListener('pagehide',()=>{close();adminData.clear();clientData.clear();mapOwner={admin:null,client:null};});
 })(typeof window==='object'?window:globalThis);
 </script>
