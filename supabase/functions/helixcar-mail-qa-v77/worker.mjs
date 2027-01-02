@@ -32,7 +32,7 @@ export function renderClientDocumentsQA(d){
 export function renderClientRequestQA(d){
  if(!d||!/^HC-\d{4}-\d{4,8}$/.test(d.reference??'')||!/^CLI-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(d.numero_client??'')||typeof d.prenom!=='string'||!d.prenom.trim()||d.prenom.length>60||/[\r\n]/.test(d.prenom))throw Error('UNVERIFIED_CLIENT_REQUEST_SOURCE');
  const host='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app';
- const r=renderMail('request_client',{prenom:d.prenom,ref:d.reference,details:{'Référence':d.reference,'Numéro client':d.numero_client},actionUrl:'https://'+host+'/index.html?connexion=1',allowedHosts:[host],clientRequest:true,test:true,preview:true});
+ const r=renderMail('request_client',{prenom:d.prenom,ref:d.reference,details:{'Référence':d.reference,'Numéro client':d.numero_client},actionUrl:'https://'+host+'/index.html?connexion=1&demande_client='+encodeURIComponent(d.reference),allowedHosts:[host],clientRequest:true,test:true,preview:true});
  if(r.attachments||!r.html.includes('Aperçu de recette'))throw Error('UNSAFE_RENDER');
  return Object.freeze({from:FROM,to:[QA],subject:'[TEST HELIXCAR] '+r.subject,html:r.html});
 }
@@ -40,7 +40,7 @@ export function renderClientRequestQA(d){
 export function renderAdminRequestQA(d,metier){
  if(!d||!/^HC-\d{4}-\d{4,8}$/.test(d.reference??'')||typeof d.prenom!=='string'||!d.prenom.trim()||d.prenom.length>60||/[\r\n]/.test(d.prenom)||!Object.hasOwn(serviceLabels,metier)||metier==='recette')throw Error('UNVERIFIED_ADMIN_REQUEST_SOURCE');
  const host='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app';
- const r=renderMail('request_admin',{prenom:'',ref:d.reference,details:{'Référence':d.reference,'Prestation':serviceLabels[metier],'Client':d.prenom+' (recette)'},actionUrl:'https://'+host+'/dashboard.html',allowedHosts:[host],test:true,preview:true});
+ const r=renderMail('request_admin',{prenom:'',ref:d.reference,details:{'Référence':d.reference,'Prestation':serviceLabels[metier],'Client':d.prenom+' (recette)'},actionUrl:'https://'+host+'/index.html?connexion=1&demande_admin='+encodeURIComponent(d.reference),allowedHosts:[host],test:true,preview:true});
  if(r.attachments||!r.html.includes('Aperçu de recette'))throw Error('UNSAFE_RENDER');
  return Object.freeze({from:FROM,to:[QA],subject:'[TEST HELIXCAR] '+r.subject,html:r.html});
 }

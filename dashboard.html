@@ -2256,7 +2256,45 @@ body.scroll-verrouille { overflow: hidden; }
  #client-demandes-liste .hc-demandes-grille[data-plusieurs="true"] .hc-demande-summary>.detail-val{grid-column:2;grid-row:1;align-self:start;min-width:0;padding:0;border:0;line-height:1.5}
 }
 </style>
-<style id="hc-info-priorite-v377">#client-demandes-liste .hc-info-prioritaire-v377{flex-direction:column;align-items:flex-start!important;justify-content:flex-start!important;text-align:left!important;gap:6px;}</style></head>
+<style id="hc-info-priorite-v377">#client-demandes-liste .hc-info-prioritaire-v377{flex-direction:column;align-items:flex-start!important;justify-content:flex-start!important;text-align:left!important;gap:6px;}</style><script src="assets/request-deeplink-v362.js"></script>
+<script data-hc-js-fallback="assets/request-deeplink-v362.js">/* Liens des confirmations de demande : une référence opaque, un rôle explicite. */
+(function(root){
+'use strict';
+const REF=/^HC-\d{4}-\d{4,8}$/;
+const UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const FIELDS=Object.freeze({client:'demande_client',admin:'demande_admin'});
+function route(role,ref){
+ if(!Object.hasOwn(FIELDS,role)||typeof ref!=='string'||!REF.test(ref))return {present:true,valid:false};
+ const query=FIELDS[role]+'='+encodeURIComponent(ref);
+ return Object.freeze({present:true,valid:true,role,ref,dashboard:'dashboard.html?'+query,login:'index.html?connexion=1&'+query});
+}
+function parse(search,login=false){
+ const p=new URLSearchParams(search||''),client=p.getAll(FIELDS.client),admin=p.getAll(FIELDS.admin);
+ if(!client.length&&!admin.length)return {present:false,valid:false};
+ const role=client.length===1&&!admin.length?'client':admin.length===1&&!client.length?'admin':null;
+ const invalid={present:true,valid:false};
+ if(!role||[...p.keys()].some(k=>k!==FIELDS[role]&&!(login&&k==='connexion')))return invalid;
+ if(login&&(p.getAll('connexion').length!==1||p.get('connexion')!=='1'))return invalid;
+ return route(role,p.get(FIELDS[role]));
+}
+async function resolve({route:r,db,roles,active}){
+ if(!r?.valid||!Array.isArray(roles)||!roles.includes(r.role)||!active())return {kind:'denied'};
+ try{
+  const table=r.role==='client'?'v_mes_demandes':'clients';
+  const reply=await db.from(table).select('id,numero_client').eq('numero_client',r.ref).limit(2);
+  if(!active())return {kind:'stale'};
+  if(reply.error)return {kind:['42501','PGRST301','PGRST302'].includes(String(reply.error.code))||[401,403].includes(Number(reply.status))?'denied':'technical'};
+  if(!Array.isArray(reply.data))return {kind:'technical'};
+  if(reply.data.length!==1||reply.data[0]?.numero_client!==r.ref||!UUID.test(String(reply.data[0]?.id||'')))return {kind:'denied'};
+  return {kind:'found',id:reply.data[0].id};
+ }catch(_){return {kind:active()?'technical':'stale'};}
+}
+const api=Object.freeze({parse,route,resolve});
+if(typeof module==='object'&&module.exports){module.exports=api;return;}
+if(!root.HCRequestDeepLink)root.HCRequestDeepLink=api;
+})(typeof window==='object'?window:globalThis);
+</script>
+</head>
 <body>
 
 <!-- MOBILE BOTTOM NAV -->
@@ -3611,6 +3649,8 @@ function _hcEcranAttente(titre, texte, avecLien) {
 // porte qu'un mot-clé : le site choisit lui-même la phrase affichée.
 // Remplaçable par les tests (aucune navigation réelle en file://).
 window._hcRetourVitrine = window._hcRetourVitrine || function (motif) {
+  const routeDemande=window.HCRequestDeepLink.parse(location.search||'');
+  if(!motif&&routeDemande.valid){try{location.replace(routeDemande.login);}catch(e){location.href=routeDemande.login;}return;}
   const routeLot=window.HCStockageLotRoute.parse(location.search||'');
   if(!motif&&routeLot.valid){try{location.replace(routeLot.login);}catch(e){location.href=routeLot.login;}return;}
   const contrat=window.HCContractDeepLink.current('dashboard');
@@ -3823,7 +3863,7 @@ async function finaliserSessionClient(email, alertEl, authUserId, signOutSiEchec
   // réellement confirmée, identique à celle de la demande, et le secret
   // correspondant. Un échec ne bloque JAMAIS l'ouverture de l'espace.
   try {
-    if (!window.HCStockageLotRoute.parse(location.search||'').present && typeof _hcReclamerDemandesEnAttente === 'function' && _sbAuthPret()) {
+    if (!window.HCRequestDeepLink.parse(location.search||'').present && !window.HCStockageLotRoute.parse(location.search||'').present && typeof _hcReclamerDemandesEnAttente === 'function' && _sbAuthPret()) {
       await _hcReclamerDemandesEnAttente(sbAuth);
     }
   } catch (e) {
@@ -6366,6 +6406,7 @@ async function loadInfosClient() {
 // une session Supabase valide SANS ligne admins active n'ouvre PAS
 // le Dashboard admin (Objectif 5 de la demande).
 async function finaliserSessionAdmin(email, alertEl, authUserId, signOutSiEchec) {
+  const authGeneration = _hcAuthGeneration;
   if (signOutSiEchec === undefined) signOutSiEchec = true;
   if (!authUserId) return false;
 
@@ -6413,6 +6454,7 @@ async function finaliserSessionAdmin(email, alertEl, authUserId, signOutSiEchec)
     return false;
   }
 
+  if(authGeneration!==_hcAuthGeneration)return false;
   window._currentAdmin = admin;
   currentRole = 'admin';
   initApp({
@@ -6707,7 +6749,33 @@ function _hcLienProlongationLotIndisponible(route,technical){
   const a=document.querySelector('#attente-lien a');if(!a)return;
   a.onclick=null;a.href=technical&&route.valid?route.dashboard:'dashboard.html';a.textContent=technical?'Réessayer cette prolongation':'Accéder à mon espace';
 }
+function _hcLienDemandeIndisponible(r,technical){
+  _hcEcranAttente(technical?'Cette demande est momentanément indisponible.':'Cette demande ne peut pas être ouverte avec ce compte.',technical?'Réessayez ce lien dans quelques instants.':'Vérifiez votre compte ou accédez à votre espace.',true);
+  const a=document.querySelector('#attente-lien a');if(a){a.onclick=null;a.href=technical&&r.valid?r.dashboard:'dashboard.html';a.textContent=technical?'Réessayer cette demande':'Accéder à mon espace';}
+}
+async function _hcOuvrirLienDemande(r,email,authUserId){
+  // Pas de création de compte, de rattachement automatique ou d'accès basé sur l'e-mail.
+  const generation=_hcAuthGeneration;
+  const active=()=>!!authUserId&&window._dernierAuthUserTraite===authUserId&&generation===_hcAuthGeneration;
+  if(!active())return;
+  if(!r.valid){_hcLienDemandeIndisponible(r,false);return;}
+  const lecture=await _hcLireRolesLienStockage(authUserId);
+  if(!active()||lecture.kind==='stale')return;
+  if(lecture.kind==='technical'){window._hcRolesAutorises=[];_hcLienDemandeIndisponible(r,true);return;}
+  const roles=lecture.kind==='roles'?lecture.roles:[];window._hcRolesAutorises=roles;
+  const result=await window.HCRequestDeepLink.resolve({route:r,db:sbAuth,roles,active});
+  if(!active()||result.kind==='stale')return;
+  if(result.kind!=='found'){_hcLienDemandeIndisponible(r,result.kind==='technical');return;}
+  const ouvert=await _hcOuvrirEspace(r.role,email,authUserId);
+  if(!active())return;
+  if(ouvert===false||currentRole!==r.role){_hcLienDemandeIndisponible(r,true);return;}
+  _hcRendreSelecteurRoles(email,authUserId);
+  if(r.role==='client')showPage('client-dashboard',{cibleDemande:result.id});
+  else{showPage('admin-devis');if(active()&&currentRole==='admin')await ouvrirFicheDemande(result.id,active);}
+}
 async function finaliserSessionParUid(email, authUserId) {
+  const routeDemande=window.HCRequestDeepLink.parse(location.search||'');
+  if(routeDemande.present){await _hcOuvrirLienDemande(routeDemande,email,authUserId);return;}
   const routeLot=window.HCStockageLotRoute.parse(location.search||'');
   if(routeLot.present){
     if(!routeLot.valid){_hcLienProlongationLotIndisponible(routeLot,false);return;}
@@ -7547,6 +7615,7 @@ function _hcSessionFermee() {
   window.HCAuthSession.adminIdle(sbAuth,false,function(){});
   window.dispatchEvent(new Event('hc-session-fermee'));
   ++_hcAuthGeneration; ++_hcInfosGeneration; ++_demandesClientGeneration;
+  if(window.HCRequestDeepLink.parse(location.search||'').present){const modal=document.getElementById('modal-fiche-demande'),corps=document.getElementById('fiche-demande-corps');if(modal?.classList.contains('open'))closeModal('fiche-demande');if(corps)corps.replaceChildren();}
   _hcDemandesLecture = null;
   window._currentClient = null; window._currentAdmin = null; window._currentConvoyeur = null;
   window._dernierAuthUserTraite = null; window._hcRolesAutorises = []; window._hcRoleActif = null;
@@ -7624,6 +7693,7 @@ if (sbAuth) {
         if (window.HCSync) window.HCSync.request(0);
         return;
       }
+      if(window.HCRequestDeepLink.parse(location.search||'').present){const modal=document.getElementById('modal-fiche-demande'),corps=document.getElementById('fiche-demande-corps');if(modal?.classList.contains('open'))closeModal('fiche-demande');if(corps)corps.replaceChildren();}
       _hcDemandesLecture = null;
       _hcInfosGeneration++;
       window._dernierAuthUserTraite = cleUser;
@@ -13507,7 +13577,8 @@ function _afficherJournalEnvois() {
 }
 
 var _ficheDemandeActive = null, _ficheDemandeGeneration = 0;
-async function ouvrirFicheDemande(clientId) {
+async function ouvrirFicheDemande(clientId, routeActive=null) {
+  if(typeof routeActive==='function'&&(!routeActive()||currentRole!=='admin'))return;
   var generation = ++_ficheDemandeGeneration;
   _ficheDemandeActive = clientId;
   var corps = document.getElementById('fiche-demande-corps');
@@ -13521,7 +13592,7 @@ async function ouvrirFicheDemande(clientId) {
       sbFetchToutePage('vehicules?dossier_id=eq.' + encodeURIComponent(clientId) + '&order=position.asc'),
       chargerInfosDemandeAdmin(clientId)
     ]);
-    if (generation !== _ficheDemandeGeneration) return;
+    if (generation !== _ficheDemandeGeneration || (typeof routeActive==='function'&&(!routeActive()||currentRole!=='admin'))) return;
     if (!donnees[0] || !donnees[0][0]) throw new Error('Demande introuvable.');
     // Copie réservée à la fiche écrite : les sources des devis/PDF restent inchangées.
     var c = Object.assign({}, donnees[0][0], { _vehicules: donnees[1] || [] });
@@ -13534,7 +13605,7 @@ async function ouvrirFicheDemande(clientId) {
     var complements = c._informationsValidees.filter(function(l){return !/^vehicule_/.test(l.cle);});
     if (corps && complements.length) corps.insertAdjacentHTML('beforeend', _blocFiche('Compléments validés', complements.map(function(l){return _ligneFiche(l.libelle || l.cle, l.valeur);}).join('')));
   } catch(e) {
-    if (generation !== _ficheDemandeGeneration) return;
+    if (generation !== _ficheDemandeGeneration || (typeof routeActive==='function'&&(!routeActive()||currentRole!=='admin'))) return;
     if (corps) corps.textContent = 'Le récapitulatif est momentanément indisponible. Fermez puis rouvrez cette demande.';
   }
 }

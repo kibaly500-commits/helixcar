@@ -18,4 +18,4 @@ s=construct(async(p,f,o,n)=>n===1?{error:fail}:{error:conflict},async()=>s.reads
 s=construct(async()=>({error:{statusCode:403}}));await assert.rejects(s.t('avant',a),/Face avant/);pass++;check(s.calls.length===1&&s.reads.length===0,'no retry permission denial');
 let safe=true;s=construct(async()=>{safe=false;return{data:{}}},undefined,()=>safe);await assert.rejects(s.t('avant',a),/interrompu/);pass++;check(s.calls.length===1,'session guard');
 s=construct(async()=>({data:{}}));let png=new Blob(['sig'],{type:'image/png'});check((await s.t('signature',png)).endsWith('.png'),'signature format');check((await s.t('avant',a)).endsWith('.jpg'),'jpeg format');
-console.log(pass+' PASS');})().catch(e=>{console.error(e);process.exit(1)});
+console.log(pass+' PASS / 0 FAIL');})().catch(e=>{console.error(e);process.exit(1)});
