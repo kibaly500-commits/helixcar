@@ -2256,7 +2256,7 @@ body.scroll-verrouille { overflow: hidden; }
  #client-demandes-liste .hc-demandes-grille[data-plusieurs="true"] .hc-demande-summary>.detail-val{grid-column:2;grid-row:1;align-self:start;min-width:0;padding:0;border:0;line-height:1.5}
 }
 </style>
-</head>
+<style id="hc-info-priorite-v377">#client-demandes-liste .hc-info-prioritaire-v377{flex-direction:column;align-items:flex-start!important;justify-content:flex-start!important;text-align:left!important;gap:6px;}</style></head>
 <body>
 
 <!-- MOBILE BOTTOM NAV -->
@@ -2800,7 +2800,7 @@ body.scroll-verrouille { overflow: hidden; }
            « À pourvoir » et « Pourvue / clôturée » (décision C03). -->
       <div class="page" id="page-admin-planning">
         <div id="hc-retards-planning" aria-live="polite"></div>
-        <div class="card"><h2>Réceptions et remises de clés</h2><p>Point HelixCar · 12 rue de l’Université, 93160 Noisy-le-Grand (repère : ALDI)</p><p>Uniquement les véhicules à réceptionner ou à remettre par vous au point HelixCar. Vous fixez les horaires après votre vérification du trafic. Repère : 45 minutes de battement. Confirmez la réception ou la remise des clés au moment où elle a lieu.</p></div>
+        <div class="card"><h2>Réceptions et remises de clés</h2><p>Point HelixCar · 12 rue de l’Université, 93160 Noisy-le-Grand</p><p>Uniquement les véhicules à réceptionner ou à remettre par vous au point HelixCar. Vous fixez les horaires après votre vérification du trafic. Repère : 45 minutes de battement. Confirmez la réception ou la remise des clés au moment où elle a lieu.</p></div>
         <div class="hc-planning-toolbar"><label>Date<input type="date" id="hc-planning-day"></label><label>Afficher<select id="hc-planning-state"><option value="actifs">À venir</option><option value="archives">Archives</option></select></label><label>Rendez-vous<select id="hc-planning-kind"><option value="">Tous</option value="avant_stockage">À réceptionner</option><option value="apres_stockage">À remettre</option></select></label><button class="btn btn-outline" type="button" id="hc-planning-refresh">Actualiser le planning</button></div>
         <div id="hc-planning-list" aria-live="polite"></div>
       </div>
@@ -4596,6 +4596,7 @@ function _badgesSuiviDemandeClient(dv, lignes, erreurInfos, erreurDevis) {
   else if (lignes.some(l=>l.statut==='transmise')) badges.push({type:'informations',texte:'Informations en vérification',couleur:'bleu'});
   else if (lignes.length && lignes.every(l=>['validee','fournie'].includes(l.statut))) badges.push({type:'informations',texte:lignes.some(l=>l.statut==='validee')?'Informations validées':'Informations renseignées',couleur:'vert'});
   else badges.push({type:'informations',texte:lignes.length?'Informations : suivi indisponible':'Aucune information complémentaire demandée',couleur:'neutre'});
+  if(badges[0]?.texte==='Demande reçue'&&badges[1]?.couleur==='vert')badges.reverse();
   return badges;
 }
 var _demandesClientGeneration = 0;
@@ -4738,16 +4739,16 @@ erreurInfos=true;}
         : depotClient ? 'Pour déposer votre véhicule. HelixCar assure la livraison après stockage.'
         : 'Pour récupérer votre véhicule après stockage. HelixCar assure son acheminement.';
       const pointRemise= !stockagesClotures.has(String(d.id)) && !devisIndisponibles && _aStockage(d) && (depotClient || recuperationClient) && dv && dv.statut==='accepte' && paiement==='paye'
-        ? '<p class="hc-demande-message" data-point-remise><strong>Point de remise HelixCar</strong><br>'+deplacementClient+'<br>12 rue de l’Université, 93160 Noisy-le-Grand (repère : ALDI)</p>' : '';
+        ? '<p class="hc-demande-message" data-point-remise><strong>Point de remise HelixCar</strong><br>'+deplacementClient+'<br>12 rue de l’Université, 93160 Noisy-le-Grand</p>' : '';
       const etatDevis=_etatDevisClient(dv);
       let bouton='';
       if(p.action==='completer')bouton='<button class="btn btn-sm btn-primary" '+actionHtml('ouvrirCompletionDemande',[d.id])+'>Compléter mes informations — obligatoire</button>';
       if(p.action==='devis')bouton='<a class="btn btn-sm hc-btn-devis" href="'+lienDevis+'">Voir mon devis →</a>';
       const montant=p.action==='devis' && dv.prix!=null && dv.prix!=='' && Number.isFinite(Number(dv.prix)) ? '<p class="hc-demande-montant">'+escapeHtml(Number(dv.prix).toLocaleString('fr-FR',{style:'currency',currency:'EUR'}))+'</p>' : '';
       const complement=p.action==='devis' && !erreurInfos && lignes.some(_estRestante) ? '<p class="hc-demande-complement"><button class="btn btn-sm btn-outline" '+actionHtml('ouvrirCompletionDemande',[d.id])+'>Compléter mes informations — obligatoire</button></p>' : '';
-      const badges=_badgesSuiviDemandeClient(dv,lignes,erreurInfos,devisIndisponibles).map(function(b){return '<span class="hc-info-etat hc-info-'+b.couleur+'" data-suivi="'+b.type+'">'+escapeHtml(b.texte)+'</span>';}).join('');
+      const badgeItems=_badgesSuiviDemandeClient(dv,lignes,erreurInfos,devisIndisponibles), infoPremier=badgeItems[0]?.type==='informations'&&badgeItems[1]?.texte==='Demande reçue';const badges=badgeItems.map(function(b){return '<span class="hc-info-etat hc-info-'+b.couleur+'" data-suivi="'+b.type+'">'+escapeHtml(b.texte)+'</span>';}).join('');
       return '<article class="hc-demande-card" data-demande="'+escapeHtml(d.id)+'" data-etat-demande="'+escapeHtml(p.groupe)+'" data-paiement="'+paiement+'" data-devis-lu="'+(p.groupe==='devis' && !!dv?.consulte_le)+'"><div class="hc-demande-summary"><span class="detail-label">'+escapeHtml(d.numero_client||'—')+'</span>'+(d.created_at?'<time class="hc-demande-date" datetime="'+escapeHtml(d.created_at)+'">'+escapeHtml(_dvDateHeure(d.created_at))+'</time>':'')+'<span class="detail-val">'+escapeHtml(_libelleServiceClient(d.type_service))+'</span></div>'
-        +'<div class="hc-completion-note" data-completion-note>'+badges+'</div><p class="hc-demande-message">'+escapeHtml(['planifiee','en-cours','verification-prestation','cloture'].includes(p.groupe)?p.texte+'. '+p.message:p.message)+'</p>'+montant+bouton+complement+pointRemise
+        +'<div class="hc-completion-note'+(infoPremier?' hc-info-prioritaire-v377':'')+'" data-completion-note>'+badges+'</div><p class="hc-demande-message">'+escapeHtml(['planifiee','en-cours','verification-prestation','cloture'].includes(p.groupe)?p.texte+'. '+p.message:p.message)+'</p>'+montant+bouton+complement+pointRemise
         +'<div class="hc-demande-doc-actions"><button type="button" class="btn btn-sm btn-outline" data-client-doc-count data-suivi-docs="" data-suivi-client="'+escapeHtml(d.id)+'">Ajouter un document</button></div>'
         +'<details class="hc-demande-details"><summary>Voir les détails et documents</summary><div class="hc-demande-meta"><span>Paiement</span><span>'+escapeHtml(devisIndisponibles?'À vérifier':paiement==='paye'?'Effectué':dv && dv.statut==='accepte'?'À effectuer':'Aucun paiement effectué')+'</span></div>'
         +(etatDevis && paiement!=='paye'?'<p class="hc-demande-message" data-etat-devis>'+escapeHtml(etatDevis.texte)+'</p>':'')
@@ -19271,7 +19272,7 @@ async function _actualiserNouveautesDemandes(){
 
 }
 </script>
-<script src="assets/planning-personnel.js?v=376"></script>
+<script src="assets/planning-personnel.js?v=377"></script>
 <!-- Fallback exact du module planning personnel si le réseau n'a pas chargé l'asset. -->
 <script>
 if(!window.HCPlanningPersonnel){
