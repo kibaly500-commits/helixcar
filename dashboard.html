@@ -2208,6 +2208,7 @@ body.scroll-verrouille { overflow: hidden; }
 @media(max-width:600px){#page-client-dashboard .hc-demande-card > [data-hc-stockage-rdv-initial]{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px!important;}#page-client-dashboard .hc-demande-card:has(>[data-hc-stockage-rdv-initial]) > .hc-demande-doc-actions button{width:100%;}}
 </style>
 <style>.hc-restitution-estimation-v345{margin:12px 0;padding:12px 14px;border:1px solid #d5e0eb;border-left:3px solid #23548f;border-radius:10px;background:#f5f8fc;color:#19395c}.hc-restitution-estimation-v345 strong{display:block;font-weight:700}.hc-restitution-estimation-v345 p{margin:6px 0;font-weight:650}.hc-restitution-estimation-v345 small{display:block;color:#566578;line-height:1.45}</style>
+<style>#hc-stockage-lot-inbox{display:grid;gap:14px}#hc-stockage-lot-inbox h3{margin:0;color:#19395c}#hc-stockage-lot-inbox>div{display:grid;gap:8px;align-items:start;min-width:0}#hc-stockage-lot-inbox>div+div{border-top:1px solid #d5e0eb;padding-top:14px}#hc-stockage-lot-inbox>div>p{margin:0;line-height:1.45}#hc-stockage-lot-inbox>div>strong{color:#19395c}#hc-stockage-lot-inbox .btn-primary{background:#23548f;color:#fff;justify-self:start;min-height:40px;padding:8px 14px}#hc-stockage-lot-inbox .btn-primary:hover{background:#19395c}#hc-stockage-lot-inbox .hc-restitution-estimation-v345{margin:0}</style>
 </head>
 <body>
 
@@ -13359,7 +13360,7 @@ function _blocDevisHtml(c) {
     html += '<div id="devis-succes-envoi" class="hc-note hc-note--succes" role="status"></div>';
     html += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
       '<button class="btn btn-sm btn-secondary" ' + actionHtml('previsualiserDevis', [c.id]) + '>Voir le devis</button>' +
-      '<button class="btn btn-sm btn-secondary" ' + actionHtml('modifierPrixDevis', [c.id]) + '>Modifier le prix</button>' +
+      ((d.statut==='accepte'||d.paiement_statut==='paye')?'':'<button class="btn btn-sm btn-secondary" ' + actionHtml('modifierPrixDevis', [c.id]) + '>Modifier le prix</button>') +
       ((d.statut === 'accepte' || d.statut === 'refuse') ? '' :
         '<button class="btn btn-sm btn-primary" id="btn-envoyer-devis" ' + actionHtml('envoyerDevis', [c.id]) + '>' +
           (d.statut === 'envoye' ? 'Renvoyer au client' : 'Envoyer au client') + '</button>') +
@@ -18776,7 +18777,7 @@ async function inbox(){
  if(currentRole!=='admin')return;const t=epoch,i=++inboxVersion,uid=actor(),home=document.getElementById('page-admin-dashboard');if(!home)return;
  try{const rows=await rpc('boite_admin');if(i!==inboxVersion||!valid(t,uid,'admin',home)||!Array.isArray(rows))return;
  let card=document.getElementById('hc-stockage-lot-inbox');if(!rows.length){card?.remove();return;}if(!card){card=el('section');card.id='hc-stockage-lot-inbox';card.className='card';home.prepend(card);}
- card.replaceChildren(el('h3',rows.length+' restitution(s) anticipée(s) de véhicules en lot'));
+ card.replaceChildren(el('h3',rows.length===1?'1 demande de restitution anticipée':rows.length+' demandes de restitution anticipée'));
  for(const r of rows){const row=el('div');const x=r.estimation;row.append(el('strong',r.reference+' · '+label(r)),el('p','Date souhaitée : '+moment(r.date_souhaitee,r.heure_souhaitee)));if(x?.ok===true&&x.action_financiere===false&&x.vehicule===r.vehicule&&Number.isSafeInteger(x.maximum_centimes)&&x.maximum_centimes>=0&&Number.isInteger(x.jours_entiers)){const summary=el('p','Régularisation estimée : jusqu’à '+(x.maximum_centimes/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+' · '+x.jours_entiers+' journée'+(x.jours_entiers===1?'':'s')+' entière'+(x.jours_entiers===1?'':'s')+' potentiellement libérée'+(x.jours_entiers===1?'':'s'));summary.className='hc-restitution-estimation-v345';row.append(summary);}row.append(btn('Examiner ce véhicule',()=>{if(!valid(t,uid,'admin',home))return;focus=r.vehicule;ouvrirFicheDemande(r.client_id);}));card.append(row);}
  }catch(_){}
 }
