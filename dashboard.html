@@ -4537,6 +4537,18 @@ async function _hcLireModesPaiement(nom,ids) {
 }
 const _hcDemandesReadJobs = new WeakMap();
 const HC_DEMANDES_READ_TIMEOUT_MS = 14000;
+// V342 recovery only for the already-bound fictitious request; no blind retry.
+const _hcAutoStockageRepriseV342=new Set();
+async function _hcReprendreStockageAutoV342(owner){
+ if(location.hostname!=='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'||owner!=='76f98d6f-ac1a-4781-b8af-9972a319c8df'||_hcAutoStockageRepriseV342.has(owner))return;
+ _hcAutoStockageRepriseV342.add(owner);
+ try{
+  const k=await sbAuth.rpc('hc_tarif_stockage_auto_pending_v342');
+  if(k.error||typeof k.data!=='string'||!/^[a-f0-9-]{36}$/i.test(k.data)||window._dernierAuthUserTraite!==owner||currentRole!=='client')return;
+  const r=await sbAuth.functions.invoke('helixcar-devis-stockage-tarif-qa-v342',{body:{action:'auto_stockage',client_id:k.data}});
+  if(!r.error&&r.data?.ok===true&&window._dernierAuthUserTraite===owner&&currentRole==='client')void loadDemandesClient();
+ }catch(e){console.warn('Reprise devis automatique non confirmée.');}
+}
 async function loadDemandesClient() {
   const _hcSyncCycle = window.HCSync && window.HCSync.capture();
   const zone = document.getElementById('client-demandes-liste');
@@ -4544,6 +4556,7 @@ async function loadDemandesClient() {
   const owner = window._dernierAuthUserTraite;
   const sameOwner = () => !!owner && window._dernierAuthUserTraite === owner && window._currentClient?.authUserId === owner && currentRole === 'client';
   if (!sameOwner()) return;
+  if(!_hcSyncCycle)void _hcReprendreStockageAutoV342(owner);
   // Une actualisation périodique ne doit pas annuler un premier chargement encore actif.
   const activeJob = _hcDemandesReadJobs.get(zone);
   if (_hcSyncCycle && activeJob?.owner===owner) return;
