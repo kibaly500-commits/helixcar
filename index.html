@@ -12145,7 +12145,7 @@ function _hcActiverModeIntegre() {
 function _hcPrevenirEspaceClient() {
   if (!_hcModeIntegre()) return;
   try {
-    window.parent.postMessage({ type: _hcCompteAdmin ? 'hc-admin-demande-enregistree' : 'hc-demande-enregistree' }, window.location.origin);
+    window.parent.postMessage({ type: _hcCompteAdmin ? 'hc-admin-demande-enregistree' : 'hc-demande-enregistree', stockage_auto_id: _hcCompteAdmin ? null : (window._hcAutoStockageDemandeV342 || null) }, window.location.origin);
   } catch (e) {}
 }
 
@@ -20482,6 +20482,8 @@ async function _submitClientFormInterne() {
       // été enregistré serait un mensonge de plus.
       var _retourSrv = r.retour;
       var _numeroReel = _retourSrv.numero_client;
+      // V342: exact server-confirmed request; the authenticated parent can start a scoped auto quote.
+      window._hcAutoStockageDemandeV342 = (!_hcCompteAdmin && _retourSrv.rattachee===true && _retourSrv.mail_recette_serveur===true && (type_service_val==='stockage') && payload.stockage_acheminement==='depot_client' && payload.stockage_sortie==='recuperation_client') ? _retourSrv.id : null;
       var _numeroCompte = await _hcLireNumeroClientInscription(utilisateur, cleReclamation, _compteEtat);
       // Le serveur seul atteste le rattachement au compte.
       var _rattachee = _retourSrv.rattachee === true;
