@@ -95,19 +95,21 @@ async function load(){
  if(!panel().hasChildNodes())panel().textContent='Chargement du planning…';
  try{
   if(_hcNavigationRole!=='admin')return;
+  const optionalReads=Promise.allSettled([
+    window.HCRetards&&window.HCRetards.loadAdmin(),
+    window.HCStockageProlongation&&window.HCStockageProlongation.planningLoad()
+  ]);
   const [response,permissionReads]=await Promise.all([
     snapshotWithRetry(current),
     Promise.all([
-      window.HCRetards&&window.HCRetards.loadAdmin(),
       window.HCEdlStockage&&window.HCEdlStockage.load(),
       window.HCRemiseStockageCode&&window.HCRemiseStockageCode.loadAdmin(),
-      window.HCPassageStockageCodeV348&&window.HCPassageStockageCodeV348.loadAdmin(),
-      window.HCStockageProlongation&&window.HCStockageProlongation.planningLoad()
+      window.HCPassageStockageCodeV348&&window.HCPassageStockageCodeV348.loadAdmin()
     ])
   ]);
   if(current!==ticket||_hcNavigationRole!=='admin')return;
   if(!response||response.error)throw Error('Lecture indisponible');
-  rightsReady=permissionReads[1]===true&&permissionReads[3]===true;
+  rightsReady=permissionReads[0]===true&&permissionReads[2]===true;
   const snapshot=response.data;
   if(!snapshot||!['preparations','states','clients','returns','passages','checks'].every(k=>Array.isArray(snapshot[k])))throw Error('Réponse de vérification indisponible.');
   const {preparations:data,states,clients,returns,passages:passageStates,checks}=snapshot;
@@ -134,6 +136,7 @@ async function load(){
   if(current!==ticket||_hcNavigationRole!=='admin')return;
   if(window.HCSync&&!window.HCSync.safe(cycle))return;
   rows=[...candidates,...passages,...retours].filter(r=>ready.has(r.client_id)&&(r.returnEvent||hasTime(r))&&(r.clientPassage||r.mission_id||currentKeys.get(r.client_id)?.has(r.cle||r.plan.key)));records=new Map(states.map(r=>[r.preparation_id,r]));retourRecords=new Map(returns.map(r=>[r.preparation_id,r]));passageStates.forEach(r=>records.set(r.evenement,r));syncRetourStates();hasSnapshot=true;readState='ready';render();
+  void optionalReads.then(()=>{if(current===ticket&&_hcNavigationRole==='admin'&&readState==='ready'&&!busy)render();});
  }catch(e){if(current===ticket&&_hcNavigationRole==='admin'){rightsReady=false;readState='stale';if(hasSnapshot){render();}else{panel().textContent='Le planning est momentanément indisponible. Réessayez dans quelques instants.';delete panel().dataset.contenu;}}}finally{loading=false;}
 }
 function setContent(html){const notice=readState==='stale'?'<p class="hc-planning-warning" role="status">Actualisation temporairement indisponible. Derniers rendez-vous connus ; les actions sont suspendues.</p>':readState==='ready'&&!rightsReady?'<p class="hc-planning-warning" role="status">Les rendez-vous sont affichés. La vérification des passages est momentanément indisponible.</p>':'';html=notice+html;if(panel().dataset.contenu!==html){panel().innerHTML=html;panel().dataset.contenu=html;}if(readState==='stale')panel().querySelectorAll('button[data-planning-action]').forEach(b=>b.disabled=true);}
