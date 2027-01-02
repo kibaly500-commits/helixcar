@@ -2214,6 +2214,7 @@ body.scroll-verrouille { overflow: hidden; }
 <style id="hc-stockage-passage-edl-v351">
 .hcpv351-flow{display:grid;gap:14px;border:1px solid #d6e0e9;border-radius:12px;padding:16px;margin:12px 0 18px;background:#f6f9fc;color:#213b55}.hcpv351-flow[hidden]{display:none}.hcpv351-step{background:white;border:1px solid #e1e8ef;border-radius:10px;padding:13px 15px;display:grid;gap:8px;min-width:0}.hcpv351-step h3{margin:0;color:#204d78;font-size:1rem}.hcpv351-step p{margin:0;line-height:1.45}.hcpv351-step form{display:grid;gap:12px}.hcpv351-step label{display:grid;gap:5px;font-weight:650;font-size:.88rem}.hcpv351-step label.hcrs-check{display:flex;align-items:flex-start;gap:8px}.hcpv351-step input:not([type=checkbox]),.hcpv351-step select{min-height:44px;width:100%;border:1px solid #bacbdc;border-radius:8px;padding:10px;font:inherit;color:#25364a;background:#fff}.hcpv351-step button{min-height:44px}.hcpv351-flow [data-flow-status]{font-size:.86rem;line-height:1.4;margin:0;color:#275a8b;font-weight:650}.hcpv351-flow .hcpv351-done{color:#1b7851}.hcpv351-step button[disabled]{opacity:.55}.hc-mode-sombre .hcpv351-flow{background:#1b2c40;border-color:#51667c;color:#e4edf8}.hc-mode-sombre .hcpv351-step{background:#263c54;border-color:#51667c}.hc-mode-sombre .hcpv351-step h3,.hc-mode-sombre .hcpv351-flow [data-flow-status]{color:#a7cef9}.hc-mode-sombre .hcpv351-step input:not([type=checkbox]),.hc-mode-sombre .hcpv351-step select{background:#172a3d;color:#e4edf8;border-color:#52708e}.hc-mode-sombre .hcpv351-flow .hcpv351-done{color:#8ed8ac}
 </style>
+<style id="hc-planning-code-v352">.hcp-event>[data-hc-passage-client-v348]{margin:6px 6px 0 0;max-width:100%;white-space:normal;min-height:44px}.hcp-event>[data-hcp-open]{margin:6px 6px 0 0;max-width:100%;white-space:normal;min-height:44px}</style>
 </head>
 <body>
 
@@ -19202,7 +19203,7 @@ async function _actualiserNouveautesDemandes(){
 
 }
 </script>
-<script src="assets/planning-personnel.js?v=350"></script>
+<script src="assets/planning-personnel.js?v=352"></script>
 <!-- Fallback exact du module planning personnel si le réseau n'a pas chargé l'asset. -->
 <script>
 if(!window.HCPlanningPersonnel){
@@ -19292,7 +19293,7 @@ if(!window.HCPlanningPersonnel){
       const m=x.m,k=state(m),title=passage(m)?(m.etape==='depot'?'Stockage · Dépôt du véhicule':'Stockage · Récupération du véhicule'):onsite(m)?(m.prestation||(_missionPrestationClient(m))) : [m.ville_depart,m.ville_arrivee].filter(Boolean).join(' → ')||'Trajet à préciser';
       const subtitle=onsite(m)?m.ville_intervention:[m.marque_modele,m.immatriculation].filter(Boolean).join(' · ');
       const statut=passage(m)?(m.statut==='terminee'?'Effectué':'Prévu'):role==='client'?_phaseMissionClient(m):x.etat?.texte||statusLabels[k];
-      return '<article class="hcp-event"><div class="hcp-event-top"><small>'+esc(referenceMission(m)||'Mission')+'</small><span class="hcp-status" data-state="'+k+'">'+esc(statut)+'</span></div><h3>'+esc(title)+'</h3>'+(subtitle?'<p>'+esc(subtitle)+'</p>':'')+'<ul>'+x.events.map(e=>'<li><strong>'+esc(e.time||'Heure à préciser')+'</strong> <span>'+esc(e.label)+'</span></li>').join('')+'</ul><button class="btn btn-outline" type="button" data-hcp-open="'+esc(m.id)+'">'+(passage(m)?'Voir mes demandes':'Voir la mission')+'</button></article>';
+      return '<article class="hcp-event"><div class="hcp-event-top"><small>'+esc(referenceMission(m)||'Mission')+'</small><span class="hcp-status" data-state="'+k+'">'+esc(statut)+'</span></div><h3>'+esc(title)+'</h3>'+(subtitle?'<p>'+esc(subtitle)+'</p>':'')+'<ul>'+x.events.map(e=>'<li><strong>'+esc(e.time||'Heure à préciser')+'</strong> <span>'+esc(e.label)+'</span></li>').join('')+'</ul><button class="btn btn-outline" type="button" data-hcp-open="'+esc(m.id)+'">'+(passage(m)?'Voir mes demandes':'Voir la mission')+'</button>'+(role==='client'&&passage(m)&&!s.codesLoading?(window.HCPassageStockageCodeV348?.clientActionForEvent?.(m.id)||''):'')+'</article>';
     }).join(''):'<div class="hcp-zero"><span aria-hidden="true">🗓</span><strong>'+(role==='client'?'Aucune mission ni rendez-vous prévu ce jour':'Aucune mission prévue ce jour')+'</strong><p>Choisissez une autre date ou changez de mois.</p></div>')+'</div></section></div>'+(s.storageUnavailable?'<p role="status">Les rendez-vous de stockage restent à actualiser. Vos missions restent consultables.</p>':'')+(role==='client'&&!s.codesLoading?(window.HCRemiseStockageCode?.clientPanel()||'')+(window.HCPassageStockageCodeV348?.clientPanel()||''):'');
     el.onclick=async ev=>{
       if(!active(role)||owner(role)!==s.owner)return;
@@ -24435,7 +24436,14 @@ async function mountEdlStep(target,planningRow,report,isCurrent){
  }catch(e){if(live()){target.hidden=false;target.className='hcpv351-flow';target.textContent='Contrôle du code momentanément indisponible. Actualisez le planning.';}}
 }
 
-root.HCPassageStockageCodeV348={loadAdmin:()=>load('admin'),loadClient:()=>load('client'),hasAdmin:r=>role()==='admin'&&mapOwner.admin===uid()&&adminData.has(key(r)),mountEdlStep,adminButton:r=>role()==='admin'&&mapOwner.admin===uid()&&!(r.clientPassage&&root.HCEdlStockage?.canOpen?.(r))?adminButton(r,adminData):'',clientPanel:()=>role()==='client'&&mapOwner.client===uid()?clientPanel([...clientData.values()]):'',openAdmin:r=>mapOwner.admin===uid()?open('admin',adminData.get(key(r))):null,openClient:k=>mapOwner.client===uid()?open('client',clientData.get(k)):null};
+function clientActionForEvent(eventId){
+ if(role()!=='client'||!uid()||mapOwner.client!==uid()||typeof eventId!=='string')return '';
+ const matches=[...clientData.values()].filter(x=>x.evenement===eventId);
+ if(matches.length!==1)return '';
+ const x=matches[0];
+ return '<button type="button" class="btn btn-outline" data-hc-passage-client-v348="'+esc(key(x))+'">'+esc(x.etat==='VERIFIE'?'Voir la confirmation':x.phase==='reception'?'Code de dépôt et autorisation':'Code de récupération et autorisation')+'</button>';
+}
+root.HCPassageStockageCodeV348={loadAdmin:()=>load('admin'),loadClient:()=>load('client'),hasAdmin:r=>role()==='admin'&&mapOwner.admin===uid()&&adminData.has(key(r)),mountEdlStep,clientActionForEvent,adminButton:r=>role()==='admin'&&mapOwner.admin===uid()&&!(r.clientPassage&&root.HCEdlStockage?.canOpen?.(r))?adminButton(r,adminData):'',clientPanel:()=>role()==='client'&&mapOwner.client===uid()?clientPanel([...clientData.values()]):'',openAdmin:r=>mapOwner.admin===uid()?open('admin',adminData.get(key(r))):null,openClient:k=>mapOwner.client===uid()?open('client',clientData.get(k)):null};
 root.addEventListener('hc-session-fermee',()=>{close();adminData.clear();clientData.clear();mapOwner={admin:null,client:null};});root.addEventListener('pagehide',()=>{close();adminData.clear();clientData.clear();mapOwner={admin:null,client:null};});
 })(typeof window==='object'?window:globalThis);
 </script>
