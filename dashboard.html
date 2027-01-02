@@ -1968,6 +1968,31 @@ body.scroll-verrouille { overflow: hidden; }
 #dossier-content:has(.hc-profil-entete) .hc-partenaire-missions{border:1px solid #e8e4dc;border-radius:9px;padding:10px;margin:8px 0;overflow-wrap:anywhere}#dossier-content:has(.hc-profil-entete) .hc-partenaire-missions summary{cursor:pointer;min-height:32px;font-weight:650}#dossier-content:has(.hc-profil-entete) .hc-partenaire-mission{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 0;border-top:1px solid #eeece7}#dossier-content:has(.hc-profil-entete) .hc-partenaire-mission .btn{min-height:44px;white-space:normal}#dossier-content:has(.hc-profil-entete) .hc-partenaire-mission p{margin:4px 0}
 @media(max-width:680px){.hc-profil-coordonnees{grid-template-columns:1fr}.hc-profil-docs>div{grid-template-columns:minmax(0,1fr)}.hc-profil-docs .btn{width:100%}.hc-profil-section{padding:12px}.hc-profil-entete{gap:10px}.hc-profil-entete #hc-portrait-admin{flex-basis:82px}.hc-profil-entete img{width:78px;height:78px}#dossier-content:has(.hc-profil-entete) .hc-partenaire-mission{grid-template-columns:1fr}#dossier-content:has(.hc-profil-entete) .hc-partenaire-mission .btn{width:100%}#dossier-gestion-extra .btn,#dossier-btn-block{width:100%}}
 </style>
+<style id="hc-stockage-rdv-aere-v335">
+/* Dossier de stockage client uniquement : créneaux, documents et suivi par véhicule. */
+#page-client-dashboard .hc-demande-card > [data-hc-stockage-rdv-initial] {
+ grid-column:1/-1; width:100%; min-width:0; box-sizing:border-box; justify-self:stretch;
+ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 18px;
+ margin:14px 0 4px!important; padding:16px!important; background:#f6f9fd;
+ border:1px solid #d5e0eb!important; border-radius:12px!important;
+}
+#page-client-dashboard [data-hc-stockage-rdv-initial] > h4 {grid-column:1/-1;margin:0;font-size:1rem;line-height:1.35;color:#19395c;}
+#page-client-dashboard [data-hc-stockage-rdv-initial] > p {min-width:0;margin:0;line-height:1.55;overflow-wrap:anywhere;}
+#page-client-dashboard [data-hc-stockage-rdv-initial] > p:not(:last-child) {padding:10px 12px;border:1px solid #dce5ef;border-radius:8px;background:#fff;}
+#page-client-dashboard [data-hc-stockage-rdv-initial] > p:not(:last-child) strong {display:block;margin-bottom:3px;color:#234b85;}
+#page-client-dashboard [data-hc-stockage-rdv-initial] > p:last-child {grid-column:1/-1;color:#4f6277;font-size:.86rem;}
+#page-client-dashboard .hc-demande-card:has(>[data-hc-stockage-rdv-initial]) > .hc-demande-doc-actions {grid-column:1/-1;justify-self:start;align-self:start;margin:12px 0 0;gap:8px;}
+#page-client-dashboard .hc-demande-card:has(>[data-hc-stockage-rdv-initial]) > .hc-demande-doc-actions button {min-height:44px;padding:10px 14px;max-width:100%;white-space:normal;}
+#page-client-dashboard .hc-demande-card:has(>[data-hc-stockage-rdv-initial]) > .hc-demande-details {grid-column:1/-1;margin:2px 0 0;}
+#page-client-dashboard .hc-demande-card:has(>[data-hc-stockage-rdv-initial]) > .hc-demande-details > summary {color:#285b97;min-height:40px;padding:8px 0;}
+#page-client-dashboard [data-hc-stockage-lot] > p {line-height:1.55;margin-bottom:8px;max-width:74ch;}
+.hc-mode-sombre #page-client-dashboard .hc-demande-card > [data-hc-stockage-rdv-initial]{background:#203149;border-color:#3b536d!important;}
+.hc-mode-sombre #page-client-dashboard [data-hc-stockage-rdv-initial] > h4,.hc-mode-sombre #page-client-dashboard [data-hc-stockage-rdv-initial] > p:not(:last-child) strong{color:#b4d7ff;}
+.hc-mode-sombre #page-client-dashboard [data-hc-stockage-rdv-initial] > p:not(:last-child){background:#17273a;border-color:#3b536d;}
+.hc-mode-sombre #page-client-dashboard [data-hc-stockage-rdv-initial] > p:last-child{color:#c6d5e4;}
+.hc-mode-sombre #page-client-dashboard .hc-demande-card:has(>[data-hc-stockage-rdv-initial]) > .hc-demande-details > summary{color:#b4d7ff;}
+@media(max-width:600px){#page-client-dashboard .hc-demande-card > [data-hc-stockage-rdv-initial]{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px!important;}#page-client-dashboard .hc-demande-card:has(>[data-hc-stockage-rdv-initial]) > .hc-demande-doc-actions button{width:100%;}}
+</style>
 </head>
 <body>
 
@@ -18190,7 +18215,7 @@ function field(text,type,value){const l=E('label',text),i=E('input');i.type=type
 function reasonField(){const l=E('label','Motif'),i=E('textarea');i.maxLength=300;i.rows=2;i.placeholder='Renseigner le motif';l.append(i);return [l,i];}
 const rpc=async(name,args)=>{const r=await sbAuth.rpc(name,args||{});if(r.error)throw Error('INDISPONIBLE');return r.data;};
 const payment=async(id,action)=>{const r=await sbAuth.functions.invoke('helixcar-stripe-stockage-lot-qa-v251',{body:{prolongation_id:id,action}});if(r.error||!r.data){try{const resp=r.error?.context;if(resp&&typeof resp.json==='function'&&[400,403,409,503].includes(resp.status)){const data=await resp.json();if(data?.ok===false&&typeof data.code==='string'&&Object.hasOwn(errors,data.code))return {ok:false,code:data.code};}}catch{}throw Error('INDISPONIBLE');}if(['PAYE','DEJA_PAYE','SESSION'].includes(r.data.code)&&r.data.ok!==true)return {ok:false,code:'PREUVE_INVALIDE'};return r.data;};
-function checkoutUrl(value){try{const u=new URL(value);return u.origin==='https://checkout.stripe.com'&&!u.username&&!u.password&&/^\/c\/pay\/cs_test_[a-zA-Z0-9_]+$/.test(u.pathname)?u.href:null;}catch{return null;}}
+function checkoutUrl(value){try{const u=new URL(value);return u.origin==='https://checkout.stripe.com'&&!u.username&&!u.password&&/^\/[cg]\/pay\/cs_test_[a-zA-Z0-9_]+$/.test(u.pathname)?u.href:null;}catch{return null;}}
 const validDate=(d,h,base)=>day(d)&&hour(h)&&(!base||d>base);
 let epoch=0,focus=null,returned=null,returnJob=null,returnOutcome=null,returnVersion=0,inboxVersion=0,inboxSig=null;
 const requests=new WeakMap(),shown=new WeakMap();
@@ -18364,7 +18389,7 @@ function render(host,rows,role,refresh,t,uid,force=false){
   if(!force&&shown?.uid===uid&&shown?.key===key){void root.HCStockageLotExtension?.refreshHost(host,rows,role);return;}
   clientDisplayed.set(host,{uid,key});
  }
- host.replaceChildren(el('h3','Rendez-vous par véhicule'),el('p','Sélectionnez le véhicule concerné. Les autres rendez-vous restent inchangés.'));
+ host.replaceChildren(el('h3','Rendez-vous par véhicule'),el('p','Vous souhaitez modifier un rendez-vous ? Sélectionnez le véhicule concerné pour demander une prolongation ou une restitution anticipée. Les autres rendez-vous restent inchangés.'));
  for(const v of rows){
   const card=el('article');card.dataset.hcLotVehicule=v.vehicule;card.className='card';card.append(el('h4',label(v)));
   if(v.code!=='OK'){card.append(el('p','Dossier de ce véhicule à vérifier avant toute modification.'));host.append(card);continue;}
