@@ -79,6 +79,16 @@ export function renderAccountSourceQA(template,role,context){
  if(r.attachments||!r.html.includes('Aperçu de recette'))throw Error('UNSAFE_RENDER');
  return Object.freeze({from:FROM,to:[QA],subject:'[TEST HELIXCAR] '+r.subject,html:r.html});
 }
+const infoTemplates=Object.freeze({client:new Set(['info_client'])});
+export function renderInfoSourceQA(template,role,metier,context){
+ if(!Object.hasOwn(infoTemplates,role)||!infoTemplates[role].has(template)||context?.role!==role||context?.template_id!==template||!/^HC-\d{4}-\d{4,8}$/.test(context.reference??'')||!Object.hasOwn(serviceLabels,metier)||metier==='recette')throw Error('UNVERIFIED_INFO_ROUTE');
+ const host='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app';
+ const actionUrl='https://'+host+'/index.html?connexion=1&demande_'+role+'='+encodeURIComponent(context.reference);
+ const details={'Référence':context.reference};if(template==='info_client')details['Prestation']=serviceLabels[metier];
+ const r=renderMail(template,{prenom:role==='admin'?'':'Camille',ref:context.reference,details,actionUrl,allowedHosts:[host],test:true,preview:true});
+ if(r.attachments||!r.html.includes('Aperçu de recette'))throw Error('UNSAFE_RENDER');
+ return Object.freeze({from:FROM,to:[QA],subject:'[TEST HELIXCAR] '+r.subject,html:r.html});
+}
 async function rpc(db,name,args){const v=await db.rpc(name,args);if(v.error)throw Error('PERSISTENCE');return v.data;}
 export async function processOneRecipe({db,apiKey,runId,queueId,fetchFn=fetch}){
  if(!UUID.test(runId??'')||!UUID.test(queueId??'')||!apiKey)return {ok:false,state:'invalid'};
@@ -86,7 +96,7 @@ export async function processOneRecipe({db,apiKey,runId,queueId,fetchFn=fetch}){
  if(!c||c.run_id!==runId||c.queue_id!==queueId||!UUID.test(c.event_id??'')||!UUID.test(c.claim_token??''))return {ok:false,state:'not_claimed'};
  const finish=async(state,provider=null)=>rpc(db,'hc_mail_qa_finish_v77',{p_run:runId,p_queue:queueId,p_claim:c.claim_token,p_state:state,p_provider:provider});
  let mail;
- try{if(Object.values(accountTemplates).some(v=>v.has(c.template_id))&&!accountTemplates[c.role]?.has(c.template_id)||Object.values(missionTemplates).some(v=>v.has(c.template_id))&&!missionTemplates[c.role]?.has(c.template_id))throw Error('UNVERIFIED_ROUTED_ROLE');if(accountTemplates[c.role]?.has(c.template_id)){const context=await rpc(db,'hc_mail_qa_account_route_v392',{p_run:runId,p_queue:queueId,p_claim:c.claim_token});mail=renderAccountSourceQA(c.template_id,c.role,context);}else if(missionTemplates[c.role]?.has(c.template_id)){const context=await rpc(db,'hc_mail_qa_mission_route_v385',{p_run:runId,p_queue:queueId,p_claim:c.claim_token});mail=renderMissionSourceQA(c.template_id,c.role,c.metier,context);}else mail=c.template_id==='document_request'&&c.role==='client'?renderClientDocumentsQA(c.client_documents):c.template_id==='request_client'&&c.role==='client'&&Object.hasOwn(c,'client_request')?renderClientRequestQA(c.client_request):c.template_id==='request_admin'&&c.role==='admin'&&Object.hasOwn(c,'admin_request')?renderAdminRequestQA(c.admin_request,c.metier):renderSourceQA(c.template_id,c.metier,c.appointment_kind);}catch{await finish('failed');return {ok:false,state:'failed'};}
+ try{if(Object.values(infoTemplates).some(v=>v.has(c.template_id))&&!infoTemplates[c.role]?.has(c.template_id))throw Error('UNVERIFIED_INFO_ROLE');if(infoTemplates[c.role]?.has(c.template_id)){const context=await rpc(db,'hc_mail_qa_info_route_v398',{p_run:runId,p_queue:queueId,p_claim:c.claim_token});mail=renderInfoSourceQA(c.template_id,c.role,c.metier,context);}else {if(Object.values(accountTemplates).some(v=>v.has(c.template_id))&&!accountTemplates[c.role]?.has(c.template_id)||Object.values(missionTemplates).some(v=>v.has(c.template_id))&&!missionTemplates[c.role]?.has(c.template_id))throw Error('UNVERIFIED_ROUTED_ROLE');if(accountTemplates[c.role]?.has(c.template_id)){const context=await rpc(db,'hc_mail_qa_account_route_v392',{p_run:runId,p_queue:queueId,p_claim:c.claim_token});mail=renderAccountSourceQA(c.template_id,c.role,context);}else if(missionTemplates[c.role]?.has(c.template_id)){const context=await rpc(db,'hc_mail_qa_mission_route_v385',{p_run:runId,p_queue:queueId,p_claim:c.claim_token});mail=renderMissionSourceQA(c.template_id,c.role,c.metier,context);}else mail=c.template_id==='document_request'&&c.role==='client'?renderClientDocumentsQA(c.client_documents):c.template_id==='request_client'&&c.role==='client'&&Object.hasOwn(c,'client_request')?renderClientRequestQA(c.client_request):c.template_id==='request_admin'&&c.role==='admin'&&Object.hasOwn(c,'admin_request')?renderAdminRequestQA(c.admin_request,c.metier):renderSourceQA(c.template_id,c.metier,c.appointment_kind);}}catch{await finish('failed');return {ok:false,state:'failed'};}
  // Per-queue routing is chosen only by the protected server scope.
  // No request JSON can nominate or override a recipient.
  let route;

@@ -32,5 +32,5 @@ for(const [bad,restore] of [
 ]){await db.exec(bad);await expect(null);await db.exec(restore);await expect(good);}
 for(const role of ['anon','authenticated','service_role']){const allowed=(await db.query('select has_function_privilege($1,$2,$3) a',[role,'public.hc_mail_qa_mission_route_v385(uuid,uuid,uuid)','EXECUTE'])).rows[0].a;assert.equal(allowed,role==='service_role');n++}
 await db.exec(`select set_config('request.jwt.claim.sub','${uid(9)}',false)`);await expect(null);
-console.log(n+' PASS / 0 FAIL : preuve claim exacte, rôle, mission, scope, expiration, aucun accès anon/auth');
+console.log(': preuve claim exacte, rôle, mission, scope, expiration, aucun accès anon/auth');console.log(n+' PASS / 0 FAIL');
 }finally{await db.close()}})().catch(e=>{console.error(e);process.exit(1)});

@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const acorn = require('acorn');
 const html = fs.readFileSync('dashboard.html', 'utf8');
-const wanted = new Set(['remunerationFacturable','recalculerTotalFactureConvoyeur','genererFactureConvoyeur','loadFacturationConvoyeur']);
+const wanted = new Set(['remunerationFacturable','recalculerTotalFactureConvoyeur','genererFactureConvoyeur','loadFacturationConvoyeur','derniereFactureHorsRecette','factureEstRecette','factureStatutAffichage','_hcLigneFacturePartenaire']);
 let source = '';
 for (const block of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
  const js = block[1];
@@ -14,7 +14,7 @@ for (const block of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
 const button = {}, total = {}, alerts = [], posts = [], elements = {};
 let missions = [], invoices = [], constats = [];
 let checks = [];
-const ctx = {HCMissionFaits:require('../assets/mission-faits.js'),crypto:require('node:crypto').webcrypto,window:{_currentConvoyeur:{id:'partner-test'}}, document:{querySelectorAll:()=>checks,getElementById:id=>id==='fc-conv-total'?total:id==='fc-conv-generer-btn'?button:(elements[id] ||= {style:{}})}, sbFetchToutePage:async path=>path.startsWith('missions?')?missions:path.startsWith('etats_des_lieux?')?constats:invoices,missionSurPlace:m=>['professionnel','nettoyage'].includes(m.type_mission),escapeHtml:s=>String(s),referenceMission:m=>m.id,_dvDate:s=>s,FACTURE_STATUT_BADGE:{},compterJoursOuvresEntre:()=>10,alert:m=>alerts.push(m),confirm:()=>true,console,loadFacturationConvoyeur:()=>{},sbFetch:async(path,opts)=>posts.push(JSON.parse(opts.body))};
+const ctx = {_hcFactureCible:null,HCMissionFaits:require('../assets/mission-faits.js'),crypto:require('node:crypto').webcrypto,window:{_currentConvoyeur:{id:'partner-test'}}, document:{querySelectorAll:()=>checks,getElementById:id=>id==='fc-conv-total'?total:id==='fc-conv-generer-btn'?button:(elements[id] ||= {style:{}})}, sbFetchToutePage:async path=>path.startsWith('missions?')?missions:path.startsWith('etats_des_lieux?')?constats:invoices,missionSurPlace:m=>['professionnel','nettoyage'].includes(m.type_mission),escapeHtml:s=>String(s),referenceMission:m=>m.id,_dvDate:s=>s,FACTURE_STATUT_BADGE:{},compterJoursOuvresEntre:()=>10,alert:m=>alerts.push(m),confirm:()=>true,console,loadFacturationConvoyeur:()=>{},sbFetch:async(path,opts)=>posts.push(JSON.parse(opts.body))};
 vm.createContext(ctx); vm.runInContext(source, ctx);
 for(const [m,expected] of [
  [{prix_ttc:null,remuneration_prevue:'300'},300],
