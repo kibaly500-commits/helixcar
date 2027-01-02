@@ -94,11 +94,16 @@ async function load(){
  if(!panel().hasChildNodes())panel().textContent='Chargement du planning…';
  try{
   if(_hcNavigationRole!=='admin')return;
-  if(window.HCRetards)await window.HCRetards.loadAdmin();
-  if(window.HCEdlStockage)await window.HCEdlStockage.load();
-  if(window.HCRemiseStockageCode)await window.HCRemiseStockageCode.loadAdmin();
-  if(window.HCStockageProlongation)await window.HCStockageProlongation.planningLoad();
-  const response=await sbAuth.rpc('hc_planning_snapshot_v226');
+  const [response]=await Promise.all([
+    sbAuth.rpc('hc_planning_snapshot_v226'),
+    Promise.all([
+      window.HCRetards&&window.HCRetards.loadAdmin(),
+      window.HCEdlStockage&&window.HCEdlStockage.load(),
+      window.HCRemiseStockageCode&&window.HCRemiseStockageCode.loadAdmin(),
+      window.HCPassageStockageCodeV348&&window.HCPassageStockageCodeV348.loadAdmin(),
+      window.HCStockageProlongation&&window.HCStockageProlongation.planningLoad()
+    ])
+  ]);
   if(response.error)throw Error('La lecture du planning reste indisponible. '+response.error.message);
   const snapshot=response.data;
   if(!snapshot||!['preparations','states','clients','returns','passages','checks'].every(k=>Array.isArray(snapshot[k])))throw Error('Réponse de vérification indisponible.');
@@ -139,7 +144,7 @@ function render(){
  setContent(list.map(r=>{
   if(r.returnEvent)return returnCard(r);
   const p=r.plan,s=records.get(r.id),inbound=p.kind==='avant_stockage',time=schedule(p);
-  if(r.clientPassage)return '<article class="card hc-planning-card" data-planning-id="'+esc(r.id)+'"><div class="card-header"><div><span class="badge">'+(s?.cles_effectuees_le?'Archivé · Clés confirmées':isArchived(r)?'Archivé · Clés non confirmées':past(r)?'À régulariser · Rendez-vous client passé':(inbound?'À réceptionner · Client':'À remettre · Client'))+'</span><h3>'+esc(p.mission.marque_modele||'Véhicule à préciser')+' · '+esc(p.mission.immatriculation||'Immatriculation à compléter')+'</h3><p>'+esc(r.clients.numero_client||'Dossier')+' · '+esc(r.person)+'</p></div><strong>'+esc(fmt(time))+(time&&!time.includes('T')?' · Heure à préciser':'')+'</strong></div><p>'+esc(C.POINT)+'</p><p><strong>'+(inbound?'Le client vous apporte le véhicule.':'Le client vient récupérer le véhicule auprès de vous.')+'</strong></p><p>Horaire communiqué par le client.</p><details class="hc-prep-private"><summary>Coordonnées du client</summary><p>'+esc(r.person)+' · '+esc(r.phone||'Téléphone non renseigné')+'</p></details>'+(!isArchived(r)?'<div class="hc-prep-toolbar"><span>'+(inbound?'Clés reçues ?':'Clés remises ?')+'</span><button class="btn btn-outline" data-planning-action="cles_client">Oui</button><button class="btn btn-outline" data-planning-action="non">Non</button></div>':'')+(isArchived(r)?archiveKeys(r):'')+(window.HCEdlStockage?.button(r)||'')+(window.HCRemiseStockageCode?.adminButton(r)||'')+(window.HCStockageProlongation?.planningBadge(r)||'')+'<p class="hc-planning-feedback" role="status"></p></article>';
+  if(r.clientPassage)return '<article class="card hc-planning-card" data-planning-id="'+esc(r.id)+'"><div class="card-header"><div><span class="badge">'+(s?.cles_effectuees_le?'Archivé · Clés confirmées':isArchived(r)?'Archivé · Clés non confirmées':past(r)?'À régulariser · Rendez-vous client passé':(inbound?'À réceptionner · Client':'À remettre · Client'))+'</span><h3>'+esc(p.mission.marque_modele||'Véhicule à préciser')+' · '+esc(p.mission.immatriculation||'Immatriculation à compléter')+'</h3><p>'+esc(r.clients.numero_client||'Dossier')+' · '+esc(r.person)+'</p></div><strong>'+esc(fmt(time))+(time&&!time.includes('T')?' · Heure à préciser':'')+'</strong></div><p>'+esc(C.POINT)+'</p><p><strong>'+(inbound?'Le client vous apporte le véhicule.':'Le client vient récupérer le véhicule auprès de vous.')+'</strong></p><p>Horaire communiqué par le client.</p><details class="hc-prep-private"><summary>Coordonnées du client</summary><p>'+esc(r.person)+' · '+esc(r.phone||'Téléphone non renseigné')+'</p></details>'+(!isArchived(r)?'<div class="hc-prep-toolbar"><span>'+(inbound?'Clés reçues ?':'Clés remises ?')+'</span><button class="btn btn-outline" data-planning-action="cles_client">Oui</button><button class="btn btn-outline" data-planning-action="non">Non</button></div>':'')+(isArchived(r)?archiveKeys(r):'')+(window.HCEdlStockage?.button(r)||'')+(window.HCRemiseStockageCode?.adminButton(r)||'')+(window.HCPassageStockageCodeV348?.adminButton(r)||'')+(window.HCStockageProlongation?.planningBadge(r)||'')+'<p class="hc-planning-feedback" role="status"></p></article>';
   const stale=s?.horaire_confirme&&(s.empreinte_confirmee!==r.empreinte||minute(s.horaire_confirme)!==minute(time));
   const collisions=!!time&&!isArchived(r)&&rows.some(other=>{
    const o=records.get(other.id);if(other.id===r.id||!eventTime(other)||o?.cles_effectuees_le)return false;
@@ -168,9 +173,9 @@ async function traiterPassageRecette(r,answer,out){
  if(c.code!=='RECETTE'||!c.devis_id)throw Error('Le circuit de recette doit être vérifié avant de confirmer les clés.');
  if(!answer){out.textContent='Passage non confirmé. Aucune récompense déclenchée.';return true;}
  const result=await sbAuth.rpc('hc_confirmer_stockage_recette_v97',{p_devis_id:c.devis_id,p_evenement:r.id});
- if(result.error)throw Error('Confirmation du passage indisponible. Actualisez le planning.');
+ if(result.error){const detail=String(result.error.message||'');if(detail.includes('PASSAGE_CODE_OBLIGATOIRE'))throw Error('Vérifiez le code présenté et l’identité avant de confirmer les clés.');if(detail.includes('PASSAGE_ASSURANCE_A_VERIFIER'))throw Error('Vérifiez la couverture du véhicule avant sa réception.');if(detail.includes('PASSAGE_CODE_NON_AUTORISE')||detail.includes('PASSAGE_CLOTURE_NON_AUTORISEE'))throw Error('Le circuit de contrôle du passage doit être activé et vérifié.');throw Error('Confirmation du passage indisponible. Actualisez le planning.');}
  const code=result.data?.code;
- const messages={PASSAGE_FUTUR:'Ce rendez-vous n’a pas encore eu lieu. Aucune clé ni récompense enregistrée.',DEPOT_NON_CONFIRME:'Confirmez d’abord la réception du véhicule.',DOSSIER_NON_VALIDE:'Le dossier doit être validé à nouveau.',PASSAGE_EXISTANT_A_RECONTROLER:'Une ancienne remise doit être contrôlée avant de poursuivre.',PREUVE_A_RECONTROLER:'Le justificatif de ce passage doit être contrôlé.'};
+ const messages={EDL_SCOPE_NON_ACTIF:'Ouvrez et scellez le constat de ce passage avant de continuer.',CODE_PASSAGE_NON_ACTIF:'La vérification du code doit être activée pour ce véhicule et ce rendez-vous.',ASSURANCE_SCOPE_NON_ACTIF:'La couverture d’assurance du véhicule doit être vérifiée avant sa réception.',PASSAGE_FUTUR:'Ce rendez-vous n’a pas encore eu lieu. Aucune clé ni récompense enregistrée.',DEPOT_NON_CONFIRME:'Confirmez d’abord la réception du véhicule.',DOSSIER_NON_VALIDE:'Le dossier doit être validé à nouveau.',PASSAGE_EXISTANT_A_RECONTROLER:'Une ancienne remise doit être contrôlée avant de poursuivre.',PREUVE_A_RECONTROLER:'Le justificatif de ce passage doit être contrôlé.'};
  if(!['PASSAGE_CONFIRME','STOCKAGE_TERMINE','DEJA_CONFIRME'].includes(code))throw Error(messages[code]||'Le passage n’a pas été confirmé par le serveur.');
  const state=await sbAuth.from('planning_passages_clients').select('*').eq('evenement',r.id).eq('client_id',r.client_id).single();
  if(state.error||!state.data)throw Error('Passage enregistré. Actualisez pour voir son nouvel état.');
@@ -186,6 +191,7 @@ section.addEventListener('click',async e=>{
  const out=card.querySelector('.hc-planning-feedback');b.disabled=true;if(b.dataset.planningAction!=='enregistrer')out.textContent='';
  try{
   const kind=b.dataset.planningAction;
+  if(kind==='code_stockage_v348'){if(!window.HCPassageStockageCodeV348)throw Error('Vérification momentanément indisponible.');await window.HCPassageStockageCodeV348.openAdmin(r);return;}
   if(kind==='code_stockage'){if(!window.HCRemiseStockageCode)throw Error('Code de remise momentanément indisponible.');await window.HCRemiseStockageCode.openAdmin(r);return;}
   if(kind==='edl_stockage'){if(!window.HCEdlStockage)throw Error('État des lieux momentanément indisponible.');await window.HCEdlStockage.open(r);return;}
   if(kind==='ouvrir'){
@@ -240,4 +246,3 @@ window.HCPlanning={load,action};
 window.chargerPlanningHelixCar=load;
 window.addEventListener('hc-session-fermee',()=>{++ticket;rows=[];records.clear();retourRecords.clear();panel().textContent='';delete panel().dataset.contenu;});
 })();
-
