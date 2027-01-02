@@ -18086,7 +18086,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.HCPlann
 .hc-mode-sombre .hces-head small,.hc-mode-sombre .hces-head p,.hc-mode-sombre .hces-dialog [data-status]{color:#a7cef9}.hc-mode-sombre .hces-note,.hc-mode-sombre .hces-photo{background:#263c54;color:#e4edf8;border-color:#425f80}.hc-mode-sombre .hces-form input:not([type=checkbox]),.hc-mode-sombre .hces-form select,.hc-mode-sombre .hces-form textarea{background:#172a3d;color:#e4edf8;border-color:#52708e}.hc-mode-sombre .hces-image-preview{background:#304966;color:#d9e8f9}
 
 </style><link rel="stylesheet" href="assets/edl-stockage-admin-v153.css" onload="this.previousElementSibling.media='not all'">
-<script src="assets/edl-stockage-admin-v153.js?v=368"></script>
+<script src="assets/edl-stockage-admin-v153.js?v=379"></script>
 <!-- Fallback exact du module assets/edl-stockage-admin-v153.js si la requête d'asset n'a pas abouti. -->
 <script>
 if(!window.HCEdlStockage){
@@ -24486,12 +24486,13 @@ async function mountEdlStep(target,planningRow,report,isCurrent){
   if(!live()||!current)return;
   target.hidden=false;target.className='hcpv351-flow';
   const verified=current.etat==='VERIFIE',reception=current.phase==='reception',expected=current.beneficiaire==='tiers'?current.nom_tiers:current.nom_titulaire;
-  target.innerHTML='<section class="hcpv351-step"><h3 class="hcpv351-done">✓ 1 · État des lieux scellé</h3><p>Le constat et les photos sont conservés séparément.</p></section>'+
+  const prechecked=verified&&current.precontrole_avant_signature===true;
+  target.innerHTML=(prechecked?'<section class="hcpv351-step"><h3 class="hcpv351-done">✓ 1 · Code vérifié</h3><p>Le code a été contrôlé avant la signature.</p></section><section class="hcpv351-step"><h3 class="hcpv351-done">✓ 2 · État des lieux scellé</h3><p>Le constat et la signature ou le motif sont enregistrés.</p></section>':'<section class="hcpv351-step"><h3 class="hcpv351-done">✓ 1 · État des lieux scellé</h3><p>Le constat et les photos sont conservés séparément.</p></section>'+
    '<section class="hcpv351-step"><h3'+(verified?' class="hcpv351-done"':'')+'>'+(verified?'✓ ':'')+'2 · Vérifier le code</h3>'+
    (verified?'<p>Code vérifié pour ce rendez-vous.</p>':current.etat==='A_REVALIDER'?'<p>Le rendez-vous a changé. Faites revalider ce passage.</p>':current.etat==='EN_ATTENTE'?
     '<p>Personne attendue : <strong>'+esc(expected||'À vérifier')+'</strong></p><p>Nom et autorisation relevés dans le constat scellé.</p><form data-v351-verify><label>Code présenté (8 chiffres)<input name="code" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off" required></label><button type="submit" class="btn btn-outline">Vérifier le code</button></form>':
     '<p>'+esc(state[current.etat]||'Code à demander')+'. Le titulaire retrouve son code dans Mon planning. Actualisez le statut après présentation du code.</p>')+
-   (!verified&&current.etat!=='A_REVALIDER'?'<button type="button" class="btn btn-outline" data-v351-refresh>Actualiser le statut du code</button>':'')+'</section>'+
+   (!verified&&current.etat!=='A_REVALIDER'?'<button type="button" class="btn btn-outline" data-v351-refresh>Actualiser le statut du code</button>':'')+'</section>')+
    '<section class="hcpv351-step"><h3'+(keysDone?' class="hcpv351-done"':'')+'>'+(keysDone?'✓ ':'')+'3 · '+(reception?'Réception des clés':'Remise des clés')+'</h3>'+
    (keysDone?'<p>Confirmation enregistrée dans le planning.</p>':keysUnknown?'<p>Confirmation des clés non relue. Fermez puis rouvrez le constat.</p>':verified?'<p>Confirmez uniquement après le passage physique des clés.</p><button type="button" class="btn btn-outline" data-v351-keys>Confirmer '+(reception?'la réception':'la remise')+' des clés</button>':'<p>Disponible après la vérification du code.</p>')+'</section><p data-flow-status role="status" aria-live="polite"></p>';
   const f=target.querySelector('[data-v351-verify]');
