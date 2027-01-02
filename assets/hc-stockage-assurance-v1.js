@@ -34,6 +34,31 @@ const installStyle=()=>{
 .hc-mode-sombre #page-client-dashboard [data-hc-assurance-v336] .hc-assurance-help-v336{color:#bfcedf;}
 .hc-mode-sombre #page-client-dashboard [data-hc-assurance-v336] fieldset label{border-color:#3b536d;}
 @media(max-width:600px){#page-client-dashboard .hc-stockage-assurance[data-hc-assurance-v336]{grid-template-columns:minmax(0,1fr);padding:14px!important;gap:12px;}#page-client-dashboard [data-hc-assurance-v336] button{width:100%;}}
+
+#modal-fiche-demande .hc-stockage-assurance[data-hc-assurance-admin-v338]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;padding:16px!important;margin:16px 0!important;min-width:0;background:#f6f9fd!important;border:1px solid #d5e0eb!important;color:#172c44!important;}
+#modal-fiche-demande [data-hc-assurance-admin-v338]>:not(.hc-assurance-vehicule){grid-column:1/-1;margin:0;}
+#modal-fiche-demande [data-hc-assurance-admin-v338]>strong{font-size:1.04rem;color:#19395c;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] p{line-height:1.5;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] .hc-assurance-vehicule{display:grid;gap:12px;min-width:0;padding:14px!important;margin:0!important;background:white;border:1px solid #dce5ef!important;border-radius:10px;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] .hc-assurance-vehicule>*{margin:0;min-width:0;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] .hc-assurance-entete-v336{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:start;gap:8px;line-height:1.4;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] .hc-assurance-statut-v336{display:inline-block;background:#e8f0fa;color:#234b85;font-size:.79rem;line-height:1.35;font-weight:650;padding:5px 8px;border-radius:7px;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] [data-etat-assurance="valide"]{background:#e7f4ec;color:#22603c;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] :is([data-etat-assurance="non_confirme"],[data-etat-assurance="a_corriger"]){background:#fceced;color:#9a343d;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] .hc-assurance-periode-v336{padding:10px 12px;border:1px solid #dce5ef;border-radius:8px;background:#f2f6fb;line-height:1.5;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] .hc-assurance-controle-dates-v338{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));gap:10px;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] :is(.hc-assurance-controle-dates-v338 label,.hc-assurance-motif-v338){display:grid;gap:6px;min-width:0;font-weight:600;line-height:1.4;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] :is(input[type=date],textarea){min-width:0;width:100%;max-width:100%;box-sizing:border-box;min-height:44px;padding:9px 10px;border:1px solid #d5e0eb;border-radius:7px;background:white;color:#172c44;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] .hc-assurance-actions-v338{display:flex;flex-wrap:wrap;gap:8px;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] button{min-height:44px;max-width:100%;white-space:normal;justify-self:start;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] .btn.btn-primary{background:#23548f!important;background-image:none!important;border-color:#23548f!important;color:white!important;box-shadow:none!important;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] .btn.btn-outline{background:#fff!important;background-image:none!important;border:1px solid #285b97!important;color:#285b97!important;box-shadow:none!important;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] summary{color:#285b97!important;cursor:pointer;font-weight:600;line-height:1.45;padding:5px 0;}
+#modal-fiche-demande [data-hc-assurance-admin-v338] .hc-assurance-detail-v336{border-top:1px solid #dce5ef;padding-top:5px;}
+.hc-mode-sombre #modal-fiche-demande .hc-stockage-assurance[data-hc-assurance-admin-v338]{background:#203149!important;border-color:#3b536d!important;color:#e5edf7!important;}
+.hc-mode-sombre #modal-fiche-demande [data-hc-assurance-admin-v338] :is(.hc-assurance-vehicule,.hc-assurance-periode-v336,input[type=date],textarea){background:#17273a!important;border-color:#3b536d!important;color:#e5edf7!important;}
+.hc-mode-sombre #modal-fiche-demande [data-hc-assurance-admin-v338]>strong,.hc-mode-sombre #modal-fiche-demande [data-hc-assurance-admin-v338] summary{color:#b4d7ff!important;}
+.hc-mode-sombre #modal-fiche-demande [data-hc-assurance-admin-v338] .btn.btn-outline{background:#203149!important;color:#b4d7ff!important;border-color:#6286aa!important;}
 `;document.head.append(sheet);
  }
 };
@@ -115,11 +140,11 @@ async function mount(cid,target,role,force=false){
  }
  if(!still(cid,target,role,ticket)||(ctx?.active!==true&&!hist?.active))return;
  const commit=box=>{if(!still(cid,target,role,ticket))return;if(role==='client'){prior?.remove();const details=target.querySelector('.hc-demande-details');if(details)details.after(box);else target.append(box);}else target.prepend(box);};
- const box=card(role==='client'?'Assurance du stockage':'Assurance des véhicules confiés en stockage');box.setAttribute('aria-live','polite');if(role==='client')box.dataset.hcAssuranceV336='';
+ const box=card('Assurance du stockage');box.setAttribute('aria-live','polite');if(role==='client')box.dataset.hcAssuranceV336='';else box.dataset.hcAssuranceAdminV338='';
  if(role==='admin'&&hist?.active)box.append(historique(cid,target,ticket,hist,wasOpen));
  if(ctx?.active!==true){commit(box);return;}
  if(ctx.origine==='convoyage_stockage_auto_v161')box.append(el('p','Cette déclaration concerne uniquement les périodes de garde chez HelixCar. Votre demande et votre devis de convoyage ne sont pas bloqués ; la couverture doit être vérifiée avant la prise en charge nécessitant ce stockage.'));
- box.append(el('p',ctx.ok?'Tous les justificatifs demandés ont été vérifiés. Ce contrôle ne constitue pas une garantie d’assurance.':role==='client'?'Pour chaque véhicule, confirmez que votre assurance couvre le stockage, puis transmettez le justificatif. HelixCar le vérifiera avant le dépôt.':'Chaque véhicule ne peut être réceptionné en stockage qu’après vérification de sa déclaration et de son justificatif.'));
+ box.append(el('p',ctx.ok?'Tous les justificatifs demandés ont été vérifiés. Ce contrôle ne constitue pas une garantie d’assurance.':role==='client'?'Pour chaque véhicule, confirmez que votre assurance couvre le stockage, puis transmettez le justificatif. HelixCar le vérifiera avant le dépôt.':'Contrôlez chaque justificatif : identité du véhicule, garanties et dates de couverture avant de confirmer la prise en charge.'));
  if(ctx.code!=='OK'||!Array.isArray(ctx.vehicules)){box.append(el('p','Les données du dossier doivent être vérifiées avant de poursuivre. Contactez HelixCar.'));commit(box);return;}
  if(ctx.scope_ouverte===false){const p=el('p',role==='client'?'Recette clôturée · Consultation uniquement':'Recette clôturée. Les déclarations et contrôles historiques restent consultables ; aucune nouvelle entrée.');if(role==='client')p.className='hc-assurance-help-v336';box.append(p);}
  if(role==='client'&&ctx.vehicules.length&&ctx.texte){
@@ -133,18 +158,18 @@ async function mount(cid,target,role,force=false){
  for(const v of ctx.vehicules){
   const block=el('section');block.className='hc-assurance-vehicule';block.style.cssText='padding:12px 0;border-top:1px solid #d4dfeb';
   const carTitle=el('strong',[v.lot==='retour'?'Véhicule de restitution':null,(v.modele||'Véhicule'),v.immatriculation].filter(Boolean).join(' · '));
-  if(role==='client'){
-   const header=el('header');header.className='hc-assurance-entete-v336';const badge=el('span',({valide:'Assurance validée',a_controler:'En cours de vérification',a_declarer:'Déclaration à compléter',justificatif_manquant:'Justificatif à transmettre',a_corriger:'Justificatif à corriger',non_confirme:'Stockage non confirmé'})[v.etat]||'À vérifier');badge.className='hc-assurance-statut-v336';badge.dataset.etatAssurance=v.etat||'inconnu';header.append(carTitle,badge);block.append(header);
-   if(v.debut&&v.fin){const period=el('p');period.className='hc-assurance-periode-v336';period.append(el('strong','Période à couvrir'),el('br'),document.createTextNode('Du '+dateFR(v.debut)+' au '+dateFR(v.fin)));block.append(period);}
-  }else{block.append(carTitle,el('p',text[v.etat]||'À vérifier'));if(v.debut&&v.fin)block.append(el('p','Période de la déclaration : du '+dateFR(v.debut)+' au '+dateFR(v.fin)));}
+  const header=el('header');header.className='hc-assurance-entete-v336';const badge=el('span',({valide:'Assurance validée',a_controler:role==='admin'?'Justificatif à contrôler':'En cours de vérification',a_declarer:'Déclaration à compléter',justificatif_manquant:'Justificatif à transmettre',a_corriger:'Justificatif à corriger',non_confirme:'Stockage non confirmé'})[v.etat]||'À vérifier');badge.className='hc-assurance-statut-v336';badge.dataset.etatAssurance=v.etat||'inconnu';header.append(carTitle,badge);block.append(header);
+  const controlled=v.etat==='valide'&&v.couverture_debut&&v.couverture_fin;
+  const start=controlled?v.couverture_debut:v.debut,end=controlled?v.couverture_fin:v.fin;
+  if(start&&end){const period=el('p');period.className='hc-assurance-periode-v336';period.append(el('strong',controlled?'Couverture vérifiée':'Période à couvrir'),el('br'),document.createTextNode('Du '+dateFR(start)+' au '+dateFR(end)));block.append(period);}
   if(ctx.origine==='convoyage_stockage_auto_v161'&&v.horaires_precises===false)block.append(el('small','Les horaires de réception et de départ seront confirmés dans le planning.'));
-  const controlDetail=role==='client'&&(v.etat==='valide'||ctx.scope_ouverte===false)?el('details'):null;
+  const controlDetail=(v.etat==='valide'||ctx.scope_ouverte===false)?el('details'):null;
   if(controlDetail){controlDetail.className='hc-assurance-detail-v336';controlDetail.append(el('summary','Détail du contrôle'));}
   const detailTarget=controlDetail||block;
   if(v.cree_le){const date=new Date(v.cree_le);if(!isNaN(date))detailTarget.append(el('small','Déclaration enregistrée le '+date.toLocaleString('fr-FR',{timeZone:'Europe/Paris'})));}
   if(v.motif)detailTarget.append(el('p',v.motif));
   if(controlDetail&&controlDetail.children.length>1)block.append(controlDetail);
-  if(role==='client'&&v.piece_id){
+  if(v.piece_id&&(role==='client'||role==='admin'&&(ctx.scope_ouverte===false||v.etat!=='a_controler'))){
    const b=button('Consulter le justificatif',async()=>{if(!still(cid,target,role,ticket)||b.disabled)return;b.disabled=true;try{const r=await sbAuth.from('pieces_mission').select('chemin').eq('id',v.piece_id).eq('client_id',cid).single();if(r.error||!r.data?.chemin||!still(cid,target,role,ticket))throw Error();const signed=await sbAuth.storage.from('pieces-missions').createSignedUrl(r.data.chemin,120);if(signed.error||!signed.data?.signedUrl||!still(cid,target,role,ticket))throw Error();const a=el('a');a.href=signed.data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';a.click();}catch(e){if(still(cid,target,role,ticket))window.alert('Justificatif indisponible.');}finally{b.disabled=false;}});b.className='btn btn-sm btn-outline';block.append(b);
   }
   if(role==='client'&&ctx.scope_ouverte!==false){
@@ -160,10 +185,12 @@ async function mount(cid,target,role,force=false){
    select.disabled=true;if(['valide','a_controler'].includes(v.etat)){const edit=el('details');edit.className='hc-assurance-edit';edit.append(el('summary','Modifier ma déclaration'));if(ctx.texte){const terms=el('section');terms.className='hc-assurance-texte-v336';terms.append(el('strong','Déclaration à lire'),el('p',ctx.texte));edit.append(terms);}edit.append(f,docLabel,help,send,status);block.append(edit);}else{block.append(f,docLabel,help,send,status);}
   }else if(role==='admin'&&ctx.scope_ouverte!==false&&v.piece_id&&v.decision==='oui'&&v.etat==='a_controler'){
    const proof=button('Consulter le justificatif',async()=>{if(!still(cid,target,role,ticket))return;try{const r=await sbAuth.from('pieces_mission').select('chemin').eq('id',v.piece_id).eq('client_id',cid).single();if(r.error||!r.data?.chemin)throw Error();const signed=await sbAuth.storage.from('pieces-missions').createSignedUrl(r.data.chemin,120);if(signed.error||!signed.data?.signedUrl||!still(cid,target,role,ticket))throw Error();const a=el('a');a.href=signed.data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';a.click();}catch(e){window.alert('Justificatif indisponible.');}});
-   const d1=el('input');d1.type='date';const d2=el('input');d2.type='date';for(const [label,input] of [['Début de couverture vérifié',d1],['Fin de couverture vérifiée',d2]]){const l=el('label',label);l.style.cssText='display:block;margin:8px 0';l.append(input);block.append(l);}
-   const motif=el('textarea');motif.maxLength=500;motif.rows=3;motif.setAttribute('aria-label','Contrôle / motif de la décision');motif.placeholder='Confirmer le véhicule, les garanties de garde et les dates figurant dans le justificatif';const status=el('p');status.setAttribute('role','status');
-   let busy=false;for(const [decision,label] of [['valide','Valider le justificatif'],['a_corriger','Demander une correction']]){const b=button(label,async()=>{if(busy||!still(cid,target,role,ticket))return;if(motif.value.trim().length<3||decision==='valide'&&(!d1.value||!d2.value||d1.value>v.debut||d2.value<v.fin)){status.textContent='Vérifiez les dates de couverture et renseignez le motif.';return;}busy=true;b.disabled=true;try{const r=await sbAuth.rpc('hc_stockage_assurance_controler_v1',{p_declaration:v.declaration_id,p_decision:decision,p_debut:d1.value||null,p_fin:d2.value||null,p_motif:motif.value.trim()});if(r.error||r.data?.code!=='ENREGISTRE')throw Error();await mount(cid,target,role);}catch(e){status.textContent='Contrôle non enregistré. Actualisez le dossier.';busy=false;b.disabled=false;}});block.append(b);}
-   block.prepend(proof);block.append(motif,status);
+   proof.className='btn btn-sm btn-outline';block.append(proof);
+   const fields=el('div');fields.className='hc-assurance-controle-dates-v338';
+   const d1=el('input');d1.type='date';const d2=el('input');d2.type='date';for(const [label,input] of [['Début de couverture vérifié',d1],['Fin de couverture vérifiée',d2]]){const l=el('label',label);l.append(input);fields.append(l);}block.append(fields);
+   const motif=el('textarea');motif.maxLength=500;motif.rows=3;motif.setAttribute('aria-label','Contrôle / motif de la décision');motif.placeholder='Confirmer le véhicule, les garanties de garde et les dates figurant dans le justificatif';const status=el('p');status.setAttribute('role','status');const motifLabel=el('label','Contrôle / motif de la décision');motifLabel.className='hc-assurance-motif-v338';motifLabel.append(motif);block.append(motifLabel);const actions=el('div');actions.className='hc-assurance-actions-v338';
+   let busy=false;for(const [decision,label] of [['valide','Valider le justificatif'],['a_corriger','Demander une correction']]){const b=button(label,async()=>{if(busy||!still(cid,target,role,ticket))return;if(motif.value.trim().length<3||decision==='valide'&&(!d1.value||!d2.value||d1.value>v.debut||d2.value<v.fin)){status.textContent='Vérifiez les dates de couverture et renseignez le motif.';return;}busy=true;b.disabled=true;try{const r=await sbAuth.rpc('hc_stockage_assurance_controler_v1',{p_declaration:v.declaration_id,p_decision:decision,p_debut:d1.value||null,p_fin:d2.value||null,p_motif:motif.value.trim()});if(r.error||r.data?.code!=='ENREGISTRE')throw Error();await mount(cid,target,role);}catch(e){status.textContent='Contrôle non enregistré. Actualisez le dossier.';busy=false;b.disabled=false;}});if(decision==='a_corriger')b.className='btn btn-sm btn-outline';actions.append(b);}
+   block.append(actions,status);
   }
   box.append(block);
  }
