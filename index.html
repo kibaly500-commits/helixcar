@@ -6,6 +6,28 @@
 
 <meta charset="UTF-8">
 
+<script id="hc-stockage-lot-route-v253">
+/* Exact route, not a redirect URL. Same parser in index/dashboard/UI. */
+(function(root){
+'use strict';
+const uuid=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const pay='stockage_lot_prolongation_paiement',link='stockage_lot_prolongation';
+function parse(search,login=false){
+ const p=new URLSearchParams(search||''),has=p.has(pay)||p.has(link);
+ if(!has)return {present:false,valid:false};
+ const key=p.has(pay)?pay:link,ids=p.getAll(key),res=p.getAll('resultat');
+ const allowed=new Set([key,...(key===pay?['resultat']:[]),...(login?['connexion']:[])]);
+ const valid=Array.from(p.keys()).every(k=>allowed.has(k))&&ids.length===1&&uuid.test(ids[0])&&
+  (!login||p.getAll('connexion').length===1&&p.get('connexion')==='1')&&
+  (key===pay?res.length===1&&['retour','annule'].includes(res[0]):res.length===0);
+ if(!valid)return {present:true,valid:false};
+ const query=key+'='+encodeURIComponent(ids[0])+(key===pay?'&resultat='+res[0]:'');
+ return {present:true,valid:true,kind:key===pay?'payment':'mail',id:ids[0],result:key===pay?res[0]:null,dashboard:'dashboard.html?'+query,login:'index.html?connexion=1&'+query};
+}
+root.HCStockageLotRoute=Object.freeze({parse});
+if(typeof module!=='undefined'&&module.exports)module.exports={parse};
+})(typeof window!=='undefined'?window:{});
+</script>
 <script id="hc-confirmation-precoce">
 (function(){
   var p = new URLSearchParams(location.hash.slice(1));
@@ -21259,6 +21281,8 @@ async function demanderReinitialisationMotDePasse() {
 // Retour de devis limité à cette page : aucune URL arbitraire acceptée.
 function _hcDestinationApresConnexion() {
   var params = new URLSearchParams(window.location.search || '');
+  var routeLot=window.HCStockageLotRoute.parse(window.location.search||'',true);
+  if(routeLot.present)return routeLot.valid?routeLot.dashboard:'dashboard.html';
   var id = params.get('devis_id');
   // Seul un code d'état des lieux structuré peut reprendre la mission ; jamais une URL fournie.
   var edl=params.get('edl');
