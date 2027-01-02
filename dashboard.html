@@ -7114,7 +7114,7 @@ function showPage(id, options) {
   if (id === 'convoyeur-missions') { loadMissionsConvoyeur(); }
   if (id === 'convoyeur-historique') { loadHistoriqueConvoyeur(); }
   if (id === 'convoyeur-facturation') { loadFacturationConvoyeur(); }
-  if (id === 'client-dashboard') { loadDemandesClient(); loadFideliteCarte(); loadMissionsResumeClient(); }
+  if (id === 'client-dashboard') { const owner=window._dernierAuthUserTraite,targetId=options.cibleDemande;const job=loadDemandesClient();if(typeof targetId==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(targetId))void Promise.resolve(job).then(()=>{if(!owner||window._dernierAuthUserTraite!==owner||currentRole!=='client'||!document.getElementById('page-client-dashboard')?.classList.contains('active'))return;const zone=document.getElementById('client-demandes-liste'),target=zone&&Array.from(zone.querySelectorAll('article[data-demande]')).find(el=>el.dataset.demande===targetId);if(!target)return;const group=target.closest('details.hc-demandes-accordeon');if(group)group.open=true;const details=target.querySelector('.hc-demande-details');if(details)details.open=true;target.scrollIntoView({block:'center',behavior:'smooth'});});loadFideliteCarte(); loadMissionsResumeClient(); }
   if (id === 'admin-recompenses') { loadRecompensesAdmin(); }
   if (id === 'client-fidelite') { loadFideliteClient(); }
   if (id === 'client-infos') { loadInfosClient(); }
@@ -19250,7 +19250,7 @@ async function _actualiserNouveautesDemandes(){
 
 }
 </script>
-<script src="assets/planning-personnel.js?v=372"></script>
+<script src="assets/planning-personnel.js?v=373"></script>
 <!-- Fallback exact du module planning personnel si le réseau n'a pas chargé l'asset. -->
 <script>
 if(!window.HCPlanningPersonnel){
