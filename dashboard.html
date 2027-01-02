@@ -3301,6 +3301,8 @@ function _hcEcranAttente(titre, texte, avecLien) {
 // porte qu'un mot-clé : le site choisit lui-même la phrase affichée.
 // Remplaçable par les tests (aucune navigation réelle en file://).
 window._hcRetourVitrine = window._hcRetourVitrine || function (motif) {
+  const routeLot=window.HCStockageLotRoute.parse(location.search||'');
+  if(!motif&&routeLot.valid){try{location.replace(routeLot.login);}catch(e){location.href=routeLot.login;}return;}
   const contrat=window.HCContractDeepLink.current('dashboard');
   if(motif)window.HCContractDeepLink.clear();
   if(!motif&&contrat?.kind==='partenaire'&&!window.HCContractDeepLink.stash(contrat)){
@@ -3511,7 +3513,7 @@ async function finaliserSessionClient(email, alertEl, authUserId, signOutSiEchec
   // réellement confirmée, identique à celle de la demande, et le secret
   // correspondant. Un échec ne bloque JAMAIS l'ouverture de l'espace.
   try {
-    if (typeof _hcReclamerDemandesEnAttente === 'function' && _sbAuthPret()) {
+    if (!window.HCStockageLotRoute.parse(location.search||'').present && typeof _hcReclamerDemandesEnAttente === 'function' && _sbAuthPret()) {
       await _hcReclamerDemandesEnAttente(sbAuth);
     }
   } catch (e) {
@@ -6316,7 +6318,26 @@ function _hcLienStockageIndisponible(ref,vehicule,avenant,technical){
   a.href=technical?'dashboard.html?'+(avenant?'stockage_avenant=':'stockage_devis=')+encodeURIComponent(ref)+(vehicule?'&stockage_vehicule='+encodeURIComponent(vehicule):''):'dashboard.html';
   a.textContent=technical?'Réessayer ce rendez-vous':'Accéder à mon espace';
 }
+function _hcLienProlongationLotIndisponible(route,technical){
+  _hcEcranAttente(technical?'Cette prolongation est momentanément indisponible.':'Cette prolongation ne peut pas être ouverte avec ce compte.',technical?'Réessayez ce lien dans quelques instants. Aucun rendez-vous n’a été modifié.':'Vérifiez votre compte client ou retrouvez votre espace.',true);
+  const a=document.querySelector('#attente-lien a');if(!a)return;
+  a.onclick=null;a.href=technical&&route.valid?route.dashboard:'dashboard.html';a.textContent=technical?'Réessayer cette prolongation':'Accéder à mon espace';
+}
 async function finaliserSessionParUid(email, authUserId) {
+  const routeLot=window.HCStockageLotRoute.parse(location.search||'');
+  if(routeLot.present){
+    if(!routeLot.valid){_hcLienProlongationLotIndisponible(routeLot,false);return;}
+    const lecture=await _hcLireRolesLienStockage(authUserId);
+    if(lecture.kind==='stale'||window._dernierAuthUserTraite!==authUserId)return;
+    if(lecture.kind==='technical'){window._hcRolesAutorises=[];_hcLienProlongationLotIndisponible(routeLot,true);return;}
+    const roles=lecture.kind==='roles'?lecture.roles:[];window._hcRolesAutorises=roles;
+    if(!roles.includes('client')){_hcLienProlongationLotIndisponible(routeLot,false);return;}
+    const ouvert=await _hcOuvrirEspace('client',email,authUserId);
+    if(window._dernierAuthUserTraite!==authUserId)return;
+    if(ouvert!==false){_hcRendreSelecteurRoles(email,authUserId);return;}
+    _hcLienProlongationLotIndisponible(routeLot,true);return;
+  }
+
   const contrat=window.HCContractDeepLink.current('dashboard')||window.HCContractDeepLink.resume('dashboard');
   if(contrat){
     window.HCContractDeepLink.clear();
@@ -18123,14 +18144,208 @@ root.addEventListener('hc-session-fermee',()=>{epoch++;inboxGeneration++;rappels
 
 }
 </script>
-<script src="assets/hc-stockage-lot-v226.js"></script>
-<!-- Fallback exact du module lot stockage, si asset non chargé. -->
-<script>
-if(!window.HCStockageLot){
+<script id="hc-stockage-lot-route-v253">
+/* Exact route, not a redirect URL. Same parser in index/dashboard/UI. */
+(function(root){
+'use strict';
+const uuid=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const pay='stockage_lot_prolongation_paiement',link='stockage_lot_prolongation';
+function parse(search,login=false){
+ const p=new URLSearchParams(search||''),has=p.has(pay)||p.has(link);
+ if(!has)return {present:false,valid:false};
+ const key=p.has(pay)?pay:link,ids=p.getAll(key),res=p.getAll('resultat');
+ const allowed=new Set([key,...(key===pay?['resultat']:[]),...(login?['connexion']:[])]);
+ const valid=Array.from(p.keys()).every(k=>allowed.has(k))&&ids.length===1&&uuid.test(ids[0])&&
+  (!login||p.getAll('connexion').length===1&&p.get('connexion')==='1')&&
+  (key===pay?res.length===1&&['retour','annule'].includes(res[0]):res.length===0);
+ if(!valid)return {present:true,valid:false};
+ const query=key+'='+encodeURIComponent(ids[0])+(key===pay?'&resultat='+res[0]:'');
+ return {present:true,valid:true,kind:key===pay?'payment':'mail',id:ids[0],result:key===pay?res[0]:null,dashboard:'dashboard.html?'+query,login:'index.html?connexion=1&'+query};
+}
+root.HCStockageLotRoute=Object.freeze({parse});
+if(typeof module!=='undefined'&&module.exports)module.exports={parse};
+})(typeof window!=='undefined'?window:{});
+</script>
+<script id="hc-stockage-lot-extension-v253">
+/* V252 candidat local - un panneau par véhicule, fonctions QA non déployées. */
+(function(root){
+'use strict';
+const UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i,REF=/^DEV-\d{4}-\d{4,8}-C\d{2,8}$/,BASE=/^DEV-\d{4}-\d{4,8}$/,HASH=/^[a-f0-9]{32}$/;
+const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
+const hour=s=>typeof s==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+const moment=(d,h)=>day(d)&&hour(h)?d.split('-').reverse().join('/')+' à '+h:'À vérifier';
+const money=n=>Number.isSafeInteger(n)&&n>=0?new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n/100):'À vérifier';
+function cents(input){const s=String(input??'').trim().replace(',','.');if(!/^\d{1,6}(\.\d{1,2})?$/.test(s))return null;const p=s.split('.'),n=Number(p[0])*100+Number((p[1]||'').padEnd(2,'0'));return Number.isSafeInteger(n)&&n>=0&&n<=10000000?n:null;}
+const states={demande:'Demande transmise',proposee:'Devis complémentaire à consulter',acceptee:'Devis accepté',planifiee:'Prolongation confirmée',refusee:'Demande refusée',retiree:'Proposition retirée'};
+const errors={DOSSIER_A_RECONTROLER:'Le dossier a changé. Actualisez avant de poursuivre.',DATE_INVALIDE:'Choisissez une date ultérieure et une heure valides.',HEURE_A_REVOIR:'Choisissez une autre heure.',DEMANDE_EN_COURS:'Une autre demande est déjà en cours pour ce véhicule.',PROPOSITION_INVALIDE:'Vérifiez les dates, l’heure et le supplément.',AVENANT_A_RECONTROLER:'Le devis a changé. Actualisez avant de l’accepter.',PROPOSITION_CADUQUE:'Cette proposition a expiré.',DISPONIBILITE_A_CONFIRMER:'Vérifiez la disponibilité du créneau.',COUVERTURE_A_VERIFIER:'Vérifiez le justificatif d’assurance du véhicule.',COUVERTURE_PROLONGEE_INSUFFISANTE:'La couverture doit être vérifiée jusqu’au nouveau rendez-vous.',PAIEMENT_SUPPLEMENT_REQUIS:'Le règlement du supplément est requis.',RESTITUTION_DEJA_ENGAGEE:'La restitution a déjà commencé.',RETRAIT_A_TRAITER:'Traitez d’abord la restitution anticipée de ce véhicule.',MOTIF_REQUIS:'Renseignez un motif de trois caractères au minimum.',ACCORD_DEJA_ENREGISTRE:'Le devis est déjà accepté ; aucun retrait automatique.',FENETRE_RECETTE_TROP_COURTE:'La fenêtre de recette est trop courte pour ouvrir un paiement.',SESSION_A_VERIFIER:'La session de recette doit être vérifiée avant tout nouveau paiement.',PREUVE_INVALIDE:'La preuve du règlement n’a pas pu être confirmée.',SESSION_EXPIREE:'La session de recette a expiré. Votre rendez-vous reste inchangé.',DEJA_EXPIREE:'La session de recette a expiré. Votre rendez-vous reste inchangé.',PAIEMENT_HORS_FENETRE:'Un paiement de test hors fenêtre doit être vérifié par HelixCar. Votre rendez-vous reste inchangé.'};
+const okCodes=new Set(['DEMANDE_ENREGISTREE','DEJA_DEMANDEE','PROPOSEE','DEJA_PROPOSEE','ACCEPTEE','DEJA_ACCEPTEE','PLANIFIEE','DEJA_PLANIFIEE','REFUSEE','RETIREE','DEJA_TRAITEE','PAYE','DEJA_PAYE']);
+const actor=()=>root._dernierAuthUserTraite;
+const current=(role,uid)=>['client','admin'].includes(role)&&!!uid&&actor()===uid&&typeof currentRole!=='undefined'&&currentRole===role&&(role!=='client'||root._currentClient?.authUserId===uid);
+const sameVehicle=(a,b)=>a&&b&&a.client_id===b.client_id&&a.devis_id===b.devis_id&&a.vehicule===b.vehicule;
+function snapshotValid(row,ctx){const s=row?.snapshot;return !!s&&UUID.test(row.id||'')&&REF.test(row.reference||'')&&HASH.test(row.empreinte_avenant||'')&&s.reference===row.reference&&BASE.test(s.devis_initial||'')&&s.reference.startsWith(s.devis_initial+'-C')&&s.vehicule===ctx.vehicule&&s.version===1&&day(s.date_avant)&&hour(s.heure_avant)&&day(s.date_apres)&&hour(s.heure_apres)&&s.date_apres>s.date_avant&&s.date_avant===row.date_avant&&s.heure_avant===row.heure_avant&&s.date_apres===row.date_apres&&s.heure_apres===row.heure_apres&&Number.isSafeInteger(s.montant_centimes)&&s.montant_centimes>=0&&s.montant_centimes===row.montant_centimes&&typeof s.conditions==='string'&&s.conditions.length<=1200&&Number.isFinite(Date.parse(s.valable_jusqua));}
+const validContext=(x,r)=>x?.code==='OK'&&sameVehicle(x,r)&&UUID.test(x.client_id||'')&&UUID.test(x.devis_id||'')&&UUID.test(x.vehicule||'')&&HASH.test(x.empreinte||'')&&day(x.date_fin)&&hour(x.heure_fin)&&Array.isArray(x.historique_extensions);
+const E=(tag,text)=>{const a=document.createElement(tag);if(text!==undefined)a.textContent=text;return a;};
+const btn=(text,action,outline=false)=>{const b=E('button',text);b.type='button';b.className='btn btn-sm '+(outline?'btn-outline':'btn-primary');b.addEventListener('click',action);return b;};
+function field(text,type,value){const l=E('label',text),i=E('input');i.type=type;if(value!==undefined)i.value=value;l.append(i);return [l,i];}
+function reasonField(){const l=E('label','Motif'),i=E('textarea');i.maxLength=300;i.rows=2;i.placeholder='Renseigner le motif';l.append(i);return [l,i];}
+const rpc=async(name,args)=>{const r=await sbAuth.rpc(name,args||{});if(r.error)throw Error('INDISPONIBLE');return r.data;};
+const payment=async(id,action)=>{const r=await sbAuth.functions.invoke('helixcar-stripe-stockage-lot-qa-v251',{body:{prolongation_id:id,action}});if(r.error||!r.data){try{const resp=r.error?.context;if(resp&&typeof resp.json==='function'&&[400,403,409,503].includes(resp.status)){const data=await resp.json();if(data?.ok===false&&typeof data.code==='string'&&Object.hasOwn(errors,data.code))return {ok:false,code:data.code};}}catch{}throw Error('INDISPONIBLE');}if(['PAYE','DEJA_PAYE','SESSION'].includes(r.data.code)&&r.data.ok!==true)return {ok:false,code:'PREUVE_INVALIDE'};return r.data;};
+function checkoutUrl(value){try{const u=new URL(value);return u.origin==='https://checkout.stripe.com'&&!u.username&&!u.password&&/^\/c\/pay\/cs_test_[a-zA-Z0-9_]+$/.test(u.pathname)?u.href:null;}catch{return null;}}
+const validDate=(d,h,base)=>day(d)&&hour(h)&&(!base||d>base);
+let epoch=0,focus=null,returned=null,returnJob=null,returnOutcome=null,returnVersion=0,inboxVersion=0,inboxSig=null;
+const requests=new WeakMap(),shown=new WeakMap();
+function clearCard(card){card.querySelector('[data-hc-lot-extension]')?.remove();shown.delete(card);}
+function live(card,role,uid,t){return t===epoch&&current(role,uid)&&card?.isConnected;}
+async function download(row,ctx,guard){
+ if(!snapshotValid(row,ctx)||!guard())throw Error('AVENANT_A_RECONTROLER');
+ const r=await sbAuth.functions.invoke('helixcar-stockage-lot-pdf-qa-v252',{body:{prolongation_id:row.id,event:'download'}});
+ if(!guard()||r.error||r.data?.ok!==true||r.data.filename!==row.reference+'-SPECIMEN.pdf'||typeof r.data.pdf!=='string'||r.data.pdf.length>2800000||!/^JVBERi0[A-Za-z0-9+/=]+$/.test(r.data.pdf))throw Error('PDF_INDISPONIBLE');
+ const bytes=Uint8Array.from(atob(r.data.pdf),c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=E('a');a.href=url;a.download=r.data.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+const mailLabels={quote_available:'Devis complémentaire',payment_received:'Règlement du supplément',extension_confirmed:'Prolongation confirmée'};
+const mailStates={pending:'En attente d’envoi',claimed:'Envoi en vérification',accepted:'Accepté par le prestataire (réception non confirmée)',failed:'Envoi non confirmé',ambiguous:'Résultat incertain, vérifier avant renvoi',obsolete:'Courriel devenu sans objet'};
+function makePanel(ctx,row,card,role,uid,t,old){
+ const box=E('details');box.dataset.hcLotExtension='';box.className='hc-lot-extension';box.open=!!old?.open;
+ const rows=ctx.historique_extensions,active=rows.filter(p=>['demande','proposee','acceptee'].includes(p.etat)),p=active.length===1?active[0]:null;
+ const title=E('summary','Prolongation de ce véhicule'+(p?' · '+states[p.etat]:''));box.append(title);
+ const body=E('div');body.className='hc-lot-extension-body';box.append(body);
+ body.append(E('p','Rendez-vous actuel : '+moment(ctx.date_fin,ctx.heure_fin)+'. Les autres véhicules restent inchangés.'));
+ if(returned?.uid===uid&&sameVehicle(returned,ctx)){const note=E('p',returned.message);note.setAttribute('role','status');body.append(note);box.open=true;}
+ const status=E('p');status.setAttribute('role','status');body.append(status);
+ const guard=()=>live(card,role,uid,t)&&shown.get(card)?.panel===box&&box.isConnected;
+ const actionable=ctx.scope_ouvert===true&&ctx.projection_autorisee===true&&ctx.restitution_engagee!==true;
+ let state;
+ function mark(msg){status.textContent=msg;}
+ async function run(b,action){
+  if(!guard()||state.busy)return;state.busy=true;b.disabled=true;
+  try{const r=await action();if(!guard())return;if(okCodes.has(r?.code)){mark('Action enregistrée. Actualisation du rendez-vous…');await mount(card,row,role,true);if(role==='admin')void inbox();}
+   else mark(errors[r?.code]||'Action non enregistrée. Réessayez après actualisation.');}
+  catch(e){if(guard())mark(errors[e?.message]||'Action momentanément indisponible.');}
+  finally{state.busy=false;if(b.isConnected)b.disabled=false;}
+ }
+ function fileLink(container,r){if(!snapshotValid(r,ctx))return;const b=btn('Télécharger le devis complémentaire',async()=>{if(!guard()||b.disabled)return;b.disabled=true;try{await download(r,ctx,guard);}catch(e){if(guard())mark('PDF momentanément indisponible.');}finally{if(b.isConnected)b.disabled=false;}},true);container.append(b);}
+ function mailBox(container,r){if(role!=='admin'||!UUID.test(r?.id||'')||!r.reference)return;const m=E('section');m.className='hc-lot-extension-mail';m.dataset.hcLotExtensionMail=r.id;m.append(E('strong','Suivi des courriels'),E('p','Vérification en cours…'));container.append(m);}
+ function quoteInfo(container,r){if(!snapshotValid(r,ctx)){container.append(E('p','Devis à vérifier. Aucune action possible.'));return false;}
+  container.append(E('strong','Devis complémentaire '+r.reference),E('p','Nouveau rendez-vous proposé : '+moment(r.date_apres,r.heure_apres)+'.'),E('p','Supplément TTC : '+money(r.montant_centimes)),E('p',r.snapshot.conditions));fileLink(container,r);return true;}
+ if(active.length>1){body.append(E('p','Plusieurs opérations concurrentes : demande à vérifier.'));return {box,state:{panel:box,busy:false}};}
+ if(!actionable)body.append(E('p',ctx.restitution_engagee?'Restitution engagée : aucune nouvelle modification.':'Historique consultable ; cette fenêtre de recette est fermée.'));
+ if(!p&&actionable&&role==='client'){
+  const [dl,d]=field('Nouvelle date de récupération','date'),[hl,h]=field('Heure souhaitée','time',ctx.heure_fin),grid=E('div');grid.className='hc-lot-extension-fields';d.min=ctx.date_fin;grid.append(dl,hl);body.append(grid);
+  const b=btn('Demander une prolongation',()=>{if(!validDate(d.value,h.value,ctx.date_fin)){mark(errors.DATE_INVALIDE);return;}return run(b,()=>rpc('hc_stockage_lot_extension_demander_v250',{p_client:ctx.client_id,p_vehicule:ctx.vehicule,p_empreinte:ctx.empreinte,p_date:d.value,p_heure:h.value}));});body.append(b);
+ }
+ if(p){
+  const area=E('section');area.className='hc-lot-extension-active';area.append(E('strong',states[p.etat]),E('p','Date souhaitée : '+moment(p.date_souhaitee,p.heure_souhaitee)+'.'));body.append(area);mailBox(area,p);
+  if(p.etat==='demande'&&role==='client')area.append(E('p','HelixCar doit vous proposer une nouvelle date et un éventuel supplément. Le rendez-vous actuel reste valable.'));
+  if(p.etat==='demande'&&role==='admin'&&actionable&&UUID.test(p.id||'')){
+   const [dl,d]=field('Nouvelle date','date',p.date_souhaitee),[hl,h]=field('Nouvelle heure','time',p.heure_souhaitee),[cl,c]=field('Supplément TTC (€)','text'),grid=E('div');c.inputMode='decimal';c.placeholder='0,00';grid.className='hc-lot-extension-fields';grid.append(dl,hl,cl);area.append(grid);
+   const b=btn('Préparer le devis complémentaire',()=>{const n=cents(c.value);if(!validDate(d.value,h.value,ctx.date_fin)||n===null){mark(errors.PROPOSITION_INVALIDE);return;}return run(b,()=>rpc('hc_stockage_lot_extension_proposer_v250',{p_id:p.id,p_date:d.value,p_heure:h.value,p_montant:n}));});area.append(b);
+   const [rl,r]=reasonField();area.append(rl);const f=btn('Refuser la demande',()=>{if(r.value.trim().length<3){mark(errors.MOTIF_REQUIS);return;}return run(f,()=>rpc('hc_stockage_lot_extension_clore_v250',{p_id:p.id,p_decision:'refusee',p_motif:r.value.trim()}));},true);area.append(f);
+  }
+  if(!actionable&&p.etat==='acceptee'&&ctx.closure?.id===p.id&&['expired','paid_outside_scope'].includes(ctx.closure.etat))area.append(E('p',ctx.closure.etat==='expired'?errors.SESSION_EXPIREE:errors.PAIEMENT_HORS_FENETRE));
+  if(['proposee','acceptee'].includes(p.etat)&&quoteInfo(area,p)&&actionable){
+   if(p.etat==='proposee'&&role==='client'){
+    const a=btn('Accepter ce devis complémentaire',()=>run(a,()=>rpc('hc_stockage_lot_extension_accepter_v250',{p_id:p.id,p_hash:p.empreinte_avenant,p_version:1})));area.append(a);
+    const [rl,r]=reasonField();area.append(rl);const f=btn('Refuser le devis',()=>{if(r.value.trim().length<3){mark(errors.MOTIF_REQUIS);return;}return run(f,()=>rpc('hc_stockage_lot_extension_clore_v250',{p_id:p.id,p_decision:'refusee',p_motif:r.value.trim()}));},true);area.append(f);
+   }
+   if(p.etat==='proposee'&&role==='admin'){
+    const [rl,r]=reasonField();area.append(rl);const f=btn('Retirer la proposition',()=>{if(r.value.trim().length<3){mark(errors.MOTIF_REQUIS);return;}return run(f,()=>rpc('hc_stockage_lot_extension_clore_v250',{p_id:p.id,p_decision:'retiree',p_motif:r.value.trim()}));},true);area.append(f);
+   }
+   if(p.etat==='acceptee'){
+    const paid=p.montant_centimes===0||p.paye===true;
+    const closed=ctx.closure?.id===p.id?ctx.closure.etat:null;
+    const closureMessage=closed==='expired'?errors.SESSION_EXPIREE:closed==='paid_outside_scope'?errors.PAIEMENT_HORS_FENETRE:closed==='indisponible'?'Vérification de la session momentanément indisponible. Actualisez avant de régler.':null;
+    if(closureMessage)area.append(E('p',closureMessage));
+    area.append(E('p',p.montant_centimes===0?'Aucun supplément à régler.':paid?'Supplément réglé en recette.':'Supplément en attente de règlement.'));
+    if(role==='client'&&!paid&&p.montant_centimes>0&&!closureMessage){
+     const b=btn('Régler le supplément (recette)',async()=>{if(!guard()||state.busy)return;state.busy=true;b.disabled=true;try{const r=await payment(p.id,'start');if(!guard())return;if(r.ok===true&&r.code==='SESSION'){const u=checkoutUrl(r.url);if(!u){mark('Adresse de paiement de recette invalide.');return;}root.location.assign(u);}else if(r.ok===true&&['PAYE','DEJA_PAYE'].includes(r.code)){await mount(card,row,role,true);}else mark(errors[r.code]||'Paiement non confirmé. Votre réservation reste inchangée.');}catch{if(guard())mark('Paiement non confirmé. Votre réservation reste inchangée.');}finally{state.busy=false;if(b.isConnected)b.disabled=false;}});area.append(b);
+     const verify=btn('Vérifier le règlement',()=>run(verify,()=>payment(p.id,'confirm')),true);area.append(verify);
+    }
+    if(role==='client')area.append(E('p','Votre rendez-vous ne change qu’après vérification et confirmation par HelixCar.'));
+    if(role==='admin'){
+     const l=E('label',' J’ai vérifié la disponibilité du nouveau créneau et le justificatif d’assurance.'),check=E('input');check.type='checkbox';l.prepend(check);area.append(l);
+     const b=btn('Confirmer la prolongation de ce véhicule',()=>{if(!check.checked||!paid){mark(errors.PAIEMENT_SUPPLEMENT_REQUIS);return;}return run(b,()=>rpc('hc_stockage_lot_extension_planifier_v250',{p_id:p.id,p_disponibilite:true}));});b.disabled=true;check.disabled=!paid;check.addEventListener('change',()=>b.disabled=!paid||!check.checked);area.append(b);
+    }
+   }
+  }
+ }
+ const past=rows.filter(r=>!active.includes(r));if(past.length){const hist=E('details');hist.className='hc-lot-extension-history';hist.append(E('summary','Historique de ce véhicule ('+past.length+')'));for(const r of past){const item=E('article');item.append(E('strong',states[r.etat]||'État à vérifier'),E('p','Rendez-vous précédent : '+moment(r.date_avant,r.heure_avant)+'.'));if(r.date_apres)item.append(E('p','Rendez-vous proposé : '+moment(r.date_apres,r.heure_apres)+'.'));if(r.motif)item.append(E('p','Motif : '+r.motif));if(r.etat==='planifiee')item.append(E('p','Planning actualisé pour ce véhicule uniquement.'));fileLink(item,r);mailBox(item,r);hist.append(item);}body.append(hist);}
+ state={panel:box,busy:false};return {box,state};
+}
+async function refreshMail(card,ctx,role,uid,t,req){
+ if(role!=='admin'||!live(card,role,uid,t)||requests.get(card)!==req)return;
+ const panel=shown.get(card)?.panel;if(!panel?.isConnected||!panel.querySelector('[data-hc-lot-extension-mail]'))return;
+ let states=null;try{const r=await rpc('hc_stockage_lot_extension_mail_etats_v254',{p_client:ctx.client_id,p_vehicule:ctx.vehicule});if(r&&typeof r==='object'&&!Array.isArray(r))states=r;}catch{}
+ if(!live(card,role,uid,t)||requests.get(card)!==req||shown.get(card)?.panel!==panel||!panel.isConnected)return;
+ for(const el of panel.querySelectorAll('[data-hc-lot-extension-mail]')){const id=el.dataset.hcLotExtensionMail,r=ctx.historique_extensions.find(e=>e.id===id);if(!r)continue;const status=states?.[id];const values=Object.entries(mailLabels).filter(([event])=>status&&Object.hasOwn(status,event)&&Object.hasOwn(mailStates,status[event]));el.replaceChildren(E('strong','Suivi des courriels'));if(!states)el.append(E('p','Suivi momentanément indisponible.'));else if(!values.length)el.append(E('p','Aucun courriel enregistré dans cette recette.'));else for(const [event,label] of values)el.append(E('p',label+' : '+mailStates[status[event]]+'.'));}
+}
+async function mount(card,row,role,force=false){
+ const uid=actor(),t=epoch;
+ if(!live(card,role,uid,t)||!UUID.test(row?.client_id||'')||!UUID.test(row?.devis_id||'')||!UUID.test(row?.vehicule||'')||card.dataset.hcLotVehicule!==row.vehicule)return;
+ const old=shown.get(card);if(old&&(old.uid!==uid||old.role!==role))clearCard(card);if(!force&&old?.uid===uid&&old.role===role&&old.busy)return;
+ const req=(requests.get(card)||0)+1;requests.set(card,req);
+ const check=()=>live(card,role,uid,t)&&requests.get(card)===req;
+ let ctx;try{ctx=await rpc('hc_stockage_lot_extension_lire_v250',{p_client:row.client_id,p_vehicule:row.vehicule});}catch{if(check())clearCard(card);return;}
+ if(!check())return;
+ if(!validContext(ctx,row)){clearCard(card);return;}
+ if(!force&&shown.get(card)?.busy)return;
+ const pending=ctx.historique_extensions.filter(p=>p.etat==='acceptee'&&p.montant_centimes>0&&p.paye!==true&&UUID.test(p.id||''));
+ if(pending.length===1){const pid=pending[0].id;let closure='indisponible';try{const x=await rpc('hc_stockage_lot_checkout_closure_status_v255',{p_id:pid});if(x?.code==='OK'&&['non_signale','expired','paid_outside_scope'].includes(x.etat))closure=x.etat;}catch{}if(!check())return;if(!force&&shown.get(card)?.busy)return;ctx={...ctx,closure:{id:pid,etat:closure}};}
+ const signature=JSON.stringify([role,ctx,returned?.uid===uid&&sameVehicle(returned,ctx)?returned.message:null]);
+ const prior=card.querySelector('[data-hc-lot-extension]');
+ if(!force&&old?.uid===uid&&old.role===role&&old?.signature===signature&&prior?.isConnected){void refreshMail(card,ctx,role,uid,t,req);return;}
+ const built=makePanel(ctx,row,card,role,uid,t,prior);shown.set(card,Object.assign(built.state,{signature,uid,role}));
+ if(prior?.isConnected)prior.replaceWith(built.box);else card.append(built.box);void refreshMail(card,ctx,role,uid,t,req);
+ if(focus?.uid===uid&&focus.vehicule===ctx.vehicule&&focus.client_id===ctx.client_id){focus=null;built.box.open=true;built.box.scrollIntoView({block:'center',behavior:'smooth'});}
+}
+async function refreshHost(host,rows,role){
+ const uid=actor(),t=epoch;if(!host||!current(role,uid)||!host.isConnected)return;
+ const cars=Array.from(host.querySelectorAll('[data-hc-lot-vehicule]'));
+ for(const card of cars){if(!live(card,role,uid,t))return;const row=(rows||[]).find(v=>v.vehicule===card.dataset.hcLotVehicule);if(row)void mount(card,row,role);}
+}
+async function inbox(){
+ const uid=actor(),t=epoch,k=++inboxVersion;const home=document.getElementById('page-admin-dashboard');if(!home||!current('admin',uid))return;
+ let rows;try{rows=await rpc('hc_stockage_lot_extension_boite_admin_v252');}catch{return;}
+ if(k!==inboxVersion||!live(home,'admin',uid,t)||!Array.isArray(rows))return;
+ let box=document.getElementById('hc-lot-extension-inbox');
+ if(!rows.length){box?.remove();inboxSig=null;return;}
+ const sig=JSON.stringify([uid,rows]);if(box&&inboxSig===sig)return;inboxSig=sig;
+ if(!box){box=E('section');box.id='hc-lot-extension-inbox';box.className='card';home.prepend(box);}box.replaceChildren(E('h3',rows.length+' prolongation(s) de véhicules en lot'));
+ for(const r of rows){if(!UUID.test(r.client_id||'')||!UUID.test(r.vehicule||''))continue;const line=E('article');line.append(E('strong',[r.reference_dossier,r.modele,r.immatriculation].filter(Boolean).join(' · ')),E('p',states[r.etat]||'État à vérifier'),E('p','Souhait : '+moment(r.date_souhaitee,r.heure_souhaitee)),btn('Examiner ce véhicule',()=>{if(!live(home,'admin',uid,t))return;focus={uid,client_id:r.client_id,vehicule:r.vehicule};ouvrirFicheDemande(r.client_id);}));box.append(line);}
+}
+async function resumePayment(force=false){
+ const uid=actor(),t=epoch;
+ if(!current('client',uid))return null;
+ const route=root.HCStockageLotRoute?.parse(root.location.search||'');
+ if(!route?.valid){if(returnJob||returned){returnVersion++;returnJob=null;returnOutcome=null;returned=null;focus=null;}return route?.present?{code:'NON_DISPONIBLE'}:null;}
+ const id=route.id,key=uid+'/'+route.kind+'/'+id+'/'+route.result;
+ if(!force&&returnJob===key)return returnOutcome;
+ const version=++returnVersion;returnJob=key;returnOutcome=null;returned=null;focus=null;
+ const active=()=>current('client',uid)&&t===epoch&&version===returnVersion&&root.HCStockageLotRoute?.parse(root.location.search||'').dashboard===route.dashboard;
+ try{
+  const c=await rpc('hc_stockage_lot_extension_retour_v252',{p_id:id});
+  if(!active())return null;
+  if(c?.code!=='OK'||c.id!==id||!UUID.test(c.client_id||'')||!UUID.test(c.devis_id||'')||!UUID.test(c.vehicule||''))return returnOutcome={code:'NON_DISPONIBLE'};
+  let message=route.kind==='mail'?'Retrouvez ici la prolongation liée à ce véhicule.':'Paiement interrompu. Votre rendez-vous reste inchangé.';
+  if(route.kind==='payment'&&route.result==='retour'){
+   if(!['acceptee','planifiee'].includes(c.etat))return returnOutcome={code:'NON_DISPONIBLE'};
+   const r=await payment(id,'confirm');if(!active())return null;
+   message=Object.hasOwn(errors,r?.code||'')&&['SESSION_EXPIREE','DEJA_EXPIREE','PAIEMENT_HORS_FENETRE'].includes(r.code)?errors[r.code]:r?.ok===true&&['PAYE','DEJA_PAYE'].includes(r.code)?(c.etat==='planifiee'?'Supplément confirmé en recette. Votre nouveau rendez-vous est consultable.':'Supplément confirmé en recette. HelixCar doit confirmer le nouveau rendez-vous.'):'Paiement non confirmé. Aucun nouveau rendez-vous n’est enregistré.';
+  }
+  returned={...c,uid,message};focus={uid,client_id:c.client_id,vehicule:c.vehicule};return returnOutcome=returned;
+ }catch{if(active())return returnOutcome={code:'INDISPONIBLE'};return null;}
+}
+root.HCStockageLotExtension={refreshHost,inbox,resumePayment};
+root.addEventListener('hc-session-fermee',()=>{epoch++;focus=null;returned=null;returnJob=null;returnOutcome=null;returnVersion++;inboxVersion++;inboxSig=null;document.querySelectorAll('[data-hc-lot-extension],#hc-lot-extension-inbox').forEach(e=>e.remove());});
+if(typeof module!=='undefined'&&module.exports)module.exports={cents,validDate,snapshotValid,checkoutUrl,validContext,moment};
+})(typeof window!=='undefined'?window:{addEventListener(){}});
+
+</script>
+<script id="hc-stockage-lot-v253">
 /* Lot de stockage direct : retrait anticipé par véhicule, recette fermée par défaut. */
 (function(root){
 'use strict';
 let epoch=0,inboxVersion=0,focus=null,mailFocus=null;
+const clientRequests=new WeakMap(),clientDisplayed=new WeakMap();
 const el=(tag,text)=>{const a=document.createElement(tag);if(text)a.textContent=text;return a;};
 const date=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?d.split('-').reverse().join('/'):'—';
 const moment=(d,h)=>date(d)+' à '+(h||'—');
@@ -18141,8 +18356,14 @@ const actor=()=>window._dernierAuthUserTraite;
 const valid=(t,uid,role,host)=>epoch===t&&actor()===uid&&uid&&currentRole===role&&host.isConnected;
 async function rpc(name,args){let r=await sbAuth.rpc('hc_stockage_lot_'+name+'_v226',args||{});if(r.error)throw Error('Suivi du lot momentanément indisponible.');return r.data;}
 function formField(name,type){const l=el('label',name+' '),i=el('input');i.type=type;i.required=true;l.append(i);return [l,i];}
-function render(host,rows,role,refresh,t,uid){
+function render(host,rows,role,refresh,t,uid,force=false){
  if(!valid(t,uid,role,host))return;
+ if(role==='client'){
+  if(window._currentClient?.authUserId!==uid)return;
+  const key=JSON.stringify(rows),shown=clientDisplayed.get(host);
+  if(!force&&shown?.uid===uid&&shown?.key===key){void root.HCStockageLotExtension?.refreshHost(host,rows,role);return;}
+  clientDisplayed.set(host,{uid,key});
+ }
  host.replaceChildren(el('h3','Rendez-vous par véhicule'),el('p','Sélectionnez le véhicule concerné. Les autres rendez-vous restent inchangés.'));
  for(const v of rows){
   const card=el('article');card.dataset.hcLotVehicule=v.vehicule;card.className='card';card.append(el('h4',label(v)));
@@ -18170,24 +18391,59 @@ function render(host,rows,role,refresh,t,uid){
   host.append(card);
  }
  if(focus&&role==='admin'){const row=Array.from(host.querySelectorAll('[data-hc-lot-vehicule]')).find(e=>e.dataset.hcLotVehicule===focus);if(row){focus=null;row.scrollIntoView({block:'center',behavior:'smooth'});}}
+ void root.HCStockageLotExtension?.refreshHost(host,rows,role);
 }
 function shell(zone){let s=zone.querySelector('[data-hc-stockage-lot]');if(!s){s=el('section');s.dataset.hcStockageLot='';zone.append(s);}return s;}
+const hostRequests=new WeakMap();
 async function mount(zone,client,role,initial,t,uid){
  if(!valid(t,uid,role,zone))return;const host=shell(zone);
- const refresh=async()=>{try{const rows=await rpc('liste',{p_client_id:client});if(valid(t,uid,role,host))render(host,rows,role,refresh,t,uid);}catch(e){if(valid(t,uid,role,host))host.textContent=e.message;}};
+ if(role==='client')hostRequests.set(host,(hostRequests.get(host)||0)+1);
+ const refresh=async()=>{
+  const number=(hostRequests.get(host)||0)+1;hostRequests.set(host,number);
+  const root=role==='client'?zone.closest('#client-demandes-liste'):null;
+  if(root)clientRequests.set(root,(clientRequests.get(root)||0)+1);
+  const latest=()=>valid(t,uid,role,host)&&hostRequests.get(host)===number;
+  try{const rows=await rpc('liste',{p_client_id:client});if(latest())render(host,rows,role,refresh,t,uid,true);}
+  catch(e){if(latest()){clientDisplayed.delete(host);host.textContent=e.message;}}
+ };
  render(host,initial,role,refresh,t,uid);
 }
 async function client(demandes,zone,devis=[],devisIndisponibles=false){
- if(currentRole!=='client')return;const t=epoch,uid=actor();try{const rows=await rpc('liste',{p_client_id:null});if(!valid(t,uid,'client',zone)||!Array.isArray(rows))return;
+ if(currentRole!=='client')return;const t=epoch,uid=actor(),req=(clientRequests.get(zone)||0)+1;clientRequests.set(zone,req);
+ const active=()=>valid(t,uid,'client',zone)&&window._currentClient?.authUserId===uid&&clientRequests.get(zone)===req;
+ try{const rows=await rpc('liste',{p_client_id:null});if(!active())return;if(!Array.isArray(rows)){zone.querySelectorAll('[data-hc-stockage-lot]').forEach(x=>x.remove());return;}
  const params=new URLSearchParams(location.search),refs=params.getAll('stockage_devis'),ids=params.getAll('stockage_vehicule');
  const route=refs.length===1&&/^DEV-\d{4}-\d{4,8}$/.test(refs[0])&&ids.length===1&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ids[0]);
  const matches=route&&!devisIndisponibles?devis.filter(d=>d.reference===refs[0]):[];
  const target=matches.length===1?rows.filter(v=>v.client_id===String(matches[0].client_id)&&v.vehicule===ids[0]):[];
  const wanted=target.length===1?target[0]:null;
- if(route&&!wanted){const note=zone.querySelector('[data-hc-lot-mail-notice]');if(note)note.remove();const msg=el('p',devisIndisponibles?'Suivi momentanément indisponible. Actualisez.':'Impossible d’ouvrir ce véhicule avec ce compte. Retrouvez vos demandes ou vérifiez votre compte.');msg.dataset.hcLotMailNotice='';msg.setAttribute('role','status');zone.prepend(msg);}
- for(const d of demandes||[]){const vehicles=rows.filter(v=>v.client_id===String(d.id));if(!vehicles.length)continue;const card=Array.from(zone.querySelectorAll('article[data-demande]')).find(x=>x.dataset.demande===String(d.id));if(card){await mount(card,String(d.id),'client',vehicles,t,uid);
- if(wanted&&wanted.client_id===String(d.id)&&valid(t,uid,'client',zone)&&mailFocus!==uid+'/'+ids[0]){const selected=Array.from(card.querySelectorAll('[data-hc-lot-vehicule]')).find(x=>x.dataset.hcLotVehicule===ids[0]);if(selected){const parent=card.closest('details');if(parent)parent.open=true;mailFocus=uid+'/'+ids[0];selected.scrollIntoView({block:'center',behavior:'smooth'});}}}}
- }catch(_){}
+ const note=zone.querySelector('[data-hc-lot-mail-notice]');
+ if(route&&!wanted){const message=devisIndisponibles?'Suivi momentanément indisponible. Actualisez.':'Impossible d’ouvrir ce véhicule avec ce compte. Retrouvez vos demandes ou vérifiez votre compte.';if(note){if(note.textContent!==message)note.textContent=message;}else{const msg=el('p',message);msg.dataset.hcLotMailNotice='';msg.setAttribute('role','status');zone.prepend(msg);}}else note?.remove();
+ for(const d of demandes||[]){if(!active())return;const vehicles=rows.filter(v=>v.client_id===String(d.id));const card=Array.from(zone.querySelectorAll('article[data-demande]')).find(x=>x.dataset.demande===String(d.id));if(!vehicles.length){card?.querySelector('[data-hc-stockage-lot]')?.remove();continue;}if(card){await mount(card,String(d.id),'client',vehicles,t,uid);
+ if(wanted&&wanted.client_id===String(d.id)&&active()&&mailFocus!==uid+'/'+ids[0]){const selected=Array.from(card.querySelectorAll('[data-hc-lot-vehicule]')).find(x=>x.dataset.hcLotVehicule===ids[0]);if(selected){const parent=card.closest('details');if(parent)parent.open=true;mailFocus=uid+'/'+ids[0];selected.scrollIntoView({block:'center',behavior:'smooth'});}}}}
+ if(root.HCStockageLotExtension&&active()){
+  const consume=async ret=>{
+   if(!active())return;
+   let notice=zone.querySelector('[data-hc-lot-payment-notice]');
+   const route=root.HCStockageLotRoute?.parse(root.location.search||'');
+   if(!ret){if(!route?.present){notice?.remove();for(const host of zone.querySelectorAll('[data-hc-stockage-lot]'))void root.HCStockageLotExtension.refreshHost(host,rows,'client');}return;}
+   if(ret.code==='NON_DISPONIBLE'||ret.code==='INDISPONIBLE'){
+    const msg=route?.kind==='mail'?(ret.code==='NON_DISPONIBLE'?'Impossible de retrouver cette prolongation avec ce compte.':'Suivi de cette prolongation momentanément indisponible.'):(ret.code==='NON_DISPONIBLE'?'Impossible de retrouver ce paiement avec ce compte.':'Vérification du paiement momentanément indisponible.');
+    if(!notice){notice=el('section');notice.dataset.hcLotPaymentNotice='';notice.setAttribute('role','status');zone.prepend(notice);}
+    notice.replaceChildren(el('p',msg));
+    if(ret.code==='INDISPONIBLE')notice.append(btn('Réessayer la vérification',async()=>{if(active())await consume(await root.HCStockageLotExtension.resumePayment(true));},true));
+    return;
+   }
+   const target=rows.find(v=>v.client_id===ret.client_id&&v.devis_id===ret.devis_id&&v.vehicule===ret.vehicule);
+   if(!target){if(!notice){notice=el('p','Prolongation introuvable dans vos demandes pour le moment.');notice.dataset.hcLotPaymentNotice='';notice.setAttribute('role','status');zone.prepend(notice);}return;}
+   notice?.remove();
+   const card=Array.from(zone.querySelectorAll('article[data-demande]')).find(x=>x.dataset.demande===target.client_id);
+   const host=card?.querySelector('[data-hc-stockage-lot]');
+   if(host){const group=card.closest('details');if(group)group.open=true;void root.HCStockageLotExtension.refreshHost(host,rows.filter(v=>v.client_id===target.client_id),'client');}
+  };
+  void root.HCStockageLotExtension.resumePayment().then(consume).catch(()=>{});
+ }
+ }catch(_){if(active())zone.querySelectorAll('[data-hc-stockage-lot]').forEach(x=>x.remove());}
 }
 async function admin(d,zone){if(currentRole!=='admin'||d?.type_service!=='stockage')return;const t=epoch,uid=actor();try{const rows=await rpc('liste',{p_client_id:d.id});if(valid(t,uid,'admin',zone)&&Array.isArray(rows)&&rows.length)await mount(zone,d.id,'admin',rows,t,uid);}catch(_){}}
 async function inbox(){
@@ -18198,11 +18454,38 @@ async function inbox(){
  for(const r of rows){const row=el('div');row.append(el('strong',r.reference+' · '+label(r)),el('p','Date souhaitée : '+moment(r.date_souhaitee,r.heure_souhaitee)),btn('Examiner ce véhicule',()=>{if(!valid(t,uid,'admin',home))return;focus=r.vehicule;ouvrirFicheDemande(r.client_id);}));card.append(row);}
  }catch(_){}
 }
-root.HCStockageLot={client,admin,inbox};
-root.addEventListener('hc-session-fermee',()=>{epoch++;inboxVersion++;focus=null;mailFocus=null;document.querySelectorAll('[data-hc-stockage-lot],[data-hc-lot-mail-notice],#hc-stockage-lot-inbox').forEach(e=>e.remove());});
+root.HCStockageLot={client,admin,inbox:async()=>{await inbox();void root.HCStockageLotExtension?.inbox();}};
+root.addEventListener('hc-session-fermee',()=>{epoch++;inboxVersion++;focus=null;mailFocus=null;document.querySelectorAll('[data-hc-stockage-lot],[data-hc-lot-mail-notice],[data-hc-lot-payment-notice],#hc-stockage-lot-inbox').forEach(e=>e.remove());});
 })(window);
-}
+
 </script>
+<style id="hc-stockage-lot-extension-css-v253">
+/* Extension par véhicule - intégrée dans la carte existante, rien sur la vitrine. */
+[data-hc-lot-vehicule]>.hc-lot-extension{border-top:1px solid #d5e0eb;margin-top:8px;padding-top:10px;min-width:0;max-width:100%;overflow-wrap:anywhere;}
+.hc-lot-extension>summary,.hc-lot-extension-history>summary{cursor:pointer;font-weight:650;color:#23548f;line-height:1.45;min-height:32px;}
+.hc-lot-extension-body,.hc-lot-extension-active,.hc-lot-extension-history>article{display:grid;gap:8px;min-width:0;align-content:start;}
+.hc-lot-extension-body{padding-top:10px;}
+.hc-lot-extension-active,.hc-lot-extension-history>article{background:#f4f8fc;border:1px solid #d5e0eb;border-radius:10px;padding:12px;}
+.hc-lot-extension-body :is(p,label,strong){margin:0;line-height:1.45;min-width:0;}
+.hc-lot-extension-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px;align-items:end;min-width:0;}
+.hc-lot-extension :is(label){display:grid;gap:5px;font-weight:500;min-width:0;}
+.hc-lot-extension label:has(input[type=checkbox]){display:flex;align-items:flex-start;gap:8px;}
+.hc-lot-extension input[type=checkbox]{flex:0 0 auto;margin-top:4px;}
+.hc-lot-extension :is(input:not([type=checkbox]),textarea){box-sizing:border-box;width:100%;min-width:0;max-width:100%;border:1px solid #d5e0eb;border-radius:8px;padding:9px;min-height:40px;font-size:16px;}
+.hc-lot-extension .btn{min-height:40px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;max-width:100%;}
+.hc-lot-extension-history>article{margin-top:8px;}
+.hc-lot-extension [role=status]:empty{display:none;}
+#hc-lot-extension-inbox>article{display:grid;gap:7px;min-width:0;border-top:1px solid #d5e0eb;padding:10px 0;overflow-wrap:anywhere;}
+#hc-lot-extension-inbox>article p{margin:0;}
+#app.visible #hc-lot-extension-inbox .btn-primary{background:#23548f!important;background-image:none!important;border-color:#23548f!important;color:#fff!important;}
+.hc-mode-sombre .hc-lot-extension-active,.hc-mode-sombre .hc-lot-extension-history>article{background:#243348;border-color:#43556e;color:#eef3fa;}
+.hc-mode-sombre .hc-lot-extension,.hc-mode-sombre #hc-lot-extension-inbox>article{border-color:#43556e;}
+.hc-mode-sombre .hc-lot-extension>summary,.hc-mode-sombre .hc-lot-extension-history>summary{color:#b9daff;}
+@media(max-width:600px){.hc-lot-extension-fields{grid-template-columns:1fr;}.hc-lot-extension .btn,.hc-lot-extension>summary,#hc-lot-extension-inbox .btn{min-height:44px;}.hc-lot-extension .btn{width:100%;}.hc-lot-extension-active,.hc-lot-extension-history>article{padding:10px;}}
+
+.hc-lot-extension-mail{display:grid;gap:4px;padding:8px 10px;background:#fff;border:1px solid #d5e0eb;border-radius:8px;font-size:13px;color:#425875;min-width:0;overflow-wrap:anywhere;}
+.hc-mode-sombre .hc-lot-extension-mail{background:#1b2839;border-color:#43556e;color:#d4e4f7;}
+</style>
 <script src="assets/planning-helixcar.js"></script>
 <!-- Fallback exact du module assets/planning-helixcar.js si la requête d'asset n'a pas abouti. -->
 <script>
