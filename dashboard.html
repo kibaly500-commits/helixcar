@@ -2397,7 +2397,7 @@ async function resolve({route:r,db,roles,active}){
 const api=Object.freeze({route,parse,resolve});if(typeof module==='object'&&module.exports){module.exports=api;return;}if(!root.HCReturnDocMailDeepLink)root.HCReturnDocMailDeepLink=api;
 })(typeof window==='object'?window:globalThis);
 </script>
-<script src="assets/piece-mail-deeplink.js"></script>
+<script src="assets/piece-mail-deeplink.js?v=406"></script>
 <script data-hc-js-fallback="assets/piece-mail-deeplink.js">/* Le lien identifie une pièce, pas un droit d’accès. Le serveur vérifie rôle et propriétaire. */
 (function(root){
 'use strict';
@@ -2428,13 +2428,19 @@ async function resolve({route:r,db,roles:granted,active}){
   if(!active())return {kind:'stale'};if(y.error)return {kind:deniedError(y.error,y.status)?'denied':'technical'};
   if(!Array.isArray(y.data))return {kind:'technical'};
   const p=y.data[0];if(y.data.length!==1||p?.id!==c.id||p.client_id!==c.client_id||p.mission_id!==c.mission_id||!['recu','valide','a_corriger','remplace'].includes(p.etat))return {kind:'denied'};
-  return {kind:'found',context:c,piece:p};
+  let titre=null;
+  if(r.role==='client'&&c.own&&!c.closed&&!c.replaced&&!c.generic_revision&&p.etat==='a_corriger'&&p.mission_id===null){
+   const z=await db.rpc('hc_titre_mail_cible_v406',{p_piece:p.id});if(!active())return {kind:'stale'};
+   if(z.error||!Array.isArray(z.data))return {kind:z.error&&deniedError(z.error,z.status)?'denied':'technical'};
+   if(z.data.length){const t=z.data[0];if(z.data.length!==1||t?.piece_id!==p.id||t.client_id!==p.client_id||!UUID.test(t.devis_id??'')||!UUID.test(t.vehicule_id??'')||!Number.isInteger(t.version)||t.version<1||!['aller','retour'].includes(t.lot)||typeof t.libelle!=='string'||!t.libelle)return {kind:'denied'};titre=t;}
+  }
+  return {kind:'found',context:c,piece:p,titre};
  }catch{return {kind:active()?'technical':'stale'};}
 }
 function actions(result,role,actor){
  const c=result?.context,p=result?.piece;if(result?.kind!=='found'||c?.role!==role||!p)return {consult:false,validate:false,correction:false,revision:false,mission:false};
  const writable=!c.closed&&!c.replaced&&p.etat!=='remplace';
- return Object.freeze({consult:true,validate:role==='admin'&&writable&&p.etat!=='valide',correction:role==='admin'&&writable,revision:role!=='admin'&&writable&&c.own===true&&p.auteur===actor&&p.etat==='a_corriger'&&c.generic_revision===true,mission:role!=='admin'&&writable&&p.etat==='a_corriger'&&!c.generic_revision&&c.mission_id!==null});
+ return Object.freeze({consult:true,validate:role==='admin'&&writable&&p.etat!=='valide',correction:role==='admin'&&writable,revision:role!=='admin'&&writable&&c.own===true&&p.auteur===actor&&p.etat==='a_corriger'&&(c.generic_revision===true||role==='client'&&result.titre?.piece_id===p.id),mission:role!=='admin'&&writable&&p.etat==='a_corriger'&&!c.generic_revision&&c.mission_id!==null});
 }
 const api=Object.freeze({route,parse,resolve,actions});
 if(typeof module==='object'&&module.exports){module.exports=api;return;}
@@ -21249,7 +21255,7 @@ if(!window.HCMissions&&!document.getElementById('page-admin-operations')&&!docum
  }
 })(typeof window==='object'?window:globalThis);
 </script>
-<script src="assets/piece-mail-view.js"></script>
+<script src="assets/piece-mail-view.js?v=406"></script>
 <script data-hc-js-fallback="assets/piece-mail-view.js">/* Fiche ciblée d'une pièce privée. Les actions ne partent qu'après un clic et une seconde vérification. */
 (function(){
 'use strict';
@@ -21331,10 +21337,15 @@ function open({route,db,actor,guard,onReturn}){
       const check=await fresh();if(!api.actions(check,route.role,actor).revision)throw Error('Correction indisponible');
       const insert={client_id:p.client_id,mission_id:p.mission_id,nom:f.name.slice(0,180),chemin:path,auteur_role:route.role==='client'?'client':'convoyeur',categorie:p.categorie,partage_client:false,partage_partenaire:false,obligatoire:p.obligatoire===true,remplace_piece_id:p.id};
       if(route.role==='client')insert.libelle=String(p.libelle||p.nom||'Document corrigé').trim().slice(0,100)||'Document corrigé';
-      const result=await db.from('pieces_mission').insert(insert).select('id,remplace_piece_id').single();
-      if(result.error)throw result.error;uploaded=false;
-      if(!active())return;
-      if(!result.data?.id||result.data.remplace_piece_id!==p.id)throw Error('Confirmation indisponible');
+      if(r.titre){
+       if(!check.titre||check.titre.piece_id!==r.titre.piece_id||check.titre.vehicule_id!==r.titre.vehicule_id||check.titre.lot!==r.titre.lot||check.titre.devis_id!==r.titre.devis_id||check.titre.version!==r.titre.version)throw Error('La pièce sélectionnée a changé');
+       const result=await db.rpc('hc_titre_mail_corriger_v406',{p_piece:p.id,p_nom:f.name.slice(0,180),p_chemin:path});
+       if(result.error)throw result.error;uploaded=false;if(!active())return;if(typeof result.data!=='string'||!result.data)throw Error('Confirmation indisponible');
+      }else{
+       const result=await db.from('pieces_mission').insert(insert).select('id,remplace_piece_id').single();
+       if(result.error)throw result.error;uploaded=false;if(!active())return;
+       if(!result.data?.id||result.data.remplace_piece_id!==p.id)throw Error('Confirmation indisponible');
+      }
       const next=await fresh();if(active())controls(next,'Correction transmise. La version initiale est conservée.');
      }catch(e){if(uploaded&&valid())await db.storage.from('pieces-missions').remove([path]).catch(()=>{});throw e;}
     });};

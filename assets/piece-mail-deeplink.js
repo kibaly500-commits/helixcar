@@ -28,13 +28,19 @@ async function resolve({route:r,db,roles:granted,active}){
   if(!active())return {kind:'stale'};if(y.error)return {kind:deniedError(y.error,y.status)?'denied':'technical'};
   if(!Array.isArray(y.data))return {kind:'technical'};
   const p=y.data[0];if(y.data.length!==1||p?.id!==c.id||p.client_id!==c.client_id||p.mission_id!==c.mission_id||!['recu','valide','a_corriger','remplace'].includes(p.etat))return {kind:'denied'};
-  return {kind:'found',context:c,piece:p};
+  let titre=null;
+  if(r.role==='client'&&c.own&&!c.closed&&!c.replaced&&!c.generic_revision&&p.etat==='a_corriger'&&p.mission_id===null){
+   const z=await db.rpc('hc_titre_mail_cible_v406',{p_piece:p.id});if(!active())return {kind:'stale'};
+   if(z.error||!Array.isArray(z.data))return {kind:z.error&&deniedError(z.error,z.status)?'denied':'technical'};
+   if(z.data.length){const t=z.data[0];if(z.data.length!==1||t?.piece_id!==p.id||t.client_id!==p.client_id||!UUID.test(t.devis_id??'')||!UUID.test(t.vehicule_id??'')||!Number.isInteger(t.version)||t.version<1||!['aller','retour'].includes(t.lot)||typeof t.libelle!=='string'||!t.libelle)return {kind:'denied'};titre=t;}
+  }
+  return {kind:'found',context:c,piece:p,titre};
  }catch{return {kind:active()?'technical':'stale'};}
 }
 function actions(result,role,actor){
  const c=result?.context,p=result?.piece;if(result?.kind!=='found'||c?.role!==role||!p)return {consult:false,validate:false,correction:false,revision:false,mission:false};
  const writable=!c.closed&&!c.replaced&&p.etat!=='remplace';
- return Object.freeze({consult:true,validate:role==='admin'&&writable&&p.etat!=='valide',correction:role==='admin'&&writable,revision:role!=='admin'&&writable&&c.own===true&&p.auteur===actor&&p.etat==='a_corriger'&&c.generic_revision===true,mission:role!=='admin'&&writable&&p.etat==='a_corriger'&&!c.generic_revision&&c.mission_id!==null});
+ return Object.freeze({consult:true,validate:role==='admin'&&writable&&p.etat!=='valide',correction:role==='admin'&&writable,revision:role!=='admin'&&writable&&c.own===true&&p.auteur===actor&&p.etat==='a_corriger'&&(c.generic_revision===true||role==='client'&&result.titre?.piece_id===p.id),mission:role!=='admin'&&writable&&p.etat==='a_corriger'&&!c.generic_revision&&c.mission_id!==null});
 }
 const api=Object.freeze({route,parse,resolve,actions});
 if(typeof module==='object'&&module.exports){module.exports=api;return;}

@@ -79,10 +79,15 @@ function open({route,db,actor,guard,onReturn}){
       const check=await fresh();if(!api.actions(check,route.role,actor).revision)throw Error('Correction indisponible');
       const insert={client_id:p.client_id,mission_id:p.mission_id,nom:f.name.slice(0,180),chemin:path,auteur_role:route.role==='client'?'client':'convoyeur',categorie:p.categorie,partage_client:false,partage_partenaire:false,obligatoire:p.obligatoire===true,remplace_piece_id:p.id};
       if(route.role==='client')insert.libelle=String(p.libelle||p.nom||'Document corrigé').trim().slice(0,100)||'Document corrigé';
-      const result=await db.from('pieces_mission').insert(insert).select('id,remplace_piece_id').single();
-      if(result.error)throw result.error;uploaded=false;
-      if(!active())return;
-      if(!result.data?.id||result.data.remplace_piece_id!==p.id)throw Error('Confirmation indisponible');
+      if(r.titre){
+       if(!check.titre||check.titre.piece_id!==r.titre.piece_id||check.titre.vehicule_id!==r.titre.vehicule_id||check.titre.lot!==r.titre.lot||check.titre.devis_id!==r.titre.devis_id||check.titre.version!==r.titre.version)throw Error('La pièce sélectionnée a changé');
+       const result=await db.rpc('hc_titre_mail_corriger_v406',{p_piece:p.id,p_nom:f.name.slice(0,180),p_chemin:path});
+       if(result.error)throw result.error;uploaded=false;if(!active())return;if(typeof result.data!=='string'||!result.data)throw Error('Confirmation indisponible');
+      }else{
+       const result=await db.from('pieces_mission').insert(insert).select('id,remplace_piece_id').single();
+       if(result.error)throw result.error;uploaded=false;if(!active())return;
+       if(!result.data?.id||result.data.remplace_piece_id!==p.id)throw Error('Confirmation indisponible');
+      }
       const next=await fresh();if(active())controls(next,'Correction transmise. La version initiale est conservée.');
      }catch(e){if(uploaded&&valid())await db.storage.from('pieces-missions').remove([path]).catch(()=>{});throw e;}
     });};

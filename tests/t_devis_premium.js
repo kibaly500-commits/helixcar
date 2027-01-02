@@ -5,7 +5,7 @@ const page=await browser.newPage({viewport:{width,height:1000}});
 await page.addInitScript(()=>{
  window.pdfjsLib={GlobalWorkerOptions:{},getDocument:()=>({promise:Promise.resolve({numPages:2,getPage:async()=>({getViewport:({scale})=>({width:595*scale,height:842*scale}),render:()=>({promise:Promise.resolve()})})})})};
  const snapshot={prix:1200,client:{nom_complet:'TEST-QA PARCOURS-FINAL-01'},vehicules:[1,2].map(position=>({position,marque_modele:'Peugeot 308 — TEST QA',trajet:{adresse_depart_rue:'12 rue de la Paix',code_postal_depart:'75002',ville_depart:'Paris',adresse_arrivee_rue:'8 avenue Berthelot',code_postal_arrivee:'69007',ville_arrivee:'Lyon',date_prise_en_charge:'2026-09-23',horaire_prise_en_charge:'14h30',date_livraison:'2026-09-25',horaire_livraison:'14h30',mode_transport:'route'},restitution:{adresse:'12 rue de la Paix, 75002 Paris',date:'2026-09-26',horaire:'14h30'}}))};
- window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'test'}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}})};
+ window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'test',user:{id:'22222222-2222-4222-8222-222222222222',email:'qa@example.invalid'}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}})};
  window.fetch=async()=>Response.json({ok:true,devis:{id:'11111111-1111-4111-8111-111111111111',reference:'DEV-2026-0081',statut:'envoye',snapshot,pdf_disponible:true,pdf_url:'https://zsetmqnmmupqbkgqbjbo.supabase.co/storage/v1/object/sign/devis/test.pdf'}});
 });
 await page.goto(urlFichier('devis.html')+'?id=11111111-1111-4111-8111-111111111111');await page.waitForSelector('#bouton-refuser-devis');
