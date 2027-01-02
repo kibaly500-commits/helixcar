@@ -2215,6 +2215,21 @@ body.scroll-verrouille { overflow: hidden; }
 .hcpv351-flow{display:grid;gap:14px;border:1px solid #d6e0e9;border-radius:12px;padding:16px;margin:12px 0 18px;background:#f6f9fc;color:#213b55}.hcpv351-flow[hidden]{display:none}.hcpv351-step{background:white;border:1px solid #e1e8ef;border-radius:10px;padding:13px 15px;display:grid;gap:8px;min-width:0}.hcpv351-step h3{margin:0;color:#204d78;font-size:1rem}.hcpv351-step p{margin:0;line-height:1.45}.hcpv351-step form{display:grid;gap:12px}.hcpv351-step label{display:grid;gap:5px;font-weight:650;font-size:.88rem}.hcpv351-step label.hcrs-check{display:flex;align-items:flex-start;gap:8px}.hcpv351-step input:not([type=checkbox]),.hcpv351-step select{min-height:44px;width:100%;border:1px solid #bacbdc;border-radius:8px;padding:10px;font:inherit;color:#25364a;background:#fff}.hcpv351-step button{min-height:44px}.hcpv351-flow [data-flow-status]{font-size:.86rem;line-height:1.4;margin:0;color:#275a8b;font-weight:650}.hcpv351-flow .hcpv351-done{color:#1b7851}.hcpv351-step button[disabled]{opacity:.55}.hc-mode-sombre .hcpv351-flow{background:#1b2c40;border-color:#51667c;color:#e4edf8}.hc-mode-sombre .hcpv351-step{background:#263c54;border-color:#51667c}.hc-mode-sombre .hcpv351-step h3,.hc-mode-sombre .hcpv351-flow [data-flow-status]{color:#a7cef9}.hc-mode-sombre .hcpv351-step input:not([type=checkbox]),.hc-mode-sombre .hcpv351-step select{background:#172a3d;color:#e4edf8;border-color:#52708e}.hc-mode-sombre .hcpv351-flow .hcpv351-done{color:#8ed8ac}
 </style>
 <style id="hc-planning-code-v352">.hcp-event>[data-hc-passage-client-v348]{margin:6px 6px 0 0;max-width:100%;white-space:normal;min-height:44px}.hcp-event>[data-hcp-open]{margin:6px 6px 0 0;max-width:100%;white-space:normal;min-height:44px}</style>
+<style id="hc-parrainage-v353">.hc-referral-card{min-width:0;overflow-wrap:anywhere}
+.hc-referral-intro{font-size:.92rem;line-height:1.55;margin:0 0 15px;color:var(--txt2,#53657c)}
+.hc-referral-benefits,.hc-referral-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin:12px 0}
+.hc-referral-benefit,.hc-referral-stat{border:1px solid var(--border,#d8dfe8);border-radius:11px;padding:13px 15px;background:var(--bg,#f4f7fa);min-width:0}
+.hc-referral-benefit>strong,.hc-referral-stat>strong{display:block;color:var(--blue,#18549a);font-size:1.3rem;line-height:1.25;margin:3px 0 6px}
+.hc-referral-benefit>span,.hc-referral-stat>span{display:block;font-size:.83rem;color:var(--txt2,#53657c);line-height:1.45}
+.hc-referral-code{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 0;border-top:1px solid var(--border,#d8dfe8)}
+.hc-referral-code strong{font-size:1.35rem;letter-spacing:.05em}
+.hc-referral-actions{display:flex;gap:8px;flex-wrap:wrap}
+.hc-referral-actions button{min-height:44px;white-space:normal}
+.hc-referral-note{font-size:.86rem;line-height:1.55;color:var(--txt2,#53657c);margin:7px 0}
+.hc-referral-summary{border-top:1px solid var(--border,#d8dfe8);padding-top:12px;margin-top:12px}
+.hc-referral-card [hidden]{display:none!important}
+@media(max-width:480px){.hc-referral-code{display:block}.hc-referral-actions{margin-top:12px}.hc-referral-actions button{flex:1 1 100%;width:100%}}
+</style>
 </head>
 <body>
 
@@ -5869,24 +5884,21 @@ var FIDELITE_MOTIFS = {
   ajustement_admin: 'Ajustement HelixCar'
 };
 
-async function chargerFideliteClient() {
+async function chargerFideliteClient(avecParrainage) {
   if (!_sbAuthPret()) throw new Error('Session requise.');
-  var vue = await sbAuth.from('v_ma_fidelite').select('*').limit(1);
-  if (vue.error) throw new Error(vue.error.message);
-  var boxes = await sbAuth.from('fidelite_recompenses').select('id,seuil,statut,debloquee_le,envoyee_le').order('seuil', { ascending: false });
-  if(boxes.error)throw new Error(boxes.error.message);
-  var hist = await sbAuth.from('fidelite_mouvements')
-    .select('id, points, motif, detail, created_at')
-    .order('created_at', { ascending: false }).limit(50);
-  if (hist.error) throw new Error(hist.error.message);
-  // Lecture optionnelle du compte Auth, sans paramètre ni déduction locale.
-  // Une panne de parrainage ne masque pas les points et box déjà validés.
-  var codeParrainage = null;
-  try {
-    var parrainage = await sbAuth.rpc('hc_mon_code_parrainage');
-    if (!parrainage.error && typeof parrainage.data === 'string' && /^HC[0-9]{4}$/.test(parrainage.data)) codeParrainage = parrainage.data;
-  } catch (_) {}
-  return { fidelite: (vue.data || [])[0] || null, mouvements: hist.data || [], recompenses: boxes.data || [], codeParrainage: codeParrainage };
+  const vueLecture=hcLectureV349('fidelite-vue',()=>sbAuth.from('v_ma_fidelite').select('*').limit(1));
+  if(!avecParrainage){const vue=await vueLecture;if(vue.error)throw new Error(vue.error.message);return {fidelite:(vue.data||[])[0]||null};}
+  const [vue,boxes,hist,parrainage,resume]=await Promise.all([
+    vueLecture,
+    sbAuth.from('fidelite_recompenses').select('id,seuil,statut,debloquee_le,envoyee_le').order('seuil',{ascending:false}),
+    sbAuth.from('fidelite_mouvements').select('id, points, motif, detail, created_at').order('created_at',{ascending:false}).limit(50),
+    Promise.resolve().then(()=>sbAuth.rpc('hc_mon_code_parrainage')).catch(()=>null),
+    Promise.resolve().then(()=>sbAuth.rpc('hc_mon_parrainage_resume_v280')).catch(()=>null)
+  ]);
+  if(vue.error||boxes.error||hist.error)throw new Error(vue.error?.message||boxes.error?.message||hist.error?.message);
+  const codeParrainage=parrainage&&!parrainage.error&&typeof parrainage.data==='string'&&/^HC[0-9]{4}$/.test(parrainage.data)?parrainage.data:null;
+  const resumeParrainage=codeParrainage&&resume&&!resume.error&&resume.data?.ok&&resume.data.code===codeParrainage?resume.data:null;
+  return {fidelite:(vue.data||[])[0]||null,mouvements:hist.data||[],recompenses:boxes.data||[],codeParrainage,resumeParrainage};
 }
 
 // Les valeurs serveur, contrôlées une fois pour toutes. null si la
@@ -6028,15 +6040,52 @@ function _fidLienParrainage(code) {
     return u.href;
   } catch (_) { return null; }
 }
-function _fidHtmlParrainage(code) {
-  if (typeof code !== 'string' || !/^HC[0-9]{4}$/.test(code)) return '';
-  var lien = _fidLienParrainage(code);
-  var html = '<div class="detail-row"><span class="detail-label">Votre code de parrainage</span><strong class="detail-val">' + escapeHtml(code) + '</strong></div>'
-    + '<p class="fid-note">Partagez ce code pour que votre filleul puisse le saisir lors de sa demande.</p>';
-  if (lien) html += '<button type="button" class="btn btn-outline btn-sm" id="fid-parrainage-copier" style="min-height:44px">Copier mon lien</button>'
-    + '<p class="fid-note" id="fid-parrainage-resultat" role="status"></p>';
-  return html;
+function _fidHtmlParrainage(code,resume) {
+  if(typeof code!=='string'||!/^HC[0-9]{4}$/.test(code))return '';
+  var lien=_fidLienParrainage(code);
+  var html='<section class="card hc-referral-card" id="hc-referral-card"><div class="card-header"><div><div class="card-title">Parrainage</div><div class="card-sub">Partagez votre lien personnel, sans transmettre les coordonnées de vos proches.</div></div></div>'
+    +'<div class="card-body"><div class="hc-referral-benefits"><div class="hc-referral-benefit"><span>Pour votre filleul</span><strong>10 %</strong><span>sur sa première prestation éligible.</span></div>'
+    +'<div class="hc-referral-benefit"><span>Pour vous, après validation</span><strong>10 % + 200 points</strong><span>Une remise sur votre prochaine prestation et des points bonus, lorsque la première prestation du filleul est payée, terminée et validée.</span></div></div>'
+    +'<p class="hc-referral-note">En cas d’annulation ou de remboursement, les avantages et points sont vérifiés ou retirés selon la situation.</p>'
+    +'<div class="hc-referral-code"><div><span class="hc-referral-note">Votre code personnel</span><br><strong>'+escapeHtml(code)+'</strong></div>';
+  if(lien)html+='<div class="hc-referral-actions"><button type="button" class="btn btn-primary btn-sm" id="fid-parrainage-copier">Copier mon lien</button><button type="button" class="btn btn-outline btn-sm" id="fid-parrainage-partager" hidden>Partager mon lien</button></div>';
+  html+='</div><p class="hc-referral-note" id="fid-parrainage-resultat" role="status"></p>';
+  var keys=['en_attente','disponible','reserve','consomme','a_controler','annule'];
+  var valid=resume?.ok===true&&resume.code===code&&['parrain','filleul'].every(role=>resume[role]&&keys.every(k=>Number.isSafeInteger(resume[role][k])&&resume[role][k]>=0))&&Number.isSafeInteger(resume.points_net);
+  if(valid){
+   var p=resume.parrain,f=resume.filleul,stat=(title,value,detail)=>'<div class="hc-referral-stat"><span>'+title+'</span><strong>'+value+'</strong><span>'+detail+'</span></div>';
+   html+='<div class="hc-referral-summary"><strong>Mes avantages</strong><div class="hc-referral-stats">'
+   +stat('Remises disponibles',p.disponible+f.disponible,'Droits vérifiés par le serveur')
+   +stat('Parrainages en attente',p.en_attente,'Prestation du filleul à finaliser')
+   +stat('Remises réservées',p.reserve+f.reserve,'Déjà associées à un devis')
+   +stat('Points bonus nets',_fidNombre(resume.points_net),'Crédits et retraits enregistrés')
+   +'</div>';
+   if(p.a_controler+f.a_controler>0)html+='<p class="hc-referral-note">Avantages à vérifier par HelixCar : '+(p.a_controler+f.a_controler)+'. Aucune nouvelle remise n’est confirmée pour ces droits.</p>';
+   html+='</div>';
+  }else html+='<p class="hc-referral-note">Le suivi des avantages est momentanément indisponible. Votre code reste utilisable.</p>';
+  return html+'</div></section>';
 }
+function _fidBrancherParrainage(code,owner){
+ const card=document.getElementById('hc-referral-card'),copier=document.getElementById('fid-parrainage-copier'),share=document.getElementById('fid-parrainage-partager'),note=document.getElementById('fid-parrainage-resultat');
+ const valid=()=>!!owner&&window._dernierAuthUserTraite===owner&&window._currentClient?.authUserId===owner&&currentRole==='client'&&card?.isConnected;
+ if(!valid()||!note)return;
+ if(copier)copier.addEventListener('click',async()=>{
+   if(!valid())return;const lien=_fidLienParrainage(code);
+   if(!lien)return;
+   try{await navigator.clipboard.writeText(lien);if(valid())note.textContent='Lien copié.';}
+   catch(_){if(valid())note.textContent='Copie indisponible. Vous pouvez partager votre code affiché ci-dessus.';}
+ });
+ if(share&&typeof navigator.share==='function'&&_fidLienParrainage(code)){
+  share.hidden=false;share.addEventListener('click',async()=>{
+    if(!valid()||share.disabled)return;const lien=_fidLienParrainage(code);if(!lien)return;
+    share.disabled=true;
+    try{await navigator.share({title:'HelixCar',text:'Découvrez HelixCar avec mon lien de parrainage.',url:lien});if(valid())note.textContent='Lien remis à l’outil de partage. Aucun envoi confirmé.';}
+    catch(e){if(valid())note.textContent=e?.name==='AbortError'?'Partage annulé.':'Partage indisponible. Utilisez Copier mon lien.';}
+    finally{if(valid())share.disabled=false;}
+  });
+ }
+}
+window.addEventListener('hc-session-fermee',()=>{for(const id of ['client-fidelite-page','client-fidelite-carte']){const z=document.getElementById(id);if(z)z.replaceChildren();}});
 
 function rendreFidelitePage(donnees) {
   var zone = document.getElementById('client-fidelite-page');
@@ -6046,24 +6095,13 @@ function rendreFidelitePage(donnees) {
   zone.innerHTML =
       '<div class="card"><div class="card-header"><div><div class="card-title">Programme de fidélité</div>'
     + '<div class="card-sub">Vos points, calculés par HelixCar à partir de vos prestations terminées.</div></div></div>'
-    + _fidHtmlResume(o) + _fidHtmlParrainage(donnees && donnees.codeParrainage) + '</div>'
+    + _fidHtmlResume(o) + '</div>' + _fidHtmlParrainage(donnees && donnees.codeParrainage,donnees && donnees.resumeParrainage)
     + '<div class="card">'
     + _fidHtmlPaliers(o) + '</div>'
     + _fidHtmlBoxMystere(o,(donnees && donnees.recompenses)||[])
     + '<div class="card"><div class="card-header"><div class="card-title">Historique des points</div></div>'
     + _fidHtmlHistorique((donnees && donnees.mouvements) || []) + '</div>';
-  var copier = document.getElementById('fid-parrainage-copier');
-  if (copier) copier.addEventListener('click', async function () {
-    var note = document.getElementById('fid-parrainage-resultat');
-    var lien = _fidLienParrainage(donnees && donnees.codeParrainage);
-    if (!lien || !note) return;
-    try {
-      await navigator.clipboard.writeText(lien);
-      note.textContent = 'Lien copié.';
-    } catch (_) {
-      note.textContent = 'Copie indisponible. Vous pouvez partager votre code affiché ci-dessus.';
-    }
-  });
+  _fidBrancherParrainage(donnees&&donnees.codeParrainage,window._dernierAuthUserTraite);
 }
 
 function rendreFideliteCarte(donnees) {
@@ -6076,31 +6114,35 @@ function rendreFideliteCarte(donnees) {
 
 async function loadFideliteClient() {
   var _hcSyncCycle = window.HCSync && window.HCSync.capture();
+  const owner=window._dernierAuthUserTraite;const same=()=>!!owner&&currentRole==='client'&&window._dernierAuthUserTraite===owner&&window._currentClient?.authUserId===owner;
+  if(!same())return;
 
   var zone = document.getElementById('client-fidelite-page');
   if (!zone) return;
   if (!_hcSyncCycle) { zone.innerHTML = '<div class="card"><div style="font-size:.85rem;color:#666">Chargement…</div></div>'; }
   var donnees = null;
-  try { donnees = await chargerFideliteClient();
-  if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
+  try { donnees = await chargerFideliteClient(true);
+  if (!same() || (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle))) return;
  }
   catch (e) {
- if (_hcSyncCycle) return;
+ if (!same() || _hcSyncCycle) return;
  zone.innerHTML = '<div class="card">' + _fidHtmlIndisponible() + '</div>'; return; }
   rendreFidelitePage(donnees);
 }
 
 async function loadFideliteCarte() {
   var _hcSyncCycle = window.HCSync && window.HCSync.capture();
+  const owner=window._dernierAuthUserTraite;const same=()=>!!owner&&currentRole==='client'&&window._dernierAuthUserTraite===owner&&window._currentClient?.authUserId===owner;
+  if(!same())return;
 
   var zone = document.getElementById('client-fidelite-carte');
   if (!zone) return;
   var donnees = null;
-  try { donnees = await chargerFideliteClient();
-  if (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle)) return;
+  try { donnees = await chargerFideliteClient(false);
+  if (!same() || (_hcSyncCycle && !window.HCSync.safe(_hcSyncCycle))) return;
  }
   catch (e) {
- if (_hcSyncCycle) return;
+ if (!same() || _hcSyncCycle) return;
  zone.innerHTML = _fidHtmlIndisponible(); return; }
   rendreFideliteCarte(donnees);
 }
