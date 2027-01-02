@@ -3,7 +3,7 @@
 const L = require('./lib.js');
 const fs = require('fs');
 
-(() => {
+(async () => {
   const dashboard = fs.readFileSync(L.fichier('dashboard.html'), 'utf8');
   const serveur = fs.readFileSync(L.fichier('supabase/functions/partenaire-validation/index.ts'), 'utf8');
   const debutEnvoi = dashboard.indexOf('async function _appelerValidationPartenaire(');
@@ -24,12 +24,26 @@ const fs = require('fs');
     !/À très vite sur la route/.test(serveur));
   L.check('E4 : l’e-mail de validation conserve une signature neutre',
     /Cordialement,\\nL'équipe HelixCar/.test(serveur));
-  L.check('E5 : les règles sont présentes dans l’e-mail envoyé avant une mission',
-    /Quelques règles importantes à respecter pour cette mission/.test(mission)
-      && /Tenue professionnelle obligatoire/.test(mission)
-      && /Tout retard, absence injustifiée ou infraction routière/.test(mission)
-      && /Annulation client < 48h avant/.test(mission)
-      && /même niveau de carburant/.test(mission));
+  // Le mail navigateur ancien a été neutralisé. Les règles contractuelles
+  // non validées restent hors des rappels neutres, et les consignes
+  // opérationnelles restent accessibles uniquement depuis la mission attribuée.
+  const {templates,renderMail}=await import('../supabase/functions/helixcar-mails-v56/catalogue.mjs');
+  const vm=require('node:vm');
+  const legacy=vm.runInNewContext(mission+';envoyerEmailFicheMission("TEST",{})',{});
+  L.check('E5a : aucun envoi historique depuis le navigateur', legacy===false&&!/emailjs|fetch\(|Quelques règles importantes/.test(mission));
+  const models=['mission_assigned_partner','mission_reminder_24_neutral','mission_reminder_3h','mission_reminder_30m','mission_reminder_immediate'];
+  for(const id of models){
+    const t=templates.find(x=>x.id===id);
+    const r=renderMail(id,{prenom:'Camille',ref:'HC-2027-0001',moment:'demain à 9 h',details:{'Référence':'HC-2027-0001','Prestation':'Convoyage automobile','Date et heure':'03/01/2027 à 9 h'},actionUrl:'https://helixcar-qa.example.invalid/preview',allowedHosts:['helixcar-qa.example.invalid'],test:true,preview:true});
+    const body=t.texte.join(' ');
+    L.check('E5b : '+id+' reste destiné au partenaire affecté avec fiche et sans clause non validée',
+      t.destinataire==='Partenaire affecté'&&!!t.action&&r.html.includes('helixcar-qa.example.invalid/preview')&&r.html.includes('Aperçu de recette')&&
+      !/pénalité|Annulation client|48h avant|40 %|80 %|100 %/.test(body)&&
+      /horaires|heure prévue|fiche mission|prise en charge/.test(body));
+  }
+  const assignment=templates.find(x=>x.id==='mission_assigned_partner').texte.join(' ');
+  L.check('E5c : la confirmation renvoie aux consignes, horaires, documents et rémunération dans l’espace partenaire',
+    /horaires/.test(assignment)&&/consignes/.test(assignment)&&/documents/.test(assignment)&&/rémunération/.test(assignment)&&/espace partenaire/.test(assignment));
   L.check('E6 : la validation attend réellement la réponse du service d’e-mail',
     /await _appelerValidationPartenaire\(id, 'valider'\)/.test(validation)
       && /resultat\.email_accepte/.test(validation));
@@ -51,4 +65,4 @@ const fs = require('fs');
       && /destinataire = String\(partenaire\.email/.test(serveur));
 
   process.exit(L.results() ? 1 : 0);
-})();
+})().catch(err=>{console.error(err);process.exit(1);});
