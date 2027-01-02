@@ -8,10 +8,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/auth-session.js"></script>
 <script src="assets/documents-mission.js?v=87"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-<script>
-  (function(){ try { emailjs.init({ publicKey: "8LNUJ1IVKWDZKv6VH" }); } catch(e){ console.error("EmailJS init error", e); } })();
-</script>
 <style>
 :root{--y:#B32637;--bk:#0D0D0D;--nv:#182126;--bl:#B32637;--wh:#FFFFFF;--gr:#8A8A8A;--gl:#F4F5F6;--gn:#22C55E;--rd:#EF4444;--or:#F97316;--t:.25s ease}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -576,40 +572,6 @@ const convoyeurSessionReady = (async function() {
     }
   } catch (e) { convoyeurSessionErreur=e||Error('Vérification du compte indisponible'); console.error('Session convoyeur EDL : erreur', e); }
 })();
-
-function envoyerEmailClientEdl(mission, phase) {
-  if (!window.emailjs || !mission.client_id) return;
-  sbFetch('clients?id=eq.' + mission.client_id + '&select=prenom,nom,email').then(function(rows) {
-    const client = (rows || [])[0];
-    if (!client || !client.email) return;
-    const TITRES = {
-      depart: '🚗 Votre véhicule est pris en charge — ' + (mission.reference_courte || mission.reference),
-      arrivee: '🏁 Votre véhicule est arrivé — ' + (mission.reference_courte || mission.reference),
-      restitution_depart: '🔄 Restitution en cours — ' + (mission.reference_courte || mission.reference),
-      restitution_arrivee: '✅ Restitution terminée — ' + (mission.reference_courte || mission.reference)
-    };
-    const CORPS = {
-      depart: 'Votre véhicule vient d\'être pris en charge par notre convoyeur à ' + mission.ville_depart + '.\n\nL\'état des lieux de départ a bien été réalisé.',
-      arrivee: 'Votre véhicule vient d\'arriver à destination (' + mission.ville_arrivee + ').\n\nL\'état des lieux d\'arrivée a été réalisé par le convoyeur, avec photos et signature à l\'appui.' + (mission.restitution ? '\n\nUne restitution va maintenant être effectuée.' : ''),
-      restitution_depart: 'Le trajet de restitution de votre véhicule vient de débuter.',
-      restitution_arrivee: 'La restitution de votre véhicule est terminée (' + (mission.adresse_restitution || mission.ville_depart) + ').\n\nL\'état des lieux final a été réalisé par le convoyeur, avec photos et signature à l\'appui.'
-    };
-    // Email de fin de mission (dernière étape réelle : arrivée sans restitution, ou fin de restitution)
-    const estFinDeMission = (phase === 'arrivee' && !mission.restitution) || phase === 'restitution_arrivee';
-    const titre = TITRES[phase] || TITRES.depart;
-    const msg = 'Bonjour ' + (client.prenom || '') + ',\n\n' +
-      (CORPS[phase] || CORPS.depart) +
-      '\n\nRéférence mission : ' + (mission.reference_courte || mission.reference) +
-      (estFinDeMission
-        ? '\n\nMerci de votre confiance — n\'hésitez pas à nous contacter pour toute question. À bientôt pour une prochaine mission, nous serons ravis de vous accompagner à nouveau !\n\nCordialement,\nL\'équipe HelixCar'
-        : '\n\nVous pouvez compter sur notre équipe pour vous accompagner et vous tenir informé tout au long de la mission.\n\nCordialement,\nL\'équipe HelixCar');
-    emailjs.send('service_jmckybp', 'template_n26gasf', {
-      email: client.email,
-      titre: titre,
-      message: msg
-    }).catch(function(err) { console.error('Erreur envoi email client EDL:', err); });
-  }).catch(function(e) { console.error('Erreur préparation email client EDL:', e); });
-}
 
 // ── MISSION CODE ──────────────────────────────────────────
 let missionCode = '';

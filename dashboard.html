@@ -663,14 +663,9 @@ if(!window.HCAuthSession){
 })(window);
 }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="assets/dossier-sinistre.js"></script>
-<script>
-  // Init EmailJS
-  (function(){ try { emailjs.init({ publicKey: "8LNUJ1IVKWDZKv6VH" }); } catch(e){ console.error("EmailJS init error", e); } })();
-</script>
 <style>
 :root {
   /* ── IDENTITÉ HELIXCAR ──────────────────────────────────────
@@ -6745,6 +6740,18 @@ async function finaliserSessionParUid(email, authUserId) {
   await _hcRattacherPartenaireApresConfirmation();
   await _hcRattacherClientApresConfirmation();
   window._hcRolesAutorises = await _hcRolesDeLaSession();
+  // V357 : une seule nouvelle identité QA déclarée sur le serveur, sans paramètre destinataire.
+  if (window._hcRolesAutorises.includes('client') && location.hostname==='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'
+      && /^helixcarpro[+]qa-v357-[a-z0-9-]+@gmail[.]com$/i.test(String(email||''))) {
+    let code='A_CONTROLER';
+    try {const r=await sbAuth.rpc('hc_mail_inscription_demande_preview_v357');if(!r.error&&r.data)code=r.data.code;} catch (_) {}
+    if(window._dernierAuthUserTraite!==authUserId)return;
+    if(!['ENREGISTRE','DEJA_ENREGISTRE'].includes(code)) {
+      // Ne pas déclarer une livraison qui n'a pas été prouvée.
+      const show=()=>{if(window._dernierAuthUserTraite!==authUserId)return;const app=document.getElementById('app');if(!app||document.getElementById('hc-signup-mail-v357-note'))return;const p=document.createElement('div');p.id='hc-signup-mail-v357-note';p.setAttribute('role','status');p.style.cssText='padding:10px 16px;background:#eef4fa;border:1px solid #b8cde0;color:#173b5f;font-size:.9rem';p.textContent='Votre demande est enregistrée ; la confirmation par courriel est à vérifier. Aucun ancien courriel n’a été envoyé.';app.prepend(p);};
+      setTimeout(show,600);
+    }
+  }
 
   // Repli si le serveur ne repond pas ou si la migration 104 n'est pas
   // encore appliquee : l'enchainement historique, strictement
@@ -7260,7 +7267,7 @@ const URL_FONCTION_VALIDATION_PARTENAIRE = SUPABASE_URL + '/functions/v1/partena
 //
 // Le mot de passe ne transite QUE par Supabase Auth : il n'entre dans
 // aucune table, dans aucun payload de demande, dans aucun e-mail
-// EmailJS, et n'est jamais écrit dans la console.
+// transport historique, et n'est jamais écrit dans la console.
 
 // Longueur minimale d'un mot de passe CRÉÉ ou MODIFIÉ. Même valeur que
 // l'inscription client (index.html) et l'inscription partenaire
@@ -9361,7 +9368,7 @@ function openDossierSb(id) {
 // administrateur réel. Aucune écriture n'est faite avec la clé anon.
 //
 // AUCUN EMAIL n'est déclenché par ces actions — ni pour Oui, ni pour
-// Non, ni pour En attente. EmailJS n'est pas sollicité ici.
+// Non, ni pour En attente. transport historique n'est pas sollicité ici.
 
 var LIB_DECISION = { oui: 'Oui', non: 'Non', en_attente: 'En attente' };
 var LIB_ACTIVITE_DECISION = {
@@ -10236,28 +10243,6 @@ async function _hcHistoriqueCandidature(c){
     if(error)throw error;
     host.innerHTML=(data||[]).length?(data||[]).map(h=>'<div class="hc-candidature-historique-ligne"><strong>'+escapeHtml(h.nouveau_statut==='liste_attente'?'Mise en liste d’attente':'Remise à examiner')+'</strong><p>'+escapeHtml(h.motif)+'</p><small>'+escapeHtml(new Date(h.cree_le).toLocaleString('fr-FR'))+' · '+escapeHtml(h.courriel_etat==='non_envoye_recette'?'E-mail non envoyé':'Décision interne')+'</small></div>').join(''):'Aucun reclassement enregistré.';
   }catch{if(document.getElementById('hc-historique-candidature')===host)host.textContent='Historique momentanément indisponible.';}
-}
-
-function envoyerEmailReservationConfirmee(clientId, reference, depart, arrivee, prixTtc, datePec) {
-  if (!window.emailjs) return;
-  sbFetch('clients?id=eq.' + clientId + '&select=prenom,nom,email').then(function(rows) {
-    const client = (rows || [])[0];
-    if (!client || !client.email) return;
-    const dateTxt = datePec ? new Date(datePec).toLocaleString('fr-FR') : 'à convenir';
-    const msg = 'Bonjour ' + (client.prenom || '') + ',\n\n' +
-      'Votre réservation HelixCar est confirmée !\n\n' +
-      'Référence : ' + reference + '\n' +
-      'Trajet : ' + depart + ' → ' + arrivee + '\n' +
-      'Prise en charge prévue : ' + dateTxt +
-      (prixTtc != null ? '\nMontant : ' + prixTtc + ' €' : '') +
-      '\n\nUn convoyeur va prendre en charge votre véhicule. Vous recevrez un email dès son départ et un autre à son arrivée.\n\n' +
-      'Cordialement,\nL\'équipe HelixCar';
-    emailjs.send('service_jmckybp', 'template_n26gasf', {
-      email: client.email,
-      titre: '✅ Réservation confirmée — ' + depart + ' → ' + arrivee,
-      message: msg
-    }).catch(function(err) { console.error('Erreur envoi email réservation:', err); });
-  }).catch(function(e) { console.error('Erreur préparation email réservation:', e); });
 }
 
 // ── MISSIONS ADMIN (Supabase) ────────────────────────────────

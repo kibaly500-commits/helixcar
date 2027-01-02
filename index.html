@@ -4204,12 +4204,6 @@ if(!window.HCAuthSession){
 })(window);
 }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-<script>
-  // Init EmailJS
-  (function(){ try { emailjs.init({ publicKey: "8LNUJ1IVKWDZKv6VH" }); } catch(e){ console.error("EmailJS init error", e); } })();
-</script>
-
 <style id="v502a-stabilite-modal">
 /* V50.2A — conserve le flou existant, mais fige uniquement les animations derrière la modale pour éviter les artefacts de repaint. */
 body.hc-modal-open > *:not(.modal-overlay),
@@ -19711,7 +19705,7 @@ async function _submitClientFormInterne() {
   // On rejoue donc les VALIDATEURS EXISTANTS (aucune regle recopiee),
   // dans l'ordre des etapes, et on s'arrete a la premiere invalide,
   // AVANT toute construction definitive du payload, tout supabaseInsert
-  // et tout envoi EmailJS.
+  // et tout envoi transport historique.
   if (_avecNettoyage()) {
     var _etapeKO = null;
     // 1. Informations communes de l'etape 1.
@@ -20364,7 +20358,7 @@ async function _submitClientFormInterne() {
     }
     // V177 : la demande ordinaire de la prévisualisation utilise le pilote serveur
     // seulement si l'identité de recette authentifiée est explicitement habilitée.
-    // Aucun retour à EmailJS si le contrôle serveur a échoué.
+    // Aucun retour à transport historique si le contrôle serveur a échoué.
     var choixDepot = Promise.resolve(rpcDepot);
     if (rpcDepot === 'creer_demande_avec_vehicules' && !depotAdmin && _hcModeIntegre()
         && location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'
@@ -20385,7 +20379,7 @@ async function _submitClientFormInterne() {
       });
     }
     return choixDepot.then(function(rpc){return _sb.rpc(rpc, paramsDepot).then(function(res){
-      // Une création via la passerelle moderne ne doit jamais provoquer un ancien envoi EmailJS,
+      // Une création via la passerelle moderne ne doit jamais provoquer un ancien envoi transport historique,
       // même si la confirmation de propriété du transport est absente dans la réponse.
       if ((rpc === 'hc_creer_demande_preview_v177' || rpc === 'hc_creer_demande_admin_preview_v229') && !(res && res.error) && (!res || !res.data || res.data.mail_recette_serveur !== true)) {
         return { error: { message: 'HC_MAIL_SERVEUR_PREUVE_INCOMPLETE' } };
@@ -20533,151 +20527,34 @@ async function _submitClientFormInterne() {
       // local n'a plus lieu d'être, pour ne jamais le retrouver au
       // prochain passage sur « Devenir client ».
       _supprimerBrouillonClient();
-      // In an embedded client/admin request, showSuccess posts to the parent,
-      // which immediately removes this iframe. Wait for the existing mail
-      // attempts to settle before doing so; do not retry an uncertain send.
-      var _hcMailAttentes = [];
-      var _hcMailIntegre = typeof _hcModeIntegre === 'function' && _hcModeIntegre();
-      if (!_hcMailIntegre) showSuccess('client');
-
-      // Notification admin — réutilise EmailJS déjà en place (clé publique,
-      // aucun secret exposé). Envoyée pour toute vraie demande de devis,
-      // quel que soit le service (convoyage, stockage, nettoyage), mais
-      // jamais pour une simple création de compte. Un échec ici
-      // n'interrompt jamais le parcours client.
-      try {
-        if (!_retourSrv.mail_recette_serveur && window.emailjs && missionReelle) {
-          var nomAffiche = (type_val === 'pro' && societe_val)
-            ? societe_val
-            : ((prenom_val || '') + ' ' + (nom_val || '')).trim();
-          var LIB_SERVICE = {
-            convoyage: 'Convoyage',
-            stockage: 'Stockage',
-            convoyage_stockage: 'Convoyage + stockage',
-            nettoyage: 'Nettoyage automobile professionnel',
-            professionnel: 'Renfort professionnel automobile'
-          };
-          var lignesAdmin = [
-            'Nouvelle demande de devis reçue',
-            '',
-            'Type de demande : ' + (LIB_SERVICE[type_service_val] || 'Convoyage'),
-            'Client : ' + (nomAffiche || '—')
-          ];
-          // En trajets individuels, les trajets appartiennent aux véhicules :
-          // on n'invente pas un trajet global vide.
-          // Lot 3 (V74) — une demande de nettoyage ne parle jamais de trajet.
-          if (_avecNettoyage()) {
-            var _dN = _construireDetailsNettoyage();
-            lignesAdmin.push('Nombre approximatif : ' + (_dN.nombre_vehicules_approx || '\u2014') + ' v\u00e9hicule(s)');
-            var _repTxt = (_dN.repartition_categories || []).map(function (r) {
-              var l = _nettLibelleCategorie(r.categorie) + ' x' + r.quantite;
-              return r.precision ? (l + ' (' + r.precision + ')') : l;
-            });
-            if (_repTxt.length) lignesAdmin.push('R\u00e9partition : ' + _repTxt.join(', '));
-            if (_dN.type_nettoyage) lignesAdmin.push('Prestation : ' + (NETT_TYPES[_dN.type_nettoyage] || _dN.type_nettoyage));
-            lignesAdmin.push('Conditions confirm\u00e9es : professionnel, emplacement adapt\u00e9, eau et \u00e9lectricit\u00e9 disponibles');
-            if (_dN.lieu) lignesAdmin.push('Lieu d\'intervention : ' + (NETT_LIEUX[_dN.lieu] || _dN.lieu));
-            if (_dN.adresse_ville) lignesAdmin.push('Ville : ' + [_dN.adresse_cp, _dN.adresse_ville].filter(Boolean).join(' '));
-            if (_dN.date_souhaitee) {
-              var _periode = _dN.date_fin && _dN.date_fin !== _dN.date_souhaitee
-                ? ('du ' + _dN.date_souhaitee + ' au ' + _dN.date_fin)
-                : ('le ' + _dN.date_souhaitee);
-              var _hN = (_dN.creneau_debut || _dN.creneau_fin)
-                ? (', entre ' + (_dN.creneau_debut || '?') + ' et ' + (_dN.creneau_fin || '?'))
-                : '';
-              lignesAdmin.push('Intervention ' + _periode + _hN);
-            }
-            if (_dN.delai) lignesAdmin.push('D\u00e9lai : ' + (NETT_DELAI[_dN.delai] || _dN.delai));
-          } else if (_avecConvoyage()) {
-            if (nb_vehicules_val >= 2 && !_trajetCommun()) {
-              lignesAdmin.push('Trajets : individuels — ' + nb_vehicules_val + ' véhicules');
-            } else if (from_val || to_val) {
-              lignesAdmin.push('Trajet : ' + (from_val || '—') + ' -> ' + (to_val || '—'));
-            }
+      // V357 : transport uniquement serveur, pas de repli navigateur.
+      // Le nouveau dossier public attend la confirmation Auth et le rattachement.
+      var mailInfo = '';
+      if (!_retourSrv.mail_recette_serveur && _compteCree && missionReelle) {
+        mailInfo = /^helixcarpro[+]qa-v357-[a-z0-9-]+@gmail[.]com$/i.test(String(email_val||''))
+          ? 'Après activation, la confirmation de votre demande sera traitée par le circuit de recette.'
+          : 'Votre demande est enregistrée. La confirmation par courriel de cette prévisualisation reste à vérifier.';
+      } else if (!_retourSrv.mail_recette_serveur && !missionReelle && _compteCree) {
+        var welcomeQa=false;
+        if (location.hostname==='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'
+             && /^helixcarpro[+]qa-v123-[a-z0-9-]+@gmail[.]com$/i.test(String(email_val||''))) {
+          var runWelcome=new URLSearchParams(location.search).get('hc_qa_welcome');
+          if (/^[0-9a-f-]{36}$/i.test(runWelcome||'')) {
+            try { var wr=await _sb.rpc('hc_welcome_mail_test_optin_v123',{p_run:runWelcome,p_email:email_val});welcomeQa=!wr.error&&wr.data===true; } catch (_) {}
           }
-          if (aDuStockage) {
-            lignesAdmin.push('Stockage : ' + (stock_nb_val || '—') + ' véhicule(s), du ' +
-              (stock_debut_val || '—') + ' au ' + (stock_fin_val || '—') +
-              (stock_jours_val > 0 ? ' (' + stock_jours_val + ' jours)' : ''));
+          if (!welcomeQa) {
+            try { var wr2=await _sb.rpc('hc_welcome_mail_test_optin_v196',{p_email:email_val});welcomeQa=!wr2.error&&wr2.data===true; } catch (_) {}
           }
-          // V77 - jamais de vehicule individuel dans un email Nettoyage.
-          if (marque_val && !_avecNettoyage()) lignesAdmin.push('Véhicule : ' + marque_val);
-          if (date_pc && _avecConvoyage()) lignesAdmin.push('Date souhaitée : ' + date_pc + (heure_pc ? ' à ' + heure_pc : ''));
-          if (email_val)   lignesAdmin.push('Email client : ' + email_val);
-          if (_numeroReel) lignesAdmin.push('N° demande : ' + _numeroReel);
-          if (/^CLI-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(_numeroCompte || '')) lignesAdmin.push('N° client : ' + _numeroCompte);
-          lignesAdmin.push('');
-          lignesAdmin.push('Voir la demande : ' + HELIXCAR_URL_DASHBOARD);
-
-          _hcMailAttentes.push(emailjs.send('service_jmckybp', 'template_n26gasf', {
-            email: HELIXCAR_EMAIL_ADMIN,
-            titre: 'Nouvelle demande de devis — HelixCar',
-            message: lignesAdmin.join('\n')
-          }).then(function() {
-            console.log('Notification admin envoyee');
-          }, function(err) {
-            console.error('Erreur notification admin:', err);
-          }));
         }
-      } catch (e) { console.error('EmailJS admin exception:', e); }
-
-      // Recette d'activation uniquement: le mail d'accueil est observé après confirmation Auth.
-      // La prévisualisation et la portée serveur exactes sont exigées, jamais le parcours public.
-      var _hcWelcomeQaV123=false;
-      if (!missionReelle && _compteCree && location.hostname==='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app') {
-        var _hcWelcomeRunV123=new URLSearchParams(location.search).get('hc_qa_welcome');
-        if (/^[0-9a-f-]{36}$/i.test(_hcWelcomeRunV123||'') && /^helixcarpro\+qa-v123-[a-z0-9-]+@gmail\.com$/i.test(String(email_val||''))) {
-          try { var _hcWelcomeScopeV123=await _sb.rpc('hc_welcome_mail_test_optin_v123',{p_run:_hcWelcomeRunV123,p_email:email_val}); _hcWelcomeQaV123=!_hcWelcomeScopeV123.error&&_hcWelcomeScopeV123.data===true; } catch (_) {}
-        }
-        // Recette déclarée côté serveur : même URL habituelle, sans paramètre de test.
-        // Hors adresse QA déclarée, le parcours existant n'est jamais modifié.
-        if (!_hcWelcomeQaV123 && /^helixcarpro\+qa-v123-[a-z0-9-]+@gmail\.com$/i.test(String(email_val||''))) {
-          try { var _hcWelcomeScopeV196=await _sb.rpc('hc_welcome_mail_test_optin_v196',{p_email:email_val}); _hcWelcomeQaV123=!_hcWelcomeScopeV196.error&&_hcWelcomeScopeV196.data===true; } catch (_) {}
-        }
+        if (!welcomeQa) mailInfo='Votre inscription est enregistrée. Le courriel de bienvenue de cette prévisualisation reste à vérifier.';
+      } else if (!_retourSrv.mail_recette_serveur && missionReelle) {
+        mailInfo='Votre demande est enregistrée. La confirmation par courriel de cette prévisualisation reste à vérifier.';
       }
-      // Un compte créé reçoit l'accueil ; une nouvelle demande d'un compte
-      // existant reçoit uniquement sa confirmation. Ne jamais confondre
-      // le numéro permanent du compte avec la référence du dossier.
-      try {
-        if (!_hcWelcomeQaV123 && !_retourSrv.mail_recette_serveur && window.emailjs && email_val && (_compteCree || missionReelle)) {
-          var prenomMail = String(prenom_val || '').trim();
-          var accueilMail = prenomMail ? 'Bonjour ' + prenomMail + ',\n\n' : 'Bonjour,\n\n';
-          var compteMail = /^CLI-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(_numeroCompte || '')
-            ? 'Votre numéro client : ' + _numeroCompte + '\nConservez-le pour vos échanges avec HelixCar.\n\n'
-            : (_compteCree ? 'Votre numéro client sera disponible dans votre espace après activation.\n\n' : '');
-          var demandeMail = missionReelle
-            ? 'Votre demande de devis a bien été enregistrée.\nRéférence de la demande : ' + _numeroReel + '\nNotre équipe vous transmettra votre devis par e-mail.\n\n' : '';
-          var msgClient = accueilMail + (_compteCree
-            ? 'Bienvenue chez HelixCar ! Merci de votre confiance. Votre inscription a bien été enregistrée.\n\n' + compteMail + demandeMail
-              + 'Après activation, retrouvez votre code de parrainage dans votre espace client et partagez-le directement avec vos proches. Votre filleul bénéficie de 10 % sur sa première prestation et vous pourrez bénéficier de 10 % sur votre prochaine prestation après sa validation.\n\n'
-            : 'Merci de renouveler votre confiance à HelixCar.\n\n' + demandeMail + compteMail)
-            + 'À bientôt,\nL\'équipe HelixCar';
-          _hcMailAttentes.push(emailjs.send('service_jmckybp', 'template_n26gasf', {
-            email: email_val,
-            titre: _compteCree ? 'Bienvenue chez HelixCar' + (prenomMail ? ', ' + prenomMail : '') + ' !' : 'Votre demande de devis est enregistrée',
-            message: msgClient
-          }).then(function() {
-            /* Acceptation prestataire, réception non prouvée. */
-          }, function(err) {
-            console.error('Erreur envoi email:', err);
-          }));
-        }
-      } catch(e) { console.error('EmailJS exception:', e); }
-
-      if (_hcMailIntegre) {
-        if (_hcMailAttentes.length) {
-          var _hcMailTimer;
-          try {
-            await Promise.race([
-              Promise.allSettled(_hcMailAttentes),
-              new Promise(function(resolve){ _hcMailTimer=setTimeout(resolve,8000); })
-            ]);
-          } finally {
-            if (_hcMailTimer) clearTimeout(_hcMailTimer);
-          }
-        }
-        showSuccess('client');
+      if(mailInfo) {
+        var sms=document.getElementById('client-success-msg');
+        if(sms) {var notice=document.createElement('p');notice.className='hc-confirmation-aide';notice.setAttribute('role','status');notice.textContent=mailInfo;sms.appendChild(notice);}
       }
+      showSuccess('client');
     });
 }
 
@@ -22971,29 +22848,11 @@ async function submitConvoyeurForm() {
     if (btn) { btn.textContent = btnTxt; btn.disabled = false; }
     showSuccess('convoyeur');
 
-      // V193 : la réception de recette est déclenchée exclusivement après la preuve serveur complète.
-      if(_hcCandidatePrivateEnabledV193(email))return;
-      // Envoi email candidature recue via EmailJS
-      try {
-        if (window.emailjs && email) {
-          var LIB_ACT_MAIL = { convoyage: 'Convoyage automobile', nettoyage: 'Nettoyage automobile', renfort: 'Renfort automobile' };
-          var listeActivites = activites.map(function (a) { return '- ' + (LIB_ACT_MAIL[a] || a); }).join('\n');
-          var msgConv = 'Bonjour ' + prenom + ',\n\n' +
-            'Merci pour votre candidature pour rejoindre le réseau de partenaires HelixCar. Nous avons bien reçu votre dossier ainsi que les activités sélectionnées :\n\n' +
-            listeActivites + '\n\n' +
-            'Notre équipe va examiner votre candidature et vos documents. Si votre profil correspond à nos besoins, nous reviendrons vers vous pour les prochaines étapes.\n\n' +
-            'À bientôt,\nL\'équipe HelixCar';
-          emailjs.send('service_jmckybp', 'template_n26gasf', {
-            email: email,
-            titre: 'Votre candidature partenaire HelixCar a bien été reçue',
-            message: msgConv
-          }).then(function() {
-            /* Acceptation prestataire, réception non prouvée. */
-          }, function(err) {
-            console.error('Erreur envoi email candidature:', err);
-          });
-        }
-      } catch(e) { console.error('EmailJS exception:', e); }
+      // V193 : le serveur traite le transport de recette à partir de la preuve complète.
+      if (!_hcCandidatePrivateEnabledV193(email)) {
+        const p=document.querySelector('#modal-convoyeur .success-screen p');
+        if(p) p.textContent='Votre dossier est enregistré. La confirmation par courriel de cette prévisualisation reste à vérifier.';
+      }
   })(rInsert);
 }
 
@@ -23068,23 +22927,11 @@ async function submitRecontact() {
   document.getElementById('recontact-form').style.display = 'none';
   document.getElementById('recontact-success').style.display = 'block';
 
-  // En recette V114, le serveur a pris en charge ce seul mail ; jamais d'envoi EmailJS concurrent.
-  if (resultat.mail_recette_serveur === true) return;
-  // Envoi email confirmation recontact via EmailJS
-  try {
-    if (window.emailjs && email) {
-      var msgRC = 'Bonjour ' + prenom + ',\n\n' +
-        'Merci de nous avoir contactés ! Nous avons bien reçu votre demande de rappel.\n\n' +
-        'Un membre de notre équipe HelixCar vous recontactera très prochainement pour répondre à vos questions et vous accompagner.\n\n' +
-        'À très bientôt,\nL\'équipe HelixCar';
-      emailjs.send('service_jmckybp', 'template_n26gasf', {
-        email: email,
-        titre: 'Nous avons bien recu votre demande, ' + prenom + ' !',
-        message: msgRC
-      }).then(function() { /* Acceptation prestataire, réception non prouvée. */ },
-        function(err) { console.error('Erreur envoi email recontact:', err); });
-    }
-  } catch(e) { console.error('EmailJS exception:', e); }
+  // Le parcours V114 enregistre la preuve serveur; hors circuit déclaré aucune ancienne notification n'est émise.
+  if (resultat.mail_recette_serveur !== true) {
+    var p=document.querySelector('#recontact-success p');
+    if(p) p.textContent='Votre demande est enregistrée. La confirmation par courriel de cette prévisualisation reste à vérifier.';
+  }
 }
 
 
