@@ -24,6 +24,7 @@ const assert=require('node:assert/strict'),{lancerNavigateur,urlFichier}=require
     return {data:{preparations,states:__states,clients:__clients,returns:[],passages:[],checks}};
    }
    if(['hc_edl_stockage_pilotes_v153','hc_passage_stockage_liste_v348','hc_remise_stockage_liste_v154'].includes(name))return {data:[]};
+   if(name==='etat_validation_dossier_admin')return {data:{code:__blocked[args.p_client_id]?'A_VALIDER':'VALIDE'}};
    if(name==='source_preparation_missions'){
     if(__blocked[args.p_client_id])return {error:{message:__blocked[args.p_client_id]}};
     const client=__clients.find(c=>c.id===args.p_client_id);
