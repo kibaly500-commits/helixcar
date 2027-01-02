@@ -16,7 +16,35 @@ function validate(d,selected){
  if(!['specimen','refus','absence'].includes(d.signature_mode)||(d.signature_mode!=='specimen'&&!d.signature_motif?.trim()))return 'Précisez la signature ou son absence.';
  const missing=slots(d).filter(k=>!selected.has(k));return missing.length?'Photos manquantes : '+missing.map(k=>LABELS[k]).join(', ')+'.':'';
 }
-const api={LABELS,BASE,slots,validate,path,phase,esc};
+// One immutable path per selected File. Do not send previously acknowledged photos again.
+function photoTransfer(storage,reportId,cache,{safe=()=>true,pause=(ms)=>new Promise(resolve=>setTimeout(resolve,ms)),uuid=()=>crypto.randomUUID()}={}){
+ const aborted=()=>{if(!safe())throw Error('Transfert interrompu.');};
+ const statusOf=e=>Number(e?.statusCode??e?.status??0);
+ const transient=e=>e instanceof TypeError||e?.name==='StorageUnknownError'||e?.name==='AbortError'||[408,429,500,502,503,504].includes(statusOf(e));
+ const identical=async(a,b)=>{if(!a||!b||a.size!==b.size)return false;const x=new Uint8Array(await a.arrayBuffer()),y=new Uint8Array(await b.arrayBuffer());return x.every((v,i)=>v===y[i]);};
+ return async(k,file)=>{
+  aborted();let entry=cache.get(k);
+  if(!entry||entry.file!==file){entry={file,path:path(reportId,k,uuid(),file.type==='image/png'?'png':'jpg'),done:false,attempted:false};cache.set(k,entry);}
+  if(entry.done)return entry.path;
+  let last;
+  for(let n=0;n<3;n++){
+   aborted();const hadAttempt=entry.attempted;entry.attempted=true;let response;
+   try{response=await storage.upload(entry.path,file,{contentType:file.type,upsert:false});}catch(e){response={error:e};}
+   aborted();if(!response.error){entry.done=true;return entry.path;}
+   last=response.error;
+   // If a server committed the object but its response was lost, verify exact bytes before reuse.
+   if(transient(last)||(hadAttempt&&statusOf(last)===409)){
+    let check;try{check=await storage.download(entry.path);}catch(e){check={error:e};}
+    aborted();const same=!check?.error&&await identical(file,check?.data);aborted();if(same){entry.done=true;return entry.path;}
+    if(!check?.error&&check?.data)throw Error('La photo conservée ne correspond pas au fichier choisi. Remplacez cette photo.');
+   }
+   if(!transient(last)||n===2)break;
+   await pause([400,1000][n]);
+  }
+  throw Error('Enregistrement impossible : '+LABELS[k]+'. Réessayez sans quitter le constat ; les photos déjà conservées ne seront pas renvoyées.');
+ };
+}
+const api={LABELS,BASE,slots,validate,path,phase,esc,photoTransfer};
 if(typeof module==='object'&&module.exports){module.exports=api;return;}
 let pilots=new Set(),session=0,dialog=null,zoom=null,urls=[],busy=false;
 function safe(c){return c===session&&_hcNavigationRole==='admin';}
@@ -62,7 +90,7 @@ async function readOnly(r,tick,row=null){
 }
 const select=(name,labels)=>'<select name="'+name+'" required><option value="">Choisir…</option>'+Object.entries(labels).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('')+'</select>';
 async function form(row,ctx,report,tick){
- const selected=new Map(),previews=new Map();const integrated=!!(row.clientPassage&&window.HCPassageStockageCodeV348?.hasAdmin?.(row));
+ const selected=new Map(),previews=new Map(),transfers=new Map();const integrated=!!(row.clientPassage&&window.HCPassageStockageCodeV348?.hasAdmin?.(row));
  if(!integrated){body().replaceChildren();status('Contrôle du code indisponible. Actualisez le dossier avant tout nouveau constat.');return;}
  body().innerHTML='<div class="hces-note">'+esc(carText(report))+'<br>Rendez-vous '+esc(new Date(report.horaire).toLocaleString('fr-FR',{timeZone:'Europe/Paris'}))+' · constat physique uniquement.</div><form data-form class="hces-form"><h3>Véhicule et inventaire</h3><div class="hces-grid"><label>Kilométrage *<input name="km" type="text" inputmode="numeric" pattern="[0-9]{1,7}" required></label><label>Nombre de clés *<input name="cles" type="text" inputmode="numeric" pattern="[0-9]{1,2}" required></label><label>État général *'+select('etat',{sans_anomalie:'Aucune anomalie',anomalies:'Anomalies constatées'})+'</label><label>Carte grise *'+select('carte_grise',{original:'Original remis',copie:'Copie remise',non_remise:'Non remise'})+'</label></div><label>Observations<textarea name="observations" maxlength="1600" rows="3"></textarea></label><h3>Photos du constat</h3><p>Photographiez chaque angle. Cliquez sur une image pour la voir en entier.</p><div data-slots class="hces-photos"></div><h3>Personne présente et autorisation</h3><p>Si un tiers se présente, vérifiez son prénom et son nom sur sa pièce d’identité.</p><label>Nom et prénom / raison sociale *<input name="personne" maxlength="150" required></label><label class="hces-check"><input name="autorisation_verifiee" type="checkbox" required> Personne présente et autorisation vérifiées</label><label class="hces-check"><input name="constat_physique" type="checkbox" required> Je confirme avoir réalisé ce constat physiquement.</label>'+(integrated?'<section class="hces-note" data-precheck><h3>Contrôler le code</h3><p>Demandez le code au titulaire ou à la personne autorisée avant la signature.</p><label>Code présenté (8 chiffres)<input name="precode" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off"></label><button type="button" class="btn btn-outline" data-verify-before>Vérifier le code</button><p data-pre-status role="status" aria-live="polite"></p></section>':'')+'<section class="hc-signature-v374" data-signature-section '+(integrated?'hidden':'')+'><style>.hces-form [data-signature-section][hidden],.hces-form [data-pad][hidden],.hces-form [data-signature-motif][hidden],.hces-form [data-exception][hidden]{display:none!important}.hc-signature-v374{display:grid;gap:8px;min-width:0}.hc-signature-v374 canvas{max-width:100%;box-sizing:border-box}.hc-signature-v374 .hc-sign-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hc-signature-v374 .hc-sign-actions .btn{width:100%;min-height:44px;white-space:normal;justify-content:center;text-align:center}.hc-signature-v374 [data-pad-status]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.hc-signature-v374 [data-exception-mode][aria-pressed="true"]{border:2px solid #18549a;background:#e4effc;color:#163a5d}</style><h3>Signature du titulaire ou du tiers</h3><input type="hidden" name="signature_mode"><div data-pad><canvas width="900" height="300" aria-label="Zone de signature manuscrite" style="width:100%;height:160px;touch-action:none;border:1px solid #9db6cc;border-radius:10px;background:white;display:block"></canvas></div><div class="hc-sign-actions"><button type="button" class="btn btn-outline" data-clear-sign>Effacer la signature</button><button type="button" class="btn btn-outline" data-cannot-sign aria-pressed="false">Ne peut pas signer</button></div><small data-pad-status role="status"></small><div data-exception hidden><div class="hc-sign-actions" role="group" aria-label="Raison de la non-signature"><button type="button" class="btn btn-outline" data-exception-mode="refus" aria-pressed="false">Refus de signature</button><button type="button" class="btn btn-outline" data-exception-mode="absence" aria-pressed="false">Absence de signature</button></div><label data-signature-motif hidden>Motif<textarea name="signature_motif" maxlength="500" rows="2"></textarea></label></div></section><div class="hces-note">L’enregistrement scelle uniquement ce constat. Il ne valide ni réception des clés, ni restitution, ni fin de stockage. Aucune signature engageante dans cette recette.</div><button class="btn btn-primary" type="submit">Enregistrer l’état des lieux</button></form>';
  const f=body().querySelector('[data-form]'),grid=f.querySelector('[data-slots]');
@@ -105,7 +133,7 @@ async function form(row,ctx,report,tick){
  draw();
  f.onsubmit=async e=>{e.preventDefault();if(busy)return;if(integrated&&(!preValid||Date.now()>=preExpiry)){setPre(false);f.elements.precode.disabled=false;f.elements.autorisation_verifiee.disabled=false;f.elements.constat_physique.disabled=false;f.querySelector('[data-verify-before]').disabled=false;f.querySelector('[data-pre-status]').textContent='Le contrôle doit être renouvelé avant la signature.';status('Vérifiez le code avant la signature.');return;}const d=values(),error=validate(d,selected);if(error){status(error);return;}if(!confirm('Sceller ce constat de recette ? Les constatations et photos ne pourront plus être modifiées. Les clés ne seront pas confirmées.'))return;
  busy=true;const controls=Array.from(f.elements).filter(el=>!el.disabled);controls.forEach(el=>{el.disabled=true;});
- try{const photos={};for(const k of slots(d)){if(!safe(tick))return;const file=selected.get(k),p=path(report.id,k,crypto.randomUUID(),file.type==='image/png'?'png':'jpg');status('Conservation privée : '+LABELS[k]);const u=await sbAuth.storage.from(BUCKET).upload(p,file,{contentType:file.type,upsert:false});if(u.error)throw Error('Enregistrement de la photo impossible. Réessayez sans quitter le constat.');photos[k]=p;}
+ try{const photos={},transfer=photoTransfer(sbAuth.storage.from(BUCKET),report.id,transfers,{safe:()=>safe(tick)});for(const k of slots(d)){if(!safe(tick))return;const file=selected.get(k);status('Conservation privée : '+LABELS[k]);photos[k]=await transfer(k,file);}
  const r=await rpc('sceller',{p_id:report.id,p_donnees:d,p_photos:photos});if(!safe(tick))return;if(!['SCELLE','DEJA_SCELLE'].includes(r.code))throw Error(messages[r.code]||'Scellement refusé.');status(row.clientPassage&&window.HCPassageStockageCodeV348?.hasAdmin?.(row)?(integrated?'État des lieux et code validés · confirmez les clés.':'État des lieux scellé · vérifiez ensuite le code et les clés.'):'État des lieux scellé · clés à confirmer séparément.');await readOnly(r.rapport,tick,row);
  }catch(e){if(safe(tick))status(e.message);}finally{busy=false;controls.forEach(el=>{el.disabled=false;});}};
 }
