@@ -4261,6 +4261,17 @@ window.addEventListener('message', function (ev) {
       cadre.style.height = '';
       window._hcCadreMode = null;
       showPage('client-dashboard');
+      // V342: parent keeps running after the real request form is closed.
+      // Server independently verifies the authenticated owner, exact new request and closed recipe.
+      const idAuto342=typeof m.stockage_auto_id==='string' ? m.stockage_auto_id : '';
+      if(currentRole==='client'&&location.hostname==='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'&&/^[a-f0-9-]{36}$/i.test(idAuto342)){
+        void (async()=>{try{
+          const scope=await sbAuth.rpc('hc_tarif_stockage_auto_enabled_v342',{p_client:idAuto342});
+          if(scope.error||scope.data!==true)return;
+          const out=await sbAuth.functions.invoke('helixcar-devis-stockage-tarif-qa-v342',{body:{action:'auto_stockage',client_id:idAuto342}});
+          if(!out.error&&out.data?.ok===true&&currentRole==='client')await loadDemandesClient();
+        }catch(e){console.warn('Devis automatique non confirmé ; demande conservée.');}})();
+      }
       Promise.resolve(typeof loadDemandesClient === 'function' ? loadDemandesClient() : null)
         .then(function () {
           const zone = document.getElementById('client-demandes-liste');
@@ -13308,7 +13319,7 @@ function _blocDevisHtml(c) {
 
   html += '<div style="margin-top:20px;padding:16px;background:#FAF8F4;border:1px solid #E8E2D8;border-radius:8px">';
   html += '<div style="font-weight:700;font-size:.9rem;margin-bottom:10px">Créer le devis</div>';
-  if(c.type_service==='stockage'&&c.stockage_acheminement==='depot_client'&&c.stockage_sortie==='recuperation_client') html += '<section id="hc-tarif-stockage-admin-v341" aria-label="Tarification du stockage"></section>';
+  if(c.type_service==='stockage'&&c.stockage_acheminement==='depot_client'&&c.stockage_sortie==='recuperation_client') html += '<section id="hc-tarif-stockage-admin-v342" aria-label="Tarification du stockage"></section>';
 
   if (tableManquante) {
     html += '<div style="font-size:.82rem;color:#8a6d3b">Génération indisponible : la table <b>devis</b> doit d\'abord être créée dans Supabase.</div>';
@@ -13933,7 +13944,7 @@ function _rendreFicheDemande(c) {
   openModal('fiche-demande');
     rendreInfosDemandeAdmin(c);
   _afficherJournalEnvois();
-  if(c.type_service==='stockage')void window.HCTarifStockageV341?.mount(c,d);
+  if(c.type_service==='stockage')void window.HCTarifStockageV342?.mount(c,d);
 }
 
 // ── GÉNÉRATION DU DEVIS ─────────────────────────────────────
@@ -16175,15 +16186,15 @@ function _construirePdfDevis(c, d, options) {
     return cur - y0;
   }
 
-  // V341: pricing lines only for a separately validated structured storage quote.
+  // V342: pricing lines only for a separately validated structured storage quote.
   if (d && d._tarification_stockage && !estRecapitulatif) {
-    var tarif341=d._tarification_stockage;
+    var tarif342=d._tarification_stockage;
     var euro341=function(n){return (n/100).toFixed(2).replace('.',',')+' €';};
-    if (tarif341.version_bareme!==1 || !Number.isSafeInteger(tarif341.total_centimes) || tarif341.total_centimes!==Math.round(Number(d.prix)*100) || tarif341.stockage_centimes+tarif341.gestion_centimes!==tarif341.total_centimes) throw new Error('Tarification stockage incohérente.');
+    if (![1,2].includes(tarif342.version_bareme) || !Number.isSafeInteger(tarif342.total_centimes) || tarif342.total_centimes!==Math.round(Number(d.prix)*100) || tarif342.stockage_centimes+tarif342.gestion_centimes!==tarif342.total_centimes) throw new Error('Tarification stockage incohérente.');
     carteLignes('Détail du tarif de stockage',[
-      ['Stockage automobile',tarif341.nombre_vehicules+' véhicules × '+tarif341.jours+' jour(s) × '+euro341(tarif341.prix_journalier_centimes)+' = '+euro341(tarif341.stockage_centimes)],
-      ['Forfait réception et restitution',tarif341.nombre_vehicules+' véhicules × '+euro341(tarif341.forfait_gestion_centimes)+' = '+euro341(tarif341.gestion_centimes)],
-      ['Total TTC',euro341(tarif341.total_centimes)]
+      ['Stockage automobile',tarif342.nombre_vehicules+' véhicules × '+tarif342.jours+' jour(s) × '+euro341(tarif342.prix_journalier_centimes)+' = '+euro341(tarif342.stockage_centimes)],
+      ['Forfait réception et restitution',tarif342.nombre_vehicules+' véhicules × '+euro341(tarif342.forfait_gestion_centimes)+' = '+euro341(tarif342.gestion_centimes)],
+      ['Total TTC',euro341(tarif342.total_centimes)]
     ]);
     carteTexte('Restitution anticipée (conditions de recette)', 'Une demande de récupération anticipée ne modifie pas automatiquement le devis. La régularisation proposée est de 13 € par journée entière effectivement libérée, pour le véhicule concerné, dans la limite de la part de stockage versée. Le forfait de réception et restitution demeure distinct. La régularisation reste soumise à confirmation.');
   }
@@ -16680,7 +16691,7 @@ async function prepareDevisSecure(devisId, base64Pdf, envoiCle, tarifRecette=fal
       pdfBase64Length: base64Pdf ? base64Pdf.length : 0,
       devisId: devisId
     });
-    reponse = await fetch(tarifRecette ? SUPABASE_URL + '/functions/v1/helixcar-devis-stockage-tarif-qa-v341' : URL_FONCTION_DEVIS, {
+    reponse = await fetch(tarifRecette ? SUPABASE_URL + '/functions/v1/helixcar-devis-stockage-tarif-qa-v342' : URL_FONCTION_DEVIS, {
       method: 'POST',
       headers: {
         // JWT de la session admin réelle — jamais loggé.
@@ -16886,7 +16897,7 @@ function envoyerDevis(clientId) {
     _devisBoutonEnvoi('Préparation sécurisée…', false);
     _hcNote('devis-erreur-envoi', '');
 
-    (async function(){let tarifRecette=false;if(c.type_service==='stockage'&&c.stockage_acheminement==='depot_client'&&c.stockage_sortie==='recuperation_client'){let r=await sbAuth.rpc('hc_tarif_stockage_admin_quote_v341',{p_devis:d.id});if(r.error||!r.data?.ok||!['LEGACY','TARIF'].includes(r.data.code))return {ok:false,code:'TARIF_A_RECONTROLER',message:'Tarif détaillé indisponible. Aucun envoi.'};tarifRecette=r.data.code==='TARIF';}return prepareDevisSecure(d.id,base64Pdf,envoiCle,tarifRecette);})().then(function (resultatPrepare) {
+    (async function(){let tarifRecette=false;if(c.type_service==='stockage'&&c.stockage_acheminement==='depot_client'&&c.stockage_sortie==='recuperation_client'){let r=await sbAuth.rpc('hc_tarif_stockage_admin_quote_v342',{p_devis:d.id});if(r.error||!r.data?.ok||!['LEGACY','TARIF'].includes(r.data.code))return {ok:false,code:'TARIF_A_RECONTROLER',message:'Tarif détaillé indisponible. Aucun envoi.'};tarifRecette=r.data.code==='TARIF';}return prepareDevisSecure(d.id,base64Pdf,envoiCle,tarifRecette);})().then(function (resultatPrepare) {
       if (resultatPrepare.code === 'ENVOI_A_REPRENDRE') resultatPrepare = {ok:true,reprendre:true};
       if (!resultatPrepare.ok) {
         _envoiDevisEnCours = false;
@@ -21533,34 +21544,34 @@ dialog.hc-candidature-transition :is(button,textarea):focus-visible{outline:2px 
 @media (max-width:600px){#modal-fiche-demande .modal{padding:14px!important;}#fiche-demande-corps .hc-fiche-section{padding:9px 10px;}#fiche-demande-corps .hc-fiche-grid{gap:4px 10px;}#fiche-demande-corps .hc-fiche-summary>button,[data-hc-stockage-lot] .btn{width:100%;} .hc-lot-quote-summary{grid-template-columns:minmax(0,1fr);}}
 @media (max-width:320px){#fiche-demande-corps .hc-fiche-grid,.hc-lot-early-fields{grid-template-columns:1fr;}}
 </style>
-<script id="hc-tarif-stockage-v341">
+<script id="hc-tarif-stockage-v342">
 (function(root){
 'use strict';
 const money=n=>(n/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 const e=(tag,text)=>{const a=document.createElement(tag);if(text!==undefined)a.textContent=text;return a;};
-const valid=t=>t&&t.version_bareme===1&&Number.isSafeInteger(t.total_centimes)&&t.prix_journalier_centimes===2500&&t.forfait_gestion_centimes===3000&&t.stockage_centimes===t.jours*t.nombre_vehicules*2500&&t.gestion_centimes===t.nombre_vehicules*3000&&t.total_centimes===t.stockage_centimes+t.gestion_centimes&&Array.isArray(t.vehicules)&&t.vehicules.length===t.nombre_vehicules;
+const valid=t=>t&&[1,2].includes(t.version_bareme)&&Number.isSafeInteger(t.total_centimes)&&(t.version_bareme===1?t.prix_journalier_centimes===2500:t.prix_journalier_centimes===Math.max(2800,3200-(t.nombre_vehicules>=10?200:t.nombre_vehicules>=7?100:0)-(t.jours>=10?200:t.jours>=5?100:0)))&&t.forfait_gestion_centimes===3000&&t.stockage_centimes===t.jours*t.nombre_vehicules*t.prix_journalier_centimes&&t.gestion_centimes===t.nombre_vehicules*3000&&t.total_centimes===t.stockage_centimes+t.gestion_centimes&&Array.isArray(t.vehicules)&&t.vehicules.length===t.nombre_vehicules;
 function button(label,fn,outline=false){let b=e('button',label);b.type='button';b.className='btn btn-sm '+(outline?'btn-outline':'btn-primary');b.addEventListener('click',fn);return b;}
 async function mount(c,d){
- const host=document.getElementById('hc-tarif-stockage-admin-v341');const generation=_ficheDemandeGeneration,uid=root._dernierAuthUserTraite;
+ const host=document.getElementById('hc-tarif-stockage-admin-v342');const generation=_ficheDemandeGeneration,uid=root._dernierAuthUserTraite;
  const active=()=>host?.isConnected&&currentRole==='admin'&&root._dernierAuthUserTraite===uid&&_ficheDemandeGeneration===generation&&String(_ficheDemandeActive)===String(c.id);
  if(!active()||!uid||c.type_service!=='stockage'||c.stockage_acheminement!=='depot_client'||c.stockage_sortie!=='recuperation_client')return;
  let stored=null;
- if(d?.id){try{let r=await sbAuth.rpc('hc_tarif_stockage_admin_quote_v341',{p_devis:d.id});if(!active())return;if(r.error||!r.data?.ok){host.textContent='Tarif détaillé indisponible. Le devis existant reste inchangé.';return;}if(r.data.code==='TARIF'){if(!valid(r.data.tarif)){host.textContent='Tarif à vérifier.';return;}d._tarification_stockage=r.data.tarif;stored=r.data.tarif;const old=Array.from(document.querySelectorAll('#fiche-demande-corps button')).find(b=>b.textContent.trim()==='Modifier le prix');if(old)old.hidden=true;}}catch{if(active())host.textContent='Tarif momentanément indisponible.';return;}}
+ if(d?.id){try{let r=await sbAuth.rpc('hc_tarif_stockage_admin_quote_v342',{p_devis:d.id});if(!active())return;if(r.error||!r.data?.ok){host.textContent='Tarif détaillé indisponible. Le devis existant reste inchangé.';return;}if(r.data.code==='TARIF'){if(!valid(r.data.tarif)){host.textContent='Tarif à vérifier.';return;}d._tarification_stockage=r.data.tarif;stored=r.data.tarif;const old=Array.from(document.querySelectorAll('#fiche-demande-corps button')).find(b=>b.textContent.trim()==='Modifier le prix');if(old)old.hidden=true;}}catch{if(active())host.textContent='Tarif momentanément indisponible.';return;}}
  const wrap=e('details');wrap.className='hc-tarif-stockage-box';wrap.open=!!stored;wrap.append(e('summary',stored?'Tarif détaillé du devis':'Simuler le tarif de stockage'));const body=e('div');body.className='hc-tarif-stockage-body';wrap.append(body);host.replaceChildren(wrap);
  const status=e('p');status.setAttribute('role','status');let busy=false,loaded=false;
  function render(t){body.replaceChildren();let g=e('div');g.className='hc-tarif-stockage-grid';for(const [label,value] of [['Stockage',t.nombre_vehicules+' véhicules × '+t.jours+' jour(s) × '+money(t.prix_journalier_centimes)],['Montant stockage',money(t.stockage_centimes)],['Forfait réception et restitution',t.nombre_vehicules+' × '+money(t.forfait_gestion_centimes)],['Montant gestion',money(t.gestion_centimes)]]){let cell=e('div');cell.append(e('span',label),e('strong',value));g.append(cell);}body.append(g);let total=e('p');total.className='hc-tarif-stockage-total';total.append(e('strong','Total TTC'),e('strong',money(t.total_centimes)));body.append(total);
- if(!stored){let note=e('p',d?'Simulation uniquement : le devis existant '+d.reference+' reste à '+money(Math.round(Number(d.prix)*100))+'.':'Barème de recette : 25 € / jour et 30 € de gestion par véhicule.');body.append(note);let p=e('p','Coût parking estimé : '+money(1300*t.jours*t.nombre_vehicules)+' · Marge brute stockage : '+money(t.stockage_centimes-1300*t.jours*t.nombre_vehicules)+' (hors autres charges).');body.append(p);}
+ if(!stored){let note=e('p',d?'Simulation uniquement : le devis existant '+d.reference+' reste à '+money(Math.round(Number(d.prix)*100))+'.':'Barème dégressif : 28 à 32 € / jour et 30 € de réception/restitution par véhicule.');body.append(note);let p=e('p','Coût parking estimé : '+money(1300*t.jours*t.nombre_vehicules)+' · Marge brute stockage : '+money(t.stockage_centimes-1300*t.jours*t.nombre_vehicules)+' (hors autres charges).');body.append(p);}
  body.append(e('p','Restitution anticipée : 13 € par journée entière effectivement libérée, plafonnée à la part stockage payée. Le forfait de gestion est distinct. Aucune opération financière automatique.'));
  if(!d&&t.creation_autorisee===true&&typeof t.empreinte==='string'){
- let b=button('Générer le devis selon ce tarif (recette)',async()=>{if(!active()||busy)return;busy=true;b.disabled=true;try{const ref=await _genererReferenceDevis();if(!active())return;const r=await sbAuth.rpc('hc_tarif_stockage_generer_v341',{p_client:c.id,p_reference:ref,p_empreinte:t.empreinte});if(!active())return;if(r.error||r.data?.ok!==true||!r.data.devis?.id){status.textContent='Devis non créé. Actualisez le dossier.';return;}r.data.devis._tarification_stockage=r.data.tarification_stockage;_devisParClient[String(c.id)]=r.data.devis;_rendreTableDemandesDevis(_demandesDevisListe);await ouvrirFicheDemande(c.id);}catch{if(active())status.textContent='Devis non créé. Réessayez après vérification.';}finally{busy=false;if(b.isConnected)b.disabled=false;}});body.append(b);}
+ let b=button('Générer le devis selon ce tarif (recette)',async()=>{if(!active()||busy)return;busy=true;b.disabled=true;try{const ref=await _genererReferenceDevis();if(!active())return;const r=await sbAuth.rpc('hc_tarif_stockage_generer_v342',{p_client:c.id,p_reference:ref,p_empreinte:t.empreinte});if(!active())return;if(r.error||r.data?.ok!==true||!r.data.devis?.id){status.textContent='Devis non créé. Actualisez le dossier.';return;}r.data.devis._tarification_stockage=r.data.tarification_stockage;_devisParClient[String(c.id)]=r.data.devis;_rendreTableDemandesDevis(_demandesDevisListe);await ouvrirFicheDemande(c.id);}catch{if(active())status.textContent='Devis non créé. Réessayez après vérification.';}finally{busy=false;if(b.isConnected)b.disabled=false;}});body.append(b);}
  body.append(status);}
- const load=async()=>{if(!active()||busy||loaded)return;busy=true;try{const r=await sbAuth.rpc('hc_tarif_stockage_preview_v341',{p_client:c.id});if(!active())return;if(r.error||r.data?.ok!==true||!valid(r.data)){body.textContent='Barème indisponible pour ce dossier. Le devis existant reste inchangé.';return;}loaded=true;render(r.data);}catch{if(active())body.textContent='Calcul momentanément indisponible.';}finally{busy=false;}};
+ const load=async()=>{if(!active()||busy||loaded)return;busy=true;try{const r=await sbAuth.rpc('hc_tarif_stockage_preview_v342',{p_client:c.id});if(!active())return;if(r.error||r.data?.ok!==true||!valid(r.data)){body.textContent='Barème indisponible pour ce dossier. Le devis existant reste inchangé.';return;}loaded=true;render(r.data);}catch{if(active())body.textContent='Calcul momentanément indisponible.';}finally{busy=false;}};
  if(stored){loaded=true;render(stored);}else wrap.addEventListener('toggle',()=>{if(wrap.open)void load();});
 }
-root.HCTarifStockageV341={mount};
+root.HCTarifStockageV342={mount};
 })(window);
 </script>
-<style id="hc-tarif-stockage-v341-css">
+<style id="hc-tarif-stockage-v342-css">
 #modal-fiche-demande [data-hc-stockage-lot]>h3,#page-client-dashboard [data-hc-stockage-lot]>h3{font-family:inherit;color:#19395c;font-size:1.04rem;line-height:1.4;margin:0 0 8px;}
 #modal-fiche-demande #fiche-demande-infos>div>div:first-child{color:#23548f!important;}
 #modal-fiche-demande [data-hc-fiche-rdv-shortcut]{min-height:44px;}
