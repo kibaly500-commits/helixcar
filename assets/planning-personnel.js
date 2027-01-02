@@ -38,7 +38,7 @@
     const result=[];
     const add=(value,label)=>{const x=civil(value);if(x?.day===day)result.push({label,time:x.time});};
     if(passage(m)){
-      add(m.jour+'T'+m.heure,m.etape==='depot'?'Dépôt du véhicule prévu':'Récupération du véhicule prévue');
+      add(m.jour+'T'+m.heure,m.etape==='depot'?(m.statut==='terminee'?'Véhicule déposé':'Dépôt du véhicule prévu'):(m.statut==='terminee'?'Véhicule récupéré':'Récupération du véhicule prévue'));
     }else if(onsite(m)){
       const a=civil(m.date_intervention),b=civil(m.date_fin_intervention||m.date_intervention);
       if(a&&b&&day>=a.day&&day<=b.day){

@@ -18064,7 +18064,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.HCPlann
 .hc-mode-sombre .hces-head small,.hc-mode-sombre .hces-head p,.hc-mode-sombre .hces-dialog [data-status]{color:#a7cef9}.hc-mode-sombre .hces-note,.hc-mode-sombre .hces-photo{background:#263c54;color:#e4edf8;border-color:#425f80}.hc-mode-sombre .hces-form input:not([type=checkbox]),.hc-mode-sombre .hces-form select,.hc-mode-sombre .hces-form textarea{background:#172a3d;color:#e4edf8;border-color:#52708e}.hc-mode-sombre .hces-image-preview{background:#304966;color:#d9e8f9}
 
 </style><link rel="stylesheet" href="assets/edl-stockage-admin-v153.css" onload="this.previousElementSibling.media='not all'">
-<script src="assets/edl-stockage-admin-v153.js?v=351"></script>
+<script src="assets/edl-stockage-admin-v153.js?v=365"></script>
 <!-- Fallback exact du module assets/edl-stockage-admin-v153.js si la requête d'asset n'a pas abouti. -->
 <script>
 if(!window.HCEdlStockage){
@@ -18091,7 +18091,7 @@ if(typeof module==='object'&&module.exports){module.exports=api;return;}
 let pilots=new Set(),session=0,dialog=null,zoom=null,urls=[],busy=false;
 function safe(c){return c===session&&_hcNavigationRole==='admin';}
 async function rpc(name,args){const v=await sbAuth.rpc('hc_edl_stockage_'+name+'_v153',args);if(v.error)throw Error('État des lieux indisponible. Actualisez le planning.');return v.data;}
-async function load(){const tick=session;try{const d=await rpc('pilotes',{});if(safe(tick))pilots=new Set(Array.isArray(d)?d:[]);}catch{if(safe(tick))pilots.clear();}}
+async function load(){const tick=session;for(let attempt=0;attempt<2;attempt++){if(!safe(tick))return false;try{const d=await rpc('pilotes',{});if(!safe(tick))return false;if(!Array.isArray(d))throw Error('Réponse non vérifiable');pilots=new Set(d);return true;}catch{if(!safe(tick))return false;}}if(safe(tick))pilots.clear();return false;}
 function canOpen(row){return _hcNavigationRole==='admin'&&pilots.has(row.client_id);}
 function button(row){if(!canOpen(row))return '';const integrated=row.clientPassage&&window.HCPassageStockageCodeV348?.hasAdmin?.(row);return '<div class="hc-prep-toolbar"><button type="button" class="btn '+(integrated?'btn-outline':'btn-primary')+'" data-planning-action="edl_stockage">'+(integrated?'État des lieux, code et clés · ':'État des lieux · ')+esc(phase(row))+'</button><small>Privé · Administration uniquement</small></div>';}
 const messages={NON_CIBLE:'Ce rendez-vous n’est pas dans la recette autorisée.',RECEPTION_A_CONTROLER:'Le constat de réception de ce même véhicule doit être vérifié avant la restitution.',PASSAGE_FUTUR:'Le rendez-vous n’a pas encore commencé.',PASSAGE_HISTORIQUE:'Ce rendez-vous est historique. Aucun constat rétroactif.',DOSSIER_A_REVALIDER:'Le dossier a changé. Faites-le vérifier avant de poursuivre.',PREPARATION_A_REVALIDER:'La préparation a changé. Actualisez le dossier.',DONNEES_INCOMPLETES:'Les renseignements sont incomplets.',PHOTOS_INCOMPLETES:'Toutes les photos obligatoires sont nécessaires.',PHOTO_ABSENTE:'Une photo n’a pas été conservée.',PHOTO_INVALIDE:'Une photo ne correspond pas au constat.',BROUILLON_AUTRE_ADMIN:'Un autre administrateur a ouvert ce constat.',VEHICULE_A_PRECISER:'Modèle, immatriculation et VIN doivent être renseignés.'};
@@ -18896,7 +18896,7 @@ root.addEventListener('hc-session-fermee',()=>{epoch++;inboxVersion++;focus=null
 .hc-lot-extension-mail{display:grid;gap:4px;padding:8px 10px;background:#fff;border:1px solid #d5e0eb;border-radius:8px;font-size:13px;color:#425875;min-width:0;overflow-wrap:anywhere;}
 .hc-mode-sombre .hc-lot-extension-mail{background:#1b2839;border-color:#43556e;color:#d4e4f7;}
 </style>
-<script src="assets/planning-helixcar.js?v=351"></script>
+<script src="assets/planning-helixcar.js?v=365"></script>
 <!-- Fallback exact du module assets/planning-helixcar.js si la requête d'asset n'a pas abouti. -->
 <script>
 if(!window.HCPlanning){
@@ -18904,7 +18904,7 @@ if(!window.HCPlanning){
 (function(){
 'use strict';
 const C=HCPlanningCalcul,esc=v=>escapeHtml(String(v??''));
-let rows=[],records=new Map(),retourRecords=new Map(),ticket=0,busy=false,loading=false;
+let rows=[],records=new Map(),retourRecords=new Map(),ticket=0,busy=false,loading=false,readState='idle',rightsReady=false,hasSnapshot=false;
 const panel=()=>document.getElementById('hc-planning-list');
 const fmt=v=>v?String(v).replace(/(\d{4})-(\d{2})-(\d{2})T?(\d{2}:\d{2})?.*/,(_,y,m,d,h)=>`${d}/${m}/${y}${h?' à '+h:''}`):'À fixer';
 const minute=v=>String(v||'').replace(' ','T').slice(0,16);
@@ -18988,6 +18988,7 @@ function clientRows(clients){
  }
  return result;
 }
+async function snapshotWithRetry(current){let result;for(let i=0;i<2;i++){if(current!==ticket||_hcNavigationRole!=='admin')return null;try{result=await sbAuth.rpc('hc_planning_snapshot_v226');if(!result?.error&&result?.data)return result;}catch(e){result={error:e};}}return result;}
 async function load(){
  if(busy||loading)return;
  loading=true;
@@ -18996,8 +18997,8 @@ async function load(){
  if(!panel().hasChildNodes())panel().textContent='Chargement du planning…';
  try{
   if(_hcNavigationRole!=='admin')return;
-  const [response]=await Promise.all([
-    sbAuth.rpc('hc_planning_snapshot_v226'),
+  const [response,permissionReads]=await Promise.all([
+    snapshotWithRetry(current),
     Promise.all([
       window.HCRetards&&window.HCRetards.loadAdmin(),
       window.HCEdlStockage&&window.HCEdlStockage.load(),
@@ -19006,7 +19007,9 @@ async function load(){
       window.HCStockageProlongation&&window.HCStockageProlongation.planningLoad()
     ])
   ]);
-  if(response.error)throw Error('La lecture du planning reste indisponible. '+response.error.message);
+  if(current!==ticket||_hcNavigationRole!=='admin')return;
+  if(!response||response.error)throw Error('Lecture indisponible');
+  rightsReady=permissionReads[1]===true&&permissionReads[3]===true;
   const snapshot=response.data;
   if(!snapshot||!['preparations','states','clients','returns','passages','checks'].every(k=>Array.isArray(snapshot[k])))throw Error('Réponse de vérification indisponible.');
   const {preparations:data,states,clients,returns,passages:passageStates,checks}=snapshot;
@@ -19032,10 +19035,10 @@ async function load(){
   }
   if(current!==ticket||_hcNavigationRole!=='admin')return;
   if(window.HCSync&&!window.HCSync.safe(cycle))return;
-  rows=[...candidates,...passages,...retours].filter(r=>ready.has(r.client_id)&&(r.returnEvent||hasTime(r))&&(r.clientPassage||r.mission_id||currentKeys.get(r.client_id)?.has(r.cle||r.plan.key)));records=new Map(states.map(r=>[r.preparation_id,r]));retourRecords=new Map(returns.map(r=>[r.preparation_id,r]));passageStates.forEach(r=>records.set(r.evenement,r));syncRetourStates();render();
- }catch(e){if(current===ticket){rows=[];records.clear();retourRecords.clear();panel().textContent='Le planning reste à actualiser. '+e.message;delete panel().dataset.contenu;}}finally{loading=false;}
+  rows=[...candidates,...passages,...retours].filter(r=>ready.has(r.client_id)&&(r.returnEvent||hasTime(r))&&(r.clientPassage||r.mission_id||currentKeys.get(r.client_id)?.has(r.cle||r.plan.key)));records=new Map(states.map(r=>[r.preparation_id,r]));retourRecords=new Map(returns.map(r=>[r.preparation_id,r]));passageStates.forEach(r=>records.set(r.evenement,r));syncRetourStates();hasSnapshot=true;readState='ready';render();
+ }catch(e){if(current===ticket&&_hcNavigationRole==='admin'){rightsReady=false;readState='stale';if(hasSnapshot){render();}else{panel().textContent='Le planning est momentanément indisponible. Réessayez dans quelques instants.';delete panel().dataset.contenu;}}}finally{loading=false;}
 }
-function setContent(html){if(panel().dataset.contenu!==html){panel().innerHTML=html;panel().dataset.contenu=html;}}
+function setContent(html){const notice=readState==='stale'?'<p class="hc-planning-warning" role="status">Actualisation temporairement indisponible. Derniers rendez-vous connus ; les actions sont suspendues.</p>':readState==='ready'&&!rightsReady?'<p class="hc-planning-warning" role="status">Les rendez-vous sont affichés. La vérification des passages est momentanément indisponible.</p>':'';html=notice+html;if(panel().dataset.contenu!==html){panel().innerHTML=html;panel().dataset.contenu=html;}if(readState==='stale')panel().querySelectorAll('button[data-planning-action]').forEach(b=>b.disabled=true);}
 function render(){
  const day=document.getElementById('hc-planning-day').value;
  const kind=document.getElementById('hc-planning-kind').value;
@@ -19046,8 +19049,10 @@ function render(){
  setContent(list.map(r=>{
   if(r.returnEvent)return returnCard(r);
   const p=r.plan,s=records.get(r.id),inbound=p.kind==='avant_stockage',time=schedule(p);
-  const integratedPassage=!!(r.clientPassage&&window.HCEdlStockage?.canOpen?.(r)&&window.HCPassageStockageCodeV348?.hasAdmin?.(r));
- if(r.clientPassage)return '<article class="card hc-planning-card" data-planning-id="'+esc(r.id)+'"><div class="card-header"><div><span class="badge">'+(s?.cles_effectuees_le?'Archivé · Clés confirmées':isArchived(r)?'Archivé · Clés non confirmées':past(r)?'À régulariser · Rendez-vous client passé':(inbound?'À réceptionner · Client':'À remettre · Client'))+'</span><h3>'+esc(p.mission.marque_modele||'Véhicule à préciser')+' · '+esc(p.mission.immatriculation||'Immatriculation à compléter')+'</h3><p>'+esc(r.clients.numero_client||'Dossier')+' · '+esc(r.person)+'</p></div><strong>'+esc(fmt(time))+(time&&!time.includes('T')?' · Heure à préciser':'')+'</strong></div><p>'+esc(C.POINT)+'</p><p><strong>'+(inbound?'Le client vous apporte le véhicule.':'Le client vient récupérer le véhicule auprès de vous.')+'</strong></p><p>Horaire communiqué par le client.</p><details class="hc-prep-private"><summary>Coordonnées du client</summary><p>'+esc(r.person)+' · '+esc(r.phone||'Téléphone non renseigné')+'</p></details>'+(!integratedPassage&&!isArchived(r)?'<div class="hc-prep-toolbar"><span>'+(inbound?'Clés reçues ?':'Clés remises ?')+'</span><button class="btn btn-outline" data-planning-action="cles_client">Oui</button><button class="btn btn-outline" data-planning-action="non">Non</button></div>':'')+(!integratedPassage&&isArchived(r)?archiveKeys(r):'')+(window.HCEdlStockage?.button(r)||'')+(window.HCRemiseStockageCode?.adminButton(r)||'')+(window.HCPassageStockageCodeV348?.adminButton(r)||'')+(window.HCStockageProlongation?.planningBadge(r)||'')+'<p class="hc-planning-feedback" role="status"></p></article>';
+  const knownEdl=!!(r.clientPassage&&window.HCEdlStockage?.canOpen?.(r)),knownCode=!!(r.clientPassage&&window.HCPassageStockageCodeV348?.hasAdmin?.(r));
+  const legacyCodeButton=rightsReady&&!knownCode?(window.HCRemiseStockageCode?.adminButton(r)||''):'',legacyCodeKnown=!!legacyCodeButton;
+  const integratedPassage=rightsReady&&knownEdl&&knownCode,legacyPassage=rightsReady&&!knownCode&&(!knownEdl||legacyCodeKnown)&&readState==='ready';
+ if(r.clientPassage)return '<article class="card hc-planning-card" data-planning-id="'+esc(r.id)+'"><div class="card-header"><div><span class="badge">'+(s?.cles_effectuees_le?'Archivé · Clés confirmées':isArchived(r)?'Archivé · Clés non confirmées':past(r)?'À régulariser · Rendez-vous client passé':(inbound?'À réceptionner · Client':'À remettre · Client'))+'</span><h3>'+esc(p.mission.marque_modele||'Véhicule à préciser')+' · '+esc(p.mission.immatriculation||'Immatriculation à compléter')+'</h3><p>'+esc(r.clients.numero_client||'Dossier')+' · '+esc(r.person)+'</p></div><strong>'+esc(fmt(time))+(time&&!time.includes('T')?' · Heure à préciser':'')+'</strong></div><p>'+esc(C.POINT)+'</p><p><strong>'+(inbound?'Le client vous apporte le véhicule.':'Le client vient récupérer le véhicule auprès de vous.')+'</strong></p><p>Horaire communiqué par le client.</p><details class="hc-prep-private"><summary>Coordonnées du client</summary><p>'+esc(r.person)+' · '+esc(r.phone||'Téléphone non renseigné')+'</p></details>'+(legacyPassage&&!isArchived(r)?'<div class="hc-prep-toolbar"><span>'+(inbound?'Clés reçues ?':'Clés remises ?')+'</span><button class="btn btn-outline" data-planning-action="cles_client">Oui</button><button class="btn btn-outline" data-planning-action="non">Non</button></div>':'')+(legacyPassage&&isArchived(r)?archiveKeys(r):'')+(!legacyPassage&&!integratedPassage?'<p class="hc-planning-warning">Vérification du passage à reprendre. Aucune confirmation des clés n’est proposée.</p>':'')+(readState==='ready'&&knownEdl?(window.HCEdlStockage?.button(r)||''):'')+(legacyPassage?legacyCodeButton:'')+(rightsReady&&readState==='ready'?(window.HCPassageStockageCodeV348?.adminButton(r)||''):'')+(window.HCStockageProlongation?.planningBadge(r)||'')+'<p class="hc-planning-feedback" role="status"></p></article>';
   const stale=s?.horaire_confirme&&(s.empreinte_confirmee!==r.empreinte||minute(s.horaire_confirme)!==minute(time));
   const collisions=!!time&&!isArchived(r)&&rows.some(other=>{
    const o=records.get(other.id);if(other.id===r.id||!eventTime(other)||o?.cles_effectuees_le)return false;
@@ -19094,6 +19099,8 @@ section.addEventListener('click',async e=>{
  const out=card.querySelector('.hc-planning-feedback');b.disabled=true;if(b.dataset.planningAction!=='enregistrer')out.textContent='';
  try{
   const kind=b.dataset.planningAction;
+  if(readState!=='ready')throw Error('Actualisez le planning avant toute confirmation.');
+  if(r.clientPassage&&['cles_client','non','archive_oui','archive_non'].includes(kind)&&(!rightsReady||(window.HCEdlStockage?.canOpen?.(r)&&!window.HCRemiseStockageCode?.adminButton(r))||window.HCPassageStockageCodeV348?.hasAdmin?.(r)))throw Error('Le contrôle du passage doit être effectué dans l’état des lieux, code et clés.');
   if(kind==='code_stockage_v348'){if(!window.HCPassageStockageCodeV348)throw Error('Vérification momentanément indisponible.');await window.HCPassageStockageCodeV348.openAdmin(r);return;}
   if(kind==='code_stockage'){if(!window.HCRemiseStockageCode)throw Error('Code de remise momentanément indisponible.');await window.HCRemiseStockageCode.openAdmin(r);return;}
   if(kind==='edl_stockage'){if(!window.HCEdlStockage)throw Error('État des lieux momentanément indisponible.');await window.HCEdlStockage.open(r);return;}
@@ -19147,7 +19154,7 @@ section.addEventListener('click',async e=>{
 });
 window.HCPlanning={load,action};
 window.chargerPlanningHelixCar=load;
-window.addEventListener('hc-session-fermee',()=>{++ticket;rows=[];records.clear();retourRecords.clear();panel().textContent='';delete panel().dataset.contenu;});
+window.addEventListener('hc-session-fermee',()=>{++ticket;rows=[];records.clear();retourRecords.clear();readState='idle';rightsReady=false;hasSnapshot=false;panel().textContent='';delete panel().dataset.contenu;});
 })();
 
 }
@@ -19240,7 +19247,7 @@ async function _actualiserNouveautesDemandes(){
 
 }
 </script>
-<script src="assets/planning-personnel.js?v=352"></script>
+<script src="assets/planning-personnel.js?v=365"></script>
 <!-- Fallback exact du module planning personnel si le réseau n'a pas chargé l'asset. -->
 <script>
 if(!window.HCPlanningPersonnel){
@@ -19284,7 +19291,7 @@ if(!window.HCPlanningPersonnel){
     const result=[];
     const add=(value,label)=>{const x=civil(value);if(x?.day===day)result.push({label,time:x.time});};
     if(passage(m)){
-      add(m.jour+'T'+m.heure,m.etape==='depot'?'Dépôt du véhicule prévu':'Récupération du véhicule prévue');
+      add(m.jour+'T'+m.heure,m.etape==='depot'?(m.statut==='terminee'?'Véhicule déposé':'Dépôt du véhicule prévu'):(m.statut==='terminee'?'Véhicule récupéré':'Récupération du véhicule prévue'));
     }else if(onsite(m)){
       const a=civil(m.date_intervention),b=civil(m.date_fin_intervention||m.date_intervention);
       if(a&&b&&day>=a.day&&day<=b.day){
@@ -24346,6 +24353,7 @@ root.HCRemiseV343={PRESETS,REASONS,cents,priceAtPercent,calc,mount,read:host=>ke
 @media(max-width:600px){.hc-remise-pct{grid-template-columns:repeat(4,minmax(0,1fr));}.hc-remise-pct button{min-height:44px;}.hc-remise-fields{grid-template-columns:1fr;}.hc-remise-v343 .btn{width:100%;min-height:44px;}}
 </style><style>.hcpv348-panel{margin-top:16px;padding:18px;border:1px solid #d5e0eb;background:#fff}.hcpv348-panel h2{color:#19395c;font-size:1.15rem;margin:0 0 8px}.hcpv348-panel>p{color:#566578;line-height:1.5;margin:0 0 14px}.hcpv348-entry{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-top:1px solid #dce5ef;padding:14px 0}.hcpv348-entry>div{flex:1;min-width:0}.hcpv348-entry strong{color:#19395c;overflow-wrap:anywhere}.hcpv348-entry p{margin:4px 0;line-height:1.45}.hcpv348-entry>button,.hcpv348-admin>button,.hcpv348-dialog .btn-outline{color:#23548f;border-color:#23548f;min-height:44px}.hcpv348-dialog{max-width:min(620px,96vw)}.hcpv348-dialog form{display:grid;gap:12px}.hcpv348-dialog label{display:grid;gap:5px}.hcpv348-dialog input:not([type=checkbox]),.hcpv348-dialog select{width:100%;min-height:44px;padding:10px;border:1px solid #d5e0eb;border-radius:8px;font:inherit}.hcpv348-dialog .hcrs-check{display:flex;align-items:flex-start;gap:8px;line-height:1.45}.hcpv348-dialog .hcrs-note{margin:0 0 14px}.hcpv348-dialog .hcrs-code strong{font-variant-numeric:tabular-nums;letter-spacing:.14em}.hcpv348-dialog details{margin:14px 0}.hcpv348-dialog h3{margin:14px 0 8px;color:#19395c}@media(max-width:600px){.hcpv348-entry>button{width:100%}.hcpv348-panel{padding:14px}.hcpv348-dialog .btn{width:auto;min-height:44px}.hcpv348-dialog .hcrs-code strong{font-size:clamp(1.7rem,8vw,2.4rem)}}
 </style>
+<style>.hcpv348-dialog .hc-passage-code-v365{display:grid;gap:14px;padding:22px 18px;margin:6px 0 17px;border-radius:14px;background:#eff5fb;border:1px solid #d5e4f2}.hcpv348-dialog .hc-passage-code-v365 small{letter-spacing:.06em;font-size:.78rem;color:#315b85}.hcpv348-dialog .hc-passage-digits{display:flex;align-items:center;justify-content:center;gap:14px;min-width:0}.hcpv348-dialog .hc-passage-digits strong{margin:0;color:#173b5f;font:700 clamp(1.7rem,6.6vw,2.65rem)/1.2 monospace;letter-spacing:.045em;white-space:nowrap;overflow-wrap:normal}.hcpv348-dialog .hc-passage-expiry{font-size:.9rem;font-weight:600;color:#47627c;margin:0}.hcpv348-dialog .hc-passage-code-v365 .btn{width:100%;min-height:44px;margin:0}.hcpv348-dialog .hc-passage-code-hint{margin:0 0 12px;color:#42566b;font-size:.95rem;line-height:1.55}.hcpv348-dialog [data-status]{font-size:.86rem;margin:10px 0 0}.hc-mode-sombre .hcpv348-dialog .hc-passage-code-v365{background:#263c54;border-color:#425f80}.hc-mode-sombre .hcpv348-dialog .hc-passage-digits strong,.hc-mode-sombre .hcpv348-dialog .hc-passage-code-v365 small,.hc-mode-sombre .hcpv348-dialog .hc-passage-expiry,.hc-mode-sombre .hcpv348-dialog .hc-passage-code-hint{color:#dbe9f8}@media(max-width:375px){.hcpv348-dialog .hc-passage-code-v365{padding:18px 12px;gap:12px}.hcpv348-dialog .hc-passage-digits{gap:9px}}</style>
 <script>/* V348: code créé par le titulaire, contrôlé par l'admin. Aucun code en clair côté admin. */
 (function(root){
 'use strict';
@@ -24373,7 +24381,7 @@ function closeRefresh(){const r=role();close();if(r==='admin')root.chargerPlanni
 function notify(text){const e=dialog?.querySelector('[data-status]');if(e)e.textContent=text;}
 function message(x){return (msg[x?.code]||'Opération non autorisée.')+(Number.isInteger(x?.essais_restants)?' '+x.essais_restants+' essai(s) restant(s).':'');}
 function disable(form){const nodes=Array.from(form.elements).filter(e=>!e.disabled);nodes.forEach(e=>e.disabled=true);return()=>nodes.forEach(e=>e.disabled=false);}
-async function load(r){const t=identity(),i=++loading;if(t.role!==r||!t.uid)return;if(mapOwner[r]!==t.uid){if(r==='admin')adminData.clear();else clientData.clear();mapOwner[r]=t.uid;}try{const rows=await rpc('liste',{p_admin:r==='admin'});if(i===loading&&safe(t)){const map=new Map((Array.isArray(rows)?rows:[]).filter(x=>x.code==='OK').map(x=>[key(x),x]));if(r==='admin')adminData=map;else clientData=map;}}catch{if(i===loading&&safe(t)){if(r==='admin')adminData.clear();else clientData.clear();}}}
+async function load(r){const t=identity(),i=++loading;if(t.role!==r||!t.uid)return false;if(mapOwner[r]!==t.uid){if(r==='admin')adminData.clear();else clientData.clear();mapOwner[r]=t.uid;}for(let attempt=0;attempt<2;attempt++){if(i!==loading||!safe(t))return false;try{const rows=await rpc('liste',{p_admin:r==='admin'});if(i!==loading||!safe(t))return false;if(!Array.isArray(rows))throw Error('Réponse non vérifiable');const map=new Map(rows.filter(x=>x.code==='OK').map(x=>[key(x),x]));if(r==='admin')adminData=map;else clientData=map;return true;}catch{if(i!==loading||!safe(t))return false;}}if(i===loading&&safe(t)){if(r==='admin')adminData.clear();else clientData.clear();}return false;}
 function begin(row){close();dialog=E('dialog');dialog.className='hcrs-dialog hcpv348-dialog';const header=E('div');header.className='hcrs-head';const h=E('div');h.append(E('small','HELIXCAR · STOCKAGE'),E('h2',step(row)),E('p',title(row)+' · '+fmt(row.horaire)));const b=E('button','Fermer');b.className='btn btn-outline';b.type='button';b.onclick=()=>{if(!busy)closeRefresh();};header.append(h,b);const body=E('div');body.dataset.body='';const status=E('p');status.dataset.status='';status.setAttribute('role','status');dialog.append(header,body,status);dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy)closeRefresh();});document.body.append(dialog);dialog.showModal();const t=identity();watch=setInterval(()=>{if(!safe(t))close();},250);return t;}
 const body=()=>dialog?.querySelector('[data-body]');
 async function read(row,t){const x=await rpc('lire',{p_client:row.client_id,p_event:row.evenement,p_admin:t.role==='admin'});if(!safe(t)||x?.code!=='OK'||key(x)!==key(row))return null;(t.role==='admin'?adminData:clientData).set(key(row),x);return x;}
@@ -24384,7 +24392,7 @@ function renderClient(row,t){
  b.innerHTML='<p class="hcrs-note">Le code est généré dans votre compte, disponible 30 minutes avant le rendez-vous, puis valable 10 minutes. Présentez-le vous-même ou communiquez-le uniquement à la personne autorisée. HelixCar vérifie le code et l’identité sur place.</p><h3>Qui '+(row.phase==='reception'?'dépose':'récupère')+' ce véhicule ?</h3>'+(row.nom_tiers?'<p>Autorisation enregistrée : <strong>'+esc(row.nom_tiers)+'</strong></p><button class="btn btn-outline" type="button" data-revoke>Révoquer l’autorisation</button>':'<p>Le titulaire est autorisé. Vous pouvez désigner un tiers ci-dessous.</p>')+'<details><summary>'+(row.nom_tiers?'Modifier le tiers autorisé':'Autoriser un tiers')+'</summary><form data-mandat><label>Nom et prénom du tiers<input name="nom" maxlength="150" required></label><label class="hcrs-check"><input name="atteste" type="checkbox" required> J’autorise cette personne pour ce véhicule et ce rendez-vous.</label><button class="btn btn-outline" type="submit">Enregistrer l’autorisation</button></form></details><form data-generate><label>Personne qui se présentera<select name="benef"><option value="titulaire">Titulaire du compte</option>'+(row.nom_tiers?'<option value="tiers">'+esc(row.nom_tiers)+' (tiers autorisé)</option>':'')+'</select></label><button type="submit" class="btn btn-outline">Générer mon code unique</button></form>';
  const mandate=b.querySelector('[data-mandat]');mandate.onsubmit=async e=>{e.preventDefault();if(busy||!safe(t))return;const args={...common(row),p_nom:mandate.elements.nom.value,p_atteste:mandate.elements.atteste.checked};busy=true;const restore=disable(mandate);try{const x=await rpc('mandater',args);if(!safe(t))return;const fresh=await read(row,t);if(fresh&&safe(t))renderClient(fresh,t);notify(message(x));}catch(e){if(safe(t))notify(e.message);}finally{busy=false;restore();}};
  const revoke=b.querySelector('[data-revoke]');if(revoke)revoke.onclick=async()=>{if(busy||!safe(t)||!confirm('Révoquer cette autorisation et le code non utilisé ?'))return;busy=true;try{const x=await rpc('mandater',{...common(row),p_nom:null,p_atteste:true});if(safe(t)){const fresh=await read(row,t);if(fresh)renderClient(fresh,t);notify(message(x));}}catch(e){if(safe(t))notify(e.message);}finally{busy=false;}};
- const f=b.querySelector('[data-generate]');f.onsubmit=async e=>{e.preventDefault();if(busy||!safe(t))return;if(row.etat==='EN_ATTENTE'&&!confirm('Générer un nouveau code ? L’ancien ne fonctionnera plus.'))return;const benef=f.elements.benef.value;busy=true;const restore=disable(f);try{const x=await rpc('code_titulaire',{...common(row),p_beneficiaire:benef,p_mandat:benef==='tiers'?row.mandat_id:null});if(!safe(t))return;if(x.code!=='GENERE'||!/^\d{8}$/.test(x.code_unique||'')){notify(message(x));return;}const secure=E('div');secure.dataset.secret='';secure.className='hcrs-code';const value=E('strong',x.code_unique);secure.append(E('small','VOTRE CODE UNIQUE'),value,E('p','Valable jusqu’à '+fmt(x.expire_le)));const copy=E('button','Copier le code');copy.type='button';copy.className='btn btn-outline';copy.onclick=async()=>{if(!safe(t)||Date.now()>=Date.parse(x.expire_le))return;try{await navigator.clipboard.writeText(value.textContent);notify('Code copié. Transmettez-le seulement à la personne autorisée.');}catch{notify('Copiez les huit chiffres manuellement.');}};secure.append(copy);body().replaceChildren(secure,E('p','Présentez ce code à HelixCar, ou transmettez-le au tiers mandaté. Il n’est pas nécessaire de lui donner accès à votre compte.'));const expires=Date.parse(x.expire_le);timer=setTimeout(()=>{if(safe(t)){clearSecret();notify('Code expiré. Fermez puis rouvrez pour en générer un nouveau.');}},Math.max(0,expires-Date.now()));notify('Code généré. Il ne valide pas encore les clés.');}catch(e){if(safe(t))notify(e.message);}finally{busy=false;restore();}};
+ const f=b.querySelector('[data-generate]');f.onsubmit=async e=>{e.preventDefault();if(busy||!safe(t))return;if(row.etat==='EN_ATTENTE'&&!confirm('Générer un nouveau code ? L’ancien ne fonctionnera plus.'))return;const benef=f.elements.benef.value;busy=true;const restore=disable(f);try{const x=await rpc('code_titulaire',{...common(row),p_beneficiaire:benef,p_mandat:benef==='tiers'?row.mandat_id:null});if(!safe(t))return;if(x.code!=='GENERE'||!/^\d{8}$/.test(x.code_unique||'')){notify(message(x));return;}const secure=E('div');secure.dataset.secret='';secure.className='hcrs-code hc-passage-code-v365';const digits=E('div');digits.className='hc-passage-digits';digits.setAttribute('role','group');digits.setAttribute('aria-label','Code unique à huit chiffres');digits.append(E('strong',x.code_unique.slice(0,4)),E('strong',x.code_unique.slice(4)));const until=new Date(x.expire_le);const dateFormat=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'2-digit',month:'2-digit',year:'numeric'});const hourFormat=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});const expiry=E('p','Valable jusqu’à '+hourFormat.format(until)+(dateFormat.format(until)!==dateFormat.format(new Date())?' le '+dateFormat.format(until):''));expiry.className='hc-passage-expiry';secure.append(E('small',row.phase==='reception'?'VOTRE CODE DE DÉPÔT':'VOTRE CODE DE RÉCUPÉRATION'),digits,expiry);const copy=E('button','Copier le code');copy.type='button';copy.className='btn btn-primary';copy.onclick=async()=>{if(!safe(t)||Date.now()>=Date.parse(x.expire_le))return;try{await navigator.clipboard.writeText(x.code_unique);copy.textContent='Code copié ✓';notify('Code copié.');}catch{notify('Copiez les huit chiffres manuellement.');}};secure.append(copy);const hint=E('p','Présentez ce code à HelixCar ou transmettez-le uniquement à la personne que vous avez autorisée.');hint.className='hc-passage-code-hint';body().replaceChildren(secure,hint);const expires=Date.parse(x.expire_le);timer=setTimeout(()=>{if(safe(t)){clearSecret();notify('Code expiré. Fermez puis rouvrez pour en générer un nouveau.');}},Math.max(0,expires-Date.now()));notify('Code prêt. HelixCar confirme les clés sur place.');}catch(e){if(safe(t))notify(e.message);}finally{busy=false;restore();}};
 }
 function renderAdmin(row,t){
  const b=body();if(!b)return;b.replaceChildren();if(row.etat==='VERIFIE'){b.append(result(row));return;}if(row.etat==='A_REVALIDER'){b.append(E('p','Le rendez-vous a changé après vérification. HelixCar doit contrôler le passage avant toute nouvelle confirmation.'));return;}
