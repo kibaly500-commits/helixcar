@@ -85,7 +85,7 @@
       const subtitle=onsite(m)?m.ville_intervention:[m.marque_modele,m.immatriculation].filter(Boolean).join(' · ');
       const statut=passage(m)?(m.statut==='terminee'?'Effectué':'Prévu'):role==='client'?_phaseMissionClient(m):x.etat?.texte||statusLabels[k];
       return '<article class="hcp-event"><div class="hcp-event-top"><small>'+esc(referenceMission(m)||'Mission')+'</small><span class="hcp-status" data-state="'+k+'">'+esc(statut)+'</span></div><h3>'+esc(title)+'</h3>'+(subtitle?'<p>'+esc(subtitle)+'</p>':'')+'<ul>'+x.events.map(e=>'<li><strong>'+esc(e.time||'Heure à préciser')+'</strong> <span>'+esc(e.label)+'</span></li>').join('')+'</ul><button class="btn btn-outline" type="button" data-hcp-open="'+esc(m.id)+'">'+(passage(m)?'Voir mes demandes':'Voir la mission')+'</button></article>';
-    }).join(''):'<div class="hcp-zero"><span aria-hidden="true">🗓</span><strong>'+(role==='client'?'Aucune mission ni rendez-vous prévu ce jour':'Aucune mission prévue ce jour')+'</strong><p>Choisissez une autre date ou changez de mois.</p></div>')+'</div></section></div>'+(s.storageUnavailable?'<p role="status">Les rendez-vous de stockage restent à actualiser. Vos missions restent consultables.</p>':'')+(role==='client'?(window.HCRemiseStockageCode?.clientPanel()||'')+(window.HCPassageStockageCodeV348?.clientPanel()||''):'');
+    }).join(''):'<div class="hcp-zero"><span aria-hidden="true">🗓</span><strong>'+(role==='client'?'Aucune mission ni rendez-vous prévu ce jour':'Aucune mission prévue ce jour')+'</strong><p>Choisissez une autre date ou changez de mois.</p></div>')+'</div></section></div>'+(s.storageUnavailable?'<p role="status">Les rendez-vous de stockage restent à actualiser. Vos missions restent consultables.</p>':'')+(role==='client'&&!s.codesLoading?(window.HCRemiseStockageCode?.clientPanel()||'')+(window.HCPassageStockageCodeV348?.clientPanel()||''):'');
     el.onclick=async ev=>{
       if(!active(role)||owner(role)!==s.owner)return;
       const b=ev.target.closest('button');if(!b)return;
@@ -121,12 +121,12 @@
         entries=[...missions.filter(m=>PLANIFIEES.has(m.statut)).map(m=>({m})),...storageEntries(passages.error?[]:passages.data)];
         storageUnavailable=!!passages.error;
       }else{
-        const conv=window._currentConvoyeur,groupes=HCPartenaireMissions.partition(await lireMissionsPartenaire(conv),id);
+        const conv=window._currentConvoyeur,groupes=HCPartenaireMissions.partition(await lireMissionsPartenaireBrutes(conv),id);
         entries=[...groupes.a_venir,...groupes.en_cours,...groupes.historique].filter(x=>PLANIFIEES.has(x.m.statut));
       }
       if(tick!==version||!active(role)||owner(role)!==id||(cycle&&!window.HCSync.safe(cycle)))return;
-      s.rows=entries;s.storageUnavailable=storageUnavailable;render(role);
-      if(codeLoad){await codeLoad;if(tick===version&&active(role)&&owner(role)===id&&(!cycle||window.HCSync.safe(cycle)))render(role);}
+      s.rows=entries;s.storageUnavailable=storageUnavailable;s.codesLoading=!!codeLoad;render(role);
+      if(codeLoad){await codeLoad;if(tick===version&&active(role)&&owner(role)===id&&(!cycle||window.HCSync.safe(cycle))){s.codesLoading=false;render(role);}}
     }catch{
       if(tick===version&&active(role)&&owner(role)===id){el.textContent='Planning momentanément indisponible. Actualisez pour réessayer.';}
     }
