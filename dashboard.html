@@ -2207,6 +2207,7 @@ body.scroll-verrouille { overflow: hidden; }
 .hc-mode-sombre #page-client-dashboard .hc-demande-card:has(>[data-hc-stockage-rdv-initial]) > .hc-demande-details > summary{color:#b4d7ff;}
 @media(max-width:600px){#page-client-dashboard .hc-demande-card > [data-hc-stockage-rdv-initial]{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px!important;}#page-client-dashboard .hc-demande-card:has(>[data-hc-stockage-rdv-initial]) > .hc-demande-doc-actions button{width:100%;}}
 </style>
+<style>.hc-restitution-estimation-v345{margin:12px 0;padding:12px 14px;border:1px solid #d5e0eb;border-left:3px solid #23548f;border-radius:10px;background:#f5f8fc;color:#19395c}.hc-restitution-estimation-v345 strong{display:block;font-weight:700}.hc-restitution-estimation-v345 p{margin:6px 0;font-weight:650}.hc-restitution-estimation-v345 small{display:block;color:#566578;line-height:1.45}</style>
 </head>
 <body>
 
@@ -18671,6 +18672,15 @@ function render(host,rows,role,refresh,t,uid,force=false){
    if(role==='client'&&!pending){const [dl,d]=formField('Date souhaitée','date'),[hl,h]=formField('Heure souhaitée','time');d.min=v.date_depot;d.max=v.date_fin;h.value=v.heure_fin;
     const b=btn('Demander une restitution anticipée',()=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d.value)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(h.value)||d.value+'T'+h.value>=v.date_fin+'T'+v.heure_fin){info.textContent=status.DATE_INVALIDE;return;}return action(b,()=>rpc('retrait_demander',{p_client_id:v.client_id,p_vehicule:v.vehicule,p_date:d.value,p_heure:h.value,p_empreinte:v.empreinte}));});const panel=el('details');panel.className='hc-lot-early';const fields=el('div');fields.className='hc-lot-early-fields';fields.append(dl,hl);panel.append(el('summary','Récupérer plus tôt'),el('p','Choisissez un créneau antérieur. Votre rendez-vous reste valable jusqu’à la confirmation HelixCar. Aucun remboursement automatique.'),fields,b);card.append(panel);
    }else if(role==='admin'&&pending){
+    // Estimation non financière : uniquement pour la demande et le véhicule contrôlés.
+    void (async()=>{try{
+      const answer=await sbAuth.rpc('hc_restitution_estimation_admin_v345',{p_retrait:pending.id});
+      if(!valid(t,uid,role,host)||!card.isConnected||answer.error||!answer.data?.ok)return;
+      const x=answer.data;if(x.vehicule!==v.vehicule||!Number.isSafeInteger(x.maximum_centimes)||x.maximum_centimes<0||!Number.isInteger(x.jours_entiers)||x.action_financiere!==false)return;
+      const block=el('div');block.className='hc-restitution-estimation-v345';
+      block.append(el('strong','Régularisation estimée'),el('p',x.jours_entiers+' journée'+(x.jours_entiers===1?'':'s')+' entière'+(x.jours_entiers===1?'':'s')+' potentiellement libérée'+(x.jours_entiers===1?'':'s')+' · Jusqu’à '+(x.maximum_centimes/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})),el('small','À vérifier après la restitution effective. Le forfait de réception/restitution reste inchangé. Aucun remboursement automatique.'));
+      card.insertBefore(block,controls);
+    }catch{}})();
     const l=el('label',' J’ai vérifié la disponibilité de ce créneau pour ce véhicule.'),check=el('input');check.type='checkbox';l.prepend(check);
     const ok=btn('Confirmer la restitution de ce véhicule',()=>action(ok,()=>rpc('retrait_decider',{p_id:pending.id,p_decision:'confirmee',p_disponibilite:check.checked,p_motif:'Créneau vérifié par HelixCar pour ce véhicule.'})));ok.disabled=true;check.addEventListener('change',()=>ok.disabled=!check.checked||v.couverture_ok!==true);
     if(v.couverture_ok!==true)card.append(el('p','Assurance de ce véhicule à vérifier avant confirmation.'));
