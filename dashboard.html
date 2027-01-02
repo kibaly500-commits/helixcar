@@ -2235,6 +2235,10 @@ body.scroll-verrouille { overflow: hidden; }
 .hc-referral-card .hc-referral-actions .btn-primary:hover{background:#204d78!important;border-color:#204d78!important}
 .hc-mode-sombre .hc-referral-card .card-title{color:#e4edf8}
 .hc-mode-sombre .hc-referral-card .hc-referral-actions .btn-primary{background:#326da5!important;border-color:#326da5!important}
+
+#app.visible #page-client-fidelite #hc-referral-card #fid-parrainage-copier{background:#275a8b!important;background-image:none!important;border-color:#275a8b!important;color:#fff!important;-webkit-text-fill-color:#fff!important;box-shadow:none!important}
+#app.visible #page-client-fidelite #hc-referral-card #fid-parrainage-copier:hover{background:#204d78!important;background-image:none!important;border-color:#204d78!important}
+.hc-mode-sombre #app.visible #page-client-fidelite #hc-referral-card #fid-parrainage-copier{background:#326da5!important;background-image:none!important;border-color:#326da5!important}
 </style>
 </head>
 <body>
@@ -6054,7 +6058,7 @@ function _fidHtmlParrainage(code,resume) {
     +'<div class="hc-referral-benefit"><span>Pour vous, après validation</span><strong>10 % + 200 points</strong><span>Une remise sur votre prochaine prestation et des points bonus, lorsque la première prestation du filleul est payée, terminée et validée.</span></div></div>'
     +'<p class="hc-referral-note">En cas d’annulation ou de remboursement, les avantages et points sont vérifiés ou retirés selon la situation.</p>'
     +'<div class="hc-referral-code"><div><span class="hc-referral-note">Votre code personnel</span><br><strong>'+escapeHtml(code)+'</strong></div>';
-  if(lien)html+='<div class="hc-referral-actions"><button type="button" class="btn btn-primary btn-sm" id="fid-parrainage-copier">Copier mon lien</button><button type="button" class="btn btn-outline btn-sm" id="fid-parrainage-partager" hidden>Partager mon lien</button></div>';
+  if(lien)html+='<div class="hc-referral-actions"><button type="button" class="btn btn-outline btn-sm" id="fid-parrainage-copier">Copier mon lien</button><button type="button" class="btn btn-outline btn-sm" id="fid-parrainage-partager" hidden>Partager mon lien</button></div>';
   html+='</div><p class="hc-referral-note" id="fid-parrainage-resultat" role="status"></p>';
   var keys=['en_attente','disponible','reserve','consomme','a_controler','annule'];
   var valid=resume?.ok===true&&resume.code===code&&['parrain','filleul'].every(role=>resume[role]&&keys.every(k=>Number.isSafeInteger(resume[role][k])&&resume[role][k]>=0))&&Number.isSafeInteger(resume.points_net);
