@@ -1,0 +1,227 @@
+/* V23.3 — retours visuels sur les trois tableaux de bord.
+   Palette de notifications-espaces.css ; aucun changement métier ni vitrine. */
+#page-admin-devis,#client-evaluations-historique,#modal-recap-mission-client,.hc-pm-card,.hc-pm-activite,.hc-pm-reperes{
+ --hc-presentation-ink:#17283d;
+ --hc-presentation-muted:#53657d;
+ --hc-presentation-border:#dce3eb;
+ --hc-presentation-divider:#e8edf2;
+ --hc-presentation-tint:#f5f8fc;
+ --hc-presentation-unread:#edf5ff;
+ --hc-presentation-icon:#dcecff;
+ --hc-presentation-blue:#18549a;
+ --hc-presentation-accent:#2664b4;
+}
+#client-evaluations-historique .hc-client-avis{
+ display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px 18px;align-items:start;
+ padding:17px 0;border-bottom:1px solid var(--hc-presentation-divider);min-width:0;
+}
+#client-evaluations-historique .hc-client-avis:last-child{border-bottom:0}
+.hc-client-avis-identite{min-width:0;display:grid;gap:5px;line-height:1.35;overflow-wrap:anywhere}
+.hc-client-avis-identite strong{font-size:.94rem;color:var(--hc-presentation-ink)}
+.hc-client-avis-identite small{font-size:.82rem;color:var(--hc-presentation-muted)}
+#client-evaluations-historique .hc-client-avis-note{
+ justify-self:end;min-width:65px;text-align:center;white-space:nowrap;
+ font-variant-numeric:tabular-nums;padding:7px 10px;display:inline-flex;justify-content:center;line-height:1.2
+}
+.hc-client-avis .hc-client-avis-commentaire{
+ grid-column:1/-1;margin:0;padding:10px 12px;border-radius:8px;background:var(--hc-presentation-tint);color:var(--hc-presentation-ink);
+ font-size:.86rem;line-height:1.52;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0
+}
+#modal-recap-mission-client{padding:12px}
+#modal-recap-mission-client .modal{
+ width:min(660px,100%);max-width:660px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);
+ padding:0 25px 24px;overscroll-behavior:contain;overflow-x:hidden;scroll-padding-top:82px;
+ color:var(--hc-presentation-ink);overflow-wrap:anywhere
+}
+#modal-recap-mission-client .modal-header{
+ display:flex;align-items:center;justify-content:space-between;gap:14px;position:sticky;top:0;z-index:3;
+ background:var(--white);border-bottom:1px solid var(--hc-presentation-divider);padding:18px 0 15px;margin:0 0 20px;
+}
+#modal-recap-mission-client .modal-header h2{margin:0;min-width:0;font-size:1.18rem;line-height:1.3}
+#modal-recap-mission-client .modal-close{position:static;flex:0 0 44px;width:44px;height:44px;min-height:44px;color:var(--hc-presentation-ink)}
+#recap-mission-client-contenu{display:grid;gap:18px;min-width:0}
+#recap-mission-client-contenu>.hc-client-etapes{margin:0;padding:18px;border-radius:13px}
+#recap-mission-client-contenu .hc-client-etapes h3,#recap-mission-client-contenu .hc-recap-bloc h3{margin:0 0 12px;font-size:1.02rem;line-height:1.35}
+#recap-mission-client-contenu .hc-client-etapes p{margin:0 0 8px;line-height:1.48;color:var(--hc-presentation-muted)}
+#recap-mission-client-contenu .hc-client-etapes li{grid-template-columns:30px minmax(0,1fr) auto;gap:10px;padding:12px 0;align-items:start}
+#recap-mission-client-contenu .hc-client-etapes li:not(:last-child)::after{top:43px;bottom:-12px}
+#recap-mission-client-contenu .hc-client-etapes b{white-space:normal;text-align:right}
+#recap-mission-client-contenu .hc-client-etapes small{line-height:1.35;color:var(--hc-presentation-muted)}
+#recap-mission-client-contenu .hc-client-etapes .hc-client-completion-note{margin-top:13px}
+.hc-recap-identite{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:start;gap:12px;
+ border:1px solid var(--hc-presentation-border);border-radius:13px;padding:17px;background:var(--hc-presentation-tint)
+}
+.hc-recap-identite small{color:var(--hc-presentation-muted);font-size:.81rem;font-weight:600;line-height:1.4;display:block;margin-bottom:6px}
+#modal-recap-mission-client .hc-recap-identite h3{font-size:1.2rem;line-height:1.3;margin:0}
+.hc-recap-statut{font-size:.77rem;line-height:1.35;font-weight:650;max-width:210px;color:var(--hc-presentation-blue);background:var(--hc-presentation-icon);border-radius:9px;padding:8px 10px;text-align:left;overflow-wrap:anywhere;width:fit-content}
+.hc-recap-statut[data-etat=terminee]{background:#e2efe5;color:#2e6d44}
+.hc-recap-statut[data-etat=finalisation],.hc-recap-statut[data-etat=retard]{background:#fbefd8;color:#82511f}
+.hc-recap-statut[data-etat=annulee]{background:#f8e4e6;color:#9e3941}
+.hc-recap-bloc{padding:18px;border:1px solid var(--hc-presentation-divider);border-radius:13px;min-width:0}
+.hc-recap-champs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 22px}
+.hc-recap-champs>div{min-width:0}
+.hc-recap-champs dt{font-size:.79rem;line-height:1.35;font-weight:600;color:var(--hc-presentation-muted);margin-bottom:5px}
+.hc-recap-champs dd{font-size:.92rem;line-height:1.55;font-weight:550;margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.hc-recap-consignes p,#recap-mission-client-contenu .hc-recap-documents p{margin:0;font-size:.9rem;line-height:1.55;color:var(--hc-presentation-muted);white-space:pre-wrap}
+#recap-mission-client-contenu .hc-recap-documents p{margin-bottom:13px}
+.hc-recap-documents .btn{width:100%;min-height:46px;white-space:normal;overflow-wrap:anywhere;justify-content:center;margin:0}
+
+.hc-mode-sombre .hc-client-avis-identite small,.hc-mode-sombre #recap-mission-client-contenu .hc-client-etapes small,.hc-mode-sombre #recap-mission-client-contenu .hc-client-etapes p,.hc-mode-sombre .hc-recap-champs dt{color:#bbc1c8}
+.hc-mode-sombre .hc-client-avis-commentaire,.hc-mode-sombre .hc-recap-identite{background:#28313b;color:#e8e9eb}
+.hc-mode-sombre .hc-recap-identite small,.hc-mode-sombre #recap-mission-client-contenu .hc-recap-bloc p{color:#c7cdd4}
+@media(max-width:600px){
+ #client-evaluations-historique .hc-client-avis{gap:8px 10px;padding:15px 0}
+ #modal-recap-mission-client .modal{padding:0 14px 18px}
+ #modal-recap-mission-client .modal-header{padding:12px 0;margin-bottom:13px;gap:9px}
+ #modal-recap-mission-client .modal-header h2{font-size:1.07rem}
+ #recap-mission-client-contenu{gap:14px}
+ .hc-recap-identite{grid-template-columns:minmax(0,1fr);padding:15px;gap:9px}
+ .hc-recap-statut{max-width:100%}
+ #recap-mission-client-contenu>.hc-client-etapes,.hc-recap-bloc{padding:15px}
+ .hc-recap-champs{grid-template-columns:minmax(0,1fr);gap:15px}
+ #recap-mission-client-contenu .hc-client-etapes li{grid-template-columns:28px minmax(0,1fr) auto;gap:7px}
+ #recap-mission-client-contenu .hc-client-etapes b{font-size:.71rem;max-width:75px}
+}
+@media(max-width:360px){
+ #recap-mission-client-contenu .hc-client-etapes li{grid-template-columns:27px minmax(0,1fr)}
+ #recap-mission-client-contenu .hc-client-etapes b{grid-column:2;max-width:none;text-align:left;padding-top:0}
+ #recap-mission-client-contenu .hc-client-etapes li:not(:last-child)::after{bottom:-12px}
+}
+
+/* Demandes de devis : filtres visibles indépendamment des en-têtes.
+   Le tableau applique toujours les mêmes valeurs, badges et actions. */
+#page-admin-devis .hc-devis-en-tete{margin-bottom:16px}
+#page-admin-devis .hc-devis-toolbar{
+ display:grid;gap:12px;padding:16px;margin:0 0 20px;
+ border:1px solid var(--hc-presentation-border);border-radius:12px;background:#f9fcff;min-width:0
+}
+#page-admin-devis .hc-devis-recherche{
+ display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"recherche-label suivi-label" "recherche-input suivi-input";gap:6px 12px;min-width:0
+}
+#page-admin-devis .hc-devis-recherche>label[for=recherche-devis]{grid-area:recherche-label}
+#page-admin-devis .hc-devis-recherche>#recherche-devis{grid-area:recherche-input}
+#page-admin-devis .hc-devis-recherche>.hc-devis-suivi-label{grid-area:suivi-label}
+#page-admin-devis .hc-devis-recherche>#hm-devis-suivi{grid-area:suivi-input}
+#page-admin-devis .hc-devis-recherche:not(:has(#hm-devis-suivi)){grid-template-columns:minmax(0,1fr);grid-template-areas:"recherche-label" "recherche-input"}
+#page-admin-devis .hc-devis-recherche:not(:has(#hm-devis-suivi))>.hc-devis-suivi-label{display:none}
+#page-admin-devis .hc-devis-filtres{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end;min-width:0}
+#page-admin-devis .hc-devis-toolbar label{font-size:.8rem;line-height:1.35;font-weight:650;color:var(--hc-presentation-muted);min-width:0}
+#page-admin-devis .hc-devis-filtres>label{display:grid;gap:6px}
+#page-admin-devis .hc-devis-toolbar input,
+#page-admin-devis .hc-devis-toolbar select{
+ font-family:inherit;font-size:.92rem;font-weight:500;line-height:1.35;width:100%;min-width:0;max-width:100%;
+ padding:10px 12px;height:46px;min-height:46px;box-sizing:border-box;border:1px solid var(--hc-presentation-border);border-radius:9px;color:var(--hc-presentation-ink);background:#fff;margin:0
+}
+#page-admin-devis .hc-devis-toolbar .hc-actualiser-infos{
+ display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font:inherit;font-size:.88rem;
+ min-height:46px;margin:0;padding:10px 15px;border:1px solid var(--hc-presentation-border);border-radius:9px;background:#fff;color:var(--hc-presentation-blue);white-space:normal
+}
+#page-admin-devis .hc-devis-toolbar :is(input,select,button):focus-visible{outline:2px solid var(--red);outline-offset:2px}
+#page-admin-devis .hc-devis-table-zone{min-width:0;max-width:100%}
+#table-demandes-devis{table-layout:fixed;width:100%;max-width:100%}
+#table-demandes-devis :is(th,td){min-width:0;overflow-wrap:anywhere;white-space:normal}
+#table-demandes-devis .hc-devis-email{font-size:.75rem;color:var(--hc-presentation-muted);line-height:1.45;overflow-wrap:anywhere}
+#table-demandes-devis .hc-devis-nonlu{display:inline-flex;align-items:center;gap:5px;font-size:.73rem;font-weight:700;color:var(--hc-presentation-blue);margin:0 6px 4px 0}
+#table-demandes-devis .hc-devis-nonlu .hc-devis-notif-icon{display:inline-grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border-radius:8px;background:var(--hc-presentation-icon);color:#1b477f;font-size:1rem;font-weight:800}
+#table-demandes-devis .badge,#table-demandes-devis .badge-service{white-space:normal;max-width:100%;line-height:1.35;overflow-wrap:anywhere}
+#table-demandes-devis .hc-etats-infos{min-width:0;max-width:100%;align-items:flex-start}
+#table-demandes-devis .hc-etat-info{max-width:100%;overflow-wrap:anywhere}
+#table-demandes-devis .hc-devis-action>.btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;justify-content:center}
+#page-admin-devis .hc-paid-card,#page-admin-devis .hc-paid-detail .hc-etats-infos{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#page-admin-devis .hc-paid-card-head{flex-wrap:wrap}
+#page-admin-devis .hc-paid-card .btn{min-height:44px;white-space:normal}
+@media(min-width:1181px){
+ #table-demandes-devis th,#table-demandes-devis td{padding:10px 6px}
+ #table-demandes-devis th{font-size:.66rem;letter-spacing:.025em}
+ #table-demandes-devis td{font-size:.76rem;vertical-align:top}
+ #table-demandes-devis th:nth-child(1){width:7%}
+ #table-demandes-devis th:nth-child(2){width:8%}
+ #table-demandes-devis th:nth-child(3){width:14%}
+ #table-demandes-devis th:nth-child(4){width:7%}
+ #table-demandes-devis th:nth-child(5){width:9%}
+ #table-demandes-devis th:nth-child(6){width:11%}
+ #table-demandes-devis th:nth-child(7){width:9%}
+ #table-demandes-devis th:nth-child(8){width:8%}
+ #table-demandes-devis th:nth-child(9){width:8%}
+ #table-demandes-devis th:nth-child(10){width:12%}
+ #table-demandes-devis th:nth-child(11){width:7%}
+ #table-demandes-devis .hc-devis-action>.btn{padding:7px 5px;font-size:.75rem}
+}
+/* largeur de contenu trop étroite pour 11 colonnes : chaque ligne reste une
+   demande, dans le même ordre de lecture, avec de vraies rubriques. */
+@media(max-width:1180px){
+ #page-admin-devis .hc-devis-table-zone{overflow:visible!important}
+ #table-demandes-devis,#table-demandes-devis tbody{display:block;width:100%;min-width:0}
+ #table-demandes-devis thead{display:none}
+ #table-demandes-devis tbody{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+ #table-demandes-devis tr.hc-devis-ligne{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;align-items:start;gap:12px 14px;padding:16px;margin:0;min-width:0;border:1px solid var(--hc-presentation-border);border-radius:13px;background:var(--white);box-shadow:none}
+ #table-demandes-devis tr.hc-devis-ligne.demande-non-lue{border-color:var(--hc-presentation-border);border-left:3px solid var(--hc-presentation-accent);background:var(--hc-presentation-unread)}
+ #table-demandes-devis tr.hc-devis-ligne.demande-non-lue:hover{background:var(--hc-presentation-unread)}
+ #table-demandes-devis tr.hc-devis-ligne.demande-non-lue td:first-child{box-shadow:none}
+ #table-demandes-devis tr.hc-devis-ligne td{display:block;padding:0;border:0;text-align:left;min-width:0;font-size:.87rem;line-height:1.45;overflow-wrap:anywhere;word-break:normal}
+ #table-demandes-devis tr.hc-devis-ligne td[data-label]::before{content:attr(data-label);display:block;text-align:left;text-transform:none;font-size:.77rem;letter-spacing:0;font-weight:600;color:var(--hc-presentation-muted);line-height:1.35;margin:0 0 5px}
+ #table-demandes-devis .hc-devis-identite,#table-demandes-devis .hc-devis-trajet,#table-demandes-devis .hc-devis-cell-statut,#table-demandes-devis .hc-devis-informations,#table-demandes-devis .hc-devis-action{grid-column:1/-1}
+ #table-demandes-devis .hc-devis-identite{padding:13px 0 12px!important;border-top:1px solid var(--hc-presentation-divider)!important;border-bottom:1px solid var(--hc-presentation-divider)!important}
+ #table-demandes-devis .hc-devis-identite .nom-client{display:block;font-size:1.01rem;font-weight:700;line-height:1.4;margin:0 0 4px}
+ #table-demandes-devis .hc-devis-email{font-size:.8rem;line-height:1.45}
+ #table-demandes-devis .hc-devis-cell-statut{border-top:1px solid var(--hc-presentation-divider)!important;padding-top:12px!important}
+ #table-demandes-devis .hc-devis-informations{padding:10px 11px!important;border-radius:9px;background:var(--hc-presentation-tint);min-width:0}
+ #table-demandes-devis .hc-devis-informations .hc-etats-infos{gap:6px}
+ #table-demandes-devis .hc-devis-action{padding-top:2px!important}
+ #table-demandes-devis .hc-devis-action>.btn{width:100%;min-height:46px;padding:11px 10px;margin:0;font-size:.9rem}
+ #table-demandes-devis tr:not(.hc-devis-ligne){display:block;grid-column:1/-1}
+}
+@media(max-width:600px){
+ #page-admin-devis .hc-devis-toolbar{padding:13px;gap:13px}
+ #page-admin-devis .hc-devis-recherche{grid-template-columns:minmax(0,1fr);grid-template-areas:"recherche-label" "recherche-input" "suivi-label" "suivi-input";gap:7px}
+ #page-admin-devis .hc-devis-recherche .hc-devis-suivi-label{margin-top:5px}
+ #page-admin-devis .hc-devis-filtres{grid-template-columns:minmax(0,1fr);gap:13px}
+ #page-admin-devis .hc-devis-toolbar input,#page-admin-devis .hc-devis-toolbar select{font-size:16px}
+ #page-admin-devis .hc-devis-toolbar .hc-actualiser-infos{width:100%}
+ #table-demandes-devis tbody{grid-template-columns:minmax(0,1fr)}
+ #table-demandes-devis tr.hc-devis-ligne{padding:13px;gap:11px 12px}
+}
+
+/* Les deux actions secondaires ont le même gabarit et restent des actions
+   distinctes ; la présence du signalement est toujours décidée par le RPC. */
+.hc-pm-card>.hc-pm-doc-direct,.hc-pm-card>[data-hc-signal-mission]:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);min-width:0;margin:8px 0 0}
+.hc-pm-card>[data-hc-signal-mission][hidden]{display:none!important}
+.hc-pm-card>.hc-pm-doc-direct>.btn,.hc-pm-card>[data-hc-signal-mission]>.btn{
+ display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-width:0;min-height:46px;padding:10px 14px;margin:0!important;
+ font-size:.86rem;font-weight:650;line-height:1.35;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box
+}
+.hc-pm-card .hc-pm-metas{column-gap:12px;row-gap:11px;align-items:start}
+.hc-pm-card .hc-pm-metas>div{min-width:0}
+.hc-pm-card .hc-pm-metas dt{margin:0;line-height:1.35}
+.hc-pm-card .hc-pm-metas dd{line-height:1.4;overflow-wrap:anywhere}
+.hc-pm-card .hc-pm-metas .hc-pm-remun dd{font-variant-numeric:tabular-nums}
+.hc-pm-card .hc-pm-top{align-items:flex-start}
+.hc-pm-card .hc-pm-badge{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.hc-pm-reperes,.hc-pm-activite{min-width:0}
+.hc-pm-repere small,.hc-pm-activite small{overflow-wrap:anywhere}
+.hc-pm-repere strong,.hc-pm-activite strong{font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+@media(max-width:359px){.hc-pm-card>.hc-pm-doc-direct>.btn,.hc-pm-card>[data-hc-signal-mission]>.btn{font-size:.8rem;padding:9px 10px;min-height:48px}}
+@media(max-width:768px){
+ #modal-recap-mission-client{padding:0}
+ #modal-recap-mission-client .modal{padding:0 14px calc(38px + env(safe-area-inset-bottom))!important;overflow:visible!important}
+ #modal-recap-mission-client .modal-header{padding:max(12px,env(safe-area-inset-top)) 0 12px!important}
+}
+.hc-mode-sombre #page-admin-devis .hc-devis-toolbar,.hc-mode-sombre #table-demandes-devis .hc-devis-informations{background:#28313b;color:#e8e9eb}
+.hc-mode-sombre #page-admin-devis .hc-devis-toolbar label,.hc-mode-sombre #table-demandes-devis tr.hc-devis-ligne td[data-label]::before,.hc-mode-sombre #table-demandes-devis .hc-devis-email{color:#bbc1c8}
+.hc-mode-sombre #table-demandes-devis tr.hc-devis-ligne.demande-non-lue{background:#3a292c}
+
+/* Same informational visual language as the existing notification panel.
+   Semantic status colours and the red brand CTA remain unchanged. */
+#table-demandes-devis tr.hc-devis-ligne{color:var(--hc-presentation-ink)}
+#table-demandes-devis tr.hc-devis-ligne.demande-non-lue,#table-demandes-devis tr.hc-devis-ligne.demande-non-lue:hover{background:var(--hc-presentation-unread)}
+#table-demandes-devis tr.hc-devis-ligne.demande-non-lue .nom-client{color:var(--hc-presentation-ink)}
+@media(min-width:1181px){#table-demandes-devis tr.hc-devis-ligne.demande-non-lue td:first-child{box-shadow:inset 3px 0 0 var(--hc-presentation-accent)}}
+#modal-recap-mission-client .hc-client-etapes{border-color:var(--hc-presentation-border)}
+.hc-pm-card>.hc-pm-doc-direct>.btn,.hc-pm-card>[data-hc-signal-mission]>.btn{border-color:var(--hc-presentation-border);color:var(--hc-presentation-ink)}
+.hc-mode-sombre :is(#page-admin-devis,#client-evaluations-historique,#modal-recap-mission-client,.hc-pm-card,.hc-pm-activite,.hc-pm-reperes){
+ --hc-presentation-ink:#e3edf8;--hc-presentation-muted:#c4d2e6;--hc-presentation-border:#485b72;--hc-presentation-divider:#3a4b60;--hc-presentation-tint:#25364a;--hc-presentation-unread:#294466;--hc-presentation-icon:#294466;--hc-presentation-blue:#a7d1ff;--hc-presentation-accent:#7bb6ff;
+}
+.hc-mode-sombre #table-demandes-devis .hc-devis-nonlu .hc-devis-notif-icon{color:#d4e9ff}
+.hc-mode-sombre #page-admin-devis .hc-devis-toolbar :is(input,select,button){background:#1b2839;color:#e3edf8}
+.hc-mode-sombre #table-demandes-devis tr.hc-devis-ligne.demande-non-lue{background:var(--hc-presentation-unread)}

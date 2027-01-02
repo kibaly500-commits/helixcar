@@ -1,0 +1,192 @@
+/* Coque des espaces connectés — charte du panneau de notifications.
+   N'affecte ni vitrine, ni devis (fiche, PDF, iframe ou contenu), ni modales,
+   ni formulaires, ni signalements. Impression : ce fichier est screen-only. */
+#app.visible,#mobile-bottom-nav,#mobile-menu-overlay{
+ --hc-shell-navy:#17283d;--hc-shell-sidebar:#101820;--hc-shell-muted:#53657d;
+ --hc-shell-line:#dce3eb;--hc-shell-divider:#e8edf2;--hc-shell-bg:#f5f8fc;
+ --hc-shell-surface:#fff;--hc-shell-selected:#edf5ff;--hc-shell-icon-bg:#dcecff;
+ --hc-shell-blue:#18549a;--hc-shell-focus:#2664b4;--hc-shell-inverse:#eef4fa;
+ --hc-shell-brand:#b5444b;--hc-shell-radius:14px;--hc-shell-gap:16px;
+}
+.hc-mode-sombre :is(#app.visible,#mobile-bottom-nav,#mobile-menu-overlay){
+ --hc-shell-navy:#e3edf8;--hc-shell-muted:#c4d2e6;--hc-shell-line:#485b72;
+ --hc-shell-divider:#3a4b60;--hc-shell-bg:#111b29;--hc-shell-surface:#1b2839;
+ --hc-shell-selected:#294466;--hc-shell-icon-bg:#294466;--hc-shell-blue:#a7d1ff;--hc-shell-focus:#79b9ff;
+}
+#app.visible>.sidebar{background:var(--hc-shell-sidebar);border-right:1px solid #293849;color:var(--hc-shell-inverse);scrollbar-width:thin;scrollbar-color:#405365 transparent}
+#app.visible>.sidebar .sidebar-logo{padding:25px 20px;border-color:#263746;min-height:84px}
+#app.visible>.sidebar .sidebar-user{margin:14px 12px 10px;padding:14px;background:#1d2b39;border:1px solid #344556;border-radius:var(--hc-shell-radius)}
+#app.visible>.sidebar .user-name{color:#f3f6f9;line-height:1.35}
+#app.visible>.sidebar .user-role{line-height:1.5}
+#app.visible .sidebar .sidebar-nav{padding:8px 12px}
+#app.visible .sidebar .nav-section-label{font-size:.67rem;color:#a6b6c8;letter-spacing:.085em;padding:12px 10px 9px}
+#app.visible .sidebar .nav-item{gap:11px;min-height:44px;padding:10px 11px;margin:2px 0;border-radius:10px;color:#c5d2df;line-height:1.35;font-size:.86rem;transition:background .15s,color .15s}
+#app.visible .sidebar .nav-item:hover{background:#263b50;color:#fff}
+#app.visible .sidebar .nav-item.active{color:#f4f8ff;background:#263f59;box-shadow:inset 3px 0 0 #72abef;font-weight:650}
+#app.visible .sidebar .nav-item.active .nav-icon{color:#dcecff}
+#app.visible .sidebar .nav-badge,#mobile-menu-overlay .nav-badge{background:#b5444b;color:#fff;font-size:.68rem;line-height:1.4;padding:3px 8px;min-width:22px;text-align:center;flex-shrink:0}
+#app.visible .sidebar-footer{padding:14px 12px;border-color:#263746}
+#app.visible .sidebar-footer .nav-item{color:#bac9d8!important}
+#app.visible .sb-roles{padding:4px 12px 12px;gap:6px}
+#app.visible .sb-roles button{min-height:39px;border-radius:9px}
+#app.visible .sb-roles button[aria-current=true]{background:#edf5ff;color:#18549a;border-color:#edf5ff}
+.hc-shell-icon{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;line-height:1}
+.hc-shell-icon svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#app.visible>.main{min-width:0}
+#app.visible>.main:not([data-hc-page=admin-devis],[data-hc-page=client-devis],[data-hc-page=client-nouvelle-demande]){background:var(--hc-shell-bg)}
+#app.visible .topbar{background:var(--hc-shell-surface);border-color:var(--hc-shell-line);padding:19px 28px;gap:18px;align-items:center;min-width:0;color:var(--hc-shell-navy)}
+#app.visible #hc-topbar-identite{flex:1 1 auto;min-width:0;gap:12px}
+#app.visible #hc-topbar-identite>div{min-width:0}
+#app.visible .topbar-title{font-family:'Fraunces',Georgia,serif;font-size:1.45rem;letter-spacing:-.025em;line-height:1.2;color:var(--hc-shell-navy);overflow-wrap:anywhere}
+#app.visible .topbar-sub{color:var(--hc-shell-muted);font-size:.86rem;line-height:1.4;margin-top:5px;overflow-wrap:anywhere}
+#app.visible .topbar-actions{gap:8px;flex-shrink:0;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+#app.visible .topbar-actions>.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:0;padding:9px 13px;border:1px solid var(--hc-shell-line);border-radius:12px;background:var(--hc-shell-surface);color:var(--hc-shell-navy);line-height:1.35;font-size:.8rem;white-space:normal}
+#app.visible .topbar-actions>.btn:hover{background:var(--hc-shell-selected);color:var(--hc-shell-blue)}
+#app.visible .topbar-actions>.btn svg{display:block;width:20px;height:20px;flex:0 0 auto}
+#app.visible #hc-partner-top-avatar{border:2px solid var(--hc-shell-line);width:44px;height:44px}
+#app.visible :is(.sidebar .nav-item,.sb-roles button,.topbar-actions>.btn,.topbar-actions .hc-notifs-toggle,#hc-partner-top-avatar):focus-visible,
+#mobile-menu-overlay button:focus-visible,#mobile-bottom-nav button:focus-visible{outline:2px solid var(--hc-shell-focus);outline-offset:3px}
+#app.visible .sidebar :is(.nav-item,.sb-roles button):focus-visible,#mobile-menu-overlay button:focus-visible{outline-color:#a7d1ff}
+#app.visible>.main:not([data-hc-page=admin-devis],[data-hc-page=client-devis],[data-hc-page=client-nouvelle-demande])>.content{padding:24px 28px}
+#app.visible>.main:not([data-hc-page=admin-devis],[data-hc-page=client-devis],[data-hc-page=client-nouvelle-demande]) .page.active>.card{
+ background:var(--hc-shell-surface);color:var(--hc-shell-navy);border:1px solid var(--hc-shell-line);
+ border-radius:var(--hc-shell-radius);box-shadow:0 2px 10px #132a4b08;padding:23px;margin-bottom:18px;min-width:0
+}
+#app.visible>.main:not([data-hc-page=admin-devis],[data-hc-page=client-devis],[data-hc-page=client-nouvelle-demande]) .page.active>.card>.card-header{
+ gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:18px;min-width:0
+}
+#app.visible>.main:not([data-hc-page=admin-devis],[data-hc-page=client-devis],[data-hc-page=client-nouvelle-demande]) .page.active>.card>.card-header :is(.card-title,.card-sub){overflow-wrap:anywhere;line-height:1.35}
+#app.visible>.main:not([data-hc-page=admin-devis],[data-hc-page=client-devis],[data-hc-page=client-nouvelle-demande]) .page.active>.card>.card-header .card-title,
+#app.visible #page-convoyeur-dashboard .hc-pm-intro h2{color:var(--hc-shell-navy);font-size:1.1rem;line-height:1.35}
+#app.visible>.main:not([data-hc-page=admin-devis],[data-hc-page=client-devis],[data-hc-page=client-nouvelle-demande]) .page.active>.card>.card-header .card-sub,
+#app.visible #page-convoyeur-dashboard .hc-pm-intro p{color:var(--hc-shell-muted);font-size:.84rem;line-height:1.5;margin-top:5px}
+/* Boutons communs des titres et accueils seulement — pas de sélecteur
+   universel sur les boutons métier (documents, EDL, factures, devis). */
+#app.visible :is(#page-admin-dashboard,#page-client-dashboard,#page-convoyeur-dashboard)>.card>.card-header>.btn{
+ min-height:44px;max-width:100%;margin:0;white-space:normal;line-height:1.35;border-radius:10px;padding:10px 13px;
+}
+#app.visible :is(#page-admin-dashboard,#page-client-dashboard,#page-convoyeur-dashboard)>.card>.card-header>.btn-primary{background:var(--hc-shell-brand);color:#fff}
+#app.visible :is(#page-admin-dashboard,#page-client-dashboard,#page-convoyeur-dashboard)>.card>.card-header>.btn-dark{background:var(--hc-shell-selected);border:1px solid var(--hc-shell-line);color:var(--hc-shell-blue)}
+#app.visible #page-admin-dashboard>.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:var(--hc-shell-gap);margin-bottom:20px}
+#app.visible #page-admin-dashboard>.stats-row>.stat-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0;min-width:0;min-height:126px;border:1px solid var(--hc-shell-line);border-radius:var(--hc-shell-radius);padding:17px;background:var(--hc-shell-surface);box-shadow:0 2px 10px #132a4b08}
+#app.visible #page-admin-dashboard>.stats-row .stat-label{color:var(--hc-shell-muted);line-height:1.35;min-height:2.7em;font-size:.82rem;text-transform:none;letter-spacing:0;font-weight:650;margin-bottom:9px}
+#app.visible #page-admin-dashboard>.stats-row .stat-value{color:var(--hc-shell-navy);font-size:1.7rem;font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}
+#app.visible #page-admin-dashboard>.stats-row .stat-sub{line-height:1.4}
+#app.visible #page-client-dashboard .hc-client-next{background:var(--hc-shell-selected);border-color:var(--hc-shell-line);border-radius:var(--hc-shell-radius)}
+#app.visible #page-client-dashboard .hc-client-next h3,#app.visible #page-client-dashboard .hc-client-stat strong{color:var(--hc-shell-navy)}
+#app.visible #page-client-dashboard :is(.hc-client-next-kicker,.hc-client-next p,.hc-client-stat span){color:var(--hc-shell-muted)}
+#app.visible #page-client-dashboard :is(.hc-client-stat,.hc-client-status-details){background:var(--hc-shell-surface);border-color:var(--hc-shell-line);border-radius:12px}
+#app.visible #page-client-dashboard .hc-client-stat{justify-content:flex-start}
+#app.visible #page-client-dashboard .hc-client-status-details :is(summary,.hc-client-status-line){color:var(--hc-shell-muted);border-color:var(--hc-shell-divider)}
+#app.visible #page-client-dashboard .hc-client-status-details .hc-client-status-line strong{color:var(--hc-shell-navy)}
+#app.visible #page-convoyeur-dashboard .hc-pm-reperes{gap:10px;margin-bottom:18px}
+#app.visible #page-convoyeur-dashboard .hc-pm-repere{background:var(--hc-shell-surface);border:1px solid var(--hc-shell-line);border-radius:var(--hc-shell-radius);box-shadow:0 2px 10px #132a4b08}
+#app.visible #page-convoyeur-dashboard .hc-pm-repere:hover{background:var(--hc-shell-selected)}
+#app.visible #page-convoyeur-dashboard :is(.hc-pm-repere small,.hc-pm-activite small){color:var(--hc-shell-muted)}
+#app.visible #page-convoyeur-dashboard .hc-pm-repere strong{color:var(--hc-shell-navy)}
+#app.visible #page-convoyeur-dashboard .hc-pm-repere:last-child strong{color:#946220}
+.hc-mode-sombre #app.visible #page-convoyeur-dashboard .hc-pm-repere:last-child strong{color:#f3d9a8}
+#app.visible #page-convoyeur-dashboard .hc-pm-repere:focus-visible,
+#app.visible :is(#page-admin-dashboard,#page-client-dashboard,#page-convoyeur-dashboard)>.card>.card-header>.btn:focus-visible{outline:2px solid var(--hc-shell-focus);outline-offset:3px}
+/* Menu mobile et navigation : structure/handlers existants, styles locaux. */
+#mobile-bottom-nav .mbn-item[hidden]{display:none!important}
+body:not(:has(#app.visible)) #mobile-bottom-nav{display:none!important}
+#mobile-menu-overlay{background:var(--hc-shell-sidebar)!important;color:var(--hc-shell-inverse);padding: max(20px,env(safe-area-inset-top)) 16px calc(38px + env(safe-area-inset-bottom))!important}
+#mobile-menu-overlay>div:first-child{margin-bottom:18px!important}
+#mobile-menu-overlay>div:first-child>button{display:grid!important;place-items:center;min-width:44px;min-height:44px;border:1px solid #41566c!important;border-radius:12px}
+#mobile-menu-items>button{min-height:48px;color:#dce6f0!important;padding:11px 14px!important;border:1px solid #2e4358!important;background:#202e3d!important;border-radius:10px!important;line-height:1.35}
+#mobile-menu-items>button:hover,#mobile-menu-items>button[aria-current=page]{background:#263f59!important;color:#fff!important}
+#mobile-menu-items>button .nav-icon{color:#c4d8ec}
+#mobile-menu-roles>button{min-height:44px}
+@media(max-width:768px){
+ #app.visible .topbar,#app.visible .main[data-hc-page^=convoyeur-] .topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:15px 14px 14px}
+ #app.visible #hc-topbar-identite{flex:1 1 145px}
+ #app.visible .topbar-title,#app.visible .main[data-hc-page^=convoyeur-] .topbar-title{font-size:1.3rem;line-height:1.22}
+ #app.visible .topbar-sub,#app.visible .main[data-hc-page^=convoyeur-] .topbar-sub{font-size:.79rem;line-height:1.38;color:var(--hc-shell-muted)}
+ #app.visible .topbar-actions,#app.visible .main[data-hc-page^=convoyeur-] .topbar-actions{max-width:none;gap:6px;justify-content:flex-end;flex:0 1 auto}
+ #app.visible .topbar-actions>:is(.hc-pm-logout,.hc-pm-refresh){display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0}
+ #app.visible .topbar-actions>:is(.hc-pm-logout,.hc-pm-refresh)>span{display:none}
+ #app.visible .topbar-actions>:is(.hc-pm-logout,.hc-pm-refresh)>svg{width:20px;height:20px;display:block}
+ #app.visible #hc-passkey-register:not([style*="display:none"]):not([style*="display: none"]){order:5;max-width:200px;min-height:44px;padding:8px 12px;font-size:.72rem}
+ #app.visible>.main:not([data-hc-page=admin-devis],[data-hc-page=client-devis],[data-hc-page=client-nouvelle-demande])>.content{padding:16px 13px calc(100px + env(safe-area-inset-bottom))}
+ #app.visible>.main:not([data-hc-page=admin-devis],[data-hc-page=client-devis],[data-hc-page=client-nouvelle-demande]) .page.active>.card{padding:17px 15px;margin-bottom:14px}
+ #app.visible #page-admin-dashboard>.stats-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+ #app.visible #page-admin-dashboard>.stats-row>.stat-card{padding:14px;min-height:114px}
+ #app.visible #page-admin-dashboard>.stats-row>.stat-card:last-child:nth-child(odd){grid-column:1/-1}
+ #app.visible #page-admin-dashboard>.stats-row .stat-label{font-size:.78rem}
+ #mobile-bottom-nav{background:var(--hc-shell-surface);border-top:1px solid var(--hc-shell-line);box-shadow:0 -4px 18px #132a4b0d;padding:7px 5px max(7px,env(safe-area-inset-bottom));gap:2px;align-items:stretch}
+ #mobile-bottom-nav .mbn-item{color:var(--hc-shell-muted);min-width:0;min-height:52px;padding:4px 2px;font-size:.64rem;line-height:1.15;gap:3px;border-radius:10px;justify-content:flex-start;text-align:center;overflow-wrap:anywhere;font-weight:650}
+ #mobile-bottom-nav .mbn-icon{display:grid!important;place-items:center;width:35px;height:26px;border-radius:9px;min-height:26px}
+ #mobile-bottom-nav .mbn-icon svg{width:21px;height:21px}
+ #mobile-bottom-nav .mbn-item.active{color:var(--hc-shell-blue);background:var(--hc-shell-selected)}
+ #mobile-bottom-nav .mbn-item.active .mbn-icon{background:var(--hc-shell-icon-bg)}
+}
+@media(max-width:359px){
+ #app.visible .topbar,#app.visible .main[data-hc-page^=convoyeur-] .topbar{padding:12px;gap:9px}
+ #app.visible #hc-topbar-identite{flex-basis:100%}
+ #app.visible .topbar-actions{margin-left:auto}
+ #mobile-bottom-nav .mbn-item{font-size:.59rem}
+ #mobile-bottom-nav .mbn-icon{width:30px}
+}
+@media(prefers-reduced-motion:reduce){#app.visible .sidebar .nav-item,#mobile-bottom-nav .mbn-item{transition:none}}
+/* Direction graphique dashboard : police système moderne, bleu profond.
+   Les polices et couleurs des modèles de devis/lettres/PDF ne changent pas. */
+#app.visible>.sidebar,#app.visible .topbar,
+#app.visible>.main:not([data-hc-page=admin-devis],[data-hc-page=client-devis],[data-hc-page=client-nouvelle-demande]) .page.active>.card>.card-header,
+#app.visible :is(#page-admin-dashboard,#page-client-dashboard,#page-convoyeur-dashboard),#mobile-menu-overlay,#mobile-bottom-nav{
+ font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+}
+#app.visible .topbar-title,#app.visible .main[data-hc-page^=convoyeur-] .topbar-title,
+#app.visible>.main:not([data-hc-page=admin-devis],[data-hc-page=client-devis],[data-hc-page=client-nouvelle-demande]) .page.active>.card>.card-header .card-title,
+#app.visible #page-admin-dashboard>.stats-row .stat-value,
+#app.visible #page-convoyeur-dashboard .hc-pm-intro h2,
+#mobile-menu-overlay>div:first-child>div{
+ font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;font-weight:720;
+}
+#app.visible :is(#page-admin-dashboard,#page-client-dashboard,#page-convoyeur-dashboard)>.card>.card-header>.btn-primary,
+#app.visible #page-client-dashboard .hc-client-next>.btn-primary,
+#app.visible #page-convoyeur-dashboard .hc-dossier-alerte>.btn-primary{
+ background:#18549a;color:#fff;border-color:#18549a;box-shadow:none;
+}
+#app.visible :is(#page-admin-dashboard,#page-client-dashboard,#page-convoyeur-dashboard)>.card>.card-header>.btn-primary:hover,
+#app.visible #page-client-dashboard .hc-client-next>.btn-primary:hover,
+#app.visible #page-convoyeur-dashboard .hc-dossier-alerte>.btn-primary:hover{background:#123d70}
+#app.visible #page-convoyeur-dashboard .hc-dossier-alerte:not([hidden]){
+ position:relative;background:var(--hc-shell-selected);border:1px solid var(--hc-shell-line);
+ border-radius:var(--hc-shell-radius);padding:16px 16px 16px 58px;color:var(--hc-shell-navy);line-height:1.55
+}
+#app.visible #page-convoyeur-dashboard .hc-dossier-alerte:not([hidden])::before{
+ content:"!";position:absolute;left:14px;top:15px;display:grid;place-items:center;
+ width:32px;height:32px;background:var(--hc-shell-icon-bg);color:var(--hc-shell-blue);
+ border-radius:10px;font-size:1.1rem;font-weight:800
+}
+#app.visible #page-convoyeur-dashboard .hc-dossier-alerte p{color:var(--hc-shell-muted);font-size:.84rem;line-height:1.45}
+#app.visible #page-convoyeur-dashboard .hc-dossier-alerte .btn{min-height:44px;background:#18549a;color:#fff;border-color:#18549a;border-radius:10px}
+#app.visible #page-convoyeur-dashboard .hc-dossier-alerte strong{color:var(--hc-shell-navy)}
+#app.visible #page-convoyeur-dashboard .hc-pm-repere small,
+#app.visible #page-convoyeur-dashboard .hc-pm-activite small{font-size:.77rem;line-height:1.35}
+@media(max-width:768px){#app.visible #page-convoyeur-dashboard .hc-dossier-alerte:not([hidden]){padding:14px 12px 14px 52px}#app.visible #page-convoyeur-dashboard .hc-dossier-alerte:not([hidden])::before{left:10px;top:14px}}
+/* Le panneau existant garde sa mise en page et ses actions ; les titres
+   très longs et les deux actions se répartissent à 320 px. */
+@media(max-width:359px){
+ #app.visible .hc-notifs-panel .hc-notifs-head{flex-wrap:wrap;gap:6px}
+ #app.visible .hc-notifs-panel .hc-notifs-head>div:first-child{min-width:0;flex:1 1 100%}
+ #app.visible .hc-notifs-panel .hc-notifs-head-actions{flex:1 1 100%;min-width:0;justify-content:space-between}
+ #app.visible .hc-notifs-panel .hc-notifs-clear{white-space:normal;min-width:0}
+}
+/* Cohérence de l'aperçu de mission sur l'accueil uniquement ; les actions
+   et le formulaire de signalement ne sont pas ciblés. */
+#app.visible #page-convoyeur-dashboard .hc-pm-card{
+ border-color:var(--hc-shell-line);background:var(--hc-shell-surface)
+}
+#app.visible #page-convoyeur-dashboard .hc-pm-card .hc-pm-metas{border-color:var(--hc-shell-divider)}
+#app.visible #page-convoyeur-dashboard .hc-pm-card :is(.hc-pm-ref,.hc-pm-metas dt){color:var(--hc-shell-muted)}
+.hc-mode-sombre #app.visible #page-convoyeur-dashboard .hc-pm-card .hc-pm-remun dd{color:#99d6ac}
+.hc-mode-sombre #app.visible :is(#page-admin-dashboard,#page-client-dashboard,#page-convoyeur-dashboard)>.card{background:var(--hc-shell-surface)!important;border-color:var(--hc-shell-line)!important}
+#app.visible #page-admin-dashboard>.card>.table-wrap th{color:var(--hc-shell-muted);border-color:var(--hc-shell-divider)}
+@media(max-width:768px){
+ #app.visible>.main:not([data-hc-page=admin-devis],[data-hc-page=client-devis],[data-hc-page=client-nouvelle-demande]) .page.active>.card>.card-header{
+  align-items:stretch;text-align:left
+ }
+ #app.visible :is(#page-admin-dashboard,#page-client-dashboard)>.card>.card-header>.btn{width:100%;justify-content:center;text-align:center}
+}

@@ -4,79 +4,119 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HelixCar — Lettre de Voiture</title>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/auth-session.js"></script>
+<script src="assets/documents-mission.js"></script>
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'DM Sans', Arial, sans-serif; background: #E9E9E4; color: #16161A; }
-
-@media print {
-  @page { size: A4; margin: 0; }
-  body { background: #fff; margin: 0; }
-  .no-print { display: none !important; }
-  .page { box-shadow: none !important; margin: 0 !important; width: 210mm !important; height: 289mm !important; }
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#172027;--muted:#626971;--accent:#a7464a;--line:#dedcd2;--paper:#fff;--surface:#f6f5f0}
+body{font-family:'DM Sans',Arial,sans-serif;background:var(--surface);color:var(--ink);line-height:1.35}
+[hidden]{display:none!important}
+.toolbar{width:min(100%,210mm);margin:0 auto;padding:24px 20px 14px}
+.toolbar-label{color:var(--accent);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.13em;margin-bottom:5px}
+.toolbar h2{font-family:'Fraunces',Georgia,serif;font-size:1.45rem;line-height:1.18}
+.toolbar .hint{font-size:.86rem;color:var(--muted);margin:8px 0 12px;line-height:1.45;max-width:62ch}
+.toolbar-actions,.trajet-choix{display:flex;gap:8px}
+.print-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:white;border:1px solid var(--accent);border-radius:8px;padding:10px 18px;font:inherit;font-weight:700;font-size:.86rem;min-height:44px;cursor:pointer}
+.print-btn.secondary{background:#fff;color:var(--ink);border-color:#d6d4cb}
+.print-btn svg{width:18px;height:18px;flex-shrink:0}
+.print-btn:disabled{opacity:.55;cursor:default}
+.print-btn:focus-visible,.trajet-choix a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.trajet-choix{margin:0 0 12px;padding:4px;background:#eae8df;border-radius:8px}
+.trajet-choix a{flex:1;display:grid;place-items:center;min-height:40px;padding:5px 10px;text-decoration:none;color:var(--muted);font-size:.8rem;font-weight:700;text-align:center;border-radius:6px}
+.trajet-choix a[aria-current=page]{background:#fff;color:var(--accent);box-shadow:0 1px 3px #00000014}
+.feedback{color:var(--muted);font-size:.83rem;margin-top:8px;line-height:1.4}
+.feedback[data-etat=erreur]{color:#8e3035}
+.feedback[data-etat=pret]{color:#2e6d44}
+#document-status:not([hidden]){padding:9px 0}
+.document-scroll{overflow-x:auto;width:100%;padding-bottom:22px}
+.page{width:210mm;min-height:297mm;margin:0 auto;padding:10mm 13mm 9mm;background:var(--paper);box-shadow:0 2px 18px #17202714;display:flex;flex-direction:column;gap:11px;overflow:visible}
+.doc-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:14px;border-bottom:1.5px solid var(--accent)}
+.brand{display:flex;align-items:center;min-width:0}
+.brand img{width:155px;height:auto;object-fit:contain;background:var(--ink);padding:11px 12px;border-radius:5px}
+.doc-ref{text-align:right}
+.doc-ref h1{font-family:'Fraunces',Georgia,serif;font-size:24px;font-weight:700;line-height:1.15;letter-spacing:-.02em;color:var(--ink)}
+.doc-ref .sub{font-size:10px;color:var(--muted);margin-top:5px}
+.doc-leg{display:inline-block;margin-top:5px;padding:3px 8px;border-radius:4px;border:1px solid var(--line);font-size:11px;font-weight:700;color:var(--accent)}
+.section{min-width:0}
+.section-title{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.085em;color:var(--accent);margin-bottom:5px}
+.section-title::after{content:'';flex:1;height:1px;background:var(--line)}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.grid-3{display:grid;grid-template-columns:.9fr .8fr 1.3fr;gap:9px}
+.field{border:1px solid var(--line);border-radius:6px;background:#fff;min-width:0;overflow:hidden}
+.field-label{font-size:10px;font-weight:700;color:#5a6067;padding:6px 9px 0}
+.field-value{padding:5px 9px 7px;font-size:13px;font-weight:600;min-height:30px;overflow-wrap:anywhere;line-height:1.35}
+.field-value.empty{font-weight:400;font-size:11px;color:#686e74;padding-top:5px;min-height:37px}
+.field-value.empty::after{content:'';display:block;border-bottom:1px dotted #b9b8b2;margin-top:10px;min-height:8px}
+#f-km-depart,#f-km-arrivee{min-height:37px}
+#f-signataire-depart,#f-signataire-arrivee{min-height:38px}
+.horaire-consigne{font-size:10px;line-height:1.35;margin-bottom:6px;color:#525c62}
+.heure-manuelle{padding:3px 9px 8px;font-size:13px;font-weight:600;min-height:33px}
+.heure-manuelle small{display:block;font-size:9px;font-weight:400;color:#62676d;margin-top:3px}
+.sig-row{display:flex;gap:10px}
+.sig-col{flex:1;min-width:0;border:1px solid #969993;border-radius:6px;padding:8px 9px}
+.sig-col .sig-title{font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--ink);margin-bottom:6px}
+.sig-box{border:1px dashed #c0c1ba;border-radius:4px;height:125px;background:white}
+.doc-footer{text-align:center;font-size:10px;color:#545b62;padding-top:9px;margin-top:auto;border-top:1px solid var(--line)}
+@media print{
+ @page{size:A4;margin:0}
+ html,body{background:white!important;margin:0!important;padding:0!important}
+ .no-print{display:none!important}
+ .document-scroll{overflow:visible!important;padding:0!important}
+ .page{box-shadow:none!important;margin:0!important;width:210mm!important;min-height:296.6mm!important;max-width:none!important;padding:10mm 13mm 9mm!important;break-inside:avoid}
+ .section,.sig-row,.doc-header{break-inside:avoid}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
-
-.no-print { text-align: center; padding: 16px; background: #E9E9E4; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
-.print-btn { background: #0A1628; color: #F5C518; border: none; padding: 10px 22px; border-radius: 7px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
-.print-btn:hover { background: #16294A; }
-.print-btn:disabled { opacity: .6; cursor: default; }
-.no-print .hint { width: 100%; font-size: 11px; color: #666; margin-top: 4px; }
-
-/* PAGE — hauteur A4 fixe, espacement réparti uniformément entre tous les blocs */
-.page {
-  width: 210mm; height: 297mm; margin: 20px auto; padding: 13mm 15mm;
-  background: #fff; box-shadow: 0 0 12px rgba(0,0,0,.12);
-  display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+@media screen and (max-width:650px){
+ .toolbar{padding:18px 14px 12px}
+ .toolbar h2{font-size:1.36rem}
+ .toolbar-actions{display:grid;grid-template-columns:1fr 1fr}
+ .print-btn{padding:9px 8px;font-size:.8rem}
+ .print-btn.download{grid-column:1/-1}
+ .document-scroll{padding:0 10px 14px}
+ .page{width:100%;min-height:0;margin:0;padding:16px 13px;gap:14px;border:1px solid var(--line);border-radius:10px}
+ .doc-header{gap:10px;align-items:flex-start}
+ .brand img{width:110px;padding:8px}
+ .doc-ref h1{font-size:19px}
+ .doc-ref .sub{font-size:9px}
+ .grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .grid-3>.field:last-child{grid-column:1/-1}
+ .field-label{font-size:10px;padding:6px 8px 0}
+ .field-value{font-size:12px;padding:5px 8px 8px}
+ .section-title{font-size:10px}
+ .sig-box{height:80px}
+ .sig-col .sig-title{font-size:9px}
+ .heure-manuelle{font-size:12px}
 }
-
-/* HEADER */
-.doc-header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 12px; border-bottom: 2.5px solid #0A1628; }
-.brand { display: flex; align-items: center; gap: 10px; }
-.brand-badge { width: 36px; height: 36px; background: #F5C518; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800; color: #0A1628; }
-.brand-name { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 800; color: #0A1628; letter-spacing: -.01em; }
-.doc-ref { text-align: right; }
-.doc-ref h1 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800; color: #0A1628; text-transform: uppercase; letter-spacing: .07em; }
-.doc-ref .sub { font-size: 10.5px; color: #888; margin-top: 3px; }
-
-/* SECTIONS */
-.section-title { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: #0A1628; margin-bottom: 7px; }
-.section-title::after { content: ''; flex: 1; height: 1px; background: #E3E1D9; }
-
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-
-.field { border: 1px solid #E3E1D9; border-radius: 7px; background: #FAFAF8; overflow: hidden; }
-.field-label { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #999; background: #F1F0EA; padding: 4px 11px; border-bottom: 1px solid #E3E1D9; }
-.field-value { padding: 8px 11px; font-size: 15px; font-weight: 600; color: #16161A; min-height: 20px; }
-.field-value.empty { color: #bbb; font-weight: 400; font-style: italic; font-size: 12.5px; }
-
-/* SIGNATURES */
-.sig-row { display: flex; gap: 16px; }
-.sig-col { flex: 1; border: 1.5px solid #0A1628; border-radius: 9px; padding: 10px 13px; }
-.sig-col .sig-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #0A1628; margin-bottom: 7px; }
-.sig-box { border: 1px dashed #C7C5BB; border-radius: 6px; height: 66px; background: #FAFAF8; }
-
-.doc-footer { text-align: center; font-size: 10px; color: #999; padding-top: 10px; border-top: 1px solid #E3E1D9; }
 </style>
 </head>
 <body>
 
-<div class="no-print">
-  <button class="print-btn" onclick="window.print()">🖨️ Imprimer</button>
-  <button class="print-btn" id="pdf-btn" onclick="telechargerPDF()">📥 Enregistrer en PDF</button>
-  <span class="hint">Sur mobile, le bouton "Enregistrer en PDF" ouvre le menu Partager de ton téléphone → choisis "Enregistrer dans Fichiers" (iPhone) ou "Enregistrer sur l'appareil" (Android). Une fois signée, envoie une photo directement depuis ton espace convoyeur (Historique → "📸 Envoyer la lettre signée") une fois la mission terminée.</span>
-</div>
-
-<div class="page">
+<header class="no-print toolbar">
+  <p class="toolbar-label">HelixCar · Documents de mission</p>
+  <h2>Lettre de voiture</h2>
+  <p class="hint" id="document-hint">Imprimez la lettre avant le départ, complétez-la et faites-la signer à la main au départ et à l’arrivée. Transmettez le document signé (PDF ou photo lisible) à la fin de la mission.</p>
+  <nav class="trajet-choix" id="trajet-choix" aria-label="Choisir le trajet" hidden>
+    <a id="trajet-aller">Livraison</a><a id="trajet-restitution">Restitution</a>
+  </nav>
+  <div class="toolbar-actions">
+    <button class="print-btn secondary" id="print-btn" disabled onclick="window.print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 13h10v8H7z"/></svg>Imprimer</button>
+    <button class="print-btn" id="pdf-btn" disabled onclick="telechargerPDF()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span id="pdf-btn-label">Enregistrer en PDF</span></button>
+    <button type="button" class="print-btn secondary download" id="pdf-download" onclick="telechargerPdfDirect()" hidden>Télécharger le fichier</button>
+  </div>
+  <p id="document-status" class="feedback" role="status">Chargement de la mission…</p>
+  <p id="pdf-status" class="feedback" role="status" hidden></p>
+</header>
+<div class="document-scroll"><div class="page" hidden>
 
   <div class="doc-header">
     <div class="brand">
-      <div class="brand-badge">HC</div>
-      <div class="brand-name">HelixCar</div>
+      <img src="assets/logo-helixcar-blanc.png" alt="HelixCar — Services automobiles" >
     </div>
     <div class="doc-ref">
       <h1>Lettre de voiture</h1>
-      <div class="sub">helixcarpro@gmail.com — Document contractuel</div>
+      <div class="doc-leg" id="doc-leg">Livraison</div><div class="sub">contact@helixcar.fr — Document contractuel</div>
     </div>
   </div>
 
@@ -119,10 +159,10 @@ body { font-family: 'DM Sans', Arial, sans-serif; background: #E9E9E4; color: #1
   </div>
 
   <div class="section">
-    <div class="section-title">Dates</div>
+    <div class="section-title">Dates et heures réelles</div><p class="horaire-consigne">Dates et heures réelles à renseigner à la main au départ et à l’arrivée, avant signature.</p>
     <div class="grid-2">
-      <div class="field"><div class="field-label">Date et heure de départ</div><div class="field-value empty" id="f-date-depart">à compléter</div></div>
-      <div class="field"><div class="field-label">Date et heure d'arrivée</div><div class="field-value empty" id="f-date-arrivee">à compléter</div></div>
+      <div class="field"><div class="field-label">Date de départ</div><div class="field-value empty" id="f-date-depart">à compléter</div><div class="heure-manuelle">Heure réelle : ____ h ____<small>À renseigner par le partenaire</small></div></div>
+      <div class="field"><div class="field-label">Date d’arrivée</div><div class="field-value empty" id="f-date-arrivee">à compléter</div><div class="heure-manuelle">Heure réelle : ____ h ____<small>À renseigner par le partenaire</small></div></div>
     </div>
   </div>
 
@@ -145,81 +185,196 @@ body { font-family: 'DM Sans', Arial, sans-serif; background: #E9E9E4; color: #1
     </div>
   </div>
 
-  <div class="doc-footer">HelixCar — helixcarpro@gmail.com — Ce document a valeur contractuelle.</div>
+  <div class="doc-footer">HelixCar — contact@helixcar.fr — Ce document a valeur contractuelle.</div>
 
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js"></script>
 <script>
-function telechargerPDF() {
-  var btn = document.getElementById('pdf-btn');
-  var texteInitial = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = '⏳ Génération…';
-
-  var pageEl = document.querySelector('.page');
-  var nomConv = (document.getElementById('f-nom-conv').textContent || '').trim();
-  var reference = (document.getElementById('f-reference').textContent || '').trim();
-  var nomFichier = 'lettre-de-voiture' + (reference ? '-' + reference : '') + (nomConv ? '-' + nomConv.replace(/\s+/g, '') : '') + '.pdf';
-
-  function reinitialiserBouton() {
-    btn.disabled = false;
-    btn.textContent = texteInitial;
+// Render an isolated A4 document: no screen scroll, responsive breakpoint or
+// html2pdf pagination can shift the content or append a blank second page.
+async function creerPdfLettre(pageEl) {
+  const frame=document.createElement('iframe');
+  frame.setAttribute('aria-hidden','true');
+  frame.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;pointer-events:none';
+  document.body.appendChild(frame);
+  try {
+    const doc=frame.contentDocument;
+    doc.open();doc.write('<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>');doc.close();
+    const base=doc.createElement('base');base.href=document.baseURI;doc.head.appendChild(base);
+    document.querySelectorAll('style,link[rel="stylesheet"]').forEach(el=>doc.head.appendChild(el.cloneNode(true)));
+    const style=doc.createElement('style');
+    style.textContent='html,body{margin:0!important;padding:0!important;width:794px!important;background:white!important}.page{width:794px!important;height:auto!important;min-height:1122px!important;margin:0!important;padding:38px 49px 34px!important;overflow:visible!important;box-shadow:none!important;gap:11px!important}.page>*{flex-shrink:0}.doc-header{flex-wrap:nowrap!important}.grid-3{grid-template-columns:.9fr .8fr 1.3fr!important}.sig-row{flex-direction:row!important}';
+    doc.head.appendChild(style);
+    const copy=pageEl.cloneNode(true);copy.hidden=false;doc.body.appendChild(copy);
+    await Promise.all(Array.from(copy.querySelectorAll('img')).map(img=>img.decode()));
+    if(doc.fonts)await doc.fonts.ready;
+    const canvas=await html2canvas(copy,{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:794,windowHeight:1123});
+    const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
+    const ratio=Math.min(210/canvas.width,297/canvas.height);
+    const width=canvas.width*ratio,height=canvas.height*ratio;
+    pdf.addImage(canvas.toDataURL('image/jpeg',.92),'JPEG',(210-width)/2,(297-height)/2,width,height,'lettre','FAST');
+    return pdf.output('blob');
+  } finally {frame.remove();}
+}
+// Le PDF reste uniquement en mémoire sur cette page, jamais en stockage local.
+let lettrePdfCache=null,lettrePdfEnCours=false,lettrePdfPartageDiffere=false;
+function retourPdf(message='',etat=''){
+ const status=document.getElementById('pdf-status');status.hidden=!message;status.textContent=message;
+ status.dataset.etat=etat;
+}
+function nomFichierLettre(){
+ const ref=document.getElementById('f-reference').textContent.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-|-$/g,'');
+ const trajet=document.querySelector('.page').dataset.trajet==='restitution'?'restitution':'livraison';
+ return 'lettre-de-voiture'+(ref?'-'+ref:'')+'-'+trajet+'.pdf';
+}
+function mettrePdfEnTelechargement({blob,nom}){
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=nom;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function telechargerPdfDirect(){
+ if(lettrePdfCache&&!lettrePdfEnCours){
+  mettrePdfEnTelechargement(lettrePdfCache);
+  retourPdf('Téléchargement lancé.');
+ }
+}
+async function distribuerPdfLettre(cache,secondTap){
+ let f;
+ try{
+  f=new File([cache.blob],cache.nom,{type:'application/pdf'});
+  if(typeof navigator.share!=='function'||typeof navigator.canShare!=='function'||!navigator.canShare({files:[f]}))f=null;
+ }catch(e){f=null;}
+ if(!f){mettrePdfEnTelechargement(cache);retourPdf('Téléchargement lancé.');return;}
+ try{
+  // Sans await préalable au second tap : l'activation Safari est encore valide.
+  await navigator.share({files:[f]});
+  lettrePdfPartageDiffere=false;retourPdf('');
+ }catch(e){
+  if(e?.name==='AbortError'){
+   // Annulation volontaire : aucun téléchargement de secours.
+   lettrePdfPartageDiffere=false;retourPdf('');return;
   }
-
-  // Attendre que les polices (Syne/DM Sans) soient bien chargées avant de capturer,
-  // sinon la mesure du texte peut différer et faire déborder le contenu sur une 2e page.
-  var polices = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
-
-  polices.then(function() {
-    var rect = pageEl.getBoundingClientRect();
-    var opt = {
-      margin: 0,
-      filename: nomFichier,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, windowWidth: Math.ceil(rect.width), windowHeight: Math.ceil(rect.height) },
-      jsPDF: { unit: 'mm', format: [210, 297], orientation: 'portrait' },
-      pagebreak: { mode: 'avoid-all' }
-    };
-
-    return html2pdf().set(opt).from(pageEl).outputPdf('blob');
-  }).then(function(blob) {
-    if (!blob || blob.size === 0) {
-      throw new Error('PDF vide généré (blob de taille 0)');
-    }
-
-    // 1) Sur mobile, on tente d'abord le partage natif (icône Partager du téléphone) :
-    // c'est ce qui propose directement "Enregistrer dans Fichiers" / "Enregistrer sur l'appareil".
-    var fichier = null;
-    try { fichier = new File([blob], nomFichier, { type: 'application/pdf' }); } catch (e) { /* File non supporté */ }
-
-    if (fichier && navigator.canShare && navigator.canShare({ files: [fichier] })) {
-      // Important : ne partager QUE le fichier. Ajouter "title" ou "text" ici pousse Safari
-      // à créer un 2e élément séparé (un texte vide) à côté du PDF — d'où le "texte 3" fantôme.
-      return navigator.share({ files: [fichier] }).catch(function(err) {
-        // L'utilisateur a annulé le partage : ce n'est pas une erreur, on ne fait rien de plus.
-        if (err && err.name === 'AbortError') return;
-        throw err;
-      });
-    }
-
-    // 2) Sinon (desktop, ou navigateur sans Web Share API) : téléchargement classique via un lien blob.
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = nomFichier;
-    a.rel = 'noopener';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function() { URL.revokeObjectURL(url); }, 60000);
-  }).then(reinitialiserBouton).catch(function(err) {
-    console.error('Erreur génération PDF:', err);
-    alert("Erreur lors de la génération du PDF (" + (err && err.message ? err.message : 'erreur inconnue') + "). Réessaie, ou utilise le bouton Imprimer.");
-    reinitialiserBouton();
-  });
+  if(e?.name==='NotAllowedError'&&!secondTap){
+   // La génération asynchrone peut avoir consommé l'activation du premier tap.
+   lettrePdfPartageDiffere=true;
+   retourPdf('PDF prêt. Touchez de nouveau « Enregistrer en PDF » pour l’enregistrer.','pret');
+   return;
+  }
+  // Deuxième refus ou erreur système : conserver le PDF et proposer un choix
+  // explicite. Jamais de téléchargement automatique après une annulation.
+  lettrePdfPartageDiffere=true;document.getElementById('pdf-download').hidden=false;
+  retourPdf('Partage indisponible. Réessayez ou choisissez « Télécharger le fichier ».','erreur');
+ }
+}
+async function telechargerPDF(){
+ if(lettrePdfEnCours||document.querySelector('.page').hidden)return;
+ const btn=document.getElementById('pdf-btn'),label=document.getElementById('pdf-btn-label');
+ lettrePdfEnCours=true;btn.disabled=true;document.getElementById('pdf-download').hidden=true;
+ const cacheDejaPret=!!lettrePdfCache;
+ try{
+  if(!lettrePdfCache){
+   label.textContent='Génération…';retourPdf('');
+   if(document.fonts?.ready)await document.fonts.ready;
+   const blob=await creerPdfLettre(document.querySelector('.page'));
+   if(!blob?.size)throw new Error('PDF vide généré');
+   lettrePdfCache={blob,nom:nomFichierLettre()};
+  }
+  // Le second appel rentre ici sans attendre polices, canvas ni PDF.
+  await distribuerPdfLettre(lettrePdfCache,cacheDejaPret);
+ }catch(e){
+  console.error('Erreur génération PDF:',e);
+  lettrePdfCache=null;lettrePdfPartageDiffere=false;
+  retourPdf('Le PDF n’a pas pu être préparé. Réessayez ou utilisez Imprimer.','erreur');
+ }finally{
+  lettrePdfEnCours=false;btn.disabled=false;
+  label.textContent=lettrePdfPartageDiffere?'Enregistrer en PDF · prêt':'Enregistrer en PDF';
+ }
 }
 </script>
 
+<script>
+const SUPABASE_URL = 'https://zsetmqnmmupqbkgqbjbo.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZXRtcW5tbXVwcWJrZ3FiamJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNjI4OTgsImV4cCI6MjA5NjkzODg5OH0.wpxgmRXpoa6BI9P9Ybu6OXwmK9x6mPU3dxpiwf11gFc';
+const sbAuth = window.HCAuthSession.create(window.supabase, SUPABASE_URL, SUPABASE_KEY);
+
+async function sbFetch(path, options) {
+  const session=(await sbAuth.auth.getSession()).data.session;
+  if(!session)throw new Error('Reconnectez-vous à votre espace convoyeur.');
+  options = options || {};
+  const headers = Object.assign({
+    'apikey': SUPABASE_KEY,
+    'Authorization': 'Bearer ' + session.access_token,
+    'Content-Type': 'application/json'
+  }, options.headers || {});
+  return fetch(SUPABASE_URL + '/rest/v1/' + path, Object.assign({}, options, { headers }))
+    .then(function(r) {
+      if (!r.ok) {
+        return r.text().then(function(txt) { throw new Error('Supabase ' + r.status + ': ' + txt); });
+      }
+      if (r.status === 204) return null;
+      return r.text().then(function(txt) { return txt ? JSON.parse(txt) : null; });
+    });
+}
+
+
+function renseigner(id,value,fallback='À compléter'){
+ const el=document.getElementById(id);el.textContent=value===0?'0':(value||fallback);el.classList.toggle('empty',value==null||value==='');
+}
+function dateDocument(value){if(!value)return null;const d=new Date(value);return Number.isNaN(d.getTime())?null:d.toLocaleDateString('fr-FR',{timeZone:'Europe/Paris'});}
+(async function chargerLettre(){
+ const status=document.getElementById('document-status');
+ try{
+  const params=new URLSearchParams(location.search),ref=params.get('mission');
+  if(!ref)throw new Error('Ouvrez la lettre de voiture depuis une mission de votre espace.');
+  const session=(await sbAuth.auth.getSession()).data.session;
+  if(!session)throw new Error('Connectez-vous à votre espace partenaire sur cet appareil, puis rouvrez la lettre.');
+  const m=await HCDocumentsMission.chercher(sbFetch,ref);
+  if(!m)throw new Error('Mission introuvable ou inaccessible à ce compte.');
+  const [admins,partners]=await Promise.all([
+   sbFetch('admins?auth_user_id=eq.'+encodeURIComponent(session.user.id)+'&actif=eq.true&select=id'),
+   sbFetch('convoyeurs?auth_user_id=eq.'+encodeURIComponent(session.user.id)+'&select=id,prenom,nom')
+  ]);
+  if(!admins.length&&!partners.some(p=>p.id===m.convoyeur_id))throw new Error('Cette mission ne vous est pas attribuée.');
+ if(!admins.length&&(m.validee_paiement===true||['terminee','annule','annulee'].includes(m.statut)))throw Error('Mission clôturée : consultez les documents signés depuis Mes missions. Aucun document vierge à imprimer.');
+  const conv=partners.find(p=>p.id===m.convoyeur_id)||(await sbFetch('convoyeurs?id=eq.'+encodeURIComponent(m.convoyeur_id)+'&select=id,prenom,nom'))[0];
+  const restitution=params.get('trajet')==='restitution';
+  if(restitution&&!m.restitution)throw new Error('Cette mission ne comporte pas de trajet de restitution.');
+  if(m.restitution){
+   document.getElementById('trajet-choix').hidden=false;
+   for(const trajet of ['aller','restitution']){
+    const lien=document.getElementById('trajet-'+trajet);
+    lien.href='lettre-voiture.html?mission='+encodeURIComponent(ref)+'&trajet='+trajet;
+    if((trajet==='restitution')===restitution)lien.setAttribute('aria-current','page');
+   }
+   document.getElementById('document-hint').textContent='Imprimez les deux lettres avant le départ. Complétez et faites signer chacune à la main au départ et à l’arrivée. Scannez-les et transmettez-les ensemble après le dernier état des lieux.';
+  }
+  const edls=await sbFetch('etats_des_lieux?mission_id=eq.'+encodeURIComponent(m.id)+'&select=phase,km,created_at&order=created_at.desc');
+  const depart=edls.find(e=>e.phase===(restitution?'restitution_depart':'depart'));
+  const arrivee=edls.find(e=>e.phase===(restitution?'restitution_arrivee':'arrivee'));
+  renseigner('f-nom-conv',conv?.nom);renseigner('f-prenom-conv',conv?.prenom);
+  renseigner('f-modele',restitution?(m.restit_marque_modele||m.marque_modele):m.marque_modele);
+  renseigner('f-immat',restitution?(m.restit_immatriculation||m.immatriculation):m.immatriculation);
+  renseigner('f-vin',restitution?(m.restit_vin||m.vin):m.vin);
+  renseigner('f-reference',m.reference_courte||m.reference);
+  document.getElementById('doc-leg').textContent=restitution?'Restitution':'Livraison';
+  document.querySelector('.page').dataset.trajet=restitution?'restitution':'livraison';
+  renseigner('f-lieu-depart',restitution?(m.adresse_arrivee||m.ville_arrivee):(m.adresse_depart||m.ville_depart));
+  renseigner('f-lieu-arrivee',restitution?m.adresse_restitution:(m.adresse_arrivee||m.ville_arrivee));
+  renseigner('f-date-depart',dateDocument(depart?.created_at));
+  renseigner('f-date-arrivee',dateDocument(arrivee?.created_at));
+  renseigner('f-km-depart',depart?.km,'À relever');renseigner('f-km-arrivee',arrivee?.km,'À relever');
+  renseigner('f-signataire-depart',restitution?m.contact_arrivee_nom:m.contact_depart_nom);
+  renseigner('f-signataire-arrivee',restitution?m.restit_contact_nom:m.contact_arrivee_nom);
+  document.querySelector('.page').hidden=false;
+  document.getElementById('print-btn').disabled=false;document.getElementById('pdf-btn').disabled=false;
+  status.hidden=true;
+ }catch(e){status.hidden=false;status.dataset.etat='erreur';status.textContent=e.message||'Chargement impossible. Réessayez depuis votre espace.';}
+})();
+
+</script>
 </body>
 </html>
+

@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict');
+const f=require('../assets/mission-faits.js');
+(async()=>{
+ const id='33333333-3333-4333-8333-333333333333', m={id,client_id:'client',preparation_id:'prep',prix_ttc:null,date_livraison:'2026-12-26T14:00:00'};
+ const prep=new Map([['prep',{devis_id:'quote'}]]),devis=new Map([['quote',{prix:120,client_id:'client'}],['other',{prix:500,client_id:'client'}]]);
+ assert.deepEqual(f.montantClient(m,prep,devis),{montant:120,label:'Total devis TTC'});
+ assert.deepEqual(f.montantClient({...m,prix_ttc:0},prep,devis),{montant:0,label:'Prix mission TTC'});
+ assert.deepEqual(f.montantClient({...m,preparation_id:null},prep,devis),{montant:null,label:'Montant à vérifier'});
+ assert.equal(f.montantClient({...m,preparation_id:null,devis_source_id:'quote'},prep,devis).montant,120);
+ assert.equal(f.montantClient({...m,devis_source_id:'other'},prep,devis).montant,null);
+ assert.equal(f.montantClient({...m,client_id:'different'},prep,devis).montant,null);
+ const rows=[{mission_id:id,phase:'arrivee',created_at:'2026-12-25T18:27:00Z'},{mission_id:id,phase:'restitution_arrivee',created_at:'2026-12-27T23:30:00Z'},{mission_id:'other',phase:'arrivee',created_at:'2026-12-29T00:00:00Z'}];
+ const queries=[];
+ const ix=await f.chargerConstats(async q=>{queries.push(q);return rows;},[m,{id:'https://invalid'}]);
+ assert.equal(queries.length,1);assert.match(queries[0],new RegExp(id));assert.doesNotMatch(queries[0],/invalid/);
+ assert.match(f.dateFacturation(m,ix,false,String),/^Livraison constatée le 25\/12\/2026.*19:27/);
+ assert.match(f.dateFacturation({...m,restitution:true},ix,false,String),/^Restitution constatée le 28\/12\/2026.*00:30/);
+ assert.match(f.dateFacturation(m,new Map(),false,String),/^Livraison prévue le 2026-12-26/);
+ assert.match(f.dateFacturation({...m,prestation_validee_le:'2026-12-25T18:35:00Z'},new Map(),false,String),/^Validée le 25\/12\/2026/);
+ assert.equal(f.dateFacturation({...m,id:'missing',date_livraison:null},ix,false,String),'Date de réalisation non renseignée');
+ console.log('PASS prix lié au devis exact, pas de prix inventé, heures de Paris, restitution distincte et date planifiée non présentée comme réelle');
+})().catch(e=>{console.error(e);process.exitCode=1;});

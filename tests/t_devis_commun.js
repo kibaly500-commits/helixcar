@@ -50,16 +50,21 @@ window.emailjs = { init: function(){}, send: function(){ window.__emails.push(1)
 window.supabase = { createClient: function () { return {
   auth: { onAuthStateChange: function () { return { data: { subscription: { unsubscribe: function () {} } } }; },
           getSession: async function () { return { data: { session: { access_token: 'jwt-test' } } }; } },
-  from: function () { return { select: function(){return this;}, eq: function(){return this;},
-                               order: function(){return this;}, limit: function(){return this;},
-                               then: function(r){ return Promise.resolve({ data: [], error: null }).then(r); } }; },
+  from: function (nom) { let filtres={};return { select: function(){return this;}, eq: function(k,v){filtres[k]=v;return this;},
+                               order: function(){return this;}, limit: function(){return this;}, range:function(){return this;},
+                               then: function(r){ const rows=nom==='clients'?(window.__demandesServeur||[]):[];return Promise.resolve({data:rows.filter(x=>Object.entries(filtres).every(([k,v])=>x[k]===v)),error:null}).then(r); } }; },
   storage: { from: function () { return {}; } },
+  rpc: async function () { return { data: [], error: null }; },
 }; } };
 const _f = window.fetch;
 window.fetch = function (url) {
   if (String(url).indexOf('/rest/v1/') !== -1) {
     return Promise.resolve({ ok: true, status: 200, headers: { get: function(){ return 'items 0-0/0'; } },
-                             text: function(){ return Promise.resolve('[]'); } });
+                             text: function(){
+                               var u = new URL(String(url));
+                               var id = (u.searchParams.get('id') || '').slice(3);
+                               return Promise.resolve(JSON.stringify(u.pathname.endsWith('/clients') ? (window.__demandesServeur || []).filter(c => c.id === id) : []));
+                             } });
   }
   return _f.apply(window, arguments);
 };
@@ -68,19 +73,19 @@ window.fetch = function (url) {
 // Quatre demandes TEST-QA, une par service, entièrement renseignées.
 const DEMANDES = {
   convoyage: {
-    id: 'q-conv', prenom: 'TEST-QA', nom: 'Convoyage', email: 'conv@example.invalid',
+    id: '44444444-0000-4000-8000-000000000001', prenom: 'TEST-QA', nom: 'Convoyage', email: 'conv@example.invalid',
     type_service: 'convoyage', statut: 'nouveau', nb_vehicules: 1, trajet_commun: false,
     ville_depart: 'Paris', ville_arrivee: 'Lyon', created_at: '2026-09-01T09:00:00Z',
   },
   stockage: {
-    id: 'q-stock', prenom: 'TEST-QA', nom: 'Stockage', email: 'stock@example.invalid',
+    id: '44444444-0000-4000-8000-000000000002', prenom: 'TEST-QA', nom: 'Stockage', email: 'stock@example.invalid',
     type_service: 'stockage', statut: 'nouveau', nb_vehicules: 2, trajet_commun: false,
     stockage_ville: 'Marseille', stockage_date_debut: '2026-12-01', stockage_date_fin: '2026-12-20',
     stockage_nb_jours: 19, stockage_acheminement: 'helixcar', stockage_sortie: 'recuperation_client',
     created_at: '2026-09-01T09:00:00Z',
   },
   nettoyage: {
-    id: 'q-nett', prenom: 'TEST-QA', nom: 'Nettoyage', email: 'nett@example.invalid',
+    id: '44444444-0000-4000-8000-000000000003', prenom: 'TEST-QA', nom: 'Nettoyage', email: 'nett@example.invalid',
     type_service: 'nettoyage', statut: 'nouveau', created_at: '2026-09-01T09:00:00Z',
     nettoyage_details: {
       schema_version: 2, type_nettoyage: 'interieur_exterieur', lieu: 'parc_client',
@@ -91,7 +96,7 @@ const DEMANDES = {
     },
   },
   professionnel: {
-    id: 'q-pro', prenom: 'TEST-QA', nom: 'Professionnel', email: 'pro@example.invalid',
+    id: '44444444-0000-4000-8000-000000000004', prenom: 'TEST-QA', nom: 'Professionnel', email: 'pro@example.invalid',
     type_service: 'professionnel', statut: 'nouveau', created_at: '2026-09-01T09:00:00Z',
     professionnel_details: {
       schema_version: 1, categorie: 'technicien', specialite: 'carrosserie', conseil: false,
@@ -114,7 +119,9 @@ const DEMANDES = {
   await page.goto(urlFichier('dashboard.html'), { waitUntil: 'load' });
 
   await page.evaluate(d => {
+    currentRole='admin';window._dernierAuthUserTraite='55555555-0000-4000-8000-000000000001';
     _demandesDevisListe = Object.values(d);
+    window.__demandesServeur = Object.values(d);
     _devisParClient = {};
   }, DEMANDES);
 
@@ -134,10 +141,10 @@ const DEMANDES = {
     }, cle);
   }
 
-  const conv = await composer('q-conv');
-  const stock = await composer('q-stock');
-  const nett = await composer('q-nett');
-  const pro = await composer('q-pro');
+  const conv = await composer('44444444-0000-4000-8000-000000000001');
+  const stock = await composer('44444444-0000-4000-8000-000000000002');
+  const nett = await composer('44444444-0000-4000-8000-000000000003');
+  const pro = await composer('44444444-0000-4000-8000-000000000004');
 
   // ── A. UN SEUL MOTEUR, QUATRE SERVICES ──
   check('A1 : le convoyage garde son objet', /Convoyage/.test(conv.objet), conv.objet);
@@ -186,8 +193,8 @@ const DEMANDES = {
   check('D3 : nettoyage', nett.libellePrix === 'Prix du nettoyage', nett.libellePrix);
   check('D4 : professionnel', pro.libellePrix === 'Prix de la prestation', pro.libellePrix);
 
-  for (const [cle, attendu] of [['q-conv', 'Prix du convoyage'], ['q-nett', 'Prix du nettoyage'],
-                                ['q-pro', 'Prix de la prestation'], ['q-stock', 'Prix du stockage']]) {
+  for (const [cle, attendu] of [['44444444-0000-4000-8000-000000000001', 'Prix du convoyage'], ['44444444-0000-4000-8000-000000000003', 'Prix du nettoyage'],
+                                ['44444444-0000-4000-8000-000000000004', 'Prix de la prestation'], ['44444444-0000-4000-8000-000000000002', 'Prix du stockage']]) {
     await page.evaluate(k => ouvrirFicheDemande(k), cle);
     await page.waitForTimeout(200);
     const label = await page.evaluate(() => {
@@ -249,8 +256,8 @@ const DEMANDES = {
     !/Convoyage automobile/.test(t('professionnel')));
 
   // ── H. LE BLOC DEVIS EST PRÉSENT DANS LES QUATRE FICHES ──
-  for (const [cle, sv] of [['q-conv', 'convoyage'], ['q-stock', 'stockage'],
-                           ['q-nett', 'nettoyage'], ['q-pro', 'professionnel']]) {
+  for (const [cle, sv] of [['44444444-0000-4000-8000-000000000001', 'convoyage'], ['44444444-0000-4000-8000-000000000002', 'stockage'],
+                           ['44444444-0000-4000-8000-000000000003', 'nettoyage'], ['44444444-0000-4000-8000-000000000004', 'professionnel']]) {
     await page.evaluate(k => ouvrirFicheDemande(k), cle);
     await page.waitForTimeout(200);
     const bloc = await page.evaluate(() => {

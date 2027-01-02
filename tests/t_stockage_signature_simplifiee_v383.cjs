@@ -1,0 +1,38 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {lancerNavigateur,fichier}=require('./env');
+const report={id:'11111111-1111-4111-8111-111111111111',client_id:'22222222-2222-4222-8222-222222222222',evenement:'client:test:vehicle:avant_stockage',horaire:'2030-01-02T14:30:00Z',phase:'reception',identite_vehicule:{modele:'QA',plaque:'ZZ-001-QA',vin:'TEST00000000001'}};
+const data=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a/lkAAAAASUVORK5CYII=','base64');
+(async()=>{const browser=await lancerNavigateur();
+try{for(const width of [390,1280]){
+ const page=await browser.newPage({viewport:{width,height:844},hasTouch:width===390,isMobile:width===390});
+ await page.route('http://localhost/qa-signature',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html></html>'}));await page.goto('http://localhost/qa-signature');
+ await page.setContent('<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>dialog{width:min(90%,800px);max-height:90vh;overflow:auto}label{display:block}[hidden]{display:none!important}.hces-form input:not([type=hidden]),.hces-form textarea,.hces-form select{display:block;width:90%}.btn{display:flex;align-items:center;font:inherit;box-sizing:border-box;padding:8px}.hces-form h3{margin:8px 0}</style></head><body></body></html>');
+ await page.evaluate(r=>{window._hcNavigationRole='admin';window.HCPassageStockageCodeV348={hasAdmin:()=>true};window.testState={checks:0,seals:0,uploads:0};window.sbAuth={rpc:async(n,a)=>{if(n.endsWith('pilotes_v153'))return{data:[r.client_id]};if(n.endsWith('lire_v153'))return{data:{code:'OK'}};if(n.endsWith('ouvrir_v153'))return{data:{code:'OK',rapport:r}};if(n.endsWith('precontroler_v374')){window.testState.checks++;return{data:a.p_code==='12345678'?{code:'PRECONTROLE_OK',expire_le:new Date(Date.now()+3600000).toISOString()}:{code:'CODE_INCORRECT',essais_restants:4}}}if(n.endsWith('sceller_v153')){window.testState.seals++;window.testState.payload=a;return{data:{code:'SCELLE',rapport:{...r,scelle_le:new Date().toISOString(),donnees:a.p_donnees,photos:a.p_photos}}}}return{error:true};},storage:{from:()=>({upload:async()=>{window.testState.uploads++;return{}},download:async()=>({error:true})})}};},report);
+ await page.addScriptTag({path:fichier('assets/edl-stockage-admin-v153.js')});
+ const f=page.locator('[data-form]');
+ const open=async()=>{await page.evaluate(async r=>{await window.HCEdlStockage.load();await window.HCEdlStockage.open({client_id:r.client_id,id:r.evenement,clientPassage:true,plan:{kind:'avant_stockage'}})},report);
+  assert.equal(await f.locator('[data-signature-section]').isVisible(),false);assert.equal(await f.locator('button[type=submit]').isEnabled(),false);
+  await f.locator('[name=km]').fill('12345');await f.locator('[name=cles]').fill('1');await f.locator('[name=etat]').selectOption('sans_anomalie');await f.locator('[name=carte_grise]').selectOption('copie');await f.locator('[name=personne]').fill('Camille QA');await f.locator('[name=autorisation_verifiee]').check();await f.locator('[name=constat_physique]').check();
+  const inputs=f.locator('[data-slots] input');for(let i=0;i<await inputs.count();i++)await inputs.nth(i).setInputFiles({name:'qa.png',mimeType:'image/png',buffer:data});
+  await f.locator('[name=precode]').fill('11111111');await f.locator('[data-verify-before]').click();await page.getByText('Code incorrect.',{exact:false}).waitFor();assert.equal(await f.locator('[data-signature-section]').isVisible(),false);
+  await f.locator('[name=precode]').fill('12345678');await f.locator('[data-verify-before]').click();await f.locator('[data-signature-section]').waitFor();assert.equal(await f.locator('[name=precode]').inputValue(),'');
+  assert.equal(await f.locator('select[name=signature_mode]').count(),0);
+  assert.equal(await f.locator('[data-exception]').isVisible(),false);
+  assert.equal(await f.locator('[name=signature_mode]').inputValue(),'specimen');
+  assert.equal(await f.getByText('Signature attendue',{exact:true}).count(),0);
+  assert.equal(await f.getByText(/Signature au doigt ou à la souris/).count(),0);
+ };
+ const trace=async()=>{await f.locator('canvas').scrollIntoViewIfNeeded();const box=await f.locator('canvas').boundingBox();
+  if(width===390){const cdp=await page.context().newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+20,y:box.y+30}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:box.x+90,y:box.y+65}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:box.x+130,y:box.y+35}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
+  else{await page.mouse.move(box.x+20,box.y+30);await page.mouse.down();await page.mouse.move(box.x+100,box.y+70,{steps:5});await page.mouse.up();}
+  await f.locator('[data-pad-status]').filter({hasText:'Signature prête à être enregistrée.'}).waitFor();
+ };
+ const submit=async(mode)=>{page.once('dialog',d=>d.accept());await f.getByRole('button',{name:'Enregistrer l’état des lieux'}).click();try{await page.getByText('Constat scellé · Aucun e-mail ni client destinataire.',{exact:false}).waitFor({timeout:5000});}catch(e){throw Error('Échec scellement : '+await page.locator('[data-status]').textContent()+' '+e.message);}const result=await page.evaluate(()=>window.testState);assert.equal(result.payload.p_donnees.signature_mode,mode);assert.ok(!JSON.stringify(result.payload).includes('12345678'));assert.equal(Boolean(result.payload.p_photos.signature),mode==='specimen');return result;};
+ await open();const a=await f.locator('[data-clear-sign]').boundingBox(),b=await f.locator('[data-cannot-sign]').boundingBox();assert.ok(Math.abs(a.width-b.width)<=1);assert.ok(Math.abs(a.height-b.height)<=1);await trace();await f.locator('[data-clear-sign]').click();assert.equal(await f.locator('[data-pad-status]').textContent(),'');await trace();let result=await submit('specimen');assert.equal(result.seals,1);assert.equal(result.uploads,13);
+ for(const mode of ['refus','absence']){await open();await f.locator('[data-cannot-sign]').click();assert.equal(await f.locator('canvas').isVisible(),false);assert.equal(await f.locator('[data-exception]').isVisible(),true);assert.equal(await f.locator('[name=signature_mode]').inputValue(),'');await f.locator('button[type=submit]').click();assert.equal(await page.evaluate(()=>window.testState.seals),mode==='refus'?1:2);
+  await f.locator('[data-exception-mode='+mode+']').click();assert.equal(await f.locator('[name=signature_motif]').getAttribute('required'),'');await f.locator('button[type=submit]').click();assert.equal(await page.evaluate(()=>window.testState.seals),mode==='refus'?1:2);
+  await f.locator('[name=signature_motif]').fill('Motif fictif de recette');await f.locator('[data-cannot-sign]').click();assert.equal(await f.locator('canvas').isVisible(),true);assert.equal(await f.locator('[name=signature_motif]').inputValue(),'');await f.locator('[data-cannot-sign]').click();await f.locator('[data-exception-mode='+mode+']').click();await f.locator('[name=signature_motif]').fill('Motif fictif de recette');result=await submit(mode);assert.equal(result.payload.p_donnees.signature_motif,'Motif fictif de recette');}
+ assert.equal(result.seals,3);assert.equal(result.uploads,37);console.log('PASS Signature simplifiée '+width+'px : code avant, dessin '+(width===390?'tactile émulé':'souris')+', effacer, refus/absence avec motif, retour signature, aucune fuite de code.');await page.close();
+ }}finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exit(1)});

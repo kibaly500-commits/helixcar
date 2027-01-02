@@ -1,0 +1,7 @@
+--- a/supabase/functions/_shared/notifications-mission-test.mjs
++++ b/supabase/functions/_shared/notifications-mission-test.mjs
+@@ -24,3 +24,4 @@
+  const check=async p=>{const r=await p;if(r.error)throw new Error('PERSISTENCE');return r.data;};
++ if(await check(sb.rpc('hc_mission_notifications_test_autorisee',{p_mission_id:missionId}))!==true)throw new Error('MISSION_HORS_RECETTE');
+  const rows=await check(sb.from('notifications_mission_test').select('*').eq('mission_id',missionId));
+  for(let n of rows){

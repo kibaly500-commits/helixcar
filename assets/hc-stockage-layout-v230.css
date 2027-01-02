@@ -1,0 +1,53 @@
+/* V230 : mise en page des ajouts stockage, sans modification métier. */
+.hc-demandes-grille:has(> .hc-demande-card > :is(.hc-stockage-assurance,[data-hc-stockage-prolongation],[data-hc-stockage-lot])) {
+ grid-template-columns:minmax(0,1fr)!important;align-items:start;
+}
+.hc-demande-card:has(> :is(.hc-stockage-assurance,[data-hc-stockage-prolongation],[data-hc-stockage-lot])) {
+ height:auto!important;min-width:0;align-content:start;
+}
+.hc-demande-card > :is(.hc-stockage-assurance,[data-hc-stockage-prolongation],[data-hc-stockage-lot]) {
+ grid-column:1/-1;min-width:0;max-width:100%;width:100%;box-sizing:border-box;justify-self:stretch;
+}
+.hc-stockage-assurance,[data-hc-stockage-lot] {
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;align-items:start;min-width:0;
+}
+.hc-stockage-assurance > :not(.hc-assurance-vehicule),[data-hc-stockage-lot] > :not([data-hc-lot-vehicule]) {grid-column:1/-1;min-width:0;margin:0;}
+.hc-stockage-assurance > strong,[data-hc-stockage-lot] > h3 {font-size:1.04rem;line-height:1.35;}
+.hc-stockage-assurance :is(p,label,legend,small),[data-hc-stockage-lot] :is(p,label,small),[data-hc-stockage-prolongation] :is(p,label,small) {line-height:1.5;overflow-wrap:anywhere;}
+.hc-stockage-assurance .hc-assurance-vehicule,[data-hc-lot-vehicule] {display:grid;gap:8px;align-content:start;min-width:0;box-sizing:border-box;margin:0!important;padding:14px!important;border:1px solid #d5e0eb!important;border-radius:10px;background:#fff;color:#172c44;overflow-wrap:anywhere;}
+.hc-stockage-assurance .hc-assurance-vehicule > :is(p,small,strong),[data-hc-lot-vehicule] > :is(h4,p,details) {margin:0;}
+.hc-stockage-assurance fieldset {min-width:0;border:0;padding:0;margin:4px 0;}
+.hc-stockage-assurance fieldset legend {font-weight:600;margin-bottom:4px;}
+.hc-stockage-assurance fieldset label {display:flex!important;align-items:flex-start;gap:8px;margin:6px 0!important;}
+.hc-stockage-assurance fieldset input {flex:0 0 auto;margin:5px 0 0;}
+.hc-stockage-assurance :is(select,input:not([type=radio]),textarea),[data-hc-stockage-lot] :is(input:not([type=checkbox]),textarea),[data-hc-stockage-prolongation] :is(input:not([type=checkbox]),textarea) {width:100%;max-width:100%;min-width:0;box-sizing:border-box;}
+.hc-stockage-assurance :is(label,button),[data-hc-stockage-lot] :is(label,button),[data-hc-stockage-prolongation] :is(label,button) {min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;}
+.hc-stockage-assurance :is(select,button),[data-hc-stockage-lot] button,[data-hc-stockage-prolongation] button {min-height:40px;}
+[data-hc-stockage-prolongation] {box-sizing:border-box;min-width:0;max-width:100%;overflow-wrap:anywhere;}
+[data-hc-stockage-prolongation] :is(h3,h4,p){margin-block:0 8px;}
+[data-hc-stockage-lot] {margin-top:12px;}
+#hc-stockage-lot-inbox>div,#hc-stockage-prolongation-inbox>div {min-width:0;overflow-wrap:anywhere;gap:8px;}
+.hc-mode-sombre .hc-stockage-assurance,.hc-mode-sombre .hc-stockage-assurance .hc-assurance-vehicule,.hc-mode-sombre [data-hc-lot-vehicule],.hc-mode-sombre [data-hc-stockage-prolongation],.hc-mode-sombre .hc-assurance-history{background:#1b2635!important;color:#eef3fa!important;border-color:#43556e!important;}
+.hc-mode-sombre .hc-stockage-assurance :is(select,input:not([type=radio]),textarea),.hc-mode-sombre [data-hc-stockage-lot] :is(input:not([type=checkbox]),textarea),.hc-mode-sombre [data-hc-stockage-prolongation] :is(input:not([type=checkbox]),textarea){background:#243348!important;color:#eef3fa!important;border-color:#52657f!important;}
+@media(max-width:600px){.hc-stockage-assurance,[data-hc-stockage-lot]{grid-template-columns:minmax(0,1fr);gap:10px;}.hc-stockage-assurance,.hc-stockage-assurance .hc-assurance-vehicule,[data-hc-lot-vehicule],[data-hc-stockage-prolongation]{padding:12px!important;}.hc-stockage-assurance button,[data-hc-lot-vehicule] button{width:100%;min-height:44px;}.hc-stockage-assurance select{font-size:16px;}}
+
+/* V231 : actions ordinaires bleues, rendez-vous lisibles ; alertes inchangées. */
+.hc-stockage-assurance:has(> .hc-assurance-vehicule):not(:has(> .hc-assurance-vehicule ~ .hc-assurance-vehicule)) > .hc-assurance-vehicule,
+[data-hc-stockage-lot]:has(> [data-hc-lot-vehicule]):not(:has(> [data-hc-lot-vehicule] ~ [data-hc-lot-vehicule])) > [data-hc-lot-vehicule] {grid-column:1/-1;}
+#app.visible :is(.hc-stockage-assurance,[data-hc-stockage-lot],[data-hc-stockage-prolongation],#hc-stockage-lot-inbox,#hc-stockage-prolongation-inbox) .btn-primary:not(.btn-danger):not([data-danger]),
+#app.visible #fiche-demande-infos .btn-primary:not(.btn-danger):not([data-danger]) {
+ background:#23548f!important;background-image:none!important;border-color:#23548f!important;color:#fff!important;box-shadow:none;
+}
+#app.visible :is(.hc-stockage-assurance,[data-hc-stockage-lot],[data-hc-stockage-prolongation],#hc-stockage-lot-inbox,#hc-stockage-prolongation-inbox,#fiche-demande-infos) .btn-primary:not(.btn-danger):hover:not(:disabled) {background:#193f70!important;border-color:#193f70!important;color:#fff!important;}
+#app.visible :is(.hc-stockage-assurance,[data-hc-stockage-lot],[data-hc-stockage-prolongation]) .btn-primary:disabled {opacity:.55;}
+#app.visible #page-client-planning :is(.hcp-day.today,.hcp-day.selected) {border-color:#2d65a5!important;}
+#app.visible #page-client-planning .hcp-day.selected {background:#e8f1fb!important;color:#204e86!important;}
+#app.visible #page-client-planning .hcp-day.selected strong {color:#204e86!important;}
+#app.visible #page-client-planning :is(.hcp-dots,.hcp-legend) [data-state=prevu] {background:#2d65a5!important;}
+#app.visible #page-client-planning .hcp-status[data-state=prevu] {background:#e8f1fb!important;color:#204e86!important;}
+.hc-mode-sombre #app.visible #page-client-planning .hcp-day.selected,.hc-mode-sombre #app.visible #page-client-planning .hcp-status[data-state=prevu] {background:#263e5a!important;color:#b9daff!important;border-color:#7cadf0!important;}
+.hc-mode-sombre #app.visible #page-client-planning .hcp-day.selected strong {color:#b9daff!important;}
+.hc-mode-sombre #app.visible #page-client-planning :is(.hcp-dots,.hcp-legend) [data-state=prevu] {background:#7cadf0!important;}
+@media(max-width:600px){#app.visible #page-client-planning .hcp-day{min-height:44px;}#app.visible #page-client-planning .hcp-event .btn{min-height:44px;white-space:normal;}}
+
+.hc-assurance-edit{border-top:1px solid #d5e0eb;padding-top:8px;min-width:0;}.hc-assurance-edit summary{cursor:pointer;color:#28528c;font-weight:600;line-height:1.5;}.hc-assurance-edit[open]>*:not(summary){margin-top:8px;}.hc-mode-sombre .hc-assurance-edit summary{color:#b9daff;}

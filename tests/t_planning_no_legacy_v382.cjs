@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(require('node:path').resolve(__dirname,'../assets/planning-helixcar.js'),'utf8');
+const dashboard=fs.readFileSync(require('node:path').resolve(__dirname,'../dashboard.html'),'utf8');assert.ok(dashboard.includes(source.trim()),'Fallback identique au module');
+const writes=[], listeners={}; const panel={innerHTML:'',dataset:{},querySelectorAll:()=>[]};
+const inputs={'hc-planning-day':{value:''},'hc-planning-kind':{value:''},'hc-planning-state':{value:'avenir'},'hc-planning-list':panel,'page-admin-planning':{addEventListener:(k,fn)=>listeners[k]=fn}};
+let rights={edl:false,code:false}; const window={addEventListener(){},HCEdlStockage:{canOpen:()=>rights.edl,button:()=>'<button data-planning-action="edl_stockage">Constat</button>'},HCPassageStockageCodeV348:{hasAdmin:()=>rights.code,adminButton:()=>rights.code?'<button data-planning-action="code_stockage_v348">Code</button>':''},HCRemiseStockageCode:{adminButton:()=>'<button data-planning-action="code_stockage">ANCIEN</button>'}};
+const context={window,escapeHtml:v=>String(v),HCPlanningCalcul:{POINT:'Point QA',guidance:()=>({label:'Trajet',when:'2030-01-02',address:'Adresse',target:'RDV',rule:'Règle'}),overlap:()=>false,slot:()=>null},document:{getElementById:id=>inputs[id]},sbAuth:{rpc:async(...a)=>{writes.push(a);throw Error('appel inattendu')}},_hcNavigationRole:'admin',console,Intl,Date};
+vm.createContext(context);
+const expose="window.__test={set:(r,recs,ready,state)=>{rows=r;records=new Map(recs);rightsReady=ready;readState=state;},render,action};";
+vm.runInContext(source.replace('window.HCPlanning={load,action};',expose+'window.HCPlanning={load,action};'),context);
+const h=window.__test;
+const base={id:'client:test:vehicle:avant_stockage',client_id:'test',clientPassage:true,plan:{kind:'avant_stockage',mission:{marque_modele:'QA',immatriculation:'ZZ-TEST',date_livraison:'2030-01-02T17:45'}},clients:{numero_client:'HC-QA'},person:'Client test'};
+const run=(row=base,rs=[],ready=true,state='ready',arch=false)=>{inputs['hc-planning-state'].value=arch?'archives':'avenir';panel.dataset={};h.set([row],rs,ready,state);h.render();return panel.innerHTML;};
+(async()=>{
+let html=run();assert.match(html,/Contrôle du passage indisponible/);assert.doesNotMatch(html,/Clés reçues \?|data-planning-action="(?:cles_client|non|archive_oui|code_stockage)"/);
+rights.edl=true;html=run();assert.doesNotMatch(html,/edl_stockage|code_stockage|cles_client/);
+rights.code=true;html=run();assert.match(html,/data-planning-action="edl_stockage"/);assert.match(html,/code_stockage_v348/);assert.doesNotMatch(html,/cles_client|ANCIEN|Clés reçues \?/);
+html=run(base,[],false,'ready');assert.match(html,/Contrôle du passage indisponible/);assert.doesNotMatch(html,/edl_stockage|code_stockage/);
+rights.code=false;html=run(base,[[base.id,{cles_reponse:true,cles_effectuees_le:'2030-01-02T17:46'}]],true,'ready',true);assert.match(html,/Archivé · Clés confirmées/);assert.doesNotMatch(html,/archive_oui|archive_non|ANCIEN/);
+await assert.rejects(h.action(base.id,'cles'),/état des lieux/);assert.equal(writes.length,0);
+const partner={...base,id:'preparation-qa',clientPassage:false,missions:{convoyeurs:{prenom:'Agent',nom:'QA'}},empreinte:'abc'};
+rights.edl=false;html=run(partner);assert.match(html,/data-planning-action="cles"/);assert.match(html,/Consulter la mission/);
+assert.ok(!source.includes("planning_passages_clients').insert")&&!source.includes("planning_passages_clients').upsert"));
+console.log('PASS : direct non raccordé, code seul, code + EDL, contrôle indisponible, archive lecture, API directe bloquée, convoyage inchangé.');
+})().catch(e=>{console.error(e);process.exit(1)});

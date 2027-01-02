@@ -30,16 +30,28 @@
 
   header.entete {
     background: var(--anthracite);
-    padding: 20px 24px;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 6px;
+    padding: 10px 16px;
   }
+  .entete-contenu {
+    width: 100%;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 24px;
+  }
+  .entete-contenu .logo-image { grid-column: 2; justify-self: center; }
   .logo { font-size: 1.4rem; font-weight: 800; letter-spacing: 0.01em; color: var(--blanc); }
   .logo span { color: var(--rouge); }
   .entete-sous { color: #9AA0A8; font-size: 0.8rem; }
+  .retour-client { grid-column: 3; justify-self: end; color: var(--anthracite); background: var(--blanc); border-radius: 6px; font-size: .85rem; font-weight: 700; text-decoration: none; padding: 8px 12px; text-align: center; }
+  .retour-client:hover, .retour-client:focus-visible { text-decoration: underline; }
+  @media (min-width: 901px) { .retour-client { margin-right: clamp(24px, 5vw, 96px); } }
+  @media (max-width: 640px) {
+    .entete-contenu { grid-template-columns: 1fr; gap: 4px; }
+    .entete-contenu .logo-image, .retour-client { grid-column: 1; justify-self: center; }
+    .retour-client { justify-self: center; max-width:100%; margin:6px 0 0; }
+  }
 
   main {
     flex: 1;
@@ -104,6 +116,17 @@
     min-height: 480px;
     border: none;
   }
+  .pdf-mobile-pages { display: none; }
+  .pdf-mobile-page { margin: 0; background: var(--blanc); }
+  .pdf-mobile-page + .pdf-mobile-page { border-top: 12px solid var(--ivoire); }
+  .pdf-mobile-page figcaption {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--ligne);
+    color: var(--gris);
+    font-size: 0.76rem;
+    text-align: center;
+  }
+  .pdf-mobile-page canvas { display: block; width: 100%; height: auto; }
   .pdf-indispo { font-size: 0.9rem; color: var(--gris); text-align: center; padding: 50px 16px; }
 
   .bouton {
@@ -120,8 +143,8 @@
   .decision-groupe { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .bouton-accepter { background: var(--ok); color: var(--blanc); }
   .bouton-accepter:hover:not(:disabled) { background: #256640; }
-  .bouton-refuser { background: var(--blanc); color: var(--refus); border: 1.5px solid var(--refus); }
-  .bouton-refuser:hover:not(:disabled) { background: #FBF1F1; }
+  .bouton-refuser { background: var(--refus); color: var(--blanc); border: 1.5px solid var(--refus); }
+  .bouton-refuser:hover:not(:disabled) { background: #8A2B2B; }
 
   .statut-final {
     display: flex; align-items: center; gap: 12px;
@@ -130,6 +153,12 @@
   .statut-final.accepte { background: #E3F2E8; color: #1E5734; }
   .statut-final.refuse { background: #F5E3E3; color: #7A2B2B; }
   .statut-final strong { display: block; font-size: 1rem; margin-bottom: 2px; }
+  .paiement-recette { margin-top:12px; padding:16px 18px; background:#fff; border:1px solid var(--ligne); border-left:4px solid var(--rouge); }
+  .paiement-recette h2 { margin:0 0 6px; font-size:1rem; }
+  .paiement-recette p { margin:0 0 12px; color:var(--anthracite-clair); font-size:.88rem; }
+  .paiement-recette-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .bouton-simulation { background:var(--anthracite); color:#fff; }
+  .paiement-recette-resultat { margin-top:10px; font-size:.88rem; min-height:1.3em; }
 
   footer.pied { text-align: center; padding: 24px; font-size: 0.76rem; color: var(--gris); }
 
@@ -174,8 +203,8 @@
      ══════════════════════════════════════════════════════════════ */
   @media (max-width: 768px) {
     header.entete {
-      padding: 16px 18px;
-      padding-top: max(16px, env(safe-area-inset-top));
+      padding: 10px 18px;
+      padding-top: max(10px, env(safe-area-inset-top));
       padding-left: max(18px, env(safe-area-inset-left));
       padding-right: max(18px, env(safe-area-inset-right));
     }
@@ -203,6 +232,12 @@
       height: 70dvh;
       min-height: 380px;
     }
+    /* Safari iOS peut recadrer un PDF intégré et ne rendre visible que sa
+       première page. Une fois le rendu multipage prêt, le même fichier est
+       affiché page par page à la largeur du téléphone. L'iframe demeure le
+       repli tant que le rendu n'a pas abouti. */
+    .pdf-cadre.pdf-rendu-mobile iframe { display: none; }
+    .pdf-cadre.pdf-rendu-mobile .pdf-mobile-pages { display: block; }
 
     .bouton { min-height: 48px; font-size: 0.92rem; }
     .decision-groupe { grid-template-columns: 1fr; gap: 10px; }
@@ -269,13 +304,27 @@
     .pdf-cadre iframe { height: 78vh; height: 78dvh; min-height: 240px; }
     .modal-carte { max-height: min(80vh, 80dvh); }
   }
+  .logo-image{width:190px;max-width:55vw;height:auto;display:block}
+  .bouton{border-radius:12px;min-height:52px}
+  .pdf-cadre,.statut-final,.paiement-recette{border-radius:16px;overflow:hidden}
+  .reference{font-family:inherit;font-weight:600;border:0;padding:0;font-size:1.05rem}
+  .resume-mobile{display:none}
+  @media(max-width:640px){
+    main{padding:24px 16px 40px}
+    .resume-mobile{display:none}
+    .resume-mobile h2{font-size:1.15rem;margin:0 0 16px}.resume-mobile h3{font-size:1rem;margin:0 0 10px}
+    .resume-vehicule{border-top:1px solid var(--ligne);padding:18px 0}.resume-vehicule p{margin:7px 0;font-size:.9rem}
+    .resume-total{background:var(--anthracite);color:white;padding:18px;border-radius:12px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+  }
 </style>
 </head>
 <body>
 <div class="voile">
   <header class="entete">
-    <div class="logo">HELIX<span>CAR</span></div>
-    <div class="entete-sous">Consultation de devis</div>
+    <div class="entete-contenu">
+    <img class="logo-image" src="assets/logo-helixcar-blanc.png" alt="HelixCar — Services automobiles">
+      <a class="retour-client" href="dashboard.html">Accéder à mon espace client</a>
+    </div>
   </header>
 
   <main id="zone-contenu">
@@ -285,7 +334,7 @@
     </div>
   </main>
 
-  <footer class="pied">HelixCar — Convoyage &amp; stockage automobile</footer>
+  <footer class="pied">HelixCar — Services automobiles</footer>
 </div>
 
 <!-- Modal générique, réutilisé pour la confirmation d'acceptation ET la saisie du motif de refus. -->
@@ -294,7 +343,7 @@
     <div class="modal-titre" id="modal-titre"></div>
     <div class="modal-texte" id="modal-texte"></div>
     <div id="modal-zone-champ"></div>
-    <div class="modal-erreur" id="modal-erreur"></div>
+    <div class="modal-erreur" id="modal-erreur" role="alert"></div>
     <div class="modal-actions">
       <button class="bouton bouton-annuler" id="modal-bouton-annuler">Annuler</button>
       <button class="bouton" id="modal-bouton-confirmer">Confirmer</button>
@@ -302,26 +351,316 @@
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/auth-session.js"></script>
+<script data-hc-js-fallback="assets/auth-session.js" data-hc-js-blob="75624b7fdb6721363006e55a735847569e0e949f">
+if(!window.HCAuthSession){
+/* HelixCar — choix de persistance du jeton Auth, jamais du mot de passe.
+   Même adaptateur sur toutes les pages du site. Les sessions temporaires
+   ont une clé et un canal Auth propres à l'onglet. */
+(function (w) {
+  'use strict';
+  const contexts = new WeakMap();
+  const validMode = m => m === 'remember' || /^tab:[a-f0-9-]{36}$/.test(m || '');
+  const makeTab = () => 'tab:' + w.crypto.randomUUID();
+  const keyFor = (base, mode) => mode === 'remember' ? base : base + '-' + mode.replace(':','-');
+  const marker = base => 'hc-auth-mode:' + base;
+  const baseKey = url => 'sb-' + new URL(url).hostname.split('.')[0] + '-auth-token';
+  function storage(mode) {
+    return mode === 'remember' ? w.localStorage : w.sessionStorage;
+  }
+  function read(s,k){try{return s.getItem(k);}catch(e){return null;}}
+  function remove(s,k){try{s.removeItem(k);}catch(e){}}
+  function verifyStorage(s,k) { const probe=k+'-probe';s.setItem(probe,'1');s.removeItem(probe); }
+  function mode(url) {
+    const base=baseKey(url);
+    const previous=read(w.sessionStorage,marker(base));
+    const recovery=/\btype=recovery(?:&|$)/.test((w.location.hash||'')+'&'+(w.location.search||''));
+    if(validMode(previous)&&(!recovery||previous.startsWith('tab:')))return previous;
+    // Ne pas faire migrer les sessions existantes (déjà persistantes).
+    // Pour une nouvelle connexion sans opt-in : stockage par onglet.
+    const chosen=!recovery && read(w.localStorage,base) ? 'remember' : makeTab();
+    w.sessionStorage.setItem(marker(base),chosen);
+    return chosen;
+  }
+  function passkeysAllowed() {
+    // Configurer UNIQUEMENT sur l'origine HTTPS stable dont le RP ID a été
+    // validé pour le projet Auth. Un flag UI ne confère jamais de droits.
+    return w.HC_AUTH_PASSKEYS_READY === true && w.isSecureContext &&
+      !!(w.PublicKeyCredential && w.navigator && w.navigator.credentials);
+  }
+  function options(url,selected) {
+    const m=selected||mode(url), base=baseKey(url);
+    const opts={storageKey:keyFor(base,m),storage:storage(m),
+      persistSession:true,autoRefreshToken:true,detectSessionInUrl:true};
+    if(passkeysAllowed())opts.experimental={passkey:true};
+    return {auth:opts};
+  }
+  function create(sdk,url,key,selected) {
+    const m=selected||mode(url), base=baseKey(url);
+    const client=sdk.createClient(url,key,options(url,m));
+    contexts.set(client,{sdk,url,key,base,mode:m});
+    return client;
+  }
+  function info(client){const c=contexts.get(client);if(!c)throw new Error('CLIENT_AUTH_INCONNU');return c;}
+  function markActivity(c,now=Date.now()){storage(c.mode).setItem(keyFor(c.base,c.mode)+'-hc-admin-activity',String(now));}
+  function dispose(client){try{if(client.auth.dispose)client.auth.dispose();else client.auth.stopAutoRefresh?.();}catch(e){}}
+  function clear(c){const k=keyFor(c.base,c.mode),s=storage(c.mode);[k,k+'-code-verifier',k+'-user',k+'-hc-admin-activity'].forEach(x=>remove(s,x));}
+  let loginInProgress=false;
+  async function login(client,remember,credentials,usePasskey=false) {
+    if(loginInProgress)return{error:{code:'LOGIN_IN_PROGRESS'}};
+    loginInProgress=true;
+    let selected=client,other=false;
+    try {
+      const current=info(client);
+      const m=remember?'remember':(current.mode==='remember'?makeTab():current.mode);
+      verifyStorage(w.sessionStorage,marker(current.base));verifyStorage(storage(m),keyFor(current.base,m));
+      if(m!==current.mode){selected=create(current.sdk,current.url,current.key,m);other=true;}
+      const auth=selected.auth;
+      if(usePasskey && (!passkeysAllowed() || typeof auth.signInWithPasskey!=='function'))return{error:{code:'PASSKEY_UNAVAILABLE'}};
+      const response=usePasskey?await auth.signInWithPasskey():await auth.signInWithPassword(credentials);
+      if(!response||response.error||!response.data?.session)return response;
+      // Le jeton retourné par Supabase est déjà dans le stockage sélectionné.
+      // L'autre client a sa propre clé. Si la connexion réussit, révoquer
+      // uniquement sa session locale (jamais "global" qui déconnecterait le PC).
+      if(other){
+        try{await client.auth.signOut({scope:'local'});}catch(e){}
+        clear(current);dispose(client);
+      }
+      w.sessionStorage.setItem(marker(current.base),m);
+      try{markActivity(info(selected));}catch(e){}
+      return response;
+    } catch (e) {
+      // Ne pas exposer les détails techniques de la session ni les secrets.
+      return {error:{code:'AUTH_STORAGE_OR_NETWORK'}};
+    } finally {
+      if(other && contexts.get(selected)?.mode!==read(w.sessionStorage,marker(contexts.get(selected)?.base||'')))dispose(selected);
+      loginInProgress=false;
+    }
+  }
+  function canPasskeys(client){return passkeysAllowed()&&typeof client?.auth?.registerPasskey==='function'&&typeof client?.auth?.signInWithPasskey==='function';}
+  async function registerPasskey(client){
+    if(!canPasskeys(client))return{error:{code:'PASSKEY_UNAVAILABLE'}};
+    const verified=await client.auth.getUser();
+    if(verified.error||!verified.data?.user)return{error:{code:'SESSION_REQUIRED'}};
+    return client.auth.registerPasskey();
+  }
+  function isRemembered(client){return info(client).mode==='remember';}
+  function openDocument(url,client){
+    // Session de l'onglet non persistante : ouvrir dans cet onglet pour ne
+    // pas transférer artificiellement un jeton à une nouvelle fenêtre.
+    const destination=new URL(url,w.location.href);
+    if(destination.origin!==w.location.origin)throw Error('ORIGINE_DOCUMENT_INCORRECTE');
+    if(isRemembered(client))w.open(destination.href,'_blank','noopener');
+    else w.location.href=destination.href;
+  }
+  let idleStop=()=>{};
+  function adminIdle(client,active,onExpire){
+    idleStop();idleStop=()=>{};
+    if(!active)return true;
+    const c=info(client),s=storage(c.mode),k=keyFor(c.base,c.mode)+'-hc-admin-activity';
+    let expired=false, timer;
+    function last(){const n=Number(read(s,k));return Number.isFinite(n)&&n>0?n:null;}
+    if(last()===null)markActivity(c);
+    function check(){if(expired)return false;const t=last();if(t!==null&&Date.now()-t>=15*60*1000){expired=true;idleStop();onExpire();return false;}return true;}
+    if(!check())return false;
+    function activity(e){if(!check())return;if(e.isTrusted===true&&w.document.visibilityState!=='hidden')markActivity(c);}
+    const gestures=['pointerdown','keydown','touchstart','wheel'];
+    gestures.forEach(n=>w.addEventListener(n,activity,{capture:true,passive:true}));
+    w.document.addEventListener('visibilitychange',check);
+    w.addEventListener('focus',check);w.addEventListener('pageshow',check);
+    timer=w.setInterval(check,1000);
+    idleStop=()=>{w.clearInterval(timer);gestures.forEach(n=>w.removeEventListener(n,activity,true));w.document.removeEventListener('visibilitychange',check);w.removeEventListener('focus',check);w.removeEventListener('pageshow',check);};
+    return true;
+  }
+  w.HCAuthSession={create,options,login,canPasskeys,registerPasskey,isRemembered,openDocument,adminIdle};
+})(window);
+}
+</script>
+<script src="assets/contract-deeplink-v71.js"></script>
+<script id="hc-contract-deeplink-fallback">
+if (!window.HCContractDeepLink) {
+/* A contract destination is an intent, never a credential or proof of ownership. */
+(function(w,d){
+ 'use strict';
+ var uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+ function parse(surface,search,hash){
+   var p=new URLSearchParams(search||'');
+   if(!p.has('contrat'))return null;
+   // Strict allowlist; no credentials, arbitrary return URL, activation, or competing destinations.
+   if(hash || p.getAll('contrat').length!==1)return {kind:'invalid'};
+   var kind=p.get('contrat'),keys=Array.from(p.keys());
+   var allowed=surface==='login'?(kind==='partenaire'?['connexion','contrat']:['connexion','contrat','devis_id']):
+      surface==='dashboard'?['contrat']:surface==='quote'?['contrat','id']:[];
+   if(keys.some(k=>!allowed.includes(k)) || new Set(keys).size!==keys.length)return {kind:'invalid'};
+   if(surface==='login'&&p.get('connexion')!=='1')return {kind:'invalid'};
+   if(kind==='partenaire'&&(surface==='login'||surface==='dashboard'))return {kind:kind};
+   var id=p.get(surface==='login'?'devis_id':'id');
+   if(kind==='client'&&(surface==='login'||surface==='quote')&&uuid.test(id||''))return {kind:kind,id:id.toLowerCase()};
+   return {kind:'invalid'};
+ }
+ function destination(x){if(x?.kind==='partenaire')return 'dashboard.html?contrat=partenaire';if(x?.kind==='client'&&uuid.test(x.id||''))return 'devis.html?id='+encodeURIComponent(x.id)+'&contrat=client';return 'dashboard.html';}
+ function login(x){if(x?.kind==='client'&&uuid.test(x.id||''))return 'index.html?connexion=1&devis_id='+encodeURIComponent(x.id);return 'index.html?connexion=1';}
+ // Not a credential, just a one-tab navigation intent. No URL, token, identity or PDF stored.
+ var storageKey='hc_contract_intent_v73', ttl=600000;
+ function clear(){try{w.sessionStorage.removeItem(storageKey);}catch(e){}}
+ function pending(){
+  try{
+   var raw=w.sessionStorage.getItem(storageKey);if(!raw)return null;
+   if(raw.length>256){clear();return null;}
+   var x=JSON.parse(raw),now=Date.now();
+   if(!x||Object.getPrototypeOf(x)!==Object.prototype||x.v!==1||!Number.isSafeInteger(x.createdAt)||!Number.isSafeInteger(x.expiresAt)||x.expiresAt-x.createdAt!==ttl||x.createdAt>now||x.expiresAt<=now){clear();return null;}
+   var keys=Object.keys(x), expected=x.kind==='client'?['v','kind','id','createdAt','expiresAt']:['v','kind','createdAt','expiresAt'];
+   if(!['client','partenaire'].includes(x.kind)||keys.length!==expected.length||keys.some(k=>!expected.includes(k))||x.kind==='client'&&!uuid.test(x.id||'')){clear();return null;}
+   return x;
+  }catch(e){clear();return null;}
+ }
+ function stash(x){
+  if(!x||!['client','partenaire'].includes(x.kind)||x.kind==='client'&&!uuid.test(x.id||''))return false;
+  try{
+    var old=pending();if(old&&old.kind===x.kind&&(x.kind==='partenaire'||old.id===x.id.toLowerCase()))return true;
+    var now=Date.now(),obj={v:1,kind:x.kind,createdAt:now,expiresAt:now+ttl};
+    if(x.kind==='client')obj.id=x.id.toLowerCase();
+    w.sessionStorage.setItem(storageKey,JSON.stringify(obj));return !!pending();
+  }catch(e){return false;}
+ }
+ function matching(surface){
+  var x=pending();if(!x)return null;
+  var p=new URLSearchParams(w.location.search||'');if(w.location.hash)return null;
+  if(surface==='dashboard'&&x.kind==='partenaire'&&Array.from(p.keys()).length===0)return {kind:'partenaire'};
+  if(surface==='quote'&&x.kind==='client'&&Array.from(p.keys()).length===1&&p.getAll('id').length===1&&String(p.get('id')||'').toLowerCase()===x.id)return {kind:'client',id:x.id};
+  return null;
+ }
+ // Only after verified login; consume even on mismatch so stale intent cannot follow another dossier.
+ function resume(surface){
+  var x=matching(surface);clear();
+  if(!x)return null;
+  try{w.history.replaceState(w.history.state||null,'',destination(x));}catch(e){return null;}
+  return x;
+ }
+ function current(surface){return parse(surface,w.location.search,w.location.hash);}
+ function notice(container,label){
+   if(!container)return;
+   var prior=d.getElementById('hc-contrat-indisponible');if(prior)prior.remove();
+   var s=d.createElement('section');s.id='hc-contrat-indisponible';s.className='card';s.setAttribute('role','status');
+   var h=d.createElement('h3');h.textContent=label;s.appendChild(h);
+   var p=d.createElement('p');p.textContent='Ce parcours de signature n’est pas encore ouvert. Aucune signature ni acceptation n’est enregistrée.';s.appendChild(p);
+   container.prepend(s);return s;
+ }
+ function focus(el){if(!el)return;el.tabIndex=-1;requestAnimationFrame(function(){if(!el.isConnected)return;el.focus({preventScroll:true});el.scrollIntoView({block:'start'});});}
+ w.HCContractDeepLink=Object.freeze({parse:parse,current:current,destination:destination,login:login,notice:notice,focus:focus,stash:stash,matching:matching,resume:resume,clear:clear});
+})(window,document);
+
+}
+</script>
+<script src="assets/contracts-recette-v58.js"></script>
 <script>
 (function () {
   "use strict";
 
-  var URL_FONCTION = "https://zsetmqnmmupqbkgqbjbo.supabase.co/functions/v1/devis-secure";
-  var HOSTNAME_SUPABASE_ATTENDU = "zsetmqnmmupqbkgqbjbo.supabase.co";
+  // Une seule constante de projet : l'URL de la fonction et l'hôte
+  // attendu des PDF signés en dérivent (lot A01-036).
+  var SUPABASE_URL = "https://zsetmqnmmupqbkgqbjbo.supabase.co";
+  var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzZXRtcW5tbXVwcWJrZ3FiamJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNjI4OTgsImV4cCI6MjA5NjkzODg5OH0.wpxgmRXpoa6BI9P9Ybu6OXwmK9x6mPU3dxpiwf11gFc';
+  var authDevis = null;
+  try { if(window.supabase&&window.HCAuthSession?.create)authDevis=window.HCAuthSession.create(window.supabase,SUPABASE_URL,SUPABASE_KEY); } catch(_){authDevis=null;}
+  var URL_FONCTION = SUPABASE_URL + "/functions/v1/devis-secure";
+  var URL_PAIEMENT_RECETTE = SUPABASE_URL + "/functions/v1/paiement-recette";
+  var stripeQa = false;
+  var abandonStripe = new URLSearchParams(window.location.search).get('paiement') === 'annule';
+  var retourStripe = new URLSearchParams(window.location.search).get('paiement') === 'retour';
+  var lecturesStripe = 0;
+  var derniereEmpreinteDevis = null;
+  function empreinteDevis(d) { return JSON.stringify(d, function(k,v){return k==='pdf_url'?undefined:v;}); }
+  var HOSTNAME_SUPABASE_ATTENDU = SUPABASE_URL.replace(/^https:\/\//, "");
   var MOTIF_LONGUEUR_MAX = 500;
   var zone = document.getElementById('zone-contenu');
+  var chargementPdfJsMobile = null;
+  var renduPdfMobileNumero = 0;
 
   // ────────────────────────────────────────────────────────────
   // Token : lu une seule fois depuis l'URL, conservé en mémoire dans
   // cette closure de module — jamais localStorage/sessionStorage,
   // jamais loggé, jamais affiché.
   // ────────────────────────────────────────────────────────────
+  var contratDirect=window.HCContractDeepLink.current('quote');
+  var contratClient=contratDirect||window.HCContractDeepLink.matching('quote');
+  if(contratDirect?.kind==='invalid')window.HCContractDeepLink.clear();
+  var contratRepris=false;
   var token = null;
   try {
-    token = new URLSearchParams(window.location.search).get('token');
+    if(!contratClient) token = new URLSearchParams(window.location.hash.slice(1)).get('token') || new URLSearchParams(window.location.search).get('token');
+    if (token) window.history.replaceState(null, '', window.location.pathname + '#token=' + encodeURIComponent(token));
   } catch (e) { token = null; }
 
+  var devisId = new URLSearchParams(window.location.search).get('id');
+  if (!/^[0-9a-f-]{36}$/i.test(devisId || '')) devisId = null;
+  if(contratClient)devisId=contratClient.kind==='client'?contratClient.id:null;
+
+  var numeroChargement = 0;
+  var chargementInitialTermine = false;
+  var compteDevis=undefined, generationDevis=0, relanceCompte=null;
   var enCoursTraitement = false; // protection double-clic partagée accept/refuse
+  var hoteProduction = window.location.hostname === 'helixcar.vercel.app';
+  // Recette ciblée : identifiant non secret, autorisation vérifiée exclusivement côté serveur.
+  var qaAttempt = (function(){
+    if(token || !devisId || ![
+      'helixcar-i89b.vercel.app',
+      'helixcar-git-codex-helixcar-f-0253b9-kibaly500-commits-projects.vercel.app',
+      'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'
+    ].includes(window.location.hostname) && !/^helixcar-i89b-[a-z0-9]{9}-kibaly500-commits-projects\.vercel\.app$/.test(window.location.hostname))return null;
+    var candidate = new URLSearchParams(window.location.search).get('hc_qa_attempt');
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(candidate||'')?candidate:null;
+  }());
+
+  var qaInfo = !token && !!devisId && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && new URLSearchParams(window.location.search).get('hc_qa_infos') === '1';
+  var qaDocs = !token && devisId === 'a0a1435a-128d-45ce-8530-010c08d08ac8' && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && new URLSearchParams(window.location.search).get('hc_qa_docs') === '1';
+  var qaDocs179 = !token && devisId === 'c62ee750-dfc8-4996-8fe4-1648f9a349ce' && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && new URLSearchParams(window.location.search).get('hc_qa_docs_multi') === '1';
+  var qaDocs181 = !token && devisId === 'b77b3b08-b281-4396-a2bd-36fea2b8da76' && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && new URLSearchParams(window.location.search).get('hc_qa_docs_pro') === '1';
+  var qaDocs183 = !token && devisId === '288dac94-a670-4fef-89f2-8ed2beb4cd7f' && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && new URLSearchParams(window.location.search).get('hc_qa_assignment') === '1';
+  var qaStockage199 = !token && devisId === 'fda291c9-8142-4f12-9d68-68236bac164e' && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app';
+  var qaStockage206 = !token && devisId === '17c3037c-c5e4-4c0e-880c-26dd193bffb8' && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app';
+  var qaStockage228 = !token && !!devisId && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && new URLSearchParams(window.location.search).get('hc_qa_stockage_lot') === '1';
+  var qaSuccess = qaStockage228 || qaStockage206 || qaStockage199 || qaDocs183 || qaDocs181 || qaDocs179 || qaDocs || qaInfo || !token && !!devisId && !qaAttempt && window.location.hostname === 'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app' && new URLSearchParams(window.location.search).get('hc_qa_success') === '1';
+
+  // New exact QA path, independent of all legacy test endpoints. No embedded identity.
+  var qaInitialBaseRequested=!token&&!!devisId&&window.location.hostname==='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'&&new URLSearchParams(location.search).get('hc_qa_stockage_initial')==='1';
+  var qaReferralRequested=!token&&!!devisId&&window.location.hostname==='helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app'&&new URLSearchParams(location.search).get('hc_qa_stockage_parrainage')==='1';
+  var qaInitialRequested=qaInitialBaseRequested||qaReferralRequested;
+  var qaInitialMode=qaInitialRequested&&!(qaInitialBaseRequested&&qaReferralRequested)&&!qaAttempt&&!qaSuccess&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(devisId);
+  var qaInitialCapable=false, qaInitialAttempted=false, qaInitialRes='';
+
+  async function lireCapaciteInitialeV316(g,chargement,devis){
+    if(!qaInitialMode||devis?.id!==devisId&&devis?.id!=null||devis?.statut!=='accepte'||devis?.paiement_statut!=='en_attente')return false;
+    try{
+      var session=await sessionPourDevis(g);
+      if(!session||!generationValide(g)||chargement!==numeroChargement||!authDevis?.rpc)return false;
+      var r=await authDevis.rpc(qaReferralRequested?'hc_paiement_stockage_parrainage_capacite_v358':'hc_paiement_stockage_initial_capacite_v316',{p_devis_id:devisId});
+      return !r.error&&r.data===true&&generationValide(g)&&chargement===numeroChargement&&utilisateurSession(session)===compteDevis;
+    }catch(_){return false;}
+  }
+  async function simulerInitialStockageV316(devis){
+    const g=generationDevis;
+    if(!qaInitialMode||!qaInitialCapable||qaInitialAttempted||enCoursTraitement||devis.id!==devisId||devis.paiement_statut!=='en_attente')return;
+    qaInitialAttempted=true;enCoursTraitement=true;
+    const bouton=document.getElementById('hc-initial-pay-v316'),msg=document.getElementById('hc-initial-result-v316');
+    if(bouton)bouton.disabled=true;qaInitialRes='Simulation en cours…';if(msg)msg.textContent=qaInitialRes;
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+    try{
+      const session=await sessionPourDevis(g);
+      if(!session||!generationValide(g))throw Error('SESSION');
+      const response=await fetch(SUPABASE_URL+'/functions/v1/'+(qaReferralRequested?'helixcar-paiement-stockage-parrainage-qa-v358':'helixcar-paiement-stockage-initial-qa-v316'),{
+        method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_KEY},
+        body:JSON.stringify({devis_id:devisId,scenario:'success'}),signal:controller.signal});
+      const result=await response.json();
+      if(!generationValide(g))return;
+      if(!response.ok||result?.ok!==true||result.simulation!==true||result.paiement_statut!=='paye'||!['PAYE','DEJA_PAYE'].includes(result.code))throw Error('NON_CONFIRME');
+      qaInitialRes='Paiement de recette confirmé. Aucun débit réel.';
+      if(msg)msg.textContent=qaInitialRes;
+      setTimeout(()=>{if(generationValide(g))chargerEtAfficherDevis();},250);
+    }catch(_){ if(generationValide(g)){qaInitialRes='Résultat non confirmé. Vérifiez le dossier avant toute nouvelle tentative.';if(msg)msg.textContent=qaInitialRes;} }
+    finally{clearTimeout(timer);if(generationValide(g))enCoursTraitement=false; /* never automatically retry or unlock after attempt */ }
+  }
 
   // ── Échappement HTML (V50.5C.1A, conservé à l'identique) ──
   function echapperHtml(valeur) {
@@ -369,9 +708,13 @@
       '</div>';
   }
 
-  function badgeStatut(statut) {
+  function badgeStatut(statut, devis) {
+    if (statut === 'expire') return '<span class="badge refuse">Devis expiré</span>';
+    if (statut === 'accepte' && devis && devis.paiement_statut === 'paye') return '<span class="badge accepte">Commande confirmée</span>';
+    if (statut === 'accepte' && devis && devis.paiement_statut === 'en_attente') return '<span class="badge accepte">Accepté — paiement en attente</span>';
     if (statut === 'accepte') return '<span class="badge accepte">Accepté</span>';
     if (statut === 'refuse') return '<span class="badge refuse">Refusé</span>';
+    if (devis && devis.version_obsolete) return '<span class="badge attente">Devis mis à jour</span>';
     return '<span class="badge attente">En attente de réponse</span>';
   }
 
@@ -386,6 +729,16 @@
   var modalErreur = document.getElementById('modal-erreur');
   var modalBoutonAnnuler = document.getElementById('modal-bouton-annuler');
   var modalBoutonConfirmer = document.getElementById('modal-bouton-confirmer');
+  var focusAvantModal = null;
+  voileModal.addEventListener('keydown', function(e) {
+    if(e.key === 'Escape' && !enCoursTraitement){ e.preventDefault(); fermerModal(); return; }
+    if(e.key !== 'Tab') return;
+    var champs = Array.from(voileModal.querySelectorAll('button:not(:disabled),textarea:not(:disabled)'));
+    if(!champs.length){e.preventDefault();return;}
+    var premier=champs[0], dernier=champs[champs.length-1];
+    if(e.shiftKey && document.activeElement===premier){e.preventDefault();dernier.focus();}
+    else if(!e.shiftKey && document.activeElement===dernier){e.preventDefault();premier.focus();}
+  });
 
   function fermerModal() {
     voileModal.hidden = true;
@@ -400,6 +753,7 @@
     // modifiées) n'intervient qu'une fois definirEtatTraitement(false)
     // déjà exécuté.
     _deverrouillerScrollArrierePlan();
+    if(focusAvantModal && focusAvantModal.isConnected)focusAvantModal.focus({preventScroll:true});
   }
   modalBoutonAnnuler.addEventListener('click', function () {
     if (enCoursTraitement) return; // ne pas fermer pendant un appel réseau en cours
@@ -427,6 +781,7 @@
   }
 
   function ouvrirModalAccepter(devis) {
+    focusAvantModal = document.activeElement;
     modalTitre.textContent = 'Confirmer l\'acceptation';
     modalTexte.textContent = 'Confirmez-vous l\'acceptation du devis ' + (devis.reference || '') + ' pour ' + formaterMontant(devis.prix) + ' ?';
     modalZoneChamp.innerHTML = '';
@@ -435,13 +790,15 @@
     modalBoutonConfirmer.onclick = function () { lancerAccept(); };
     _verrouillerScrollArrierePlan();
     voileModal.hidden = false;
+    modalBoutonAnnuler.focus({preventScroll:true});
   }
 
   function ouvrirModalRefuser(devis) {
+    focusAvantModal = document.activeElement;
     modalTitre.textContent = 'Refuser le devis';
     modalTexte.textContent = 'Souhaitez-vous indiquer la raison de votre refus ? (facultatif)';
     modalZoneChamp.innerHTML =
-      '<textarea class="modal-champ" id="modal-champ-motif" maxlength="' + MOTIF_LONGUEUR_MAX + '" placeholder="Raison de votre refus (facultatif)"></textarea>' +
+      '<label for="modal-champ-motif">Raison de votre refus (facultatif)</label><textarea class="modal-champ" id="modal-champ-motif" maxlength="' + MOTIF_LONGUEUR_MAX + '"></textarea>' +
       '<div class="modal-compteur"><span id="modal-compteur-valeur">0</span>/' + MOTIF_LONGUEUR_MAX + '</div>';
     var champ = document.getElementById('modal-champ-motif');
     var compteur = document.getElementById('modal-compteur-valeur');
@@ -451,6 +808,7 @@
     modalBoutonConfirmer.onclick = function () { lancerRefuse(); };
     _verrouillerScrollArrierePlan();
     voileModal.hidden = false;
+    champ.focus({preventScroll:true});
   }
 
   function afficherErreurModal(message) {
@@ -477,13 +835,38 @@
   }
 
   // ────────────────────────────────────────────────────────────
-  // Appel générique vers l'Edge Function pour accept/refuse — jamais
-  // d'en-tête Authorization Supabase, la seule preuve est le token.
+  // Le lien e-mail autorise sa version du devis ; un accès par ID
+  // depuis le Dashboard exige toujours la session du propriétaire.
   // ────────────────────────────────────────────────────────────
+  function utilisateurSession(session){return session?.access_token && session?.user?.id ? String(session.user.id) : null;}
+  function generationValide(g){return token || g===generationDevis;}
+  function compteChange(session){
+    if(token)return;
+    const uid=utilisateurSession(session);
+    if(compteDevis===undefined&&uid){compteDevis=uid;return;}
+    if(compteDevis===uid)return;
+    compteDevis=uid;++generationDevis;++numeroChargement;++renduPdfMobileNumero;qaInitialCapable=false;
+    chargementInitialTermine=false;derniereEmpreinteDevis=null;lecturesStripe=0;stripeQa=false;
+    definirEtatTraitement(false);fermerModal();pauseSuiviDevis();
+    clearTimeout(relanceCompte);
+    if(!uid){window.HCContractDeepLink.clear();afficherConnexionRequise();return;}
+    afficherEtatSimple('', 'Vérification de votre accès…', 'Le compte connecté a changé.');
+    const g=generationDevis;
+    relanceCompte=setTimeout(function(){if(generationValide(g))chargerEtAfficherDevis();},0);
+  }
+  async function sessionPourDevis(g){
+    let r=null;try{r=await authDevis?.auth?.getSession();}catch(e){}
+    if(!generationValide(g))throw Error('HC_SESSION_MODIFIEE');
+    if(r?.error)throw Error('HC_SESSION_INDISPONIBLE');
+    const session=r?.data?.session||null;
+    compteChange(session);
+    if(!generationValide(g))throw Error('HC_SESSION_MODIFIEE');
+    return session;
+  }
   function appellerAction(action, motif) {
-    var corps = { action: action, token: token };
+    var corps = { action: action, token: token, devis_id: devisId };
     if (action === 'refuse') corps.motif = motif || undefined;
-    return fetch(URL_FONCTION, {
+    return requeteAuthentifiee({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(corps)
@@ -498,14 +881,17 @@
 
   function lancerAccept() {
     if (enCoursTraitement) return; // protection double-clic
-    if (!token) { afficherErreurModal('Session invalide. Rechargez la page.'); return; }
+    if (!token && !devisId) { afficherErreurModal('Session invalide. Rechargez la page.'); return; }
+    var g=generationDevis;
     definirEtatTraitement(true);
     appellerAction('accept', null)
       .then(function (resultat) {
+        if(!generationValide(g))return;
         definirEtatTraitement(false);
         var corps = resultat.corps;
         if (!corps || corps.ok !== true) {
           afficherErreurModal((corps && corps.message) || 'Une erreur est survenue. Merci de réessayer.');
+          if (corps && corps.code === 'VERSION_OBSOLETE') { fermerModal(); chargerEtAfficherDevis(); }
           return;
         }
         fermerModal();
@@ -515,6 +901,7 @@
         chargerEtAfficherDevis();
       })
       .catch(function () {
+        if(!generationValide(g))return;
         definirEtatTraitement(false);
         afficherErreurModal('Problème de connexion. Merci de réessayer.');
       });
@@ -522,12 +909,14 @@
 
   function lancerRefuse() {
     if (enCoursTraitement) return; // protection double-clic
-    if (!token) { afficherErreurModal('Session invalide. Rechargez la page.'); return; }
+    if (!token && !devisId) { afficherErreurModal('Session invalide. Rechargez la page.'); return; }
     var champ = document.getElementById('modal-champ-motif');
     var motif = champ ? champ.value.slice(0, MOTIF_LONGUEUR_MAX) : null;
+    var g=generationDevis;
     definirEtatTraitement(true);
     appellerAction('refuse', motif)
       .then(function (resultat) {
+        if(!generationValide(g))return;
         definirEtatTraitement(false);
         var corps = resultat.corps;
         if (!corps || corps.ok !== true) {
@@ -538,6 +927,7 @@
         chargerEtAfficherDevis();
       })
       .catch(function () {
+        if(!generationValide(g))return;
         definirEtatTraitement(false);
         afficherErreurModal('Problème de connexion. Merci de réessayer.');
       });
@@ -547,10 +937,101 @@
   // Affichage principal : le VRAI PDF officiel en grand, jamais une
   // reconstruction du contenu du devis en HTML.
   // ────────────────────────────────────────────────────────────
+  function resumeMobile(devis) {
+    var s=devis.snapshot;if(!s)return '';
+    var e=echapperHtml;
+    var dateCourte=function(v){return /^\d{4}-\d{2}-\d{2}$/.test(v||'')?v.split('-').reverse().join('/'):v;};
+    var lieu=function(t,p){return [t['adresse_'+p+'_rue'],t['code_postal_'+p],t['ville_'+p]].filter(Boolean).join(' ');};
+    var html='<section class="resume-mobile"><h2>Récapitulatif du devis</h2><p>'+e(s.client?.nom_complet||'')+'</p>';
+    (s.vehicules||[]).forEach(function(v,i){
+      var t=v.trajet||s.trajet||{},r=v.restitution||s.restitution;
+      html+='<article class="resume-vehicule"><h3>Véhicule '+(i+1)+'</h3><p><strong>'+e(v.marque_modele||v.type_vehicule||'Véhicule')+'</strong></p>';
+      if(lieu(t,'depart'))html+='<p><strong>Prise en charge</strong><br>'+e(lieu(t,'depart'))+'<br>'+e([dateCourte(t.date_prise_en_charge),t.horaire_prise_en_charge].filter(Boolean).join(' · '))+'</p>';
+      if(lieu(t,'arrivee'))html+='<p><strong>Livraison</strong><br>'+e(lieu(t,'arrivee'))+'<br>'+e([dateCourte(t.date_livraison),t.horaire_livraison].filter(Boolean).join(' · '))+'</p>';
+      if(t.mode_transport)html+='<p>Transport : '+e(t.mode_transport)+'</p>';
+      if(r)html+='<p><strong>Restitution prévue</strong><br>'+e(r.adresse||'')+'<br>'+e([dateCourte(r.date),r.horaire].filter(Boolean).join(' · '))+'</p>';
+      html+='</article>';
+    });
+    if(s.stockage)html+='<p><strong>Stockage</strong><br>'+e([s.stockage.date_debut,s.stockage.date_fin_prevue].filter(Boolean).join(' au '))+'</p>';
+    if(s.prix_avant_remise_parrainage!=null&&s.remise_parrainage_ttc!=null)html+='<p>Tarif avant remise : '+e(formaterMontant(s.prix_avant_remise_parrainage))+'<br>Remise parrainage 10 % : − '+e(formaterMontant(s.remise_parrainage_ttc))+'</p>';
+    html+='<div class="resume-total"><span>Montant du devis</span><strong>'+e(Number(s.prix).toLocaleString('fr-FR',{style:'currency',currency:'EUR'}))+'</strong></div><p>Le document complet et ses conditions sont disponibles ci-dessous.</p></section>';
+    return html;
+  }
+
+  function chargerPdfJsPourMobile() {
+    if (window.pdfjsLib && window.pdfjsLib.getDocument) return Promise.resolve(window.pdfjsLib);
+    if (chargementPdfJsMobile) return chargementPdfJsMobile;
+    chargementPdfJsMobile = new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+      script.async = true;
+      script.onload = function () {
+        if (!window.pdfjsLib || !window.pdfjsLib.getDocument) {
+          reject(new Error('PDF.js indisponible'));
+          return;
+        }
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+        resolve(window.pdfjsLib);
+      };
+      script.onerror = function () { reject(new Error('Chargement PDF.js impossible')); };
+      document.head.appendChild(script);
+    });
+    return chargementPdfJsMobile;
+  }
+
+  async function afficherToutesLesPagesSurMobile(devis) {
+    if (!window.matchMedia || !window.matchMedia('(max-width: 768px)').matches) return;
+    var urlPdf = urlPdfValideOuNull(devis && devis.pdf_url);
+    var cadre = document.querySelector('.pdf-cadre');
+    var pages = cadre && cadre.querySelector('.pdf-mobile-pages');
+    if (!urlPdf || !cadre || !pages) return;
+
+    var numero = ++renduPdfMobileNumero;
+    try {
+      var pdfjs = await chargerPdfJsPourMobile();
+      var pdf = await pdfjs.getDocument({ url: urlPdf, withCredentials: false }).promise;
+      var largeurCss = Math.max(280, cadre.clientWidth || document.documentElement.clientWidth || 320);
+      var densite = Math.min(window.devicePixelRatio || 1, 2);
+      var fragment = document.createDocumentFragment();
+
+      for (var numeroPage = 1; numeroPage <= pdf.numPages; numeroPage++) {
+        if (numero !== renduPdfMobileNumero || !pages.isConnected) return;
+        var pagePdf = await pdf.getPage(numeroPage);
+        var vueBase = pagePdf.getViewport({ scale: 1 });
+        var echelleCss = largeurCss / vueBase.width;
+        var vueRendu = pagePdf.getViewport({ scale: echelleCss * densite });
+        var figure = document.createElement('figure');
+        figure.className = 'pdf-mobile-page';
+        var legende = document.createElement('figcaption');
+        legende.textContent = 'Page ' + numeroPage + ' sur ' + pdf.numPages;
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(vueRendu.width);
+        canvas.height = Math.ceil(vueRendu.height);
+        canvas.style.width = largeurCss + 'px';
+        canvas.style.height = Math.round(vueRendu.height / densite) + 'px';
+        canvas.setAttribute('aria-label', 'Page ' + numeroPage + ' du devis');
+        figure.appendChild(legende);
+        figure.appendChild(canvas);
+        fragment.appendChild(figure);
+        await pagePdf.render({ canvasContext: canvas.getContext('2d'), viewport: vueRendu }).promise;
+      }
+
+      if (numero !== renduPdfMobileNumero || !pages.isConnected) return;
+      pages.replaceChildren(fragment);
+      cadre.classList.add('pdf-rendu-mobile');
+    } catch (erreurPdfMobile) {
+      // Repli volontaire : le visualiseur PDF natif et le bouton d'ouverture
+      // restent disponibles si le moteur ou le fichier distant ne répond pas.
+      console.warn('Rendu multipage mobile indisponible, iframe conservée :', erreurPdfMobile);
+    }
+  }
+
   function blocPdf(devis) {
+    var s=devis.snapshot;var remiseVisible=s&&s.remise_parrainage_ttc!=null&&s.prix_avant_remise_parrainage!=null?'<div class="statut-final"><div><strong>Remise parrainage 10 %</strong><p>Tarif avant remise : '+echapperHtml(Number(s.prix_avant_remise_parrainage).toLocaleString('fr-FR',{style:'currency',currency:'EUR'}))+' · Remise : − '+echapperHtml(Number(s.remise_parrainage_ttc).toLocaleString('fr-FR',{style:'currency',currency:'EUR'}))+'</p><p>Total TTC : '+echapperHtml(Number(s.prix).toLocaleString('fr-FR',{style:'currency',currency:'EUR'}))+'</p></div></div>':'';
     var urlPdf = urlPdfValideOuNull(devis.pdf_url);
     if (!devis.pdf_disponible || !urlPdf) {
-      return '<div class="pdf-cadre"><p class="pdf-indispo">Le PDF de ce devis n\'est pas disponible pour le moment.</p></div>';
+      return remiseVisible+'<div class="pdf-cadre"><p class="pdf-indispo">Le PDF de ce devis n\'est pas disponible pour le moment.</p></div>';
     }
     // "#view=FitH" est un fragment d'URL : jamais transmis au serveur,
     // n'affecte ni la signature ni les paramètres de l'URL signée —
@@ -558,22 +1039,61 @@
     // qu'il s'ajuste à la largeur disponible.
     var urlPdfAffichage = urlPdf + '#view=FitH';
     return (
-      '<div class="pdf-cadre"><iframe src="' + echapperHtml(urlPdfAffichage) + '" title="Devis PDF HelixCar"></iframe></div>' +
+      remiseVisible + resumeMobile(devis) + '<div class="pdf-cadre"><iframe src="' + echapperHtml(urlPdfAffichage) + '" title="Devis PDF HelixCar"></iframe>' +
+      '<div class="pdf-mobile-pages" aria-label="Pages du devis"></div></div>' +
       '<a class="bouton bouton-pdf" href="' + echapperHtml(urlPdf) + '" target="_blank" rel="noopener">Ouvrir / télécharger le PDF</a>'
     );
   }
 
   function blocActions(devis) {
+    if(devis.statut==='expire') return '<div class="statut-final refuse"><div><strong>Devis expiré</strong><p>La validité de ce devis est terminée. Il reste consultable. Si votre projet est toujours d’actualité, adressez une nouvelle demande depuis votre espace HelixCar.</p><a class="bouton" href="dashboard.html">Accéder à mon espace client</a></div></div>';
+    if(devis.remise_a_controler) return '<div class="statut-final"><div><strong>Remise à vérifier</strong><p>HelixCar doit vérifier les conditions de votre remise avant de poursuivre.</p></div></div>';
+    if(devis.prestation_depassee || devis.lecture_seule) return '<div class="statut-final"><div><strong>'+(devis.prestation_depassee?'Date de prestation dépassée':'Devis archivé')+'</strong><p>Ce devis reste consultable. Pour poursuivre, veuillez effectuer une nouvelle demande.</p>'+(devis.motif_refus?'<p>Motif du refus : '+echapperHtml(devis.motif_refus)+'</p>':'')+'</div></div>';
+    // LOT Q01 — une version modifiée après envoi ne peut plus être
+    // acceptée ni refusée : le client le lit, sans bouton trompeur.
+    if (devis.version_obsolete) {
+      return '<div class="statut-final refuse" style="background:#FDF0D5;color:#5C4200"><div><strong>Ce devis a été mis à jour</strong>' +
+        'Un nouveau devis vous sera envoyé par e-mail. Cette version ne peut plus être acceptée ni refusée.</div></div>';
+    }
+    if (devis.statut === 'accepte' && qaInitialRequested) {
+      if(devis.paiement_statut==='paye')return '<div class="statut-final accepte"><div><strong>Commande confirmée</strong> Paiement enregistré.</div></div>';
+      if(devis.paiement_statut!=='en_attente')return '<div class="statut-final"><strong>Recette indisponible pour ce dossier.</strong></div>';
+      if(!qaInitialMode||!qaInitialCapable)return '<div class="statut-final"><div><strong>Devis accepté</strong><p>Recette ciblée en attente de vérification. Aucun paiement ne peut être simulé depuis cet écran.</p></div></div>';
+      return '<div class="statut-final accepte"><div><strong>Devis accepté</strong><p>Vérification du paiement du dossier fictif. Aucun débit réel.</p></div></div><section class="paiement-recette"><h2>Paiement réussi — recette stockage</h2><button class="bouton bouton-simulation" id="hc-initial-pay-v316" '+(qaInitialAttempted?'disabled':'')+'>Simuler un paiement réussi</button><div id="hc-initial-result-v316" role="status" aria-live="polite">'+echapperHtml(qaInitialRes)+'</div></section>';
+    }
     if (devis.statut === 'accepte') {
-      return '<div class="statut-final accepte"><div><strong>Devis accepté</strong>' +
-        (devis.date_acceptation ? echapperHtml('le ' + formaterDate(devis.date_acceptation)) : '') +
-        '</div></div>';
+      var suite = devis.paiement_statut === 'en_attente'
+        ? (qaSuccess ? ' Cette simulation ciblée vérifie le paiement réussi, sans débit.' : qaAttempt ? ' Cette recette vérifie uniquement le refus de paiement.' : stripeQa ? ' Vous pouvez effectuer le paiement de test.' : !hoteProduction ? ' Choisissez une simulation de paiement ci-dessous.' : ' Le paiement vous sera proposé prochainement.')
+        : (devis.paiement_statut === 'paye' ? ' Paiement enregistré.' : devis.paiement_statut === 'rembourse_partiel' ? ' Votre règlement a été partiellement remboursé.' : devis.paiement_statut === 'rembourse' ? ' Votre règlement a été remboursé.' : '');
+      var simulation = (qaSuccess && devis.paiement_statut === 'en_attente') ?
+        '<section class="paiement-recette" aria-labelledby="titre-paiement-recette"><h2 id="titre-paiement-recette">Paiement réussi — recette ciblée</h2>'+
+        '<p>Aucun débit réel. Cette opération teste uniquement la confirmation du paiement du dossier fictif.</p><div class="paiement-recette-actions">'+
+        '<button class="bouton bouton-simulation" data-scenario="success">Simuler un paiement réussi</button></div>'+
+        '<div id="paiement-recette-resultat" class="paiement-recette-resultat" role="status" aria-live="polite"></div></section>' :
+        (qaAttempt && devis.paiement_statut === 'en_attente') ?
+        '<section class="paiement-recette" aria-labelledby="titre-paiement-recette"><h2 id="titre-paiement-recette">Paiement refusé — recette ciblée</h2>'+
+        '<p>Aucun débit réel. Cette opération teste uniquement la notification de refus.</p><div class="paiement-recette-actions">'+
+        '<button class="bouton bouton-simulation" data-scenario="refused">Simuler un paiement refusé</button></div>'+
+        '<div id="paiement-recette-resultat" class="paiement-recette-resultat" role="status" aria-live="polite"></div></section>' :
+        (!qaAttempt && !qaSuccess && !stripeQa && !hoteProduction && devis.paiement_statut === 'en_attente') ?
+        '<section class="paiement-recette" aria-labelledby="titre-paiement-recette"><h2 id="titre-paiement-recette">Simulation de paiement — recette</h2>'+
+        '<p>Aucun paiement réel et aucun débit. Choisissez le résultat à vérifier.</p><div class="paiement-recette-actions">'+
+        '<button class="bouton bouton-simulation" data-scenario="success">Paiement réussi</button><button class="bouton bouton-simulation" data-scenario="requires_action">3D Secure</button>'+
+        '<button class="bouton bouton-simulation" data-scenario="refused">Paiement refusé</button><button class="bouton bouton-simulation" data-scenario="abandoned">Paiement abandonné</button></div>'+
+        '<div id="paiement-recette-resultat" class="paiement-recette-resultat" role="status" aria-live="polite"></div></section>' : '';
+      return '<div class="statut-final accepte"><div><strong>' + (devis.paiement_statut === 'paye' ? 'Commande confirmée' : 'Devis accepté') + '</strong>' +
+        (devis.date_acceptation ? echapperHtml((devis.paiement_statut === 'paye' ? 'Accepté le ' : 'le ') + formaterDate(devis.date_acceptation)) : '') +
+        echapperHtml(suite) +
+        '</div></div>'+simulation+(!qaAttempt && !qaSuccess && stripeQa && devis.paiement_statut === 'en_attente' ?
+        '<section class="paiement-recette"><h2>Paiement Stripe — test</h2><p>Aucun débit réel. Utilisez uniquement une carte de test Stripe.</p>'+
+        '<details style="margin:12px 0"><summary>Cartes et scénarios de test</summary><p style="margin-top:10px">Carte refusée : <code>4000 0000 0000 0002</code><br>3D Secure : <code>4000 0000 0000 3220</code><br>Paiement réussi : <code>4242 4242 4242 4242</code></p><p>Date future, par exemple 12/30, et CVC 123. Pour abandonner, utilisez le retour vers HelixCar sur la page Stripe. Testez la réussite en dernier. Ne saisissez pas votre vraie carte.</p></details>'+
+        '<button class="bouton bouton-accepter" id="bouton-payer-stripe">Ouvrir le paiement Stripe de test</button>'+
+        '<div id="stripe-resultat" role="status" aria-live="polite">'+(retourStripe?'Confirmation du paiement en cours…':abandonStripe?'Vous avez quitté le paiement. Vous pouvez le reprendre.':'')+'</div></section>' : '');
     }
     if (devis.statut === 'refuse') {
-      // Le motif de refus n'est pas exposé par la réponse GET actuelle
-      // (voir rapport) — non affiché ici pour ne rien inventer.
       return '<div class="statut-final refuse"><div><strong>Devis refusé</strong>' +
         (devis.date_refus ? echapperHtml('le ' + formaterDate(devis.date_refus)) : '') +
+        (devis.motif_refus ? '<p>Motif : '+echapperHtml(devis.motif_refus)+'</p>' : '') +
         '</div></div>';
     }
     return (
@@ -586,36 +1106,121 @@
   }
 
   function afficherDevis(devis) {
+    derniereEmpreinteDevis=empreinteDevis(devis);
+    devis.id=devis.id || devisId || (devis.reference==='DEV-2026-0093'?'07bbbfa7-8e6c-437a-a99f-a48e40b18f6f':null);
+    if((devis.reference==='DEV-2026-0093' || devis.id==='476ec59f-c51b-4d29-a4fe-541343d85438') && [
+      'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app',
+      'helixcar-git-codex-helixcar-f-0253b9-kibaly500-commits-projects.vercel.app'
+    ].includes(window.location.hostname))stripeQa=true;
     var html = '';
     html += '<div class="entete-devis">';
     html += '<div><div class="titre-devis">Votre devis</div><div class="reference">' + echapperHtml(devis.reference || '—') + '</div></div>';
     html += '</div>';
-    html += '<div>' + badgeStatut(devis.statut) + '</div>';
+    html += '<div>' + badgeStatut(devis.statut, devis) + '</div>';
     html += blocPdf(devis);
     html += blocActions(devis);
+    if(!qaInitialRequested && stripeQa && devis.paiement_statut==='paye') html+='<section class="paiement-recette"><h2>Votre document de paiement</h2><p>Document TEST sans valeur fiscale.</p><button class="bouton bouton-pdf" id="document-paiement-test">Ouvrir le document TEST</button><p id="document-message" role="status"></p></section>';
 
     zone.innerHTML = html;
+    if(contratClient && !window.HCContractsRecipe){zone.replaceChildren();window.HCContractDeepLink.focus(window.HCContractDeepLink.notice(zone,'Conditions applicables au devis'));return;}
+    if(window.HCContractsRecipe) window.HCContractsRecipe.quote(zone,devis);
+    if(contratClient)window.HCContractDeepLink.focus(document.getElementById('hc-contract-quote'));
+    afficherToutesLesPagesSurMobile(devis);
 
+    var initialPay=document.getElementById('hc-initial-pay-v316');
+    if(initialPay)initialPay.addEventListener('click',()=>simulerInitialStockageV316(devis));
     var boutonAccepter = document.getElementById('bouton-accepter-devis');
     var boutonRefuser = document.getElementById('bouton-refuser-devis');
     if (boutonAccepter) boutonAccepter.addEventListener('click', function () { ouvrirModalAccepter(devis); });
     if (boutonRefuser) boutonRefuser.addEventListener('click', function () { ouvrirModalRefuser(devis); });
+    Array.from(document.querySelectorAll('[data-scenario]')).forEach(function(b){b.addEventListener('click',function(){simulerPaiement(devis,b.getAttribute('data-scenario'));});});
+    var documentBouton=document.getElementById('document-paiement-test');
+    if(documentBouton)documentBouton.addEventListener('click',async function(){
+      const g=generationDevis;
+      documentBouton.disabled=true;
+      var message=document.getElementById('document-message');
+      if(message)message.textContent='Préparation du document…';
+      try{
+        var session=await sessionPourDevis(g);
+        if(!session || !session.access_token)throw new Error('Connectez-vous au compte client de ce devis pour ouvrir le document.');
+        var r=await fetch(SUPABASE_URL+'/functions/v1/document-paiement-test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({devis_id:devis.id})});
+        var d=await r.json();if(!generationValide(g))return;if(!r.ok||!d.ok)throw new Error(d.message||'Document indisponible');
+        var u=urlPdfValideOuNull(d.url);if(!u)throw new Error('Lien invalide');
+        window.location.assign(u);
+      }catch(e){if(message)message.textContent=e.message||'Document indisponible. Réessayez.';}finally{documentBouton.disabled=false;}
+    });
+    var payer = document.getElementById('bouton-payer-stripe');
+    if(payer) payer.addEventListener('click',function(){payerStripe(devis.id);});
+    if(stripeQa && retourStripe && devis.paiement_statut !== 'paye' && lecturesStripe++ < 12){const g=generationDevis;setTimeout(function(){if(generationValide(g))chargerEtAfficherDevis();},2500);}
+  }
+
+  async function payerStripe(id){
+    const g=generationDevis;
+    if(window.HCContractsRecipe){var v=await window.HCContractsRecipe.request({action:"simulate_payment",quoteId:id});if(!generationValide(g))return;var msg=document.getElementById("stripe-resultat");if(msg)msg.textContent=v.message;return;}
+    if(enCoursTraitement)return;
+    enCoursTraitement=true;
+    var bouton=document.getElementById('bouton-payer-stripe'),sortie=document.getElementById('stripe-resultat');
+    if(bouton)bouton.disabled=true;
+    if(sortie)sortie.textContent='Ouverture du paiement sécurisé…';
+    try{
+      var session=await sessionPourDevis(g);
+      if(!session)throw new Error('Reconnectez-vous à votre espace client.');
+      var rep=await fetch(SUPABASE_URL+'/functions/v1/stripe-checkout',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({devis_id:id,token:token})});
+      var corps=await rep.json();
+      if(!generationValide(g))return;
+      if(!rep.ok||!corps.ok)throw new Error(corps.message||'Paiement indisponible.');
+      if(new URL(corps.url).origin!=='https://checkout.stripe.com')throw new Error('Lien de paiement invalide.');
+      window.location.assign(corps.url);
+    }catch(e){if(sortie)sortie.textContent=e.message||'Paiement indisponible.';}
+    finally{if(generationValide(g))enCoursTraitement=false;if(bouton)bouton.disabled=false;}
+  }
+
+  async function simulerPaiement(devis,scenario){
+    const g=generationDevis;
+    if(qaAttempt && (scenario!=='refused' || token || devis.id!==devisId))return;
+    if(qaSuccess && (scenario!=='success' || token || devis.id!==devisId))return;
+    if(window.HCContractsRecipe && !qaSuccess){var v=await window.HCContractsRecipe.request({action:"simulate_payment",quoteId:devis.id,scenario:scenario});if(!generationValide(g))return;var msg=document.getElementById("paiement-recette-resultat");if(msg)msg.textContent=v.message;return;}
+    if(enCoursTraitement)return; enCoursTraitement=true;
+    var boutons=Array.from(document.querySelectorAll('[data-scenario]'));boutons.forEach(function(b){b.disabled=true;});
+    var sortie=document.getElementById('paiement-recette-resultat');if(sortie)sortie.textContent='Simulation en cours…';
+    try{
+      var headers={'Content-Type':'application/json'};
+      var demande={scenario:scenario};
+      if(token){demande.token=token;}else{
+        var session=await sessionPourDevis(g);
+        if(!session)throw new Error('UNAUTHORIZED');
+        headers.Authorization='Bearer '+session.access_token;
+        demande.devis_id=devisId;
+        if(qaAttempt){demande.qa_attempt_id=qaAttempt;headers.apikey=SUPABASE_KEY;}
+        if(qaSuccess){headers.apikey=SUPABASE_KEY;}
+      }
+      var rep=await fetch(qaStockage228 ? SUPABASE_URL + '/functions/v1/helixcar-paiement-stockage-lot-qa-v228' : qaStockage206 ? SUPABASE_URL + '/functions/v1/helixcar-paiement-stockage-qa-v206' : qaStockage199 ? SUPABASE_URL + '/functions/v1/helixcar-paiement-stockage-qa-v199' : qaDocs183 ? SUPABASE_URL + '/functions/v1/helixcar-paiement-docs-qa-v183' : qaDocs181 ? SUPABASE_URL + '/functions/v1/helixcar-paiement-docs-qa-v181' : qaDocs179 ? SUPABASE_URL + '/functions/v1/helixcar-paiement-docs-qa-v179' : qaDocs ? SUPABASE_URL + '/functions/v1/helixcar-paiement-docs-qa-v178' : qaInfo ? SUPABASE_URL + '/functions/v1/helixcar-paiement-infos-qa-v107' : qaSuccess ? SUPABASE_URL + '/functions/v1/helixcar-paiement-parrainage-qa-v94' : qaAttempt ? SUPABASE_URL + '/functions/v1/helixcar-paiement-refuse-qa-v84' : URL_PAIEMENT_RECETTE,{method:'POST',headers:headers,body:JSON.stringify(demande)});
+      var corps=await rep.json();if(!generationValide(g))return;if(!rep.ok||!corps.ok)throw new Error(corps.message||'Simulation impossible.');
+      if(sortie)sortie.textContent=corps.message;
+      if(corps.paiement_statut==='paye')setTimeout(function(){if(generationValide(g))chargerEtAfficherDevis();},500);
+    }catch(e){if(sortie)sortie.textContent=e&&e.message&&e.message!=='UNAUTHORIZED'?e.message:'Reconnectez-vous puis réessayez.';}
+    finally{if(generationValide(g))enCoursTraitement=false;boutons.forEach(function(b){b.disabled=false;});}
   }
 
   // ────────────────────────────────────────────────────────────
   // GET — source de vérité unique, utilisée au chargement initial ET
   // après un accept/refuse réussi (objectif 4 : refresh cohérent).
   // ────────────────────────────────────────────────────────────
-  function chargerEtAfficherDevis() {
-    if (!token) {
+  function chargerEtAfficherDevis(silencieux) {
+    // Un rafraîchissement ne doit ni invalider le premier affichage ni
+    // masquer son erreur en laissant indéfiniment l'écran de chargement.
+    if(silencieux && !chargementInitialTermine)return Promise.resolve();
+    if(silencieux && (document.hidden || enCoursTraitement || !voileModal.hidden))return Promise.resolve();
+    var chargement = ++numeroChargement, g=generationDevis;
+    if (!token && !devisId) {
       afficherEtatSimple('⚠️', 'Lien de devis invalide.', 'Le lien que vous avez utilisé ne contient pas les informations nécessaires. Vérifiez qu\'il a été copié en entier depuis votre email.');
       return;
     }
 
-    fetch(URL_FONCTION, {
+    return requeteAuthentifiee({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'get', token: token })
+      body: JSON.stringify({ action: 'get', token: token, devis_id: devisId })
     })
       .then(function (reponse) {
         return reponse.json().then(function (corps) {
@@ -624,24 +1229,116 @@
           return { statutHttp: reponse.status, corps: null };
         });
       })
-      .then(function (resultat) {
+      .then(async function (resultat) {
+        if (chargement !== numeroChargement || !generationValide(g)) return;
+        if(silencieux && (document.hidden || enCoursTraitement || !voileModal.hidden))return;
         var corps = resultat.corps;
         if (!corps || corps.ok !== true) {
           var code = corps && corps.code;
-          if (code === 'INVALID_OR_EXPIRED_LINK') {
+          if (code === 'UNAUTHORIZED') { afficherConnexionRequise();
+          } else if (code === 'INVALID_OR_EXPIRED_LINK') {
             afficherEtatSimple('🔒', 'Lien invalide ou expiré.', 'Ce lien de devis est invalide ou a expiré. Contactez HelixCar si vous pensez qu\'il s\'agit d\'une erreur.');
+          } else if (code === 'VERSION_OBSOLETE') {
+            afficherEtatSimple('🔄', 'Ce devis a été mis à jour.', 'Un nouveau devis vous sera envoyé par e-mail. Cette version ne peut plus être acceptée ni refusée.');
           } else {
+            if(silencieux)return;
             afficherEtatSimple('⚠️', 'Impossible d\'afficher ce devis.', 'Une erreur est survenue. Merci de réessayer dans quelques instants.');
           }
           return;
         }
-        afficherDevis(corps.devis);
+        const oldCap=qaInitialCapable;
+        const nextCap=qaInitialRequested?await lireCapaciteInitialeV316(g,chargement,corps.devis):false;
+        if(chargement!==numeroChargement||!generationValide(g))return;
+        if(qaInitialRequested)qaInitialCapable=nextCap;
+        if(!silencieux || oldCap!==qaInitialCapable || derniereEmpreinteDevis!==empreinteDevis(corps.devis))afficherDevis(corps.devis);
       })
       .catch(function () {
+        if (chargement !== numeroChargement || !generationValide(g)) return;
+        if(silencieux)return;
         afficherEtatSimple('📡', 'Problème de connexion.', 'Impossible de contacter HelixCar pour le moment. Vérifiez votre connexion internet et réessayez.');
-      });
+      }).finally(function () { if(!silencieux&&generationValide(g)&&chargement===numeroChargement)chargementInitialTermine=true; });
   }
 
+  function afficherConnexionRequise() {
+    numeroChargement++;
+    fermerModal();
+    afficherEtatSimple('', 'Connectez-vous à votre espace client', 'Utilisez le compte auquel ce devis est destiné.');
+    var lien = document.createElement('a');
+    lien.className = 'bouton'; lien.textContent = 'Se connecter';
+    lien.href = contratClient ? window.HCContractDeepLink.login(contratClient) : 'index.html?connexion=1' + (devisId ? '&devis_id=' + encodeURIComponent(devisId) : '#devis=' + encodeURIComponent(token || ''));
+    if(contratClient?.kind==='client')lien.onclick=function(){window.HCContractDeepLink.stash(contratClient);};
+    zone.querySelector('.etat-simple').appendChild(lien);
+  }
+  async function requeteAuthentifiee(options) {
+    const g=generationDevis;
+    let session=null, lectureOk=false;
+    try{session=await sessionPourDevis(g);lectureOk=!!authDevis;}catch(e){if(!generationValide(g))throw e;}
+    if(!generationValide(g))throw Error('HC_SESSION_MODIFIEE');
+    if(contratClient){
+      if(!session?.access_token){
+        if(lectureOk&&contratDirect?.kind==="client"&&!contratRepris&&window.HCContractDeepLink.stash(contratClient))location.replace(window.HCContractDeepLink.login(contratClient));
+        return new Response(JSON.stringify({ok:false,code:"UNAUTHORIZED"}),{status:401,headers:{"Content-Type":"application/json"}});
+      }
+      if(!contratRepris){
+        contratRepris=true;
+        if(!contratDirect&& !window.HCContractDeepLink.resume('quote'))return new Response(JSON.stringify({ok:false,code:"UNAUTHORIZED"}),{status:401,headers:{"Content-Type":"application/json"}});
+        window.HCContractDeepLink.clear();
+      }
+      if(!window.HCContractsRecipe&&JSON.parse(options.body).action!=="get")return new Response(JSON.stringify({ok:false,code:"FORBIDDEN"}),{status:403,headers:{"Content-Type":"application/json"}});
+    }
+    if(!contratClient)window.HCContractDeepLink.clear();
+    if(window.HCContractsRecipe) {
+      var simulation=await window.HCContractsRecipe.request({action:"quote_action",quote:JSON.parse(options.body)});
+      return new Response(JSON.stringify(simulation),{status:simulation.ok?200:409,headers:{"Content-Type":"application/json"}});
+    }
+    stripeQa = String(session && session.user && session.user.email || '').trim().toLowerCase() === 'helixcarpro+qa-final01@gmail.com' && [
+      'helixcar-i89b-git-codex-helix-b25bf8-kibaly500-commits-projects.vercel.app',
+      'helixcar-git-codex-helixcar-f-0253b9-kibaly500-commits-projects.vercel.app'
+    ].indexOf(window.location.hostname)!==-1;
+    if (token) return fetch(URL_FONCTION, options);
+    if (!session || !session.access_token) {
+      return new Response(JSON.stringify({ok:false,code:'UNAUTHORIZED'}), {status:401,headers:{'Content-Type':'application/json'}});
+    }
+    options.headers.Authorization = 'Bearer ' + session.access_token;
+    return fetch(URL_FONCTION, options);
+  }
+  if (authDevis) authDevis.auth.onAuthStateChange(function (event,session) {
+    compteChange(event==='SIGNED_OUT'?null:session);
+  });
+  window.addEventListener('pageshow', function (event) {
+    if (event.persisted) { zone.textContent = 'Vérification de votre accès…'; chargerEtAfficherDevis(); }
+  });
+  var suiviTimer=null,suiviCanal=null,suiviDebounce=null,suiviLecture=false,suiviSession=null,suiviGeneration=0;
+  function pauseSuiviDevis(){
+    ++suiviGeneration;clearTimeout(suiviTimer);clearTimeout(suiviDebounce);
+    if(suiviCanal&&authDevis)authDevis.removeChannel(suiviCanal);suiviCanal=null;
+  }
+  async function actualiserSuiviDevis(){
+    if(document.hidden||navigator.onLine===false)return;
+    const generation=suiviGeneration;
+    if(!suiviLecture){suiviLecture=true;try{await chargerEtAfficherDevis(true);}finally{suiviLecture=false;}}
+    if(generation!==suiviGeneration)return;
+    clearTimeout(suiviTimer);suiviTimer=setTimeout(actualiserSuiviDevis,30000);
+  }
+  async function reprendreSuiviDevis(){
+    pauseSuiviDevis();var generation=suiviGeneration;
+    if(document.hidden||navigator.onLine===false)return;
+    if(authDevis&&suiviSession&&authDevis.channel){
+      try{
+        await authDevis.realtime.setAuth(suiviSession.access_token);
+        if(generation!==suiviGeneration)return;
+        suiviCanal=authDevis.channel('hc:user:'+suiviSession.user.id,{config:{private:true}})
+          .on('broadcast',{event:'changed'},function(){clearTimeout(suiviDebounce);suiviDebounce=setTimeout(actualiserSuiviDevis,700);}).subscribe();
+      }catch(e){}
+    }
+    actualiserSuiviDevis();
+  }
+  if(authDevis)authDevis.auth.onAuthStateChange(function(event,session){const g=generationDevis;setTimeout(function(){if(!generationValide(g))return;suiviSession=token?null:session;if(session||token)reprendreSuiviDevis();else pauseSuiviDevis();},0);});
+  document.addEventListener('visibilitychange',function(){if(document.hidden)pauseSuiviDevis();else reprendreSuiviDevis();});
+  window.addEventListener('online',reprendreSuiviDevis);
+  window.addEventListener('offline',pauseSuiviDevis);
+  window.addEventListener('pagehide',function(){pauseSuiviDevis();if(token)return;clearTimeout(relanceCompte);++generationDevis;++numeroChargement;++renduPdfMobileNumero;chargementInitialTermine=false;derniereEmpreinteDevis=null;stripeQa=false;definirEtatTraitement(false);fermerModal();zone.textContent='Vérification de votre accès…';});
+  suiviTimer=setTimeout(actualiserSuiviDevis,30000);
   chargerEtAfficherDevis();
 })();
 </script>

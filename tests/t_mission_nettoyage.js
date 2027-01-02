@@ -19,7 +19,7 @@ function check(l, c, e) {
 }
 
 const DEMANDE = {
-  id: 'qa-nett', numero_client: 'HC-QA-NETT', prenom: 'TEST-QA', nom: 'Nettoyage',
+  id: '66666666-0000-4000-8000-000000000001', numero_client: 'HC-QA-NETT', prenom: 'TEST-QA', nom: 'Nettoyage',
   email: 'nett@example.invalid', telephone: '+33600000010', type_client: 'pro',
   societe: 'TEST-QA Flotte SAS', type_service: 'nettoyage', statut: 'nouveau',
   created_at: '2026-09-01T09:00:00Z',
@@ -38,14 +38,24 @@ const DEMANDE = {
 
 // Demande incomplète : elle ne doit PAS pouvoir devenir une mission.
 const INCOMPLETE = Object.assign({}, DEMANDE, {
-  id: 'qa-nett-ko', numero_client: 'HC-QA-NETT-KO',
+  id: '66666666-0000-4000-8000-000000000002', numero_client: 'HC-QA-NETT-KO',
   nettoyage_details: Object.assign({}, DEMANDE.nettoyage_details, {
     date_souhaitee: null, contact_sur_place: null
   })
 });
 
 const INIT = `
-window.__db = { missions: [], mission_photos: [], objets: [], devis: [] };
+// Lot A01 : la déconnexion renvoie au site public ; en file://, on observe
+// la destination demandée au lieu de naviguer.
+window.__retours = [];
+window._hcRetourVitrine = function (motif) { window.__retours.push(motif || ''); };
+window.__db = { missions: [], mission_photos: [], objets: [], devis: [],
+  // Les deux partenaires du scénario existent et sont actifs : le
+  // Dashboard revérifie l'accès avant chaque écriture (verifierAccesPartenaireEnCours).
+  convoyeurs: [
+    { id: 'p-nett', prenom: 'TEST-QA', nom: 'Nettoyeur', statut: 'actif', bloque: false, activites: ['nettoyage'] },
+    { id: 'p-conv', prenom: 'TEST-QA', nom: 'Convoyeur', statut: 'actif', bloque: false, activites: ['convoyage'] }
+  ] };
 window.__demandes = [];
 window.__ecritures = [];
 window.__signatures = [];
@@ -60,7 +70,7 @@ function _table(nom) {
   const req = { filtres: {} };
   const api = {
     select(){ return api; }, eq(c,v){ req.filtres[c]=v; return api; },
-    order(){ return api; }, limit(){ return api; },
+    order(){ return api; }, limit(){ return api; }, range(){ return api; },
     _lignes(){ return (window.__db[nom]||[]).filter(l => Object.entries(req.filtres).every(([k,v]) => String(l[k])===String(v))); },
     then(r){ return Promise.resolve({ data: api._lignes(), error: null }).then(r); },
     insert(v){
@@ -101,6 +111,9 @@ async function _rpcMissionNettoyage(params) {
     return String(d.client_id) === cid && d.statut === 'accepte';
   })[0];
   if (!dv) return { ok: false, code: 'DEVIS_NON_ACCEPTE' };
+  // Migration 110 (decision C02) : accepte ne suffit pas, le paiement
+  // doit avoir ete confirme par le serveur.
+  if (dv.paiement_statut !== 'paye') return { ok: false, code: 'PAIEMENT_NON_CONFIRME' };
 
   const dem = (window.__demandes || []).filter(function (c) { return String(c.id) === cid; })[0];
   const nd = (dem && dem.nettoyage_details) || {};
@@ -141,9 +154,12 @@ async function _rpcMissionNettoyage(params) {
 
 window.supabase = { createClient: function(){ return {
   auth: { onAuthStateChange:function(){ return { data:{ subscription:{ unsubscribe(){} } } }; },
+          signOut: async function(){ window.__ecritures.push({ op: 'signOut' }); return {}; },
           getSession: async function(){ return { data:{ session:{ access_token:'jwt-test' } } }; } },
   rpc: async function (nom, params) {
     window.__rpc.push({ nom: nom, params: params });
+    if(nom==='informations_demande')return {data:[],error:null};
+    if(nom==='missions_du_partenaire')return {data:window.__db.missions.filter(m=>m.convoyeur_id===window._currentConvoyeur?.id),error:null};
     if (nom !== 'creer_mission_nettoyage_si_prete') return { data: null, error: null };
     return { data: await _rpcMissionNettoyage(params), error: null };
   },
@@ -212,7 +228,7 @@ window.fetch = function(u, o){
   await page.addInitScript(INIT);
   await page.goto(urlFichier('dashboard.html'), { waitUntil: 'load' });
   await page.evaluate(() => {
-    currentRole = 'admin';
+    currentRole = 'admin'; window._dernierAuthUserTraite='77777777-0000-4000-8000-000000000001';
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('app').style.display = 'flex';
     if (typeof buildNav === 'function') buildNav('admin');
@@ -221,20 +237,23 @@ window.fetch = function(u, o){
   await page.evaluate(([d, ko]) => {
     _demandesDevisListe = [d, ko];
     window.__demandes = [d, ko];
+    window.__db.clients = [d, ko];
+    // Decision C02 (migration 110) : les deux devis sont acceptes ET payes
+    // (paiement confirme par le serveur) — sans cela, aucune mission.
     _devisParClient = {
-      'qa-nett':    { reference: 'DEV-QA-N',  client_id: 'qa-nett',    prix: 480, statut: 'accepte' },
-      'qa-nett-ko': { reference: 'DEV-QA-KO', client_id: 'qa-nett-ko', prix: 300, statut: 'accepte' }
+      '66666666-0000-4000-8000-000000000001':    { reference: 'DEV-QA-N',  client_id: '66666666-0000-4000-8000-000000000001',    prix: 480, statut: 'accepte', paiement_statut: 'paye' },
+      '66666666-0000-4000-8000-000000000002': { reference: 'DEV-QA-KO', client_id: '66666666-0000-4000-8000-000000000002', prix: 300, statut: 'accepte', paiement_statut: 'paye' }
     };
     // Le SERVEUR ne lit pas _devisParClient : il lit la table.
     window.__db.devis = [
-      { id: 'dev-1', reference: 'DEV-QA-N', client_id: 'qa-nett', prix: 480, statut: 'accepte' },
-      { id: 'dev-2', reference: 'DEV-QA-KO', client_id: 'qa-nett-ko', prix: 300, statut: 'accepte' }
+      { id: 'dev-1', reference: 'DEV-QA-N', client_id: '66666666-0000-4000-8000-000000000001', prix: 480, statut: 'accepte', paiement_statut: 'paye' },
+      { id: 'dev-2', reference: 'DEV-QA-KO', client_id: '66666666-0000-4000-8000-000000000002', prix: 300, statut: 'accepte', paiement_statut: 'paye' }
     ];
     _missionsParDemande = {};
   }, [DEMANDE, INCOMPLETE]);
 
   // ══ A. LA FICHE DIT TOUT CE QU'IL FAUT SAVOIR ══
-  await page.evaluate(() => ouvrirFicheDemande('qa-nett'));
+  await page.evaluate(() => ouvrirFicheDemande('66666666-0000-4000-8000-000000000001'));
   await page.waitForTimeout(300);
   const fiche = await page.evaluate(() => (document.getElementById('fiche-demande-corps') || {}).textContent || '');
 
@@ -261,7 +280,7 @@ window.fetch = function(u, o){
   // ══ B. CRÉATION DE LA MISSION ══
   check('B1 : la fiche propose de créer la mission de nettoyage',
     /Créer la mission de nettoyage/.test(fiche));
-  await page.evaluate(() => creerMissionNettoyage('qa-nett'));
+  await page.evaluate(() => creerMissionNettoyage('66666666-0000-4000-8000-000000000001'));
   await page.waitForTimeout(400);
   const mission = await page.evaluate(() => (window.__db.missions || [])[0] || null);
   check('B2 : une mission est réellement écrite', !!mission, JSON.stringify(mission));
@@ -291,10 +310,10 @@ window.fetch = function(u, o){
   check('B11 : elle part en attente d\'un partenaire, jamais attribuée d\'office',
     mission && mission.statut === 'en_attente' && !mission.convoyeur_id, JSON.stringify(mission && mission.statut));
   check('B12 : AUCUN e-mail n\'est envoyé', (await page.evaluate(() => window.__emails.length)) === 0);
-  check('B13 : elle est rattachée à la demande', mission && mission.client_id === 'qa-nett');
+  check('B13 : elle est rattachée à la demande', mission && mission.client_id === '66666666-0000-4000-8000-000000000001');
 
   // Une demande incomplète ne peut pas devenir une mission.
-  await page.evaluate(() => ouvrirFicheDemande('qa-nett-ko'));
+  await page.evaluate(() => ouvrirFicheDemande('66666666-0000-4000-8000-000000000002'));
   await page.waitForTimeout(250);
   const ficheKo = await page.evaluate(() => (document.getElementById('fiche-demande-corps') || {}).textContent || '');
   check('B14 : une demande incomplète ne propose PAS la création',
@@ -303,7 +322,7 @@ window.fetch = function(u, o){
     /informations d'intervention/i.test(ficheKo), ficheKo.slice(0, 150));
 
   // Deuxième création impossible.
-  await page.evaluate(() => ouvrirFicheDemande('qa-nett'));
+  await page.evaluate(() => ouvrirFicheDemande('66666666-0000-4000-8000-000000000001'));
   await page.waitForTimeout(300);
   const ficheApres = await page.evaluate(() => (document.getElementById('fiche-demande-corps') || {}).textContent || '');
   check('B16 : une fois créée, la mission est annoncée dans la fiche',
@@ -323,11 +342,10 @@ window.fetch = function(u, o){
   });
   await page.waitForTimeout(500);
   const dispo = await page.evaluate(() => (document.getElementById('conv-missions-table') || {}).textContent || '');
-  check('C1 : un nettoyeur voit la mission de nettoyage', /Lilas|Lyon/.test(dispo), dispo.slice(0, 200));
+  check('C1 : une mission non attribuée ne figure pas dans Mes missions', /Aucune mission à venir/.test(dispo), dispo.slice(0, 200));
   check('C2 : et PAS la mission de convoyage',
     !/HC-2026-0001/.test(dispo) && !/Paris → Lyon/.test(dispo), dispo.slice(0, 200));
-  check('C3 : la rémunération affichée est la sienne, pas le prix client',
-    /240 €/.test(dispo) && !/480 €/.test(dispo), dispo.slice(0, 250));
+  check('C3 : aucune acceptation directe ne contourne la candidature', !/Accepter/.test(dispo));
 
   await page.evaluate(() => {
     _currentConvoyeur = { id: 'p-conv', prenom: 'TEST-QA', nom: 'Convoyeur', activites: ['convoyage'] };
@@ -343,21 +361,18 @@ window.fetch = function(u, o){
     _currentConvoyeur = { id: 'p-nett', prenom: 'TEST-QA', nom: 'Nettoyeur', activites: ['nettoyage'] };
     const m = window.__db.missions.filter(x => x.type_mission === 'nettoyage')[0];
     m.convoyeur_id = 'p-nett';
+    m.remuneration_prevue = 225; // Montant fixé par l’admin, distinct de 50 % du prix client.
     m.statut = 'acceptee';
     showPage('convoyeur-historique');
   });
   await page.waitForTimeout(500);
-  let histo = await page.evaluate(() => (document.getElementById('conv-historique-table') || {}).textContent || '');
-  check('D1 : la mission acceptée apparaît dans son historique', /Lilas/.test(histo), histo.slice(0, 200));
-  check('D2 : avec ses consignes d\'intervention', /Contact/.test(histo), histo.slice(0, 250));
-  check('D3 : deux boutons photo sont proposés', /Avant \(0\)/.test(histo) && /Après \(0\)/.test(histo), histo.slice(0, 250));
-  check('D4 : et « Intervention terminée » est REFUSÉ sans photo',
-    await page.evaluate(() => {
-      const b = Array.from(document.querySelectorAll('#conv-historique-table button'))
-        .filter(x => /Intervention terminée/.test(x.textContent))[0];
-      return !!b && b.disabled === true;
-    }));
-
+  let histo = await page.evaluate(() => (document.getElementById('conv-missions-table') || {}).textContent || '');
+  check('D1 : la mission attribuée apparaît dans Mes missions', /Lyon/.test(histo), histo.slice(0, 200));
+  check('D2 : le détail contient ses consignes d’intervention', await page.locator('#conv-missions-table').textContent().then(t=>t.includes('Contact')&&t.includes('Lilas')));
+  check('D3 : aucun état des lieux, lettre de voiture ni photo obligatoire', !/Avant \(0\)|Après \(0\)|État des lieux|Lettre de voiture/.test(histo));
+  check('D4 : le suivi ne demande pas de clic de démarrage ou de fin', !/Intervention terminée|Commencer/.test(histo));
+  check('D4 bis : seul le montant partenaire est affiché', /225 €/.test(histo)&&!/480 €|240 €/.test(histo));
+  // Compatibilité de lecture des anciennes photos : facultatives et privées.
   const missionId = await page.evaluate(() =>
     window.__db.missions.filter(x => x.type_mission === 'nettoyage')[0].id);
   async function deposer(etape) {
@@ -386,14 +401,9 @@ window.fetch = function(u, o){
 
   await deposer('apres');
   await page.waitForTimeout(300);
-  histo = await page.evaluate(() => (document.getElementById('conv-historique-table') || {}).textContent || '');
-  check('D9 : les compteurs suivent', /Avant \(1\)/.test(histo) && /Après \(1\)/.test(histo), histo.slice(0, 250));
-  check('D10 : « Intervention terminée » devient alors possible',
-    await page.evaluate(() => {
-      const b = Array.from(document.querySelectorAll('#conv-historique-table button'))
-        .filter(x => /Intervention terminée/.test(x.textContent))[0];
-      return !!b && b.disabled === false;
-    }));
+  histo = await page.evaluate(() => (document.getElementById('conv-missions-table') || {}).textContent || '');
+  check('D9 : les anciennes photos restent tracées', await page.evaluate(()=>__db.mission_photos.length===2));
+  check('D10 : leur dépôt ne change pas le statut de mission', await page.evaluate(()=>__db.missions.find(m=>m.type_mission==='nettoyage').statut==='acceptee'));
 
   // Un format refusé ne part pas.
   await page.evaluate(() => { window.__alertes = []; });
@@ -414,13 +424,10 @@ window.fetch = function(u, o){
     JSON.stringify(apresPdf));
 
   // ══ E. FIN D'INTERVENTION ET VALIDATION ══
-  await page.evaluate(() => terminerMissionNettoyage(
-    window.__db.missions.filter(x => x.type_mission === 'nettoyage')[0].id));
-  await page.waitForTimeout(400);
-  let m = await page.evaluate(() => window.__db.missions.filter(x => x.type_mission === 'nettoyage')[0]);
-  check('E1 : le partenaire déclare l\'intervention terminée', m.statut === 'fini', m.statut);
-  check('E2 : mais il ne la VALIDE pas lui-même',
-    !m.prestation_validee_le, JSON.stringify(m.prestation_validee_le));
+  let m = await page.evaluate(() => window.__db.missions.find(x => x.type_mission === 'nettoyage'));
+  const final = await page.evaluate(m=>statutIntervention(m,new Date('2026-11-04T16:00:00Z')),m);
+  check('E1 : à la fin de la dernière journée, la mission attend confirmation', final.texte==='À confirmer');
+  check('E2 : le calendrier ne valide pas la mission lui-même', !m.prestation_validee_le&&m.statut==='acceptee');
 
   await page.evaluate(() => {
     currentRole = 'admin';
