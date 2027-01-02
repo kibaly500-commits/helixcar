@@ -54,10 +54,11 @@ window.__confirmations = []; window.confirm = function (m) { window.__confirmati
 window.__prompt = null; window.prompt = function () { return window.__prompt; };
 
 // ── Double Supabase : la table devis, avec le trigger de version ──
-window.__db = { devis: [], devis_envois: [] };
+window.__db = { devis: [], devis_envois: [], clients: [], vehicules: [] };
 window.__insertionSansRelecture = false;   // reproduit l'ancien return=minimal
 window.__recuperationVide = false;         // la relecture serveur ne rend rien
 window.__requetes = [];
+window.__rpcLog=[]; window.__parrainageRpcDisponible=false; window.__remiseRpcErreur=false;
 function _table(nom) {
   const req = { filtres: [], tri: null, limite: null, op: 'select', valeurs: null, relecture: false };
   const lignes = () => {
@@ -67,7 +68,7 @@ function _table(nom) {
     return out;
   };
   function executer() {
-    window.__requetes.push({ table: nom, op: req.op, relecture: req.relecture, valeurs: req.valeurs ? Object.assign({}, req.valeurs) : null });
+    window.__requetes.push({ table: nom, op: req.op, relecture: req.relecture, phaseEmail: (window.__fonction||[]).length, valeurs: req.valeurs ? Object.assign({}, req.valeurs) : null });
     if (req.op === 'select') {
       if (nom === 'devis' && window.__recuperationVide) return { data: [], error: null };
       return { data: lignes().map(l => Object.assign({}, l)), error: null };
@@ -101,9 +102,31 @@ function _table(nom) {
 }
 window.supabase = { createClient: function () { return {
   auth: { onAuthStateChange: function () { return { data: { subscription: { unsubscribe: function () {} } } }; },
-          getSession: async function () { return { data: { session: { access_token: 'jwt-admin-test' } } }; } },
+          getSession: async function () { return { data: { session: { access_token: 'jwt-admin-test', user:{id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'} } } }; } },
   from: _table,
-  rpc: async function () { return { data: null, error: null }; },
+  rpc: async function (name, args) {
+    window.__rpcLog.push({name,args});
+    if(name==='informations_demande')return {data:[],error:null};
+    if(name==='hc_remise_devis_admin_v343') {
+      if(window.__remiseRpcErreur)return {data:null,error:{code:'57014',message:'Vérification indisponible'}};
+      const d=window.__db.devis.find(d=>d.id===args?.p_devis);
+      return d?{data:{ok:true,code:'LEGACY'},error:null}:{data:{ok:false,code:'DEVIS_INCONNU'},error:null};
+    }
+    if(name==='hc_tarif_stockage_admin_quote_v342')return {data:{ok:true,code:'LEGACY'},error:null};
+    if(name==='generer_devis_parrainage'||name==='modifier_devis_parrainage'){
+      // Cas A–I : aucune migration parrainage dans le vieux fixture, erreur de fonction absente explicite.
+      if(!window.__parrainageRpcDisponible)return {data:null,error:{code:'PGRST202',message:'Fonction absente dans ce scénario isolé'}};
+      if(name==='generer_devis_parrainage'){
+        const d={id:'d-rpc-'+Math.random().toString(36).slice(2),client_id:args.p_client,reference:args.p_reference,prix:args.p_prix_base,statut:'genere',version:1,paiement_statut:'aucun',date_generation:'2027-01-02T00:00:00Z'};
+        window.__db.devis.push(d);return {data:{ok:true,devis:{...d}},error:null};
+      }
+      const d=window.__db.devis.find(d=>d.id===args.p_devis);
+      if(!d)return {data:{ok:false,code:'DEVIS_INVALIDE'},error:null};
+      Object.assign(d,{prix:args.p_prix_base,version:d.version+1,statut:'genere'});
+      return {data:{ok:true,devis:{...d}},error:null};
+    }
+    return {data:null,error:null};
+  },
   storage: { from: function () { return {}; } },
 }; } };
 
@@ -150,7 +173,7 @@ window.fetch = function (url, options) {
   await page.evaluate((dem) => {
     document.getElementById('login-screen') && (document.getElementById('login-screen').style.display = 'none');
     window._demandesDevisListe = [dem];
-    window.__demandesServeur = [dem];
+    window.__demandesServeur = [dem];window.__db.clients=[dem];currentRole='admin';window._dernierAuthUserTraite='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     window._devisParClient = {};
   }, DEMANDE);
 
@@ -241,7 +264,7 @@ window.fetch = function (url, options) {
   check('A11 : l\'historique des envois est affiché', /Historique des envois/.test(f.texte) && /accepté par le prestataire/i.test(f.texte));
 
   // ── B. Le correctif : la génération relit l'identifiant ──
-  await page.evaluate(() => { window.__insertionSansRelecture = false; window.__db = { devis: [], devis_envois: [] }; window._devisParClient = {}; });
+  await page.evaluate(() => { window.__insertionSansRelecture = false; window.__db = { devis: [], devis_envois: [], clients: window.__demandesServeur, vehicules: [] }; window._devisParClient = {}; });
   await rearmer();
   await page.evaluate((id) => ouvrirFicheDemande(id), DEMANDE.id);
   await page.waitForTimeout(80);
@@ -259,7 +282,7 @@ window.fetch = function (url, options) {
   await page.waitForTimeout(300);
   check('B4 : envoi immédiat -> PREPARE puis SEND_EMAIL avec l\'identifiant', (await appels()).join(',') === 'prepare,send_email'
     && (await page.evaluate(() => window.__fonction[0].corps.devis_id)) === d.id);
-  check('B5 : la relecture serveur du devis n\'a pas été nécessaire', !(await page.evaluate(() => window.__requetes.some(r => r.table === 'devis' && r.op === 'select'))));
+  check('B5 : aucune récupération du devis AVANT PREPARE ; la relecture après envoi reste canonique', !(await page.evaluate(() => window.__requetes.some(r => r.table === 'devis' && r.op === 'select' && r.phaseEmail===0))));
   check('B6 : le JWT de la session administrateur est transmis à la fonction', await page.evaluate(() => window.__fonction.every(a => a.auth === 'Bearer jwt-admin-test')));
 
   // ── C. Après rechargement de la liste (nouvelle session) ──
@@ -297,9 +320,11 @@ window.fetch = function (url, options) {
   check('E1 : trois clics -> UN seul PREPARE et UN seul SEND_EMAIL', (await appels()).join(',') === 'prepare,send_email', (await appels()).join(','));
 
   // ── F. L'identifiant manque VRAIMENT : erreur intégrée, rien d'autre ──
-  await page.evaluate((id) => { window._devisParClient[id] = { reference: 'DEV-2026-0062', client_id: id, prix: 450, statut: 'genere', date_generation: '2026-09-09T10:00:00Z' }; window.__recuperationVide = true; }, DEMANDE.id);
   await page.evaluate((id) => ouvrirFicheDemande(id), DEMANDE.id);
   await page.waitForTimeout(80);
+  // Simuler la perte de l'identifiant EN MEMOIRE après l'ouverture canonique,
+  // puis la relecture serveur vide au moment exact de l'envoi.
+  await page.evaluate((id) => { window._devisParClient[id] = { reference: 'DEV-2026-0062', client_id: id, prix: 450, statut: 'genere', date_generation: '2026-09-09T10:00:00Z' }; window.__recuperationVide = true; _rendreFicheDemande(window._demandesDevisListe.find(c=>c.id===id)); }, DEMANDE.id);
   await rearmer();
   await page.evaluate((id) => envoyerDevis(id), DEMANDE.id);
   await page.waitForTimeout(300);
@@ -312,7 +337,7 @@ window.fetch = function (url, options) {
   await page.evaluate(() => { window.__recuperationVide = false; });
 
   // ── G. Échecs serveur : pas de faux « envoyé » ──
-  await page.evaluate(() => { window.__db = { devis: [], devis_envois: [] }; window._devisParClient = {}; });
+  await page.evaluate(() => { window.__db = { devis: [], devis_envois: [], clients: window.__demandesServeur, vehicules: [] }; window._devisParClient = {}; });
   await page.evaluate((id) => ouvrirFicheDemande(id), DEMANDE.id);
   await page.waitForTimeout(80);
   await page.fill('#devis-prix-input', '450');
@@ -350,12 +375,28 @@ window.fetch = function (url, options) {
   check('H2 : la fiche affiche la version', /version 2/.test((await fiche()).texte));
 
   // ── I. Un devis accepté : plus de bouton d'envoi ──
-  await page.evaluate((id) => { window._devisParClient[id].statut = 'accepte'; window._devisParClient[id].paiement_statut = 'en_attente'; }, DEMANDE.id);
+  await page.evaluate((id) => { window._devisParClient[id].statut = 'accepte'; window._devisParClient[id].paiement_statut = 'en_attente';const d=window.__db.devis.find(d=>d.client_id===id);d.statut='accepte';d.paiement_statut='en_attente'; }, DEMANDE.id);
   await page.evaluate((id) => ouvrirFicheDemande(id), DEMANDE.id);
   await page.waitForTimeout(80);
   f = await fiche();
   check('I1 : devis accepté -> aucun bouton d\'envoi, badge « devis accepté »', f.bouton === null && /DEVIS ACCEPTÉ/.test(f.texte));
 
+  // ── I bis. Contrôles actuels : génération RPC puis échec de vérification AVANT envoi.
+  await page.evaluate(()=>{window.__db={devis:[],devis_envois:[],clients:window.__demandesServeur,vehicules:[]};window._devisParClient={};window.__parrainageRpcDisponible=true;window.__remiseRpcErreur=false});
+  await rearmer();await page.evaluate((id)=>ouvrirFicheDemande(id),DEMANDE.id);await page.waitForTimeout(80);
+  await page.fill('#devis-prix-input','450');await page.evaluate((id)=>genererDevis(id),DEMANDE.id);await page.waitForTimeout(250);
+  d=await devisMemoire();
+  check('I2 : la génération actuelle utilise le devis canonique renvoyé par le RPC, aucun insert de secours',
+    /^d-rpc-/.test(d.id||'')&&(await page.evaluate(()=>window.__db.devis.length))===1&&!(await page.evaluate(()=>window.__requetes.some(r=>r.table==='devis'&&r.op==='insert'))));
+  await page.evaluate(()=>{window.__remiseRpcErreur=true;});await rearmer();
+  await page.evaluate((id)=>envoyerDevis(id),DEMANDE.id);await page.waitForTimeout(250);
+  check('I3 : vérification remise indisponible : aucun PREPARE ni SEND_EMAIL, devis généré inchangé',
+    (await appels()).length===0&&(await devisMemoire()).statut==='genere'&&(await fiche()).erreurVisible);
+  await page.evaluate(()=>{window.__remiseRpcErreur=false;});await rearmer();
+  await page.evaluate((id)=>envoyerDevis(id),DEMANDE.id);await page.waitForTimeout(300);
+  check('I4 : contrôle rétabli, PREPARE puis SEND_EMAIL avec le même devis',
+    (await appels()).join(',')==='prepare,send_email'&&(await page.evaluate(()=>window.__db.devis.length))===1);
+  
   // ── J. Hygiène du code ──
   const dash = fs.readFileSync(fichier('dashboard.html'), 'utf8');
   check('J1 : le bouton « Tester PREPARE (QA) » et sa fonction ont disparu', !/testerPrepareDevisQA|btn-test-qa-prepare/.test(dash) && !/Tester PREPARE/.test(dash));
@@ -370,3 +411,4 @@ window.fetch = function (url, options) {
   if (echecs.length) echecs.forEach(e => console.log('  - ' + e));
   process.exit(fail > 0 ? 1 : 0);
 })();
+

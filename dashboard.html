@@ -2289,7 +2289,28 @@ async function resolve({route:r,db,roles,active}){
   return {kind:'found',id:reply.data[0].id};
  }catch(_){return {kind:active()?'technical':'stale'};}
 }
-const api=Object.freeze({parse,route,resolve});
+// Read exactly one authorised dossier; no full-list dependency or anonymous fallback.
+async function adminRecap({id,ref=null,db,active,wait=(ms)=>new Promise(resolve=>setTimeout(resolve,ms))}){
+ if(!UUID.test(String(id||''))||(ref!==null&&!REF.test(ref))||!active())return {kind:'denied'};
+ const stale=()=>{if(!active())throw new Error('STALE');};
+ let stage='client';
+ const retryable=e=>['StorageUnknownError','AbortError','TypeError'].includes(e?.name)||[408,429,500,502,503,504].includes(Number(e?.status??e?.statusCode))||/failed to fetch|network|load failed|timeout|fetch failed/i.test(e?.message||'');
+ async function read(fn){
+  for(let n=0;n<3;n++){stale();let reply;try{reply=await fn();}catch(e){reply={error:e};}stale();
+   if(reply&&!reply.error&&Array.isArray(reply.data))return reply.data;
+   const e=reply?.error||new Error('INVALID_RESPONSE');if(!(retryable(e)||[408,429,500,502,503,504].includes(Number(reply?.status)))||n===2)throw e;await wait([300,750][n]);}
+ }
+ try{
+  const c=await read(()=>db.from('clients').select('*').eq('id',id).limit(2));
+  if(c.length!==1||c[0]?.id!==id||(ref!==null&&c[0]?.numero_client!==ref))return {kind:'denied'};
+  stage='vehicules';let vehicles=[],vehIds=new Set();for(let off=0;off<10000;off+=100){const p=await read(()=>db.from('vehicules').select('*').eq('dossier_id',id).order('position',{ascending:true}).order('id',{ascending:true}).range(off,off+99));for(const v of p){if(v?.dossier_id!==id||!UUID.test(String(v?.id||''))||vehIds.has(v.id))return {kind:'denied'};vehIds.add(v.id);}vehicles.push(...p);if(p.length<100)break;if(off===9900)throw Error('TOO_MANY_VEHICLES');}
+  stage='devis';const devis=await read(()=>db.from('devis').select('*').eq('client_id',id).order('date_generation',{ascending:false}).order('id',{ascending:false}).limit(1));
+  if(devis.length>1||devis.some(d=>d?.client_id!==id))return {kind:'denied'};
+  stage='informations';const infos=await read(()=>db.rpc('informations_demande',{p_client_id:id}));
+  stale();return {kind:'found',client:c[0],vehicles,devis:devis[0]||null,infos};
+ }catch(e){return active()?{kind:'technical',stage}:{kind:'stale'};}
+}
+const api=Object.freeze({parse,route,resolve,adminRecap});
 if(typeof module==='object'&&module.exports){module.exports=api;return;}
 if(!root.HCRequestDeepLink)root.HCRequestDeepLink=api;
 })(typeof window==='object'?window:globalThis);
@@ -6405,7 +6426,7 @@ async function loadInfosClient() {
 // administrateur actif (public.admins) avant d'accorder l'accès —
 // une session Supabase valide SANS ligne admins active n'ouvre PAS
 // le Dashboard admin (Objectif 5 de la demande).
-async function finaliserSessionAdmin(email, alertEl, authUserId, signOutSiEchec) {
+async function finaliserSessionAdmin(email, alertEl, authUserId, signOutSiEchec, destination=null) {
   const authGeneration = _hcAuthGeneration;
   if (signOutSiEchec === undefined) signOutSiEchec = true;
   if (!authUserId) return false;
@@ -6460,7 +6481,8 @@ async function finaliserSessionAdmin(email, alertEl, authUserId, signOutSiEchec)
   initApp({
     role: 'admin',
     name: admin.email || email,
-    initials: ((admin.email || email || '?')[0] || '?').toUpperCase()
+    initials: ((admin.email || email || '?')[0] || '?').toUpperCase(),
+    cibleDemandeAdmin: destination?.cibleDemandeAdmin || null
   });
   return true;
 }
@@ -6654,7 +6676,7 @@ async function _hcRattacherPartenaireApresConfirmation() {
 // Ouvre UN espace, et lui seul. Refuse net tout role qui n'a pas ete
 // confirme par le serveur : un appel direct depuis la console ne peut
 // donc pas ouvrir un Dashboard non attribue.
-async function _hcOuvrirEspace(role, email, authUserId) {
+async function _hcOuvrirEspace(role, email, authUserId, destination=null) {
   if (window._hcRolesAutorises.indexOf(role) === -1) {
     console.warn('Espace non attribué refusé :', role);
     return false;
@@ -6662,7 +6684,7 @@ async function _hcOuvrirEspace(role, email, authUserId) {
   const precedent = window._hcRoleActif;
   window._hcRoleActif = role;
   let ouvert;
-  if (role === 'admin')           ouvert = await finaliserSessionAdmin(email, null, authUserId, false);
+  if (role === 'admin')           ouvert = await finaliserSessionAdmin(email, null, authUserId, false, destination);
   else if (role === 'partenaire') ouvert = await finaliserSessionConvoyeur(email, null, authUserId, false);
   else                            ouvert = await finaliserSessionClient(email, null, authUserId, false);
   // Un espace qui n'a PAS pu s'ouvrir ne doit jamais etre presente
@@ -6766,12 +6788,12 @@ async function _hcOuvrirLienDemande(r,email,authUserId){
   const result=await window.HCRequestDeepLink.resolve({route:r,db:sbAuth,roles,active});
   if(!active()||result.kind==='stale')return;
   if(result.kind!=='found'){_hcLienDemandeIndisponible(r,result.kind==='technical');return;}
-  const ouvert=await _hcOuvrirEspace(r.role,email,authUserId);
+  const ouvert=await _hcOuvrirEspace(r.role,email,authUserId,r.role==='admin'?{cibleDemandeAdmin:result.id}:null);
   if(!active())return;
   if(ouvert===false||currentRole!==r.role){_hcLienDemandeIndisponible(r,true);return;}
   _hcRendreSelecteurRoles(email,authUserId);
   if(r.role==='client')showPage('client-dashboard',{cibleDemande:result.id});
-  else{showPage('admin-devis');if(active()&&currentRole==='admin')await ouvrirFicheDemande(result.id,active);}
+  else{showPage('admin-devis',{cibleDemandeAdmin:result.id});if(active()&&currentRole==='admin')await ouvrirFicheDemande(result.id,active,r.ref);}
 }
 async function finaliserSessionParUid(email, authUserId) {
   const routeDemande=window.HCRequestDeepLink.parse(location.search||'');
@@ -6906,7 +6928,8 @@ function initApp(user) {
   const destinationParrainage=user.role==='client'&&new URLSearchParams(location.search).get('parrainage')==='1';
   const paramsAvenantMail=new URLSearchParams(location.search), refAvenantMail=paramsAvenantMail.getAll('stockage_avenant');
   const destinationAvenantMail=user.role==='client'&&refAvenantMail.length===1&&!paramsAvenantMail.has('stockage_devis')&&/^DEV-\d{4}-\d{4,8}-C\d{2,8}$/.test(refAvenantMail[0]);
-  showPage(contratPartenaire?'convoyeur-profil':destinationAvenantMail?'client-devis':destinationParrainage?'client-fidelite':user.role==='convoyeur'&&new URLSearchParams(location.search).get('mes_missions')==='1'?'convoyeur-missions':user.role + '-dashboard');
+  const ouvertureDirecteAdmin=user.role==='admin'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(user.cibleDemandeAdmin||'');
+  if(!ouvertureDirecteAdmin)showPage(contratPartenaire?'convoyeur-profil':destinationAvenantMail?'client-devis':destinationParrainage?'client-fidelite':user.role==='convoyeur'&&new URLSearchParams(location.search).get('mes_missions')==='1'?'convoyeur-missions':user.role + '-dashboard');
   if(contratPartenaire){const zone=document.getElementById('page-convoyeur-profil');const section=document.getElementById('hc-contract-partner-convoyeur-profil')||window.HCContractDeepLink.notice(zone,'Mon contrat partenaire');window.HCContractDeepLink.focus(section);}
 
   // Surveillance des nouvelles demandes de devis (admin uniquement)
@@ -7221,7 +7244,12 @@ function showPage(id, options) {
   if (id === 'admin-planning' && window.HCPlanning) { window.HCPlanning.load(); }
   if (id === 'convoyeur-opportunites') { loadOpportunitesPartenaire(); }
   if (id === 'admin-facturation') { loadFacturationAdmin(); }
-  if (id === 'admin-devis') { loadDemandesDevis(); }
+  if (id === 'admin-devis') {
+    if(currentRole==='admin'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(options.cibleDemandeAdmin||'')){
+      _hcListeDemandesPartielle=true;_demandesDevisListe=[];_devisParClient={};
+      const corps=document.getElementById('tbody-demandes-devis');if(corps)corps.innerHTML='<tr><td colspan="11" style="text-align:center;padding:20px">Demande ouverte depuis un lien direct. Actualisez pour voir toutes les demandes.</td></tr>';
+    }else loadDemandesDevis();
+  }
   if (id === 'admin-infos') { _adminInfosMobileDetail=false;_adminInfosCorrection=null;rendreCentreInformationsAdmin();chargerCentreInformationsAdmin(); }
   if (id === 'admin-acquisition') { loadAcquisition(); }
   // V50.5D.3F — mobile uniquement : ouvre chaque nouvelle section en
@@ -7615,7 +7643,7 @@ function _hcSessionFermee() {
   window.HCAuthSession.adminIdle(sbAuth,false,function(){});
   window.dispatchEvent(new Event('hc-session-fermee'));
   ++_hcAuthGeneration; ++_hcInfosGeneration; ++_demandesClientGeneration;
-  if(window.HCRequestDeepLink.parse(location.search||'').present){const modal=document.getElementById('modal-fiche-demande'),corps=document.getElementById('fiche-demande-corps');if(modal?.classList.contains('open'))closeModal('fiche-demande');if(corps)corps.replaceChildren();}
+  {const modal=document.getElementById('modal-fiche-demande'),corps=document.getElementById('fiche-demande-corps');if(modal?.classList.contains('open'))closeModal('fiche-demande');if(corps)corps.replaceChildren();_hcListeDemandesPartielle=false;_demandesDevisListe=[];_devisParClient={};}
   _hcDemandesLecture = null;
   window._currentClient = null; window._currentAdmin = null; window._currentConvoyeur = null;
   window._dernierAuthUserTraite = null; window._hcRolesAutorises = []; window._hcRoleActif = null;
@@ -7693,7 +7721,7 @@ if (sbAuth) {
         if (window.HCSync) window.HCSync.request(0);
         return;
       }
-      if(window.HCRequestDeepLink.parse(location.search||'').present){const modal=document.getElementById('modal-fiche-demande'),corps=document.getElementById('fiche-demande-corps');if(modal?.classList.contains('open'))closeModal('fiche-demande');if(corps)corps.replaceChildren();}
+      {const modal=document.getElementById('modal-fiche-demande'),corps=document.getElementById('fiche-demande-corps');if(modal?.classList.contains('open'))closeModal('fiche-demande');if(corps)corps.replaceChildren();_hcListeDemandesPartielle=false;_demandesDevisListe=[];_devisParClient={};}
       _hcDemandesLecture = null;
       _hcInfosGeneration++;
       window._dernierAuthUserTraite = cleUser;
@@ -12443,6 +12471,7 @@ function debloquerConvoyeur(id) {
 // ══════════════════════════════════════════════════════════════
 
 var _demandesDevisListe = [];
+var _hcListeDemandesPartielle = false;
 var _devisParClient = {};
 var _envoiDevisEnCours = false;
 var _filtreDemandesCompteAdmin = null;
@@ -13177,6 +13206,7 @@ function loadDemandesDevis(silencieux) {
 
     // Une "demande de devis" = un client qui a renseigné un convoyage
     _demandesDevisListe = clients.filter(_estDemandeDeDevis);
+    _hcListeDemandesPartielle = false;
 
     _mettreAJourFiltreDemandesCompte();
     filtrerDemandesDevis((document.getElementById('recherche-devis')||{}).value);
@@ -13577,9 +13607,12 @@ function _afficherJournalEnvois() {
 }
 
 var _ficheDemandeActive = null, _ficheDemandeGeneration = 0;
-async function ouvrirFicheDemande(clientId, routeActive=null) {
-  if(typeof routeActive==='function'&&(!routeActive()||currentRole!=='admin'))return;
+async function ouvrirFicheDemande(clientId, routeActive=null, ref=null) {
+  if(currentRole!=='admin'||!_sbAuthPret()||(typeof routeActive==='function'&&!routeActive()))return;
   var generation = ++_ficheDemandeGeneration;
+  const authGeneration=_hcAuthGeneration, actor=window._dernierAuthUserTraite;
+  const active=()=>currentRole==='admin'&&!!actor&&window._dernierAuthUserTraite===actor&&authGeneration===_hcAuthGeneration&&generation===_ficheDemandeGeneration&&(typeof routeActive!=='function'||routeActive());
+  if(!active())return;
   _ficheDemandeActive = clientId;
   var corps = document.getElementById('fiche-demande-corps');
   var titre = document.getElementById('fiche-demande-titre');
@@ -13587,26 +13620,26 @@ async function ouvrirFicheDemande(clientId, routeActive=null) {
   if (corps) corps.textContent = 'Chargement du récapitulatif actualisé…';
   openModal('fiche-demande');
   try {
-    var donnees = await Promise.all([
-      sbFetch('clients?id=eq.' + encodeURIComponent(clientId) + '&select=*'),
-      sbFetchToutePage('vehicules?dossier_id=eq.' + encodeURIComponent(clientId) + '&order=position.asc'),
-      chargerInfosDemandeAdmin(clientId)
-    ]);
-    if (generation !== _ficheDemandeGeneration || (typeof routeActive==='function'&&(!routeActive()||currentRole!=='admin'))) return;
-    if (!donnees[0] || !donnees[0][0]) throw new Error('Demande introuvable.');
-    // Copie réservée à la fiche écrite : les sources des devis/PDF restent inchangées.
-    var c = Object.assign({}, donnees[0][0], { _vehicules: donnees[1] || [] });
-    c._informationsValidees = (donnees[2] || []).filter(function(l){return l.statut === 'validee';});
+    const data=await window.HCRequestDeepLink.adminRecap({id:String(clientId),ref,db:sbAuth,active});
+    if(!active()||data.kind==='stale')return;
+    if(data.kind!=='found'){if(data.kind==='technical')console.warn('Fiche demande : lecture indisponible',data.stage);throw new Error(data.kind==='denied'?'DEMANDE_REFUSEE':'DONNEES_INDISPONIBLES');}
+    const c=Object.assign({},data.client,{_vehicules:data.vehicles});
+    if(data.devis)_devisParClient[String(clientId)]=data.devis;else delete _devisParClient[String(clientId)];
+    if(_hcListeDemandesPartielle)_demandesDevisListe=[c];
+    c._informationsValidees = data.infos.filter(function(l){return l.statut === 'validee';});
     var correspondances = {restit_adresse:'adresse_restit_rue', restit_date:'date_restitution'};
     c._informationsValidees.forEach(function(l) {
       if (!/^vehicule_/.test(l.cle) && Object.prototype.hasOwnProperty.call(c, correspondances[l.cle] || l.cle)) c[correspondances[l.cle] || l.cle] = l.valeur;
     });
+    if(!active())return;
     _rendreFicheDemande(c);
     var complements = c._informationsValidees.filter(function(l){return !/^vehicule_/.test(l.cle);});
     if (corps && complements.length) corps.insertAdjacentHTML('beforeend', _blocFiche('Compléments validés', complements.map(function(l){return _ligneFiche(l.libelle || l.cle, l.valeur);}).join('')));
   } catch(e) {
-    if (generation !== _ficheDemandeGeneration || (typeof routeActive==='function'&&(!routeActive()||currentRole!=='admin'))) return;
-    if (corps) corps.textContent = 'Le récapitulatif est momentanément indisponible. Fermez puis rouvrez cette demande.';
+    if(!active()||!corps)return;
+    const permission=e?.message==='DEMANDE_REFUSEE';if(!permission&&e?.message!=='DONNEES_INDISPONIBLES')console.warn('Fiche demande : rendu interrompu',e?.name||'Erreur');
+    corps.textContent=permission?'Cette demande ne peut pas être ouverte avec ce compte.':'Le récapitulatif est momentanément indisponible.';
+    if(!permission){const retry=document.createElement('button');retry.type='button';retry.className='btn btn-outline';retry.textContent='Réessayer cette demande';retry.onclick=()=>{if(active())ouvrirFicheDemande(clientId,routeActive,ref);};corps.appendChild(retry);}
   }
 }
 function _rendreFicheDemande(c) {
@@ -17452,7 +17485,7 @@ function _rafraichirEtatLecture() {
   } else {
     _rendreTableDemandesDevis(_demandesDuCompteAdmin(_demandesDevisListe));
   }
-  _appliquerCompteurDemandes(_compterNonLues());
+  if(_hcListeDemandesPartielle)majBadgeDemandes(true);else _appliquerCompteurDemandes(_compterNonLues());
 }
 
 // Écrit vue_admin_at sur UNE demande, met à jour l'interface tout de

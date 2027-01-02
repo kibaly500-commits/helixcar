@@ -36,9 +36,9 @@ const mockDB=(reply,log)=>({from(table){log.push(['from',table]);return{select(s
   vm.createContext(q);vm.runInContext(routeBlock,q);await q._hcOuvrirLienDemande(r,'qa@example.invalid','qa-user');
   const actual=events.filter(e=>['espace','page','fiche','denied'].includes(e[0]));eq(JSON.parse(JSON.stringify(actual)),expected);return events;
  }
- const found=[{id:ID,numero_client:REF}];await scenario(client,['client','admin'],found,[['espace','client'],['page','client-dashboard',{cibleDemande:ID}]]);await scenario(admin,['client','admin'],found,[['espace','admin'],['page','admin-devis'],['fiche',ID]]);await scenario(client,['admin'],found,[['denied']]);await scenario(admin,['client'],found,[['denied']]);await scenario(client,['client'],[],[['denied']]);
+ const found=[{id:ID,numero_client:REF}];await scenario(client,['client','admin'],found,[['espace','client'],['page','client-dashboard',{cibleDemande:ID}]]);await scenario(admin,['client','admin'],found,[['espace','admin'],['page','admin-devis',{cibleDemandeAdmin:ID}],['fiche',ID]]);await scenario(client,['admin'],found,[['denied']]);await scenario(admin,['client'],found,[['denied']]);await scenario(client,['client'],[],[['denied']]);
  yes(dash.indexOf('if(routeDemande.present){await _hcOuvrirLienDemande')<dash.indexOf('await _hcRattacherPartenaireApresConfirmation();'));yes(dash.includes("!window.HCRequestDeepLink.parse(location.search||'').present && !window.HCStockageLotRoute"));
- yes(dash.includes("ouvrirFicheDemande(result.id,active)"));yes(dash.includes("typeof routeActive==='function'&&(!routeActive()||currentRole!=='admin')"));
+ yes(dash.includes("ouvrirFicheDemande(result.id,active,r.ref)"));yes(dash.includes("currentRole!=='admin'||!_sbAuthPret()||(typeof routeActive==='function'&&!routeActive())"));
  const {renderClientRequestQA,renderAdminRequestQA}=await import('../supabase/functions/helixcar-mail-qa-v77/worker.mjs');
  const d={reference:REF,numero_client:'CLI-ABCDE',prenom:'Camille'};
  for(const [role,result] of [['client',renderClientRequestQA(d)],['admin',renderAdminRequestQA(d,'stockage')]]){

@@ -19,7 +19,7 @@ function check(l, c, e) {
 }
 
 const DEMANDE = {
-  id: 'qa-nett', numero_client: 'HC-QA-NETT', prenom: 'TEST-QA', nom: 'Nettoyage',
+  id: '66666666-0000-4000-8000-000000000001', numero_client: 'HC-QA-NETT', prenom: 'TEST-QA', nom: 'Nettoyage',
   email: 'nett@example.invalid', telephone: '+33600000010', type_client: 'pro',
   societe: 'TEST-QA Flotte SAS', type_service: 'nettoyage', statut: 'nouveau',
   created_at: '2026-09-01T09:00:00Z',
@@ -38,7 +38,7 @@ const DEMANDE = {
 
 // Demande incomplète : elle ne doit PAS pouvoir devenir une mission.
 const INCOMPLETE = Object.assign({}, DEMANDE, {
-  id: 'qa-nett-ko', numero_client: 'HC-QA-NETT-KO',
+  id: '66666666-0000-4000-8000-000000000002', numero_client: 'HC-QA-NETT-KO',
   nettoyage_details: Object.assign({}, DEMANDE.nettoyage_details, {
     date_souhaitee: null, contact_sur_place: null
   })
@@ -158,6 +158,7 @@ window.supabase = { createClient: function(){ return {
           getSession: async function(){ return { data:{ session:{ access_token:'jwt-test' } } }; } },
   rpc: async function (nom, params) {
     window.__rpc.push({ nom: nom, params: params });
+    if(nom==='informations_demande')return {data:[],error:null};
     if(nom==='missions_du_partenaire')return {data:window.__db.missions.filter(m=>m.convoyeur_id===window._currentConvoyeur?.id),error:null};
     if (nom !== 'creer_mission_nettoyage_si_prete') return { data: null, error: null };
     return { data: await _rpcMissionNettoyage(params), error: null };
@@ -227,7 +228,7 @@ window.fetch = function(u, o){
   await page.addInitScript(INIT);
   await page.goto(urlFichier('dashboard.html'), { waitUntil: 'load' });
   await page.evaluate(() => {
-    currentRole = 'admin';
+    currentRole = 'admin'; window._dernierAuthUserTraite='77777777-0000-4000-8000-000000000001';
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('app').style.display = 'flex';
     if (typeof buildNav === 'function') buildNav('admin');
@@ -240,19 +241,19 @@ window.fetch = function(u, o){
     // Decision C02 (migration 110) : les deux devis sont acceptes ET payes
     // (paiement confirme par le serveur) — sans cela, aucune mission.
     _devisParClient = {
-      'qa-nett':    { reference: 'DEV-QA-N',  client_id: 'qa-nett',    prix: 480, statut: 'accepte', paiement_statut: 'paye' },
-      'qa-nett-ko': { reference: 'DEV-QA-KO', client_id: 'qa-nett-ko', prix: 300, statut: 'accepte', paiement_statut: 'paye' }
+      '66666666-0000-4000-8000-000000000001':    { reference: 'DEV-QA-N',  client_id: '66666666-0000-4000-8000-000000000001',    prix: 480, statut: 'accepte', paiement_statut: 'paye' },
+      '66666666-0000-4000-8000-000000000002': { reference: 'DEV-QA-KO', client_id: '66666666-0000-4000-8000-000000000002', prix: 300, statut: 'accepte', paiement_statut: 'paye' }
     };
     // Le SERVEUR ne lit pas _devisParClient : il lit la table.
     window.__db.devis = [
-      { id: 'dev-1', reference: 'DEV-QA-N', client_id: 'qa-nett', prix: 480, statut: 'accepte', paiement_statut: 'paye' },
-      { id: 'dev-2', reference: 'DEV-QA-KO', client_id: 'qa-nett-ko', prix: 300, statut: 'accepte', paiement_statut: 'paye' }
+      { id: 'dev-1', reference: 'DEV-QA-N', client_id: '66666666-0000-4000-8000-000000000001', prix: 480, statut: 'accepte', paiement_statut: 'paye' },
+      { id: 'dev-2', reference: 'DEV-QA-KO', client_id: '66666666-0000-4000-8000-000000000002', prix: 300, statut: 'accepte', paiement_statut: 'paye' }
     ];
     _missionsParDemande = {};
   }, [DEMANDE, INCOMPLETE]);
 
   // ══ A. LA FICHE DIT TOUT CE QU'IL FAUT SAVOIR ══
-  await page.evaluate(() => ouvrirFicheDemande('qa-nett'));
+  await page.evaluate(() => ouvrirFicheDemande('66666666-0000-4000-8000-000000000001'));
   await page.waitForTimeout(300);
   const fiche = await page.evaluate(() => (document.getElementById('fiche-demande-corps') || {}).textContent || '');
 
@@ -279,7 +280,7 @@ window.fetch = function(u, o){
   // ══ B. CRÉATION DE LA MISSION ══
   check('B1 : la fiche propose de créer la mission de nettoyage',
     /Créer la mission de nettoyage/.test(fiche));
-  await page.evaluate(() => creerMissionNettoyage('qa-nett'));
+  await page.evaluate(() => creerMissionNettoyage('66666666-0000-4000-8000-000000000001'));
   await page.waitForTimeout(400);
   const mission = await page.evaluate(() => (window.__db.missions || [])[0] || null);
   check('B2 : une mission est réellement écrite', !!mission, JSON.stringify(mission));
@@ -309,10 +310,10 @@ window.fetch = function(u, o){
   check('B11 : elle part en attente d\'un partenaire, jamais attribuée d\'office',
     mission && mission.statut === 'en_attente' && !mission.convoyeur_id, JSON.stringify(mission && mission.statut));
   check('B12 : AUCUN e-mail n\'est envoyé', (await page.evaluate(() => window.__emails.length)) === 0);
-  check('B13 : elle est rattachée à la demande', mission && mission.client_id === 'qa-nett');
+  check('B13 : elle est rattachée à la demande', mission && mission.client_id === '66666666-0000-4000-8000-000000000001');
 
   // Une demande incomplète ne peut pas devenir une mission.
-  await page.evaluate(() => ouvrirFicheDemande('qa-nett-ko'));
+  await page.evaluate(() => ouvrirFicheDemande('66666666-0000-4000-8000-000000000002'));
   await page.waitForTimeout(250);
   const ficheKo = await page.evaluate(() => (document.getElementById('fiche-demande-corps') || {}).textContent || '');
   check('B14 : une demande incomplète ne propose PAS la création',
@@ -321,7 +322,7 @@ window.fetch = function(u, o){
     /informations d'intervention/i.test(ficheKo), ficheKo.slice(0, 150));
 
   // Deuxième création impossible.
-  await page.evaluate(() => ouvrirFicheDemande('qa-nett'));
+  await page.evaluate(() => ouvrirFicheDemande('66666666-0000-4000-8000-000000000001'));
   await page.waitForTimeout(300);
   const ficheApres = await page.evaluate(() => (document.getElementById('fiche-demande-corps') || {}).textContent || '');
   check('B16 : une fois créée, la mission est annoncée dans la fiche',
