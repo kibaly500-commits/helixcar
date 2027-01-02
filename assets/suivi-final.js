@@ -1,6 +1,7 @@
 /* Documents privés et contrôle final : une seule validation ouvre la facturation. */
 (function(){
  'use strict';
+ if(window.HCSuivi?.documents)return;
  const esc=v=>escapeHtml(String(v??''));
  const phases={depart:'Départ',arrivee:'Arrivée',restitution_depart:'Restitution · départ',restitution_arrivee:'Restitution · arrivée'};
  const etats={recu:'Reçu',valide:'Validé',a_corriger:'À corriger',remplace:'Remplacé'};
@@ -118,37 +119,69 @@
  }
  async function openDocuments(mid,cid,mount=null,options={}){
   const roleAuDepart=currentRole,lettreDirecte=!!options.lettre&&roleAuDepart==='convoyeur',attestationDirecte=!!options.attestation&&roleAuDepart==='convoyeur';
+  const mailRoute=options.mailRoute||null;
+  const mailGuard=()=>!mailRoute||(typeof options.mailGuard==='function'&&options.mailGuard()&&roleAuDepart==='client'&&currentRole==='client'&&window._currentClient?.authUserId===options.mailActor);
+  let contextMail=null;
+  if(mailRoute){
+   if(mid||mount||cid!==mailRoute.id||!mailGuard())return {kind:'denied'};
+   // Ne jamais accepter un contexte injecté par l'appelant : nouvelle lecture propriétaire/RLS.
+   const r=await window.HCDocumentMailDeepLink.resolve({route:mailRoute,db:sbAuth,roles:['client'],active:mailGuard});
+   if(!mailGuard()||r.kind!=='found')return {kind:mailGuard()?r.kind:'stale'};
+   contextMail=r.context;
+  }
   const d=create(lettreDirecte?'Lettre de voiture':attestationDirecte?'Attestation de prestation':roleAuDepart==='client'&&!mid?'Mes documents':'Documents de la mission',mount),body=d.querySelector('.hc-suivi-content');
   if(roleAuDepart==='client'){d.classList.add('hc-suivi-client');d.setAttribute('aria-label',mid?'Documents de la mission':'Mes documents');}
+  const live=()=>d.open&&currentRole===roleAuDepart&&mailGuard();
+  if(mailRoute){
+   const roleChange=()=>{if(!live())d.close();};window.addEventListener('hc:role-ready',roleChange);
+   d.addEventListener('close',()=>window.removeEventListener('hc:role-ready',roleChange),{once:true});
+  }
+  async function piecesExact(c){
+   if(!mailRoute)return pieces(c);
+   if(!live()||c.client_id!==mailRoute.id||c.mission_id!==null)throw Error('Dossier indisponible');
+   const all=[],seen=new Set();for(let start=0;start<10000;start+=100){
+    const res=await sbAuth.from('pieces_mission').select('*').eq('client_id',c.client_id).is('mission_id',null).order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+99);
+    if(!live()||res.error||!Array.isArray(res.data))throw Error('Documents indisponibles. Réessayez.');
+    for(const p of res.data){if(p.client_id!==c.client_id||p.mission_id!==null||!p.id||seen.has(p.id))throw Error('Document indisponible');seen.add(p.id);all.push(p);}
+    if(res.data.length<100)return all;
+   }throw Error('Trop de documents à lire en une fois. Réessayez.');
+  }
   try{
-   let contexts=await rpc('contextes_documents');if(!d.open)return;
-   const filtreDirect=!!mid&&roleAuDepart!=='admin';
-   if(mount&&(mid||cid))contexts=contexts.filter(c=>mid?c.mission_id===mid||(!c.mission_id&&cid&&c.client_id===cid):c.client_id===cid);
+   let contexts=contextMail?[contextMail]:await rpc('contextes_documents');if(!live())return;
+
+   const filtreDirect=!!mailRoute||!!mid&&roleAuDepart!=='admin';
+   if(mailRoute){/* Le contexte unique a été vérifié côté serveur. */}
+   else if(mount&&(mid||cid))contexts=contexts.filter(c=>mid?c.mission_id===mid||(!c.mission_id&&cid&&c.client_id===cid):c.client_id===cid);
    else if(filtreDirect||(roleAuDepart==='client'&&cid))contexts=contexts.filter(c=>mid?c.mission_id===mid:c.client_id===cid);
    if(!contexts.length){body.textContent='Ce dossier n’est pas accessible depuis votre espace.';return;}
-   contexts=await enrichirContextes(contexts,roleAuDepart);if(!d.open||currentRole!==roleAuDepart)return;
-   const uid=(await sbAuth.auth.getUser()).data?.user?.id;if(!d.open||currentRole!==roleAuDepart)return;
+   if(!mailRoute)contexts=await enrichirContextes(contexts,roleAuDepart);if(!live())return;
+   const uid=(await sbAuth.auth.getUser()).data?.user?.id;if(!live()||mailRoute&&uid!==options.mailActor){d.close();return {kind:'stale'};}
    let idx=contexts.findIndex(c=>mid?c.mission_id===mid:cid?c.client_id===cid&&!c.mission_id:false);if(idx<0)idx=0;
    body.innerHTML='<label '+(filtreDirect?'hidden':'')+'>Dossier ou mission<select id="hc-doc-context">'+contexts.map((c,i)=>'<option value="'+i+'">'+esc(nomContexte(c))+'</option>').join('')+'</select></label><div class="hc-doc-context-recap" id="hc-doc-context-recap" aria-live="polite"></div><div id="hc-doc-zone"></div>';
    const select=body.querySelector('select'),recap=body.querySelector('#hc-doc-context-recap');
-   function recapAffiche(c){recapContexte(c,recap);if(filtreDirect&&recap.hidden){recap.hidden=false;recap.innerHTML='<strong>'+esc(c.reference)+'</strong><span>Mission sélectionnée</span>';}}
+   function recapAffiche(c){recapContexte(c,recap);if(filtreDirect&&recap.hidden){recap.hidden=false;recap.innerHTML='<strong>'+esc(c.reference)+'</strong><span>'+(mailRoute?'Dossier sélectionné':'Mission sélectionnée')+'</span>';}}
    select.value=idx;select.onchange=()=>{const c=contexts[Number(select.value)];recapAffiche(c);paint(c);};
-   recapAffiche(contexts[idx]);await paint(contexts[idx],options.pieceId);
+   recapAffiche(contexts[idx]);const painted=await paint(contexts[idx],options.pieceId);
+   async function optionsExact(name,args){
+    if(!mailRoute)return Promise.resolve(sbAuth.rpc(name,args)).catch(()=>({data:[]}));
+    if(!live())throw Error('Dossier indisponible');
+    const r=await sbAuth.rpc(name,args);if(!live()||r.error||!Array.isArray(r.data))throw Error('Documents momentanément indisponibles. Réessayez.');return r;
+   }
    async function paint(c,ouvrirPiece=null){
     const ticket=++version,zone=body.querySelector('#hc-doc-zone');zone.textContent='Chargement des pièces…';
     try{
-     const [piecesHistoriques,controls,finClient,titresResult,destinationsResult,autoPartageResult,destinationsEtatResult]=await Promise.all([pieces(c),c.mission_id&&roleAuDepart!=='client'?sbFetchToutePage('controles_fin_mission?mission_id=eq.'+c.mission_id+'&order=created_at.desc&limit=1'):[],roleAuDepart==='client'&&c.mission_id?docsFinClient(c.mission_id).catch(()=>({rows:[],indisponible:true})):Promise.resolve({rows:[],indisponible:false}),['client','admin'].includes(roleAuDepart)&&!c.mission_id?Promise.resolve(sbAuth.rpc('hc_documents_client_titres_v168',{p_client_id:c.client_id})).catch(()=>({data:[]})):Promise.resolve({data:[]}),roleAuDepart==='client'&&!c.mission_id?Promise.resolve(sbAuth.rpc('hc_documents_client_options_v169',{p_client_id:c.client_id})).catch(()=>({data:[]})):Promise.resolve({data:[]}),roleAuDepart==='convoyeur'&&c.mission_id?Promise.resolve(sbAuth.rpc('hc_documents_mission_auto_v169',{p_mission_id:c.mission_id})).catch(()=>({data:[]})):Promise.resolve({data:[]}),['client','admin'].includes(roleAuDepart)?Promise.resolve(sbAuth.rpc('hc_documents_client_partage_etat_v172',{p_client_id:c.client_id})).catch(()=>({data:[]})):Promise.resolve({data:[]})]);
+     const [piecesHistoriques,controls,finClient,titresResult,destinationsResult,autoPartageResult,destinationsEtatResult]=await Promise.all([piecesExact(c),c.mission_id&&roleAuDepart!=='client'?sbFetchToutePage('controles_fin_mission?mission_id=eq.'+c.mission_id+'&order=created_at.desc&limit=1'):[],roleAuDepart==='client'&&c.mission_id?docsFinClient(c.mission_id).catch(()=>({rows:[],indisponible:true})):Promise.resolve({rows:[],indisponible:false}),['client','admin'].includes(roleAuDepart)&&!c.mission_id?optionsExact('hc_documents_client_titres_v168',{p_client_id:c.client_id}):Promise.resolve({data:[]}),roleAuDepart==='client'&&!c.mission_id?optionsExact('hc_documents_client_options_v169',{p_client_id:c.client_id}):Promise.resolve({data:[]}),roleAuDepart==='convoyeur'&&c.mission_id?Promise.resolve(sbAuth.rpc('hc_documents_mission_auto_v169',{p_mission_id:c.mission_id})).catch(()=>({data:[]})):Promise.resolve({data:[]}),['client','admin'].includes(roleAuDepart)?optionsExact('hc_documents_client_partage_etat_v172',{p_client_id:c.client_id}):Promise.resolve({data:[]})]);
      const destinations=Array.isArray(destinationsResult?.data)?destinationsResult.data.filter(x=>x.destination&&x.libelle):[];
      const autoPartage=Array.isArray(autoPartageResult?.data)?autoPartageResult.data.filter(x=>x.id&&x.mission_id===c.mission_id&&x.auto_partage===true):[];
      const titres=Array.isArray(titresResult?.data)?titresResult.data.filter(t=>t.vehicule_id&&['aller','retour'].includes(t.lot)):[];
      const finDocs=finClient.rows;
      const destinationsEtat=new Map((Array.isArray(destinationsEtatResult?.data)?destinationsEtatResult.data:[]).map(x=>[x.piece_id,x.destination_libelle]));
      const docs=(roleAuDepart==='client'?sansDoublonDocuments(piecesHistoriques,finDocs):[...piecesHistoriques,...autoPartage.filter(x=>!piecesHistoriques.some(p=>p.id===x.id))]).map(p=>destinationsEtat.has(p.id)?{...p,destination_libelle:destinationsEtat.get(p.id)}:p);
-     if(ticket!==version||!d.open||roleAuDepart!==currentRole)return;
+     if(ticket!==version||!live())return;
      const remplacées=new Set(docs.map(p=>p.remplace_piece_id).filter(Boolean));
      if(!ouvrirPiece&&options.correction&&roleAuDepart==='convoyeur')ouvrirPiece=docs.find(p=>p.auteur===uid&&p.etat==='a_corriger'&&!remplacées.has(p.id))?.id||null;
      const liees=contexts.filter(x=>x.mission_id&&x.client_id===c.client_id);
-     const lectureSeule=c.mission_id?(!c.apercu||missionPartenaireLectureSeule(c.apercu)):(liees.length>0&&liees.every(x=>x.apercu&&missionPartenaireLectureSeule(x.apercu)));
+     const lectureSeule=mailRoute?c.lecture_seule:c.mission_id?(!c.apercu||missionPartenaireLectureSeule(c.apercu)):(liees.length>0&&liees.every(x=>x.apercu&&missionPartenaireLectureSeule(x.apercu)));
      const categories=categoriesFin(c),fin=finDisponible(c);
      const direct=roleAuDepart==='convoyeur'&&!lectureSeule&&categories.length>0&&(lettreDirecte||attestationDirecte||ouvrirPiece&&docs.some(p=>p.id===ouvrirPiece&&categories.includes(p.categorie)));
      const courante=cat=>docs.find(p=>p.categorie===cat&&!remplacées.has(p.id)&&p.etat!=='remplace');
@@ -197,17 +230,17 @@
       if(finDocs.length){
        sectionFin.innerHTML='<div class="hc-client-doc-heading"><h3>Documents de fin de mission</h3><span>'+finDocs.length+'</span></div><p>Documents validés par HelixCar à la clôture de la mission.</p><div class="hc-doc-list">'+finDocs.map(p=>'<article><strong>'+esc(p.titre)+'</strong><p><span class="badge badge-done">Validé</span></p><div class="hc-suivi-actions">'+button('Consulter','data-doc-fin-open="'+esc(cleDocumentFinal(p))+'"')+'</div></article>').join('')+'</div><p role="status" data-doc-fin-status></p>';
        sectionFin.querySelectorAll('[data-doc-fin-open]').forEach(b=>b.onclick=async()=>{
-        if(ticket!==version||!d.open||currentRole!=='client')return;
+        if(ticket!==version||!live()||currentRole!=='client')return;
         const p=finDocs.find(x=>cleDocumentFinal(x)===b.dataset.docFinOpen);if(!p)return;
         b.disabled=true;const statut=sectionFin.querySelector('[data-doc-fin-status]');statut.textContent='Préparation du lien sécurisé…';
         try{
          const r=await sbAuth.storage.from(p.bucket).createSignedUrl(p.chemin,120);
          if(r.error||!r.data?.signedUrl)throw Error('Document indisponible');
-         if(ticket!==version||!d.open||currentRole!=='client')return;
+         if(ticket!==version||!live()||currentRole!=='client')return;
          const a=document.createElement('a');a.href=r.data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir le document';a.className='btn btn-outline';
          // Lien temporaire uniquement : le client choisit d'ouvrir si le navigateur bloque une ouverture après await.
          statut.replaceChildren(a);a.click();
-        }catch(e){if(ticket===version&&d.open&&currentRole==='client')statut.textContent='Le document est momentanément indisponible. Réessayez.';}
+        }catch(e){if(ticket===version&&live()&&currentRole==='client')statut.textContent='Le document est momentanément indisponible. Réessayez.';}
         finally{b.disabled=false;}
        });
       }else if(finClient.indisponible)sectionFin.innerHTML='<h3>Documents de fin de mission</h3><p role="status">Le suivi des documents validés est momentanément indisponible. Réessayez.</p>';
@@ -241,7 +274,8 @@
        if(roleAuDepart==='client'&&destinations.length&&!type.value)throw Error('Choisissez la mission concernée ou Document privé.');
        const libelleClient=roleAuDepart==='client'?(choixTitre?.libelle||(libelle.value||'').trim()):null;
        if(roleAuDepart==='client'&&(!libelleClient||libelleClient.length>100))throw Error('Indiquez le libellé du document (100 caractères maximum).');
-       if(currentRole!==roleAuDepart||!d.open)throw Error('Rouvrez le dossier depuis votre espace.');
+       if(!live())throw Error('Rouvrez le dossier depuis votre espace.');
+       if(mailRoute){const relu=await window.HCDocumentMailDeepLink.resolve({route:mailRoute,db:sbAuth,roles:['client'],active:live});if(!live()||relu.kind!=='found'||relu.context.lecture_seule)throw Error('Dossier clôturé ou indisponible : envoi non autorisé.');}
        if(roleAuDepart==='convoyeur'&&c.mission_id){
         if(lectureSeule)throw Error('Dossier en lecture seule.');
         // Relire la mission au clic : la clôture peut avoir eu lieu dans un autre espace.
@@ -254,7 +288,7 @@
        if(libellesFin[categorie]&&(!fin||(!versionSource&&!missing.includes(categorie))))throw Error('Le document obligatoire est disponible uniquement à la fin de la mission et ne peut pas être envoyé deux fois.');
        const prefixe=libellesFin[categorie]?libelleFin(c,categorie):versionSource?(versionSource.nom||'Document corrigé').split(' · ')[0].slice(0,100):null;
        const titre=prefixe?prefixe+' · '+f.name.slice(0,177-prefixe.length):nomDocument(f,form);
-       const auteur=(await sbAuth.auth.getUser()).data.user?.id;if(!auteur||auteur!==uid||currentRole!==roleAuDepart||!d.open)throw Error('Session expirée');
+       const auteur=(await sbAuth.auth.getUser()).data.user?.id;if(!auteur||auteur!==uid||!live())throw Error('Session expirée');
        path=c.client_id+'/'+auteur+'/'+crypto.randomUUID()+'.'+({'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[f.type]);
        const upload=await sbAuth.storage.from('pieces-missions').upload(path,f,{upsert:false,contentType:f.type});if(upload.error)throw upload.error;stored=true;
        const payload={client_id:c.client_id,mission_id:c.mission_id,nom:titre,chemin:path,auteur_role:roleAuDepart,categorie,partage_partenaire:!!form.elements.partner?.checked,partage_client:!!form.elements.client?.checked,obligatoire:!!form.elements.required?.checked};
@@ -264,7 +298,7 @@
       }catch(err){if(stored)await sbAuth.storage.from('pieces-missions').remove([path]);status.textContent=err.message||'Envoi impossible';submit.disabled=false;select.disabled=false;}
      };
      (roleAuDepart==='client'?zone.querySelector('.hc-client-doc-available:not(.hc-client-final-docs) .hc-doc-list'):zone.querySelector('.hc-doc-list')).onclick=async e=>{
-      const b=e.target.closest('button');if(!b)return;
+      const b=e.target.closest('button');if(!b||!live())return;
       const id=b.dataset.pieceOpen||b.dataset.pieceShare||b.dataset.pieceClient||b.dataset.pieceTransfer||b.dataset.pieceId||b.dataset.pieceLink||b.dataset.pieceRenvoyer,p=docs.find(x=>x.id===id);if(!p)return;
       if(lectureSeule&&!b.dataset.pieceOpen)return;
       if(b.dataset.pieceRenvoyer){préparerRevision(p);return;}
@@ -286,7 +320,7 @@
       }
       b.disabled=true;
       try{
-       if(b.dataset.pieceOpen){const r=await sbAuth.storage.from('pieces-missions').createSignedUrl(p.chemin,120);if(r.error)throw r.error;const a=document.createElement('a');a.href=r.data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir le document';b.after(a);b.remove();return;}
+       if(b.dataset.pieceOpen){const r=await sbAuth.storage.from('pieces-missions').createSignedUrl(p.chemin,120);if(r.error)throw r.error;if(!live())return;const a=document.createElement('a');a.href=r.data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir le document';b.after(a);b.remove();return;}
        let change;
        if(b.dataset.pieceShare){if(!p.mission_id)throw Error('Rattachez d’abord le document à une mission.');change={partage_partenaire:!p.partage_partenaire};}
        else if(b.dataset.pieceClient)change={partage_client:!p.partage_client};
@@ -297,9 +331,11 @@
       }catch(err){alert(err.message);b.disabled=false;}
      };
      if(ouvrirPiece){const p=docs.find(x=>x.id===ouvrirPiece);if(p){if(p.auteur===uid&&p.etat==='a_corriger'&&!remplacées.has(p.id))préparerRevision(p);else [...zone.querySelectorAll('[data-piece-card]')].find(x=>x.dataset.pieceCard===p.id)?.scrollIntoView({block:'start'});}}
-    }catch(err){zone.textContent=err.message;}
+     return true;
+    }catch(err){if(live())zone.textContent=mailRoute?'Documents momentanément indisponibles. Réessayez.':err.message;return false;}
    }
-  }catch(err){body.textContent=err.message;}
+   if(mailRoute){if(!live()){d.close();return {kind:'stale'};}if(!painted){d.close();return {kind:'technical'};}return {kind:'found'};}
+  }catch(err){if(mailRoute){d.close();return {kind:live()?'technical':mailGuard()?'technical':'stale'};}body.textContent=err.message;}
  }
  async function control(mid,mount=null){
   const d=create('Contrôle de la mission',mount),body=d.querySelector('.hc-suivi-content');
