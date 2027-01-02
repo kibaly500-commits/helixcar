@@ -13,6 +13,9 @@ function _resumerInfosDemande(lignes, meta, confirme) {
       else n.nouvelles++;
     } else if(!['fournie','validee'].includes(l.statut))return [{cle:'indisponible',texte:'État non disponible',ton:'neutre'}];
   }
+  return _resumerCompteursInfosV349(n,confirme);
+}
+function _resumerCompteursInfosV349(n,confirme){
   var labels={corrections:['Corrections reçues · à vérifier','violet'],modifications:['Informations modifiées · à vérifier','violet'],nouvelles:['Informations reçues · à vérifier','bleu'],a_corriger:['Corrections demandées · attente client','orange'],manquantes:['Champs manquants · attente client','orange']};
   var resultat=Object.keys(labels).filter(k=>n[k]).map(k=>({cle:k,texte:labels[k][0]+' ('+n[k]+')',ton:labels[k][1]}));
   if(!resultat.length)resultat.push(confirme?{cle:'complet',texte:'Champs complets · confirmation client reçue',ton:'vert'}:{cle:'confirmation',texte:'Champs complets · confirmation client attendue',ton:'vert'});
@@ -38,27 +41,26 @@ function _chargerEtatsInformationsDemandes() {
 }
 async function _lireEtatsInformationsDemandes() {
   if(currentRole!=='admin'||!_sbAuthPret())return;
-  var generation=++_etatsInfosGeneration, liste=(_demandesDevisListe||[]).slice();
-  var meta=Object.create(null), confirmations=Object.create(null);
-  try {
-    var sources=await Promise.all([
-      sbFetchToutePage('demande_informations_manquantes?select=client_id,cle,ancienne_valeur,correction_recue&statut=eq.transmise'),
-      sbFetchToutePage('clients?select=id,informations_confirmees_le')
-    ]);
-    sources[1].forEach(c=>{confirmations[String(c.id)]=!!c.informations_confirmees_le;});
-    var lignes=sources[0];
-    lignes.forEach(l=>{(meta[String(l.client_id)]||(meta[String(l.client_id)]=Object.create(null)))[l.cle]=l;});
-  }catch(e){if(generation!==_etatsInfosGeneration)return;liste.forEach(c=>{_etatsInfosDemandes[String(c.id)]=[{cle:'indisponible',texte:'Chargement impossible · actualiser',ton:'neutre'}];});filtrerDemandesDevis((document.getElementById('recherche-devis')||{}).value);return;}
-  for(var i=0;i<liste.length;i+=4) {
-    var resultats=await Promise.all(liste.slice(i,i+4).map(async c=>{
-      try{return [String(c.id),_resumerInfosDemande(await chargerInfosDemandeAdmin(c.id),meta[String(c.id)]||{},confirmations[String(c.id)])];}
-      catch(e){return [String(c.id),[{cle:'indisponible',texte:'Chargement impossible · actualiser',ton:'neutre'}]];}
+  const generation=++_etatsInfosGeneration,liste=(_demandesDevisListe||[]).slice(),actor=window._dernierAuthUserTraite,authGen=_hcAuthGeneration;
+  const safe=()=>generation===_etatsInfosGeneration&&currentRole==='admin'&&actor===window._dernierAuthUserTraite&&authGen===_hcAuthGeneration;
+  const indisponible=()=>[{cle:'indisponible',texte:'Chargement impossible · actualiser',ton:'neutre'}];
+  for(let i=0;i<liste.length;i+=40){
+    const groupes=[liste.slice(i,i+20),liste.slice(i+20,i+40)].filter(x=>x.length);
+    const results=await Promise.all(groupes.map(async group=>{
+      if(!safe())return [];
+      try{
+        const r=await sbAuth.rpc('hc_etats_infos_admin_v349',{p_clients:group.map(c=>c.id)});
+        if(r.error||!Array.isArray(r.data))throw Error('Lecture indisponible');
+        const byId=new Map(r.data.map(row=>[String(row.client_id),row]));
+        return group.map(c=>{const row=byId.get(String(c.id));return [String(c.id),row?.disponible&&row.compteurs?_resumerCompteursInfosV349(row.compteurs,row.confirme):indisponible()];});
+      }catch(e){return group.map(c=>[String(c.id),indisponible()]);}
     }));
-    if(generation!==_etatsInfosGeneration)return;
-    resultats.forEach(([id,etat])=>{_etatsInfosDemandes[id]=etat;});
+    if(!safe())return;
+    results.flat().forEach(([id,etat])=>{_etatsInfosDemandes[id]=etat;});
     filtrerDemandesDevis((document.getElementById('recherche-devis')||{}).value);
   }
 }
+
 var _actualisationDemandesEnCours=false;
 async function _actualiserNouveautesDemandes(){
  var p=document.getElementById('page-admin-devis');
