@@ -26,6 +26,7 @@ function archiveKeys(r){
 }
 async function action(id,kind){
  const event=rows.find(x=>x.id===id);
+ if(event?.clientPassage)throw Error('Le contrôle du passage doit être effectué dans l’état des lieux, code et clés.');
  if(event&&isArchived(event))throw Error('Rendez-vous archivé : consultation uniquement.');
  if(event?.returnEvent){
   const response=await sbAuth.rpc('action_restitution_helixcar',{p_preparation_id:event.baseId,p_action:kind,p_revision:retourRecords.get(event.baseId)?.revision||0});
@@ -151,9 +152,8 @@ function render(){
   if(r.returnEvent)return returnCard(r);
   const p=r.plan,s=records.get(r.id),inbound=p.kind==='avant_stockage',time=schedule(p);
   const knownEdl=!!(r.clientPassage&&window.HCEdlStockage?.canOpen?.(r)),knownCode=!!(r.clientPassage&&window.HCPassageStockageCodeV348?.hasAdmin?.(r));
-  const legacyCodeButton=rightsReady&&!knownCode?(window.HCRemiseStockageCode?.adminButton(r)||''):'',legacyCodeKnown=!!legacyCodeButton;
-  const integratedPassage=rightsReady&&knownEdl&&knownCode,legacyPassage=rightsReady&&!knownCode&&(!knownEdl||legacyCodeKnown)&&readState==='ready';
- if(r.clientPassage)return '<article class="card hc-planning-card" data-planning-id="'+esc(r.id)+'"><div class="card-header"><div><span class="badge">'+(s?.cles_effectuees_le?'Archivé · Clés confirmées':isArchived(r)?'Archivé · Clés non confirmées':past(r)?'À régulariser · Rendez-vous client passé':(inbound?'À réceptionner · Client':'À remettre · Client'))+'</span><h3>'+esc(p.mission.marque_modele||'Véhicule à préciser')+' · '+esc(p.mission.immatriculation||'Immatriculation à compléter')+'</h3><p>'+esc(r.clients.numero_client||'Dossier')+' · '+esc(r.person)+'</p></div><strong>'+esc(fmt(time))+(time&&!time.includes('T')?' · Heure à préciser':'')+'</strong></div><p>'+esc(C.POINT)+'</p><p><strong>'+(inbound?'Le client vous apporte le véhicule.':'Le client vient récupérer le véhicule auprès de vous.')+'</strong></p><p>Horaire communiqué par le client.</p><details class="hc-prep-private"><summary>Coordonnées du client</summary><p>'+esc(r.person)+' · '+esc(r.phone||'Téléphone non renseigné')+'</p></details>'+(legacyPassage&&!isArchived(r)?'<div class="hc-prep-toolbar"><span>'+(inbound?'Clés reçues ?':'Clés remises ?')+'</span><button class="btn btn-outline" data-planning-action="cles_client">Oui</button><button class="btn btn-outline" data-planning-action="non">Non</button></div>':'')+(legacyPassage&&isArchived(r)?archiveKeys(r):'')+(!legacyPassage&&!integratedPassage?'<p class="hc-planning-warning">Vérification du passage à reprendre. Aucune confirmation des clés n’est proposée.</p>':'')+(readState==='ready'&&knownEdl?(window.HCEdlStockage?.button(r)||''):'')+(legacyPassage?legacyCodeButton:'')+(rightsReady&&readState==='ready'?(window.HCPassageStockageCodeV348?.adminButton(r)||''):'')+(window.HCStockageProlongation?.planningBadge(r)||'')+'<p class="hc-planning-feedback" role="status"></p></article>';
+  const integratedPassage=rightsReady&&knownEdl&&knownCode&&readState==='ready';
+ if(r.clientPassage)return '<article class="card hc-planning-card" data-planning-id="'+esc(r.id)+'"><div class="card-header"><div><span class="badge">'+(s?.cles_effectuees_le?'Archivé · Clés confirmées':isArchived(r)?'Archivé · Clés non confirmées':past(r)?'À régulariser · Rendez-vous client passé':(inbound?'À réceptionner · Client':'À remettre · Client'))+'</span><h3>'+esc(p.mission.marque_modele||'Véhicule à préciser')+' · '+esc(p.mission.immatriculation||'Immatriculation à compléter')+'</h3><p>'+esc(r.clients.numero_client||'Dossier')+' · '+esc(r.person)+'</p></div><strong>'+esc(fmt(time))+(time&&!time.includes('T')?' · Heure à préciser':'')+'</strong></div><p>'+esc(C.POINT)+'</p><p><strong>'+(inbound?'Le client vous apporte le véhicule.':'Le client vient récupérer le véhicule auprès de vous.')+'</strong></p><p>Horaire communiqué par le client.</p><details class="hc-prep-private"><summary>Coordonnées du client</summary><p>'+esc(r.person)+' · '+esc(r.phone||'Téléphone non renseigné')+'</p></details>'+(!integratedPassage&&!isArchived(r)?'<p class="hc-planning-warning">Contrôle du passage indisponible. Aucune confirmation des clés n’est proposée.</p>':'')+(readState==='ready'&&knownEdl&&(integratedPassage||isArchived(r))?(window.HCEdlStockage?.button(r)||''):'')+(rightsReady&&readState==='ready'?(window.HCPassageStockageCodeV348?.adminButton(r)||''):'')+(window.HCStockageProlongation?.planningBadge(r)||'')+'<p class="hc-planning-feedback" role="status"></p></article>';
   const stale=s?.horaire_confirme&&(s.empreinte_confirmee!==r.empreinte||minute(s.horaire_confirme)!==minute(time));
   const collisions=!!time&&!isArchived(r)&&rows.some(other=>{
    const o=records.get(other.id);if(other.id===r.id||!eventTime(other)||o?.cles_effectuees_le)return false;
@@ -171,26 +171,6 @@ function render(){
   +(!isArchived(r)?'<button type="button" class="btn btn-primary" data-planning-action="confirmer"'+(!time?' disabled':'')+'>'+(s?.horaire_confirme&&!stale?'Horaire confirmé':'Confirmer cet horaire')+'</button><button type="button" class="btn btn-outline" data-planning-action="modifier">Modifier l’horaire</button><div class="hc-planning-cles"><span>'+(inbound?'Clés reçues ?':'Clés remises ?')+'</span><button type="button" class="btn btn-outline" data-planning-action="cles">Oui</button><button type="button" class="btn btn-outline" data-planning-action="non" aria-pressed="true">Non</button></div>':'')+'</div>'+(isArchived(r)?archiveKeys(r):'')+(window.HCEdlStockage?.button(r)||'')+(window.HCRemiseStockageCode?.adminButton(r)||'')+'<p class="hc-planning-feedback" role="status"></p></article>';
  }).join(''));
 }
-// The existing storage keys action routes an explicitly scoped recipe to
-// its server-side proof. No fallback on an error or closed recipe.
-async function traiterPassageRecette(r,answer,out){
- const scope=await sbAuth.rpc('hc_stockage_recette_eligibilite_v97',{p_client_id:r.client_id});
- if(scope.error)throw Error('Vérification du circuit de stockage indisponible. Actualisez le planning.');
- const c=scope.data||{};
- if(c.code==='NON_CIBLE')return false;
- if(c.code==='RECETTE_CLOTUREE')throw Error('Cette recette est clôturée. Les passages validés restent consultables.');
- if(c.code!=='RECETTE'||!c.devis_id)throw Error('Le circuit de recette doit être vérifié avant de confirmer les clés.');
- if(!answer){out.textContent='Passage non confirmé. Aucune récompense déclenchée.';return true;}
- const result=await sbAuth.rpc('hc_confirmer_stockage_recette_v97',{p_devis_id:c.devis_id,p_evenement:r.id});
- if(result.error){const detail=String(result.error.message||'');if(detail.includes('PASSAGE_CODE_OBLIGATOIRE'))throw Error('Vérifiez le code présenté et l’identité avant de confirmer les clés.');if(detail.includes('PASSAGE_ASSURANCE_A_VERIFIER'))throw Error('Vérifiez la couverture du véhicule avant sa réception.');if(detail.includes('PASSAGE_CODE_NON_AUTORISE')||detail.includes('PASSAGE_CLOTURE_NON_AUTORISEE'))throw Error('Le circuit de contrôle du passage doit être activé et vérifié.');throw Error('Confirmation du passage indisponible. Actualisez le planning.');}
- const code=result.data?.code;
- const messages={EDL_SCOPE_NON_ACTIF:'Ouvrez et scellez le constat de ce passage avant de continuer.',CODE_PASSAGE_NON_ACTIF:'La vérification du code doit être activée pour ce véhicule et ce rendez-vous.',ASSURANCE_SCOPE_NON_ACTIF:'La couverture d’assurance du véhicule doit être vérifiée avant sa réception.',PASSAGE_FUTUR:'Ce rendez-vous n’a pas encore eu lieu. Aucune clé ni récompense enregistrée.',DEPOT_NON_CONFIRME:'Confirmez d’abord la réception du véhicule.',DOSSIER_NON_VALIDE:'Le dossier doit être validé à nouveau.',PASSAGE_EXISTANT_A_RECONTROLER:'Une ancienne remise doit être contrôlée avant de poursuivre.',PREUVE_A_RECONTROLER:'Le justificatif de ce passage doit être contrôlé.'};
- if(!['PASSAGE_CONFIRME','STOCKAGE_TERMINE','DEJA_CONFIRME'].includes(code))throw Error(messages[code]||'Le passage n’a pas été confirmé par le serveur.');
- const state=await sbAuth.from('planning_passages_clients').select('*').eq('evenement',r.id).eq('client_id',r.client_id).single();
- if(state.error||!state.data)throw Error('Passage enregistré. Actualisez pour voir son nouvel état.');
- records.set(r.id,state.data);render();
- return true;
-}
 const section=document.getElementById('page-admin-planning');
 section.addEventListener('change',e=>{if(e.target.matches('#hc-planning-day,#hc-planning-kind,#hc-planning-state'))render();});
 section.addEventListener('click',async e=>{
@@ -201,7 +181,7 @@ section.addEventListener('click',async e=>{
  try{
   const kind=b.dataset.planningAction;
   if(readState!=='ready')throw Error('Actualisez le planning avant toute confirmation.');
-  if(r.clientPassage&&['cles_client','non','archive_oui','archive_non'].includes(kind)&&(!rightsReady||(window.HCEdlStockage?.canOpen?.(r)&&!window.HCRemiseStockageCode?.adminButton(r))||window.HCPassageStockageCodeV348?.hasAdmin?.(r)))throw Error('Le contrôle du passage doit être effectué dans l’état des lieux, code et clés.');
+  if(r.clientPassage&&['cles_client','non','archive_oui','archive_non','code_stockage','cles','recevoir','remettre'].includes(kind))throw Error('Le contrôle du passage doit être effectué dans l’état des lieux, code et clés.');
   if(kind==='code_stockage_v348'){if(!window.HCPassageStockageCodeV348)throw Error('Vérification momentanément indisponible.');await window.HCPassageStockageCodeV348.openAdmin(r);return;}
   if(kind==='code_stockage'){if(!window.HCRemiseStockageCode)throw Error('Code de remise momentanément indisponible.');await window.HCRemiseStockageCode.openAdmin(r);return;}
   if(kind==='edl_stockage'){if(!window.HCEdlStockage)throw Error('État des lieux momentanément indisponible.');await window.HCEdlStockage.open(r);return;}
@@ -216,15 +196,9 @@ section.addEventListener('click',async e=>{
    if(!isArchived(r))throw Error('Actualisez le planning avant de continuer.');
    const answer=kind==='archive_oui';
    if(!confirm('Enregistrer « '+(answer?'Oui':'Non')+' » pour les clés ?'))return;
-   if(r.clientPassage){
-    if(await traiterPassageRecette(r,answer,out))return;
-    const response=await sbAuth.from('planning_passages_clients').upsert({evenement:r.id,client_id:r.client_id,cles_reponse:answer,cles_effectuees_le:answer?new Date().toISOString():null,cles_effectuees_par:(await sbAuth.auth.getSession()).data.session.user.id}).select().single();
-    if(response.error)throw Error(response.error.message);records.set(r.id,response.data);
-   }else{
     const response=await sbAuth.rpc('repondre_cles_archive',{p_preparation_id:r.baseId||r.id,p_etape:r.plan.kind,p_reponse:answer,p_revision:(r.returnEvent?retourRecords.get(r.baseId):records.get(r.id))?.revision||0});
     if(response.error)throw Error(response.error.message);
     if(r.returnEvent){retourRecords.set(r.baseId,response.data);syncRetourStates();}else records.set(r.id,response.data);
-   }
    render();return;
   }
   if(isArchived(r)){out.textContent='Rendez-vous archivé : consultation uniquement.';return;}
@@ -237,12 +211,6 @@ section.addEventListener('click',async e=>{
    const response=await sbAuth.rpc('modifier_horaire_helixcar',{p_preparation_id:r.baseId||r.id,p_etape:r.plan.kind,p_horaire:minute(schedule(r.plan)).slice(0,10)+'T'+hour,p_ancien:minute(schedule(r.plan))});
    if(response.error)throw Error(response.error.message);
    busy=false;await load();return;
-  }
-  if(kind==='cles_client'){
-   if(!confirm('Confirmer que la remise physique des clés a eu lieu ?'))return;
-   if(await traiterPassageRecette(r,true,out))return;
-   const response=await sbAuth.from('planning_passages_clients').insert({evenement:r.id,client_id:r.client_id}).select().single();
-   if(response.error)throw Error(response.error.message);records.set(r.id,response.data);render();return;
   }
   if(kind==='non'){out.textContent='Rendez-vous conservé à venir : les clés ne sont pas encore '+(r.plan.kind.includes('reception')||r.plan.kind==='avant_stockage'?'reçues.':'remises.');return;}
   if(['cles','recevoir','remettre'].includes(kind)){
