@@ -2211,6 +2211,9 @@ body.scroll-verrouille { overflow: hidden; }
 </style>
 <style>.hc-restitution-estimation-v345{margin:12px 0;padding:12px 14px;border:1px solid #d5e0eb;border-left:3px solid #23548f;border-radius:10px;background:#f5f8fc;color:#19395c}.hc-restitution-estimation-v345 strong{display:block;font-weight:700}.hc-restitution-estimation-v345 p{margin:6px 0;font-weight:650}.hc-restitution-estimation-v345 small{display:block;color:#566578;line-height:1.45}</style>
 <style>#hc-stockage-lot-inbox{display:grid;gap:14px}#hc-stockage-lot-inbox h3{margin:0;color:#19395c}#hc-stockage-lot-inbox>div{display:grid;gap:8px;align-items:start;min-width:0}#hc-stockage-lot-inbox>div+div{border-top:1px solid #d5e0eb;padding-top:14px}#hc-stockage-lot-inbox>div>p{margin:0;line-height:1.45}#hc-stockage-lot-inbox>div>strong{color:#19395c}#hc-stockage-lot-inbox .btn-primary{background:#23548f;color:#fff;justify-self:start;min-height:40px;padding:8px 14px}#hc-stockage-lot-inbox .btn-primary:hover{background:#19395c}#hc-stockage-lot-inbox .hc-restitution-estimation-v345{margin:0}</style>
+<style id="hc-stockage-passage-edl-v351">
+.hcpv351-flow{display:grid;gap:14px;border:1px solid #d6e0e9;border-radius:12px;padding:16px;margin:12px 0 18px;background:#f6f9fc;color:#213b55}.hcpv351-flow[hidden]{display:none}.hcpv351-step{background:white;border:1px solid #e1e8ef;border-radius:10px;padding:13px 15px;display:grid;gap:8px;min-width:0}.hcpv351-step h3{margin:0;color:#204d78;font-size:1rem}.hcpv351-step p{margin:0;line-height:1.45}.hcpv351-step form{display:grid;gap:12px}.hcpv351-step label{display:grid;gap:5px;font-weight:650;font-size:.88rem}.hcpv351-step label.hcrs-check{display:flex;align-items:flex-start;gap:8px}.hcpv351-step input:not([type=checkbox]),.hcpv351-step select{min-height:44px;width:100%;border:1px solid #bacbdc;border-radius:8px;padding:10px;font:inherit;color:#25364a;background:#fff}.hcpv351-step button{min-height:44px}.hcpv351-flow [data-flow-status]{font-size:.86rem;line-height:1.4;margin:0;color:#275a8b;font-weight:650}.hcpv351-flow .hcpv351-done{color:#1b7851}.hcpv351-step button[disabled]{opacity:.55}.hc-mode-sombre .hcpv351-flow{background:#1b2c40;border-color:#51667c;color:#e4edf8}.hc-mode-sombre .hcpv351-step{background:#263c54;border-color:#51667c}.hc-mode-sombre .hcpv351-step h3,.hc-mode-sombre .hcpv351-flow [data-flow-status]{color:#a7cef9}.hc-mode-sombre .hcpv351-step input:not([type=checkbox]),.hc-mode-sombre .hcpv351-step select{background:#172a3d;color:#e4edf8;border-color:#52708e}.hc-mode-sombre .hcpv351-flow .hcpv351-done{color:#8ed8ac}
+</style>
 </head>
 <body>
 
@@ -18023,7 +18026,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.HCPlann
 .hc-mode-sombre .hces-head small,.hc-mode-sombre .hces-head p,.hc-mode-sombre .hces-dialog [data-status]{color:#a7cef9}.hc-mode-sombre .hces-note,.hc-mode-sombre .hces-photo{background:#263c54;color:#e4edf8;border-color:#425f80}.hc-mode-sombre .hces-form input:not([type=checkbox]),.hc-mode-sombre .hces-form select,.hc-mode-sombre .hces-form textarea{background:#172a3d;color:#e4edf8;border-color:#52708e}.hc-mode-sombre .hces-image-preview{background:#304966;color:#d9e8f9}
 
 </style><link rel="stylesheet" href="assets/edl-stockage-admin-v153.css" onload="this.previousElementSibling.media='not all'">
-<script src="assets/edl-stockage-admin-v153.js"></script>
+<script src="assets/edl-stockage-admin-v153.js?v=351"></script>
 <!-- Fallback exact du module assets/edl-stockage-admin-v153.js si la requête d'asset n'a pas abouti. -->
 <script>
 if(!window.HCEdlStockage){
@@ -18051,7 +18054,8 @@ let pilots=new Set(),session=0,dialog=null,zoom=null,urls=[],busy=false;
 function safe(c){return c===session&&_hcNavigationRole==='admin';}
 async function rpc(name,args){const v=await sbAuth.rpc('hc_edl_stockage_'+name+'_v153',args);if(v.error)throw Error('État des lieux indisponible. Actualisez le planning.');return v.data;}
 async function load(){const tick=session;try{const d=await rpc('pilotes',{});if(safe(tick))pilots=new Set(Array.isArray(d)?d:[]);}catch{if(safe(tick))pilots.clear();}}
-function button(row){if(!pilots.has(row.client_id))return '';return '<div class="hc-prep-toolbar"><button type="button" class="btn btn-primary" data-planning-action="edl_stockage">État des lieux · '+esc(phase(row))+'</button><small>Privé · Administration uniquement</small></div>';}
+function canOpen(row){return _hcNavigationRole==='admin'&&pilots.has(row.client_id);}
+function button(row){if(!canOpen(row))return '';const integrated=row.clientPassage&&window.HCPassageStockageCodeV348?.hasAdmin?.(row);return '<div class="hc-prep-toolbar"><button type="button" class="btn '+(integrated?'btn-outline':'btn-primary')+'" data-planning-action="edl_stockage">'+(integrated?'État des lieux, code et clés · ':'État des lieux · ')+esc(phase(row))+'</button><small>Privé · Administration uniquement</small></div>';}
 const messages={NON_CIBLE:'Ce rendez-vous n’est pas dans la recette autorisée.',RECEPTION_A_CONTROLER:'Le constat de réception de ce même véhicule doit être vérifié avant la restitution.',PASSAGE_FUTUR:'Le rendez-vous n’a pas encore commencé.',PASSAGE_HISTORIQUE:'Ce rendez-vous est historique. Aucun constat rétroactif.',DOSSIER_A_REVALIDER:'Le dossier a changé. Faites-le vérifier avant de poursuivre.',PREPARATION_A_REVALIDER:'La préparation a changé. Actualisez le dossier.',DONNEES_INCOMPLETES:'Les renseignements sont incomplets.',PHOTOS_INCOMPLETES:'Toutes les photos obligatoires sont nécessaires.',PHOTO_ABSENTE:'Une photo n’a pas été conservée.',PHOTO_INVALIDE:'Une photo ne correspond pas au constat.',BROUILLON_AUTRE_ADMIN:'Un autre administrateur a ouvert ce constat.',VEHICULE_A_PRECISER:'Modèle, immatriculation et VIN doivent être renseignés.'};
 const close=()=>{session++;urls.forEach(u=>URL.revokeObjectURL(u));urls=[];if(zoom){zoom.close();zoom.remove();zoom=null;}if(dialog){dialog.close();dialog.remove();dialog=null;}busy=false;};
 const make=(tag,html='')=>{const el=document.createElement(tag);el.innerHTML=html;return el;};
@@ -18074,10 +18078,19 @@ async function pdf(r,tick){
  for(const [k,p] of Object.entries(r.photos||{})){const blob=await getBlob(p);if(!safe(tick))return;const u=photoURL(blob);const img=new Image();img.src=u;await img.decode();if(!safe(tick))return;doc.addPage();doc.setFontSize(12);doc.text(LABELS[k]||k,14,17);const w=Math.min(182, img.naturalWidth*250/img.naturalHeight),h=w*img.naturalHeight/img.naturalWidth;doc.addImage(img,blob.type==='image/png'?'PNG':'JPEG',14+(182-w)/2,25,w,h);}
  if(safe(tick))doc.save('EDL-stockage-RECETTE-'+r.id+'.pdf');
 }
-async function readOnly(r,tick){
- body().innerHTML='<div class="hces-note">Constat scellé · Aucun e-mail ni client destinataire. La remise des clés fait l’objet d’une confirmation séparée.</div><dl class="hces-summary">'+summary(r).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><div class="hces-photos" data-gallery></div><button type="button" class="btn btn-primary" data-pdf>Télécharger le PDF privé</button>';
+async function readOnly(r,tick,row=null){
+ body().innerHTML='<div class="hces-note">Constat scellé · Aucun e-mail ni client destinataire. La remise des clés fait l’objet d’une confirmation séparée.</div><div data-passage-flow hidden></div><dl class="hces-summary">'+summary(r).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><div class="hces-photos" data-gallery></div><button type="button" class="btn btn-primary" data-pdf>Télécharger le PDF privé</button>';
  body().querySelector('[data-pdf]').onclick=async()=>{if(busy)return;busy=true;try{status('Préparation du PDF…');await pdf(r,tick);if(safe(tick))status('PDF créé à partir du constat scellé.');}catch(e){if(safe(tick))status(e.message);}finally{busy=false;}};
- const gallery=body().querySelector('[data-gallery]');for(const [k,p] of Object.entries(r.photos||{})){if(!safe(tick))return;const b=make('button','<span>'+esc(LABELS[k]||k)+'</span>');b.type='button';b.className='hces-photo';gallery.append(b);try{const blob=await getBlob(p);if(!safe(tick))return;const u=photoURL(blob),im=make('img');im.alt=LABELS[k]||k;im.src=u;b.prepend(im);b.onclick=()=>zoomImage(u,im.alt);}catch{b.textContent=(LABELS[k]||k)+' · Indisponible';b.disabled=true;}}
+ const flow=body().querySelector('[data-passage-flow]');
+ if(row?.clientPassage&&r.scelle_le&&window.HCPassageStockageCodeV348?.mountEdlStep){
+   // La suite s’affiche avant le chargement des photos, sans modifier le constat.
+   window.HCPassageStockageCodeV348.mountEdlStep(flow,row,r,()=>safe(tick)&&flow.isConnected);
+ }
+ const gallery=body().querySelector('[data-gallery]');
+ const thumbnails=Object.entries(r.photos||{}).map(([k,p])=>{const b=make('button','<span>'+esc(LABELS[k]||k)+'</span>');b.type='button';b.className='hces-photo';b.disabled=true;gallery.append(b);return {k,p,b};});
+ // Les photos privées ne bloquent pas les étapes code et clés. 3 lectures en vol, dans l’ordre visuel existant.
+ (async()=>{for(let i=0;i<thumbnails.length&&safe(tick);i+=3)await Promise.all(thumbnails.slice(i,i+3).map(async({k,p,b})=>{try{const blob=await getBlob(p);if(!safe(tick))return;const u=photoURL(blob),im=make('img');im.alt=LABELS[k]||k;im.src=u;b.prepend(im);b.disabled=false;b.onclick=()=>zoomImage(u,im.alt);}catch{if(safe(tick)){b.textContent=(LABELS[k]||k)+' · Indisponible';b.disabled=true;}}}));})().catch(()=>{});
+
 }
 const select=(name,labels)=>'<select name="'+name+'" required><option value="">Choisir…</option>'+Object.entries(labels).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('')+'</select>';
 async function form(row,ctx,report,tick){
@@ -18090,20 +18103,20 @@ async function form(row,ctx,report,tick){
  f.onsubmit=async e=>{e.preventDefault();if(busy)return;const d=values(),error=validate(d,selected);if(error){status(error);return;}if(!confirm('Sceller ce constat de recette ? Les constatations et photos ne pourront plus être modifiées. Les clés ne seront pas confirmées.'))return;
  busy=true;const controls=Array.from(f.elements).filter(el=>!el.disabled);controls.forEach(el=>{el.disabled=true;});
  try{const photos={};for(const k of slots(d)){if(!safe(tick))return;const file=selected.get(k),p=path(report.id,k,crypto.randomUUID(),file.type==='image/png'?'png':'jpg');status('Conservation privée : '+LABELS[k]);const u=await sbAuth.storage.from(BUCKET).upload(p,file,{contentType:file.type,upsert:false});if(u.error)throw Error('Enregistrement de la photo impossible. Réessayez sans quitter le constat.');photos[k]=p;}
- const r=await rpc('sceller',{p_id:report.id,p_donnees:d,p_photos:photos});if(!safe(tick))return;if(!['SCELLE','DEJA_SCELLE'].includes(r.code))throw Error(messages[r.code]||'Scellement refusé.');status('État des lieux scellé · clés à confirmer séparément.');await readOnly(r.rapport,tick);
+ const r=await rpc('sceller',{p_id:report.id,p_donnees:d,p_photos:photos});if(!safe(tick))return;if(!['SCELLE','DEJA_SCELLE'].includes(r.code))throw Error(messages[r.code]||'Scellement refusé.');status(row.clientPassage&&window.HCPassageStockageCodeV348?.hasAdmin?.(row)?'État des lieux scellé · vérifiez ensuite le code et les clés.':'État des lieux scellé · clés à confirmer séparément.');await readOnly(r.rapport,tick,row);
  }catch(e){if(safe(tick))status(e.message);}finally{busy=false;controls.forEach(el=>{el.disabled=false;});}};
 }
 async function open(row){
  if(_hcNavigationRole!=='admin'||!pilots.has(row.client_id))return;
  const tick=mount(row);try{const r=await rpc('lire',{p_client:row.client_id,p_event:row.id});if(!safe(tick))return;
- if(r.rapport?.scelle_le)return await readOnly(r.rapport,tick);
+ if(r.rapport?.scelle_le)return await readOnly(r.rapport,tick,row);
  if(r.historique?.length)return await readOnly(r.historique[0],tick);
  if(r.code!=='OK')throw Error(messages[r.code]||'État des lieux non disponible.');
- const o=await rpc('ouvrir',{p_client:row.client_id,p_event:row.id});if(!safe(tick))return;if(o.code==='DEJA_SCELLE')return await readOnly(o.rapport,tick);if(o.code!=='OK')throw Error(messages[o.code]||'Constat non disponible.');
+ const o=await rpc('ouvrir',{p_client:row.client_id,p_event:row.id});if(!safe(tick))return;if(o.code==='DEJA_SCELLE')return await readOnly(o.rapport,tick,row);if(o.code!=='OK')throw Error(messages[o.code]||'Constat non disponible.');
  await form(row,o.contexte,o.rapport,tick);
  }catch(e){if(safe(tick)){body().replaceChildren();status(e.message);}}
 }
-root.HCEdlStockage={...api,load,button,open,close};window.addEventListener('hc-session-fermee',()=>{close();pilots.clear();});
+root.HCEdlStockage={...api,load,button,open,close,canOpen};window.addEventListener('hc-session-fermee',()=>{close();pilots.clear();});
 })(typeof window==='object'?window:globalThis);
 
 }
@@ -18845,7 +18858,7 @@ root.addEventListener('hc-session-fermee',()=>{epoch++;inboxVersion++;focus=null
 .hc-lot-extension-mail{display:grid;gap:4px;padding:8px 10px;background:#fff;border:1px solid #d5e0eb;border-radius:8px;font-size:13px;color:#425875;min-width:0;overflow-wrap:anywhere;}
 .hc-mode-sombre .hc-lot-extension-mail{background:#1b2839;border-color:#43556e;color:#d4e4f7;}
 </style>
-<script src="assets/planning-helixcar.js?v=349"></script>
+<script src="assets/planning-helixcar.js?v=351"></script>
 <!-- Fallback exact du module assets/planning-helixcar.js si la requête d'asset n'a pas abouti. -->
 <script>
 if(!window.HCPlanning){
@@ -18995,7 +19008,8 @@ function render(){
  setContent(list.map(r=>{
   if(r.returnEvent)return returnCard(r);
   const p=r.plan,s=records.get(r.id),inbound=p.kind==='avant_stockage',time=schedule(p);
-  if(r.clientPassage)return '<article class="card hc-planning-card" data-planning-id="'+esc(r.id)+'"><div class="card-header"><div><span class="badge">'+(s?.cles_effectuees_le?'Archivé · Clés confirmées':isArchived(r)?'Archivé · Clés non confirmées':past(r)?'À régulariser · Rendez-vous client passé':(inbound?'À réceptionner · Client':'À remettre · Client'))+'</span><h3>'+esc(p.mission.marque_modele||'Véhicule à préciser')+' · '+esc(p.mission.immatriculation||'Immatriculation à compléter')+'</h3><p>'+esc(r.clients.numero_client||'Dossier')+' · '+esc(r.person)+'</p></div><strong>'+esc(fmt(time))+(time&&!time.includes('T')?' · Heure à préciser':'')+'</strong></div><p>'+esc(C.POINT)+'</p><p><strong>'+(inbound?'Le client vous apporte le véhicule.':'Le client vient récupérer le véhicule auprès de vous.')+'</strong></p><p>Horaire communiqué par le client.</p><details class="hc-prep-private"><summary>Coordonnées du client</summary><p>'+esc(r.person)+' · '+esc(r.phone||'Téléphone non renseigné')+'</p></details>'+(!isArchived(r)?'<div class="hc-prep-toolbar"><span>'+(inbound?'Clés reçues ?':'Clés remises ?')+'</span><button class="btn btn-outline" data-planning-action="cles_client">Oui</button><button class="btn btn-outline" data-planning-action="non">Non</button></div>':'')+(isArchived(r)?archiveKeys(r):'')+(window.HCEdlStockage?.button(r)||'')+(window.HCRemiseStockageCode?.adminButton(r)||'')+(window.HCPassageStockageCodeV348?.adminButton(r)||'')+(window.HCStockageProlongation?.planningBadge(r)||'')+'<p class="hc-planning-feedback" role="status"></p></article>';
+  const integratedPassage=!!(r.clientPassage&&window.HCEdlStockage?.canOpen?.(r)&&window.HCPassageStockageCodeV348?.hasAdmin?.(r));
+ if(r.clientPassage)return '<article class="card hc-planning-card" data-planning-id="'+esc(r.id)+'"><div class="card-header"><div><span class="badge">'+(s?.cles_effectuees_le?'Archivé · Clés confirmées':isArchived(r)?'Archivé · Clés non confirmées':past(r)?'À régulariser · Rendez-vous client passé':(inbound?'À réceptionner · Client':'À remettre · Client'))+'</span><h3>'+esc(p.mission.marque_modele||'Véhicule à préciser')+' · '+esc(p.mission.immatriculation||'Immatriculation à compléter')+'</h3><p>'+esc(r.clients.numero_client||'Dossier')+' · '+esc(r.person)+'</p></div><strong>'+esc(fmt(time))+(time&&!time.includes('T')?' · Heure à préciser':'')+'</strong></div><p>'+esc(C.POINT)+'</p><p><strong>'+(inbound?'Le client vous apporte le véhicule.':'Le client vient récupérer le véhicule auprès de vous.')+'</strong></p><p>Horaire communiqué par le client.</p><details class="hc-prep-private"><summary>Coordonnées du client</summary><p>'+esc(r.person)+' · '+esc(r.phone||'Téléphone non renseigné')+'</p></details>'+(!integratedPassage&&!isArchived(r)?'<div class="hc-prep-toolbar"><span>'+(inbound?'Clés reçues ?':'Clés remises ?')+'</span><button class="btn btn-outline" data-planning-action="cles_client">Oui</button><button class="btn btn-outline" data-planning-action="non">Non</button></div>':'')+(!integratedPassage&&isArchived(r)?archiveKeys(r):'')+(window.HCEdlStockage?.button(r)||'')+(window.HCRemiseStockageCode?.adminButton(r)||'')+(window.HCPassageStockageCodeV348?.adminButton(r)||'')+(window.HCStockageProlongation?.planningBadge(r)||'')+'<p class="hc-planning-feedback" role="status"></p></article>';
   const stale=s?.horaire_confirme&&(s.empreinte_confirmee!==r.empreinte||minute(s.horaire_confirme)!==minute(time));
   const collisions=!!time&&!isArchived(r)&&rows.some(other=>{
    const o=records.get(other.id);if(other.id===r.id||!eventTime(other)||o?.cles_effectuees_le)return false;
@@ -24342,7 +24356,86 @@ function renderAdmin(row,t){
  const f=b.querySelector('[data-verify]');if(f)f.onsubmit=async e=>{e.preventDefault();if(busy||!safe(t))return;const code=f.elements.code.value.trim();if(!/^\d{8}$/.test(code)){notify(msg.FORMAT_CODE);return;}const args={...common(row),p_code:code,p_nom_present:f.elements.nom.value,p_piece_type:f.elements.piece.value,p_identite_verifiee:f.elements.identity.checked,p_presence:f.elements.presence.checked};f.elements.code.value='';busy=true;const restore=disable(f);try{const x=await rpc('verifier_admin',args);if(!safe(t))return;if(['VERIFIE','DEJA_CONFIRME','CODE_BLOQUE','EXPIRE_OU_MODIFIE'].includes(x.code)){const fresh=await read(row,t);if(fresh&&safe(t))renderAdmin(fresh,t);}notify(message(x));}catch(e){if(safe(t))notify(e.message);}finally{busy=false;restore();}};
 }
 async function open(r,row){if(role()!==r||!row)return;const t=begin(row);try{const fresh=await read(row,t);if(!safe(t))return;if(fresh)(r==='admin'?renderAdmin:renderClient)(fresh,t);else notify('Ce passage n’est plus disponible.');}catch(e){if(safe(t))notify(e.message);}}
-root.HCPassageStockageCodeV348={loadAdmin:()=>load('admin'),loadClient:()=>load('client'),adminButton:r=>role()==='admin'&&mapOwner.admin===uid()?adminButton(r,adminData):'',clientPanel:()=>role()==='client'&&mapOwner.client===uid()?clientPanel([...clientData.values()]):'',openAdmin:r=>mapOwner.admin===uid()?open('admin',adminData.get(key(r))):null,openClient:k=>mapOwner.client===uid()?open('client',clientData.get(k)):null};
+/* V351: code et confirmation physique restent deux RPC distinctes, dans le constat scellé. */
+async function mountEdlStep(target,planningRow,report,isCurrent){
+ if(!target||!planningRow?.clientPassage||!report?.scelle_le||report.client_id!==planningRow.client_id||report.evenement!==planningRow.id||!report.devis_id||!report.donnees?.personne||role()!=='admin'||!uid())return;
+ const actor=uid(),local={busy:false,closed:false};
+ const live=()=>!local.closed&&isCurrent()&&target.isConnected&&role()==='admin'&&uid()===actor;
+ const commonArgs={p_client:planningRow.client_id,p_event:planningRow.id};
+ let current=null,keysDone=false,keysUnknown=false;
+ const status=text=>{if(live()){const x=target.querySelector('[data-flow-status]');if(x)x.textContent=text;}};
+ const match=x=>x?.code==='OK'&&x.client_id===report.client_id&&x.evenement===report.evenement&&x.phase===report.phase&&Date.parse(x.horaire)===Date.parse(report.horaire)&&x.vehicule===report.vehicule&&!!report.identite_vehicule?.plaque&&x.identite_vehicule?.plaque===report.identite_vehicule?.plaque&&!!report.identite_vehicule?.vin&&x.identite_vehicule?.vin===report.identite_vehicule?.vin&&x.identite_vehicule?.modele===report.identite_vehicule?.modele;
+ async function readFresh(){
+  const x=await rpc('lire',{...commonArgs,p_admin:true});
+  if(!live()||!match(x))return null;
+  return x;
+ }
+ async function keysState(){
+  const r=await sbAuth.from('planning_passages_clients').select('cles_effectuees_le,cles_reponse').eq('client_id',report.client_id).eq('evenement',report.evenement).maybeSingle();
+  if(r.error)throw Error('Impossible de relire la confirmation des clés.');
+  return !!r.data?.cles_effectuees_le&&r.data.cles_reponse!==false;
+ }
+ function draw(){
+  if(!live()||!current)return;
+  target.hidden=false;target.className='hcpv351-flow';
+  const verified=current.etat==='VERIFIE',reception=current.phase==='reception',expected=current.beneficiaire==='tiers'?current.nom_tiers:current.nom_titulaire;
+  target.innerHTML='<section class="hcpv351-step"><h3 class="hcpv351-done">✓ 1 · État des lieux scellé</h3><p>Le constat et les photos sont conservés séparément.</p></section>'+
+   '<section class="hcpv351-step"><h3'+(verified?' class="hcpv351-done"':'')+'>'+(verified?'✓ ':'')+'2 · Vérifier le code</h3>'+
+   (verified?'<p>Code vérifié pour ce rendez-vous.</p>':current.etat==='A_REVALIDER'?'<p>Le rendez-vous a changé. Faites revalider ce passage.</p>':current.etat==='EN_ATTENTE'?
+    '<p>Personne attendue : <strong>'+esc(expected||'À vérifier')+'</strong></p><form data-v351-verify><label>Nom du constat scellé<input name="nom" readonly></label><label>Pièce présentée<select name="piece" required><option value="">Choisir…</option><option value="cni">Carte d’identité</option><option value="passeport">Passeport</option><option value="permis">Permis</option><option value="autre">Autre justificatif vérifié</option></select></label><label class="hcrs-check"><input name="check" type="checkbox" required> Identité originale, autorisation et présence constatées sur place.</label><label>Code présenté (8 chiffres)<input name="code" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off" required></label><button type="submit" class="btn btn-outline">Vérifier le code</button></form>':
+    '<p>'+esc(state[current.etat]||'Code à demander')+'. Demandez au titulaire de générer un code maintenant dans son espace.</p>')+
+   (!verified&&current.etat!=='A_REVALIDER'?'<button type="button" class="btn btn-outline" data-v351-refresh>Actualiser le statut du code</button>':'')+'</section>'+
+   '<section class="hcpv351-step"><h3'+(keysDone?' class="hcpv351-done"':'')+'>'+(keysDone?'✓ ':'')+'3 · '+(reception?'Réception des clés':'Remise des clés')+'</h3>'+
+   (keysDone?'<p>Confirmation enregistrée dans le planning.</p>':keysUnknown?'<p>Confirmation des clés non relue. Fermez puis rouvrez le constat.</p>':verified?'<p>Confirmez uniquement après le passage physique des clés.</p><button type="button" class="btn btn-outline" data-v351-keys>Confirmer '+(reception?'la réception':'la remise')+' des clés</button>':'<p>Disponible après la vérification du code.</p>')+'</section><p data-flow-status role="status" aria-live="polite"></p>';
+  const f=target.querySelector('[data-v351-verify]');
+  if(f){
+   f.elements.nom.value=report.donnees.personne;
+   f.onsubmit=async e=>{
+    e.preventDefault();if(!live()||local.busy)return;
+    const code=f.elements.code.value.trim();if(!/^\d{8}$/.test(code)){status(msg.FORMAT_CODE);return;}
+    if(!f.elements.check.checked||!f.elements.piece.value){status(msg.IDENTITE_A_VERIFIER);return;}
+    const args={...commonArgs,p_code:code,p_nom_present:report.donnees.personne,p_piece_type:f.elements.piece.value,p_identite_verifiee:true,p_presence:true};
+    f.elements.code.value='';local.busy=true;const restore=disable(f);
+    try{
+     const x=await rpc('verifier_admin',args);if(!live())return;
+     if(['VERIFIE','DEJA_CONFIRME','CODE_BLOQUE','EXPIRE_OU_MODIFIE'].includes(x.code)){
+      const fresh=await readFresh();if(!live())return;
+      if(fresh){current=fresh;if(fresh.etat==='VERIFIE'){try{keysDone=await keysState();}catch(e){keysUnknown=true;}}if(!live())return;draw();}else{local.closed=true;target.hidden=true;return;}
+     }
+     status(message(x));
+    }catch(e){status(e.message);}finally{local.busy=false;restore();}
+   };
+  }
+  const refresh=target.querySelector('[data-v351-refresh]');
+  if(refresh)refresh.onclick=async()=>{if(!live()||local.busy)return;local.busy=true;refresh.disabled=true;try{const fresh=await readFresh();if(!live())return;if(fresh){current=fresh;if(fresh.etat==='VERIFIE'){try{keysDone=await keysState();}catch(e){keysUnknown=true;}}if(live())draw();}else status('Ce rendez-vous n’est plus disponible.');}catch(e){status(e.message);}finally{local.busy=false;refresh.disabled=false;}};
+  const kb=target.querySelector('[data-v351-keys]');
+  if(kb)kb.onclick=async()=>{
+   if(!live()||local.busy||current.etat!=='VERIFIE'||keysDone||keysUnknown)return;
+   if(!confirm('Confirmer que le passage physique des clés a bien eu lieu ?'))return;
+   local.busy=true;kb.disabled=true;
+   try{
+    const fresh=await readFresh();if(!live())return;
+    if(!fresh||fresh.etat!=='VERIFIE')throw Error('Le code doit être vérifié pour le rendez-vous actuel.');
+    // Ne jamais emprunter la voie historique d’écriture directe des clés.
+    const scope=await sbAuth.rpc('hc_stockage_recette_eligibilite_v97',{p_client_id:report.client_id});
+    if(!live())return;if(scope.error||scope.data?.code!=='RECETTE'||scope.data?.devis_id!==report.devis_id)throw Error('Le circuit de confirmation de ce passage n’est pas actif.');
+    const res=await sbAuth.rpc('hc_confirmer_stockage_recette_v97',{p_devis_id:report.devis_id,p_evenement:report.evenement});
+    if(!live())return;
+    if(res.error||!['PASSAGE_CONFIRME','STOCKAGE_TERMINE','DEJA_CONFIRME'].includes(res.data?.code))throw Error('Passage non confirmé. Vérifiez le dossier, l’assurance et le code.');
+    keysUnknown=true;try{keysDone=await keysState();}catch(e){if(live()){draw();status('Passage enregistré mais non relu. Actualisez le planning.');}return;}if(!live())return;
+    if(!keysDone){draw();status('Passage enregistré mais non relu. Actualisez le planning.');return;}keysUnknown=false;
+    draw();status('Confirmation enregistrée.');root.chargerPlanningHelixCar?.();
+   }catch(e){status(e.message);}finally{local.busy=false;kb.disabled=false;}
+  };
+ }
+ try{
+  current=await readFresh();if(!live()||!current)return;
+  if(current.etat==='VERIFIE'){try{keysDone=await keysState();}catch(e){if(live()){keysUnknown=true;draw();status(e.message);return;}}}
+  if(live())draw();
+ }catch(e){if(live()){target.hidden=false;target.className='hcpv351-flow';target.textContent='Contrôle du code momentanément indisponible. Actualisez le planning.';}}
+}
+
+root.HCPassageStockageCodeV348={loadAdmin:()=>load('admin'),loadClient:()=>load('client'),hasAdmin:r=>role()==='admin'&&mapOwner.admin===uid()&&adminData.has(key(r)),mountEdlStep,adminButton:r=>role()==='admin'&&mapOwner.admin===uid()&&!(r.clientPassage&&root.HCEdlStockage?.canOpen?.(r))?adminButton(r,adminData):'',clientPanel:()=>role()==='client'&&mapOwner.client===uid()?clientPanel([...clientData.values()]):'',openAdmin:r=>mapOwner.admin===uid()?open('admin',adminData.get(key(r))):null,openClient:k=>mapOwner.client===uid()?open('client',clientData.get(k)):null};
 root.addEventListener('hc-session-fermee',()=>{close();adminData.clear();clientData.clear();mapOwner={admin:null,client:null};});root.addEventListener('pagehide',()=>{close();adminData.clear();clientData.clear();mapOwner={admin:null,client:null};});
 })(typeof window==='object'?window:globalThis);
 </script>
