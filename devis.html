@@ -709,6 +709,7 @@ if (!window.HCContractDeepLink) {
   }
 
   function badgeStatut(statut, devis) {
+    if (statut === 'expire') return '<span class="badge refuse">Devis expiré</span>';
     if (statut === 'accepte' && devis && devis.paiement_statut === 'paye') return '<span class="badge accepte">Commande confirmée</span>';
     if (statut === 'accepte' && devis && devis.paiement_statut === 'en_attente') return '<span class="badge accepte">Accepté — paiement en attente</span>';
     if (statut === 'accepte') return '<span class="badge accepte">Accepté</span>';
@@ -842,7 +843,7 @@ if (!window.HCContractDeepLink) {
   function compteChange(session){
     if(token)return;
     const uid=utilisateurSession(session);
-    if(compteDevis===undefined){compteDevis=uid;return;}
+    if(compteDevis===undefined&&uid){compteDevis=uid;return;}
     if(compteDevis===uid)return;
     compteDevis=uid;++generationDevis;++numeroChargement;++renduPdfMobileNumero;qaInitialCapable=false;
     chargementInitialTermine=false;derniereEmpreinteDevis=null;lecturesStripe=0;stripeQa=false;
@@ -1045,6 +1046,7 @@ if (!window.HCContractDeepLink) {
   }
 
   function blocActions(devis) {
+    if(devis.statut==='expire') return '<div class="statut-final refuse"><div><strong>Devis expiré</strong><p>La validité de ce devis est terminée. Il reste consultable. Si votre projet est toujours d’actualité, adressez une nouvelle demande depuis votre espace HelixCar.</p><a class="bouton" href="dashboard.html">Accéder à mon espace client</a></div></div>';
     if(devis.remise_a_controler) return '<div class="statut-final"><div><strong>Remise à vérifier</strong><p>HelixCar doit vérifier les conditions de votre remise avant de poursuivre.</p></div></div>';
     if(devis.prestation_depassee || devis.lecture_seule) return '<div class="statut-final"><div><strong>'+(devis.prestation_depassee?'Date de prestation dépassée':'Devis archivé')+'</strong><p>Ce devis reste consultable. Pour poursuivre, veuillez effectuer une nouvelle demande.</p>'+(devis.motif_refus?'<p>Motif du refus : '+echapperHtml(devis.motif_refus)+'</p>':'')+'</div></div>';
     // LOT Q01 — une version modifiée après envoi ne peut plus être
