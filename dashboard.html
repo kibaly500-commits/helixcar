@@ -2366,6 +2366,50 @@ function permits(r,roles,active){return r?.valid===true&&Array.isArray(roles)&&r
 const api=Object.freeze({route,parse,permits});if(typeof module==='object'&&module.exports){module.exports=api;return;}if(!root.HCAccountMailDeepLink)root.HCAccountMailDeepLink=api;
 })(typeof window==='object'?window:globalThis);
 </script>
+<script src="assets/piece-mail-deeplink.js"></script>
+<script data-hc-js-fallback="assets/piece-mail-deeplink.js">/* Le lien identifie une pièce, pas un droit d’accès. Le serveur vérifie rôle et propriétaire. */
+(function(root){
+'use strict';
+const UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const roles=Object.freeze({client:'document_piece_client',partenaire:'document_piece_partenaire',admin:'document_piece_admin'});
+function route(role,id){
+ if(!Object.hasOwn(roles,role)||typeof id!=='string'||!UUID.test(id))return {present:true,valid:false};
+ const query=roles[role]+'='+encodeURIComponent(id.toLowerCase());
+ return Object.freeze({present:true,valid:true,role,id:id.toLowerCase(),dashboard:'dashboard.html?'+query,login:'index.html?connexion=1&'+query});
+}
+function parse(search,login=false){
+ const p=new URLSearchParams(search||''),found=Object.entries(roles).flatMap(([role,key])=>p.getAll(key).map(id=>({role,key,id})));
+ if(!found.length)return {present:false,valid:false};
+ if(found.length!==1)return {present:true,valid:false};
+ const {role,key,id}=found[0];
+ if([...p.keys()].some(k=>k!==key&&!(login&&k==='connexion'))||login&&(p.getAll('connexion').length!==1||p.get('connexion')!=='1'))return {present:true,valid:false};
+ return route(role,id);
+}
+function deniedError(e,status){return ['42501','PGRST301','PGRST302'].includes(String(e?.code))||[401,403].includes(Number(status));}
+async function resolve({route:r,db,roles:granted,active}){
+ if(!r?.valid||!Array.isArray(granted)||!granted.includes(r.role)||!active())return {kind:'denied'};
+ try{
+  const x=await db.rpc('hc_piece_mail_cible_v404',{p_piece:r.id,p_role:r.role});
+  if(!active())return {kind:'stale'};if(x.error)return {kind:deniedError(x.error,x.status)?'denied':'technical'};
+  if(!Array.isArray(x.data))return {kind:'technical'};
+  const c=x.data[0];if(x.data.length!==1||c?.id!==r.id||c.role!==r.role||!UUID.test(c.client_id??'')||(c.mission_id!==null&&!UUID.test(c.mission_id??''))||typeof c.reference!=='string'||!c.reference||typeof c.closed!=='boolean'||typeof c.replaced!=='boolean'||typeof c.generic_revision!=='boolean'||typeof c.own!=='boolean'||r.role!=='admin'&&!c.own)return {kind:'denied'};
+  const y=await db.from('pieces_mission').select('id,client_id,mission_id,nom,libelle,etat,commentaire,categorie,auteur_role,auteur,obligatoire,created_at').eq('id',r.id).limit(2);
+  if(!active())return {kind:'stale'};if(y.error)return {kind:deniedError(y.error,y.status)?'denied':'technical'};
+  if(!Array.isArray(y.data))return {kind:'technical'};
+  const p=y.data[0];if(y.data.length!==1||p?.id!==c.id||p.client_id!==c.client_id||p.mission_id!==c.mission_id||!['recu','valide','a_corriger','remplace'].includes(p.etat))return {kind:'denied'};
+  return {kind:'found',context:c,piece:p};
+ }catch{return {kind:active()?'technical':'stale'};}
+}
+function actions(result,role,actor){
+ const c=result?.context,p=result?.piece;if(result?.kind!=='found'||c?.role!==role||!p)return {consult:false,validate:false,correction:false,revision:false,mission:false};
+ const writable=!c.closed&&!c.replaced&&p.etat!=='remplace';
+ return Object.freeze({consult:true,validate:role==='admin'&&writable&&p.etat!=='valide',correction:role==='admin'&&writable,revision:role!=='admin'&&writable&&c.own===true&&p.auteur===actor&&p.etat==='a_corriger'&&c.generic_revision===true,mission:role!=='admin'&&writable&&p.etat==='a_corriger'&&!c.generic_revision&&c.mission_id!==null});
+}
+const api=Object.freeze({route,parse,resolve,actions});
+if(typeof module==='object'&&module.exports){module.exports=api;return;}
+if(!root.HCPieceMailDeepLink)root.HCPieceMailDeepLink=api;
+})(typeof window==='object'?window:globalThis);
+</script>
 <script src="assets/document-mail-deeplink.js"></script>
 <script data-hc-js-fallback="assets/document-mail-deeplink.js">/* Le dossier est opaque : authentification et propriété restent côté serveur. */
 (function(root){
@@ -3776,6 +3820,8 @@ function _hcEcranAttente(titre, texte, avecLien) {
 // porte qu'un mot-clé : le site choisit lui-même la phrase affichée.
 // Remplaçable par les tests (aucune navigation réelle en file://).
 window._hcRetourVitrine = window._hcRetourVitrine || function (motif) {
+  const routePiece=window.HCPieceMailDeepLink.parse(location.search||'');
+  if(!motif&&routePiece.valid){try{location.replace(routePiece.login);}catch(e){location.href=routePiece.login;}return;}
   const routeDocuments=window.HCDocumentMailDeepLink.parse(location.search||'');
   if(!motif&&routeDocuments.valid){try{location.replace(routeDocuments.login);}catch(e){location.href=routeDocuments.login;}return;}
   const routeFacture=window.HCInvoiceMailDeepLink.parse(location.search||'');
@@ -3801,7 +3847,7 @@ async function finaliserSessionConvoyeur(email, alertEl, authUserId, signOutSiEc
   const generation=_hcAuthGeneration;
   if (signOutSiEchec === undefined) signOutSiEchec = true;
   let rows = null;
-  const lienCible=!!(destination?.cibleMission||destination?.cibleCompte||destination?.cibleFacture);
+  const lienCible=!!(destination?.cibleMission||destination?.cibleCompte||destination?.cibleFacture||destination?.ciblePiece);
   if(lienCible){
     if(!authUserId||!_sbAuthPret())return false;
     try{const r=await sbAuth.from('convoyeurs').select('*').eq('auth_user_id',authUserId).order('created_at',{ascending:false}).limit(1);if(r.error)return false;rows=r.data;}
@@ -3842,6 +3888,7 @@ async function finaliserSessionConvoyeur(email, alertEl, authUserId, signOutSiEc
     document.querySelectorAll('.page.active').forEach(p=>p.classList.remove('active'));
     const autres=(window._hcRolesAutorises||[]).filter(r=>r!=='partenaire').map(r=>({label: r==='admin'?'Accéder à mon espace admin':'Accéder à mon espace client',ouvrir:()=>_hcOuvrirEspace(r,email,authUserId)}));
     window.HCPortraitGate.ouvrir(conv,authUserId,async()=>{
+      if(destination?.ciblePiece&&destination.routePiece?.valid&&window._dernierAuthUserTraite===authUserId&&generation===_hcAuthGeneration){await _hcOuvrirLienPieceMail(destination.routePiece,email,authUserId);return currentRole==='convoyeur';}
       if(destination?.cibleFacture&&destination.routeFacture?.valid&&window._dernierAuthUserTraite===authUserId&&generation===_hcAuthGeneration){await _hcOuvrirLienFactureMail(destination.routeFacture,email,authUserId);return currentRole==='convoyeur';}
       if(destination?.cibleCompte&&destination.routeCompte?.valid&&window._dernierAuthUserTraite===authUserId&&generation===_hcAuthGeneration){await _hcOuvrirLienCompteMail(destination.routeCompte,email,authUserId);return currentRole==='convoyeur';}
       if(destination?.cibleMission&&destination.routeMission?.valid&&window._dernierAuthUserTraite===authUserId&&generation===_hcAuthGeneration){await _hcOuvrirLienMissionMail(destination.routeMission,email,authUserId);return currentRole==='convoyeur';}
@@ -3860,7 +3907,7 @@ async function finaliserSessionConvoyeur(email, alertEl, authUserId, signOutSiEc
   initApp({
     role: 'convoyeur',
     name: (conv.prenom || '') + ' ' + (conv.nom || ''),
-    initials: (conv.prenom || '?')[0].toUpperCase(),cibleMission:destination?.cibleMission||null,cibleCompte:destination?.cibleCompte||null,cibleFacture:destination?.cibleFacture||null
+    initials: (conv.prenom || '?')[0].toUpperCase(),cibleMission:destination?.cibleMission||null,cibleCompte:destination?.cibleCompte||null,cibleFacture:destination?.cibleFacture||null,ciblePiece:destination?.ciblePiece||null
   });
   _appliquerCiviliteEspacePartenaire(conv);
   return true;
@@ -4009,7 +4056,7 @@ async function finaliserSessionClient(email, alertEl, authUserId, signOutSiEchec
   // réellement confirmée, identique à celle de la demande, et le secret
   // correspondant. Un échec ne bloque JAMAIS l'ouverture de l'espace.
   try {
-    if (!window.HCDocumentMailDeepLink.parse(location.search||'').present && !window.HCInvoiceMailDeepLink.parse(location.search||'').present && !window.HCAccountMailDeepLink.parse(location.search||'').present && !window.HCMissionMailDeepLink.parse(location.search||'').present && !window.HCRequestDeepLink.parse(location.search||'').present && !window.HCStockageLotRoute.parse(location.search||'').present && typeof _hcReclamerDemandesEnAttente === 'function' && _sbAuthPret()) {
+    if (!window.HCPieceMailDeepLink.parse(location.search||'').present && !window.HCDocumentMailDeepLink.parse(location.search||'').present && !window.HCInvoiceMailDeepLink.parse(location.search||'').present && !window.HCAccountMailDeepLink.parse(location.search||'').present && !window.HCMissionMailDeepLink.parse(location.search||'').present && !window.HCRequestDeepLink.parse(location.search||'').present && !window.HCStockageLotRoute.parse(location.search||'').present && typeof _hcReclamerDemandesEnAttente === 'function' && _sbAuthPret()) {
       await _hcReclamerDemandesEnAttente(sbAuth);
     }
   } catch (e) {
@@ -4049,7 +4096,7 @@ async function finaliserSessionClient(email, alertEl, authUserId, signOutSiEchec
     role: 'client',
     roleLabel: premiere.type_client === 'pro' ? 'Client professionnel' : 'Client',
     name: _hcIdentiteClient(premiere),
-    initials: _hcInitialesClient(premiere),cibleMission:destination?.cibleMission||null,cibleCompte:destination?.cibleCompte||null
+    initials: _hcInitialesClient(premiere),cibleMission:destination?.cibleMission||null,cibleCompte:destination?.cibleCompte||null,ciblePiece:destination?.ciblePiece||null
   });
   return true;
 }
@@ -6607,7 +6654,7 @@ async function finaliserSessionAdmin(email, alertEl, authUserId, signOutSiEchec,
     role: 'admin',
     name: admin.email || email,
     initials: ((admin.email || email || '?')[0] || '?').toUpperCase(),
-    cibleDemandeAdmin: destination?.cibleDemandeAdmin || null,cibleMission:destination?.cibleMission||null,cibleFacture:destination?.cibleFacture||null
+    cibleDemandeAdmin: destination?.cibleDemandeAdmin || null,cibleMission:destination?.cibleMission||null,cibleFacture:destination?.cibleFacture||null,ciblePiece:destination?.ciblePiece||null
   });
   return true;
 }
@@ -7066,7 +7113,40 @@ async function _hcOuvrirLienDocumentsMail(r,email,authUserId){
   if(result?.kind==='denied'||result?.kind==='technical')_hcLienDocumentsMailIndisponible(r,result.kind==='technical');
 }
 
+
+function _hcLienPieceMailIndisponible(r,technical){
+  _hcEcranAttente(technical?'Ce document est momentanément indisponible.':'Ce document ne peut pas être ouvert avec ce compte.','Vérifiez votre accès ou réessayez.',true);
+  const a=document.querySelector('#attente-lien a');if(a){a.onclick=null;a.href=technical&&r.valid?r.dashboard:'dashboard.html';a.textContent=technical?'Réessayer ce document':'Accéder à mon espace';}
+}
+async function _hcAttendrePieceMail(active,doc=document,root=window,delay=10000){
+  const ready=()=>active()&&typeof root.HCPieceMail?.open==='function';
+  if(ready())return true;if(!active()||doc.readyState!=='loading')return false;
+  return new Promise(resolve=>{let timer;const finish=()=>{clearTimeout(timer);doc.removeEventListener('DOMContentLoaded',finish);resolve(ready());};doc.addEventListener('DOMContentLoaded',finish,{once:true});timer=setTimeout(finish,delay);if(doc.readyState!=='loading')finish();});
+}
+async function _hcOuvrirLienPieceMail(r,email,authUserId){
+  const generation=_hcAuthGeneration,active=()=>!!authUserId&&window._dernierAuthUserTraite===authUserId&&generation===_hcAuthGeneration;
+  if(!active())return;if(!r.valid){_hcLienPieceMailIndisponible(r,false);return;}
+  const lecture=await _hcLireRolesLienStockage(authUserId);if(!active()||lecture.kind==='stale')return;
+  if(lecture.kind==='technical'){window._hcRolesAutorises=[];_hcLienPieceMailIndisponible(r,true);return;}
+  const roles=lecture.kind==='roles'?lecture.roles:[];window._hcRolesAutorises=roles;
+  const found=await window.HCPieceMailDeepLink.resolve({route:r,db:sbAuth,roles,active});
+  if(!active()||found.kind==='stale')return;if(found.kind!=='found'){_hcLienPieceMailIndisponible(r,found.kind==='technical');return;}
+  let ouvert;try{ouvert=await _hcOuvrirEspace(r.role,email,authUserId,{ciblePiece:r.id,routePiece:r});}catch(e){if(active())_hcLienPieceMailIndisponible(r,true);return;}
+  if(!active())return;if(r.role==='partenaire'&&currentRole==='convoyeur-portrait'&&ouvert!==false)return;
+  const expected=r.role==='partenaire'?'convoyeur':r.role;
+  const same=()=>active()&&currentRole===expected&&(expected==='client'?window._currentClient?.authUserId===authUserId:expected==='admin'?window._currentAdmin?.auth_user_id===authUserId:window._currentConvoyeur?.auth_user_id===authUserId);
+  if(ouvert===false||!same()){_hcLienPieceMailIndisponible(r,true);return;}
+  _hcRendreSelecteurRoles(email,authUserId);
+  const ready=await _hcAttendrePieceMail(same);if(!same())return;if(!ready){_hcLienPieceMailIndisponible(r,true);return;}
+  const retour=()=>{if(!same())return;try{history.replaceState(history.state,'','dashboard.html');}catch(e){}if(expected==='admin')demarrerSurveillanceDemandes();showPage(expected+'-dashboard');};
+  const result=await window.HCPieceMail.open({route:r,db:sbAuth,actor:authUserId,guard:same,onReturn:retour});
+  if(same()&&result?.kind!=='found'&&result?.kind!=='stale')_hcLienPieceMailIndisponible(r,result?.kind==='technical');
+}
+
 async function finaliserSessionParUid(email, authUserId) {
+  const routePiece=window.HCPieceMailDeepLink.parse(location.search||'');
+  if(routePiece.present){await _hcOuvrirLienPieceMail(routePiece,email,authUserId);return;}
+
   const routeDocuments=window.HCDocumentMailDeepLink.parse(location.search||'');
   if(routeDocuments.present){await _hcOuvrirLienDocumentsMail(routeDocuments,email,authUserId);return;}
 
@@ -7211,11 +7291,13 @@ function initApp(user) {
   const ouvertureDirecteMission=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(user.cibleMission||'');
   const ouvertureDirecteCompte=['fidelite','parrainage','renouvellement'].includes(user.cibleCompte);
   const ouvertureDirecteFacture=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(user.cibleFacture||'');
-  if(!ouvertureDirecteAdmin&&!ouvertureDirecteMission&&!ouvertureDirecteCompte&&!ouvertureDirecteFacture)showPage(contratPartenaire?'convoyeur-profil':destinationAvenantMail?'client-devis':destinationParrainage?'client-fidelite':user.role==='convoyeur'&&new URLSearchParams(location.search).get('mes_missions')==='1'?'convoyeur-missions':user.role + '-dashboard');
+  const ouvertureDirectePiece=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(user.ciblePiece||'');
+  if(ouvertureDirectePiece)document.querySelectorAll('.page.active').forEach(p=>p.classList.remove('active'));
+  if(!ouvertureDirecteAdmin&&!ouvertureDirecteMission&&!ouvertureDirecteCompte&&!ouvertureDirecteFacture&&!ouvertureDirectePiece)showPage(contratPartenaire?'convoyeur-profil':destinationAvenantMail?'client-devis':destinationParrainage?'client-fidelite':user.role==='convoyeur'&&new URLSearchParams(location.search).get('mes_missions')==='1'?'convoyeur-missions':user.role + '-dashboard');
   if(contratPartenaire){const zone=document.getElementById('page-convoyeur-profil');const section=document.getElementById('hc-contract-partner-convoyeur-profil')||window.HCContractDeepLink.notice(zone,'Mon contrat partenaire');window.HCContractDeepLink.focus(section);}
 
   // Surveillance des nouvelles demandes de devis (admin uniquement)
-  if (user.role === 'admin') demarrerSurveillanceDemandes();
+  if (user.role === 'admin' && !ouvertureDirectePiece) demarrerSurveillanceDemandes();
   window.dispatchEvent(new Event('hc:role-ready'));
   window.HCCommunications?.start(user.role);
 
@@ -20912,6 +20994,106 @@ if(!window.HCMissions&&!document.getElementById('page-admin-operations')&&!docum
 }
 </script>
 <script src="assets/demandes-docs.js"></script>
+<script src="assets/piece-mail-view.js"></script>
+<script data-hc-js-fallback="assets/piece-mail-view.js">/* Fiche ciblée d'une pièce privée. Les actions ne partent qu'après un clic et une seconde vérification. */
+(function(){
+'use strict';
+if(window.HCPieceMail?.open)return;
+let current=null;
+const ext=Object.freeze({'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'});
+const labels=Object.freeze({recu:'Reçu',valide:'Validé',a_corriger:'À corriger',remplace:'Version remplacée'});
+function el(tag,text,cls){const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;}
+function button(text){const b=el('button',text,'btn btn-outline');b.type='button';return b;}
+function link(text,href){const a=el('a',text,'btn btn-outline');a.href=href;return a;}
+function open({route,db,actor,guard,onReturn}){
+ const api=window.HCPieceMailDeepLink;
+ const valid=()=>!!route?.valid&&typeof guard==='function'&&guard()&&!!actor;
+ if(!valid())return Promise.resolve({kind:'denied'});
+ return run();
+ async function run(){
+  const initial=await api.resolve({route,db,roles:[route.role],active:valid});
+  if(!valid()||initial.kind!=='found')return {kind:valid()?initial.kind:'stale'};
+  current?.dispose();
+  const dialog=el('dialog',null,'hc-suivi hc-suivi-client'),head=el('header'),title=el('h2','Document du dossier'),close=button('Fermer'),body=el('div',null,'hc-suivi-content');
+  dialog.setAttribute('aria-label','Document du dossier');head.append(title,close);dialog.append(head,body);document.body.append(dialog);
+  const target={dialog,dispose(){target.returning=false;if(dialog.open)dialog.close();else dialog.remove();},returning:true};
+  current=target;const active=()=>current===target&&dialog.open&&valid();
+  const finish=()=>{window.removeEventListener('hc:role-ready',roleChanged);window.removeEventListener('hc-session-fermee',roleChanged);dialog.remove();if(current===target)current=null;if(target.returning&&valid())onReturn?.();};
+  const roleChanged=()=>{if(!valid())target.dispose();};
+  window.addEventListener('hc:role-ready',roleChanged);window.addEventListener('hc-session-fermee',roleChanged);dialog.addEventListener('close',finish,{once:true});close.onclick=()=>dialog.close();dialog.showModal();
+  function controls(result,note=''){
+   if(!active())return false;
+   const c=result.context,p=result.piece,allow=api.actions(result,route.role,actor);
+   const recap=el('div',null,'hc-doc-context-recap');recap.append(el('strong',c.reference),el('span','Pièce sélectionnée'));
+   const card=el('article',null,'card');card.dataset.pieceCard=p.id;
+   card.append(el('strong',p.libelle||p.nom||'Document'),el('p',(c.replaced?'Version remplacée':labels[p.etat])+(c.closed?' · Consultation uniquement':'')+' · '+(p.auteur_role||'Document')));
+   if(p.commentaire)card.append(el('p',p.commentaire,'hc-correction'));
+   const actions=el('div',null,'hc-suivi-actions'),status=el('p',note);status.setAttribute('role','status');
+   const consult=button('Consulter');actions.append(consult);
+   let busy=false;
+   async function fresh(){
+    if(!active())throw Error('Session expirée');
+    const r=await api.resolve({route,db,roles:[route.role],active});
+    if(!active()||r.kind!=='found')throw Error('Document indisponible');
+    const u=await db.auth.getUser();if(!active()||u.error||u.data?.user?.id!==actor)throw Error('Session expirée');
+    return r;
+   }
+   function fail(){if(active())status.textContent='Action indisponible. Actualisez ou réessayez.';}
+   async function locked(action){if(busy||!active())return;busy=true;try{await action();}catch(e){fail();}finally{busy=false;}}
+   consult.onclick=()=>locked(async()=>{
+    const r=await fresh(),p=r.piece;
+    const resp=await db.from('pieces_mission').select('id,client_id,mission_id,chemin').eq('id',p.id).limit(2);
+    if(!active()||resp.error||resp.data?.length!==1)throw Error('Document indisponible');
+    const file=resp.data[0];if(file.id!==p.id||file.client_id!==p.client_id||file.mission_id!==p.mission_id||typeof file.chemin!=='string'||!file.chemin.startsWith(p.client_id+'/'))throw Error('Fichier indisponible');
+    const signed=await db.storage.from('pieces-missions').createSignedUrl(file.chemin,120);
+    if(!active()||signed.error||!signed.data?.signedUrl)throw Error('Document indisponible');
+    const a=link('Ouvrir le document',signed.data.signedUrl);a.target='_blank';a.rel='noopener noreferrer';consult.replaceWith(a);
+   });
+   async function decision(etat,motif){
+    const r=await fresh(),rights=api.actions(r,route.role,actor);if(etat==='valide'?!rights.validate:!rights.correction)throw Error('Document modifié');
+    const res=await db.from('pieces_mission').update({etat,commentaire:motif}).eq('id',p.id).eq('etat',r.piece.etat).select('id,etat').maybeSingle();
+    if(!active()||res.error||res.data?.id!==p.id||res.data?.etat!==etat)throw Error('Décision indisponible');
+    const next=await fresh();if(active())controls(next,etat==='valide'?'Document validé.':'Correction demandée.');
+   }
+   if(allow.validate){const b=button('Valider');b.onclick=()=>locked(()=>decision('valide',null));actions.append(b);}
+   if(allow.correction){
+    const b=button(p.etat==='a_corriger'?'Modifier la demande de correction':'Demander une correction');actions.append(b);
+    const form=el('form'),label=el('label','Motif de la correction'),input=el('textarea');input.required=true;input.maxLength=500;input.value=p.etat==='a_corriger'?(p.commentaire||''):'';label.append(input);
+    const send=button('Envoyer la demande'),cancel=button('Annuler');send.type='submit';form.append(label,send,cancel);form.hidden=true;b.onclick=()=>{form.hidden=false;input.focus();};cancel.onclick=()=>{form.hidden=true;};
+    form.onsubmit=e=>{e.preventDefault();const motif=input.value.trim();if(motif.length<3||motif.length>500){status.textContent='Indiquez le motif de correction.';return;}locked(()=>decision('a_corriger',motif));};card.append(form);
+   }
+   if(allow.revision){
+    const b=button('Renvoyer le document corrigé'),form=el('form',null,'hc-doc-upload'),label=el('label','Choisir la version corrigée'),file=el('input');file.type='file';file.accept='application/pdf,image/jpeg,image/png,image/webp';file.required=true;label.append(file);
+    const send=button('Envoyer la correction'),cancel=button('Annuler');send.type='submit';form.hidden=true;form.append(el('p','La nouvelle version restera liée au document initial.'),label,send,cancel);b.onclick=()=>{form.hidden=false;};cancel.onclick=()=>{form.hidden=true;file.value='';};actions.append(b);card.append(form);
+    form.onsubmit=e=>{e.preventDefault();locked(async()=>{
+     const f=file.files?.[0];if(!f||f.size<1||f.size>10485760||!Object.hasOwn(ext,f.type)){status.textContent='Choisissez un PDF ou une image de 10 Mo maximum.';return;}
+     const r=await fresh();if(!api.actions(r,route.role,actor).revision)throw Error('Correction indisponible');
+     const p=r.piece;const path=p.client_id+'/'+actor+'/'+crypto.randomUUID()+'.'+ext[f.type];
+     let uploaded=false;
+     try{
+      const up=await db.storage.from('pieces-missions').upload(path,f,{upsert:false,contentType:f.type});
+      if(up.error)throw up.error;uploaded=true;if(!active())throw Error('Session expirée');
+      const check=await fresh();if(!api.actions(check,route.role,actor).revision)throw Error('Correction indisponible');
+      const insert={client_id:p.client_id,mission_id:p.mission_id,nom:f.name.slice(0,180),chemin:path,auteur_role:route.role==='client'?'client':'convoyeur',categorie:p.categorie,partage_client:false,partage_partenaire:false,obligatoire:p.obligatoire===true,remplace_piece_id:p.id};
+      if(route.role==='client')insert.libelle=String(p.libelle||p.nom||'Document corrigé').trim().slice(0,100)||'Document corrigé';
+      const result=await db.from('pieces_mission').insert(insert).select('id,remplace_piece_id').single();
+      if(result.error)throw result.error;uploaded=false;
+      if(!active())return;
+      if(!result.data?.id||result.data.remplace_piece_id!==p.id)throw Error('Confirmation indisponible');
+      const next=await fresh();if(active())controls(next,'Correction transmise. La version initiale est conservée.');
+     }catch(e){if(uploaded&&valid())await db.storage.from('pieces-missions').remove([path]).catch(()=>{});throw e;}
+    });};
+   }
+   if(allow.mission&&c.mission_id)actions.append(link('Voir la prestation', 'dashboard.html?mission_'+route.role+'='+encodeURIComponent(c.mission_id)));
+   if(c.replaced)status.textContent=note||'Une nouvelle version a été transmise. Cette pièce reste consultable.';
+   card.append(actions,status);body.replaceChildren(recap,card);return true;
+  }
+  controls(initial);return {kind:'found'};
+ }
+}
+window.HCPieceMail=Object.freeze({open});
+})();
+</script>
 <script src="assets/suivi-final.js?v=401"></script>
 <script data-hc-js-fallback="assets/suivi-final.js">/* Documents privés et contrôle final : une seule validation ouvre la facturation. */
 (function(){

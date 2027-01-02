@@ -8046,6 +8046,50 @@ function permits(r,roles,active){return r?.valid===true&&Array.isArray(roles)&&r
 const api=Object.freeze({route,parse,permits});if(typeof module==='object'&&module.exports){module.exports=api;return;}if(!root.HCAccountMailDeepLink)root.HCAccountMailDeepLink=api;
 })(typeof window==='object'?window:globalThis);
 </script>
+<script src="assets/piece-mail-deeplink.js"></script>
+<script data-hc-js-fallback="assets/piece-mail-deeplink.js">/* Le lien identifie une pièce, pas un droit d’accès. Le serveur vérifie rôle et propriétaire. */
+(function(root){
+'use strict';
+const UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const roles=Object.freeze({client:'document_piece_client',partenaire:'document_piece_partenaire',admin:'document_piece_admin'});
+function route(role,id){
+ if(!Object.hasOwn(roles,role)||typeof id!=='string'||!UUID.test(id))return {present:true,valid:false};
+ const query=roles[role]+'='+encodeURIComponent(id.toLowerCase());
+ return Object.freeze({present:true,valid:true,role,id:id.toLowerCase(),dashboard:'dashboard.html?'+query,login:'index.html?connexion=1&'+query});
+}
+function parse(search,login=false){
+ const p=new URLSearchParams(search||''),found=Object.entries(roles).flatMap(([role,key])=>p.getAll(key).map(id=>({role,key,id})));
+ if(!found.length)return {present:false,valid:false};
+ if(found.length!==1)return {present:true,valid:false};
+ const {role,key,id}=found[0];
+ if([...p.keys()].some(k=>k!==key&&!(login&&k==='connexion'))||login&&(p.getAll('connexion').length!==1||p.get('connexion')!=='1'))return {present:true,valid:false};
+ return route(role,id);
+}
+function deniedError(e,status){return ['42501','PGRST301','PGRST302'].includes(String(e?.code))||[401,403].includes(Number(status));}
+async function resolve({route:r,db,roles:granted,active}){
+ if(!r?.valid||!Array.isArray(granted)||!granted.includes(r.role)||!active())return {kind:'denied'};
+ try{
+  const x=await db.rpc('hc_piece_mail_cible_v404',{p_piece:r.id,p_role:r.role});
+  if(!active())return {kind:'stale'};if(x.error)return {kind:deniedError(x.error,x.status)?'denied':'technical'};
+  if(!Array.isArray(x.data))return {kind:'technical'};
+  const c=x.data[0];if(x.data.length!==1||c?.id!==r.id||c.role!==r.role||!UUID.test(c.client_id??'')||(c.mission_id!==null&&!UUID.test(c.mission_id??''))||typeof c.reference!=='string'||!c.reference||typeof c.closed!=='boolean'||typeof c.replaced!=='boolean'||typeof c.generic_revision!=='boolean'||typeof c.own!=='boolean'||r.role!=='admin'&&!c.own)return {kind:'denied'};
+  const y=await db.from('pieces_mission').select('id,client_id,mission_id,nom,libelle,etat,commentaire,categorie,auteur_role,auteur,obligatoire,created_at').eq('id',r.id).limit(2);
+  if(!active())return {kind:'stale'};if(y.error)return {kind:deniedError(y.error,y.status)?'denied':'technical'};
+  if(!Array.isArray(y.data))return {kind:'technical'};
+  const p=y.data[0];if(y.data.length!==1||p?.id!==c.id||p.client_id!==c.client_id||p.mission_id!==c.mission_id||!['recu','valide','a_corriger','remplace'].includes(p.etat))return {kind:'denied'};
+  return {kind:'found',context:c,piece:p};
+ }catch{return {kind:active()?'technical':'stale'};}
+}
+function actions(result,role,actor){
+ const c=result?.context,p=result?.piece;if(result?.kind!=='found'||c?.role!==role||!p)return {consult:false,validate:false,correction:false,revision:false,mission:false};
+ const writable=!c.closed&&!c.replaced&&p.etat!=='remplace';
+ return Object.freeze({consult:true,validate:role==='admin'&&writable&&p.etat!=='valide',correction:role==='admin'&&writable,revision:role!=='admin'&&writable&&c.own===true&&p.auteur===actor&&p.etat==='a_corriger'&&c.generic_revision===true,mission:role!=='admin'&&writable&&p.etat==='a_corriger'&&!c.generic_revision&&c.mission_id!==null});
+}
+const api=Object.freeze({route,parse,resolve,actions});
+if(typeof module==='object'&&module.exports){module.exports=api;return;}
+if(!root.HCPieceMailDeepLink)root.HCPieceMailDeepLink=api;
+})(typeof window==='object'?window:globalThis);
+</script>
 <script src="assets/document-mail-deeplink.js"></script>
 <script data-hc-js-fallback="assets/document-mail-deeplink.js">/* Le dossier est opaque : authentification et propriété restent côté serveur. */
 (function(root){
@@ -21317,6 +21361,8 @@ async function demanderReinitialisationMotDePasse() {
 // Retour de devis limité à cette page : aucune URL arbitraire acceptée.
 function _hcDestinationApresConnexion() {
   var params = new URLSearchParams(window.location.search || '');
+  var routePiece=window.HCPieceMailDeepLink.parse(window.location.search||'',true);
+  if(routePiece.present)return routePiece.valid?routePiece.dashboard:'dashboard.html';
   var routeDocuments=window.HCDocumentMailDeepLink.parse(window.location.search||'',true);
   if(routeDocuments.present)return routeDocuments.valid?routeDocuments.dashboard:'dashboard.html';
   var routeFacture=window.HCInvoiceMailDeepLink.parse(window.location.search||'',true);
